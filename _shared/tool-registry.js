@@ -1944,6 +1944,18 @@
       ],
     },
     {
+      slug: 'redistricting-grid',
+      title: 'Redistricting Grid',
+      file: 'Tools/163-redistricting-grid.html',
+      category: 'social-studies',
+      /* The teacher's own named plans: { plans: [{ id, name, w, h, k, tol, voters, plan }] } (made-up voters as P and O, a district
+         number per cell). No student, no real place. A record that cannot be read is never written over, and a second tab's save is
+         read first and kept. */
+      keys: [
+        { k: 'rdg_plans_v1' },
+      ],
+    },
+    {
       slug: 'coordinates-battleship',
       title: 'Coordinates Battleship',
       file: 'Tools/116-coordinates-battleship.html',

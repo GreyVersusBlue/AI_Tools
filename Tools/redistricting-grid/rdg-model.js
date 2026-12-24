@@ -232,7 +232,7 @@
       plan:
         '1122334455' + '1122334455' + '1122334455' + '1122334455' + '1122334455' +
         '1122334455' + '1122334455' + '1122334455' + '1122334455' + '1122334455' },
-    { id: 'C', name: 'Plan C', short: 'Two crowded districts and three others',
+    { id: 'C', name: 'Plan C', short: 'Five districts of different shapes',
       what: 'Packing Purple: districts 1 and 2 gather 34 of the 60 Purple voters, far more than they need to win, and Purple wins those two. The 26 Purple voters left are spread over districts 3, 4 and 5, where Orange has 11, 12 and 11 of the 20 voters. Orange wins 3 of 5 seats with 40% of the votes.',
       plan:
         '1111112222' +

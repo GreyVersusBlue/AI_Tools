@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="../manifest.json">
+<title>Redistricting Grid</title>
+<meta name="description" content="Paint districts on a grid of Purple and Orange voters. The page checks that every district has the same number of voters and is in one piece, then counts the seats. The same voters give different seats on different maps: packing and cracking. Hide the result so the class predicts first. Made-up voters; nothing leaves your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AsPerMyLessonPlan.com">
+<meta property="og:url" content="https://www.aspermylessonplan.com/Tools/163-redistricting-grid.html">
+<link rel="canonical" href="https://www.aspermylessonplan.com/Tools/163-redistricting-grid.html">
+<meta property="og:title" content="Redistricting Grid — AsPerMyLessonPlan.com">
+<meta property="og:description" content="Paint districts on a grid of Purple and Orange voters. The page checks that every district has the same number of voters and is in one piece, then counts the seats. The same voters give different seats on different maps: packing and cracking. Hide the result so the class predicts first. Made-up voters; nothing leaves your browser.">
+<meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Redistricting Grid — AsPerMyLessonPlan.com">
+<meta name="twitter:description" content="Paint districts on a grid of Purple and Orange voters. The page checks that every district has the same number of voters and is in one piece, then counts the seats. The same voters give different seats on different maps: packing and cracking. Hide the result so the class predicts first. Made-up voters; nothing leaves your browser.">
+<meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
+<!-- 163 Redistricting Grid (wishlist WH18, AI-489, 2026-12-24). A teacher-run projector page. Every rule is Tools/redistricting-grid/rdg-model.js
+     (RdgModel, pure, held by test/rdg-model.test.mjs); this file only draws it.
+
+     THE MODEL: a plan counts only when every voter is in a district, every district has the same number of voters (within the tolerance
+     the teacher sets, exactly equal by default) and every district is in one piece (cells touch along an edge; a corner does not join).
+     Until then the page says what is missing and in which district, and shows NO seat count. A district with equal votes is a tie,
+     nobody's seat, shown apart (seats + ties = districts).
+
+     HIDING THE RESULT: while "Hide result" is on, no seat, winner, tally or share of seats is in the page at all (not hidden by CSS: not
+     built), in no text, title, label or announcement, so the class can predict first. The validity messages stay (they are not a result).
+
+     SAVED PLANS (rdg_plans_v1): the teacher's own named plans, no student data. A write that fails says so once and claims nothing; a
+     record that cannot be read (damaged, or made by a newer version) is never written over; a second tab's save is read first and kept;
+     a plan that replaces painted work is one Undo away, and a saved plan is replaced or deleted only after a question.
+
+     One live region (#live) speaks, and only for what changed. Undo and Redo stay focusable (aria-disabled), the grid is one tab stop
+     whose cells are updated in place, so focus is never lost when the view redraws. -->
+<script>window.A11Y_NATIVE_THEME = true;</script>
+<script src="../_shared/a11y.js"></script>
+<script src="../_shared/store.js"></script>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/print-kit.js"></script>
+<script src="redistricting-grid/rdg-model.js"></script>
+<link rel="stylesheet" href="../_shared/ink-paper.css">
+<link rel="stylesheet" href="../_shared/base.css">
+<link rel="stylesheet" href="../_shared/a11y.css">
+<link rel="stylesheet" href="../_shared/print-area.css">
+<link rel="stylesheet" href="../_shared/print-kit.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--paper); color: var(--ink); margin: 0; padding: 16px 20px 80px; line-height: 1.4; }
+  .wrap { max-width: 1180px; margin: 0 auto; min-width: 0; }
+  .app-header .sub { max-width: 54em; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
+  .hint { color: var(--muted); font-size: .85rem; margin: .3rem 0 0; overflow-wrap: anywhere; }
+  select, input[type="text"] { width: 100%; max-width: 100%; min-height: 44px; font-family: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: .4rem .55rem; }
+  button { font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; border-radius: 6px; padding: .45rem .9rem; min-height: 44px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+  button:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
+  button.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+  button.secondary:hover { background: var(--card-2); color: var(--ink); }
+  button.danger { background: var(--card); color: var(--err); border-color: var(--err); }
+  button.danger:hover { background: var(--err-bg); color: var(--err); }
+  button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem; }
+  .grid3 > * { min-width: 0; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .note { font-size: .9rem; margin: .5rem 0 0; min-height: 1.3em; overflow-wrap: anywhere; }
+  .note.error { color: var(--err); }
+  .savefail { position: sticky; top: 0; z-index: 5; margin: 0 0 .8rem; padding: .6rem .8rem; border-radius: 8px; border: 2px solid var(--err); background: var(--err-bg); color: var(--err); font-weight: 600; overflow-wrap: anywhere; }
+  .ask { margin: .6rem 0 0; padding: .6rem .8rem; border: 2px solid var(--line-strong); border-radius: 8px; background: var(--card-2); }
+  .ask p { margin: 0 0 .5rem; font-weight: 600; overflow-wrap: anywhere; }
+  .about p { margin: 0 0 .7rem; max-width: 62em; }
+  .about h3 { margin: 1rem 0 .3rem; font-size: 1rem; }
+
+  /* ---- the stage: the board, the tools and the readout, all inside one element so Fullscreen keeps them ---- */
+  .rdg-stage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin-bottom: 1rem; font-size: 24px; line-height: 1.25; color: var(--ink); min-width: 0; }
+  .rdg-stage.is-fullscreen { width: 100vw; height: 100vh; border: 0; border-radius: 0; margin: 0; padding: 10px 16px 12px; background: var(--paper); overflow: hidden; }
+  body.stage-presenting { overflow: hidden; }
+  .rdg-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .rdg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rdg-row .gap { flex: 1 1 8px; }
+  .rdg-stage button { font-size: 24px; line-height: 1.1; min-height: 48px; min-width: 48px; padding: 4px 12px; }
+  .rdg-stage button.chip2 { padding: 2px 0; width: 52px; }
+  .rdg-stage button.chip { padding: 2px 0; width: 50px; color: #111; border: 3px solid #111; font-weight: 800; }
+  .rdg-stage button.chip:hover { color: #111; }
+  .rdg-stage button.chip[aria-pressed="true"] { outline: 4px solid var(--ink); outline-offset: 2px; }
+  .rdg-stage button.chip.erase { width: auto; padding: 2px 12px; background: var(--card); color: var(--ink); border-style: dashed; }
+  .rdg-stage #plans button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .rdg-stage button.chip.erase:hover { background: var(--card-2); color: var(--ink); }
+  .rdg-main { display: flex; gap: 18px; align-items: flex-start; min-width: 0; }
+  .rdg-main.stack { flex-direction: column; }
+  .rdg-gridwrap { flex: none; max-width: 100%; }
+  /* the board is a white paper sheet in both themes: ONE fixed set of colours, text on it is dark on a light tint (7:1 or more) */
+  .rdg-box { position: relative; display: block; background: #fff; color: #111; border: 4px solid #111; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; outline: none; max-width: 100%; }
+  .rdg-box:focus-visible { box-shadow: 0 0 0 4px var(--accent-2); }
+  .rdg-row-c { display: flex; }
+  .rdg-cell { position: relative; flex: none; box-sizing: border-box; width: var(--cell); height: var(--cell); border-right: 1px solid #9a9a9a; border-bottom: 1px solid #9a9a9a; background: #fff; }
+  .rdg-cell.bx { border-right: 4px solid #111; }
+  .rdg-cell.by { border-bottom: 4px solid #111; }
+  .rdg-cell.lastx { border-right: 0; }
+  .rdg-cell.lasty { border-bottom: 0; }
+  .rdg-cell .n { position: absolute; left: 3px; top: 0; font-size: var(--nfs); font-weight: 800; line-height: 1.15; color: #111; pointer-events: none; }
+  .rdg-cell .v { position: absolute; right: 3px; bottom: 3px; width: var(--disc); height: var(--disc); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--vfs); font-weight: 800; line-height: 1; pointer-events: none; }
+  .rdg-cell .v.p { background: #5b2d8e; color: #fff; border: 2px solid #2d1648; }
+  .rdg-cell .v.o { background: #f2a33c; color: #111; border: 2px solid #7a4400; }
+  .rdg-box:focus .rdg-cell.cur, .rdg-box.kb .rdg-cell.cur { outline: 5px solid #111; outline-offset: -5px; box-shadow: inset 0 0 0 8px #fff, inset 0 0 0 10px #111; z-index: 2; }
+  .rdg-panel { flex: 1 1 380px; min-width: 0; max-width: 100%; }
+  .rdg-panel p { margin: 0 0 3px; overflow-wrap: anywhere; }
+  .rdg-panel { line-height: 1.2; }
+  .rdg-panel .k { font-weight: 800; }
+  .rdg-panel ul { margin: 0 0 8px; padding-left: 1.1em; }
+  .rdg-panel li { margin: 0 0 3px; overflow-wrap: anywhere; }
+  .rdg-panel .ok { font-weight: 800; }
+  .rdg-panel .muted { color: var(--muted); }
+  .rdg-lines p { margin: 0 0 2px; }
+  .rdg-lines { margin-bottom: 4px; }
+  .rdg-barrow { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+  .rdg-barrow .lbl { flex: none; width: 3.4em; font-weight: 800; }
+  .rdg-barrow .rdg-bar2 { flex: 1 1 0; min-width: 0; }
+  .rdg-bar2 { display: flex; height: 38px; border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 0; font-weight: 800; }
+  .rdg-bar2 > span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .rdg-bar2 .sp { background: #5b2d8e; color: #fff; }
+  .rdg-bar2 .so { background: #f2a33c; color: #111; }
+  .rdg-bar2 .st { background: repeating-linear-gradient(135deg, #fff 0 5px, #bbb 5px 10px); color: #111; }
+  .rdg-bar2 > span + span { border-left: 3px solid var(--ink); }
+  table.rdg-tbl { border-collapse: collapse; width: 100%; line-height: 1.25; }
+  table.rdg-tbl th, table.rdg-tbl td { border-bottom: 1px solid var(--line-strong); padding: 0 6px 0 0; text-align: left; }
+  table.rdg-tbl th { font-weight: 800; }
+  table.rdg-tbl td.num, table.rdg-tbl th.num { text-align: right; padding-right: 10px; }
+  .rdg-stage.is-fullscreen .rdg-panel { font-size: 24px; }
+  @media (max-width: 899px) { .rdg-stage { font-size: 18px; } .rdg-stage button { font-size: 18px; min-height: 44px; } table.rdg-tbl th.num, table.rdg-tbl td.num { padding-right: 8px; } }
+
+  /* ---- print: black and white, in points (paper only) ---- */
+  .rdg-print { font-family: Arial, Helvetica, sans-serif; color: #000; }
+  .rdg-print h3 { font-family: Georgia, "Times New Roman", serif; font-size: 17pt; margin: 0 0 3pt; }
+  .rdg-print p { margin: 0 0 4pt; font-size: 10.5pt; line-height: 1.35; }
+  .rdg-print .who { display: flex; gap: 24pt; font-size: 11pt; margin: 0 0 6pt; }
+  .rdg-print .who span { flex: 1 1 0; border-bottom: .8pt solid #000; min-height: 14pt; }
+  .rdg-print .two { display: flex; gap: 14pt; align-items: flex-start; }
+  .rdg-print .two > div { min-width: 0; }
+  .rdg-print svg { display: block; }
+  .rdg-print table { border-collapse: collapse; font-size: 10.5pt; }
+  .rdg-print th, .rdg-print td { border: .8pt solid #000; padding: 3pt 8pt; text-align: center; min-width: .55in; height: .26in; }
+  .rdg-print th { font-weight: 700; }
+  .rdg-print .rules { margin: 6pt 0 0; padding-left: 14pt; font-size: 10.5pt; }
+  .rdg-print .rules li { margin: 0 0 2pt; }
+  .rdg-print .plan { break-inside: avoid; page-break-inside: avoid; border-top: .8pt solid #000; padding: 4pt 0 6pt; }
+  .rdg-print .plan h4 { margin: 0 0 3pt; font-size: 11.5pt; }
+  .rdg-print .plan p { font-size: 9.5pt; margin: 3pt 0 0; }
+  .rdg-print .key { break-inside: avoid; page-break-inside: avoid; font-size: 9.5pt; margin-top: 4pt; }
+  .rdg-print .key p, .rdg-print .key li { font-size: 9.5pt; margin: 0 0 3pt; }
+  .rdg-print .second { break-before: page; page-break-before: page; }
+  .rdg-print .second.first { break-before: auto; page-break-before: auto; }
+  @media print { html, body { background: #fff !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-header">
+    <div>
+      <a class="back-link" href="../index.html">&larr; Toolkit</a>
+      <h1>Redistricting Grid</h1>
+      <p class="sub">A made-up grid of Purple and Orange voters. Paint it into districts of equal size, each in one piece, and see how many seats each colour wins. The same voters give different seats on different maps. Hide the result first so the class can predict.</p>
+    </div>
+  </div>
+
+  <p class="savefail" id="saveFail" role="status" hidden></p>
+
+  <section class="rdg-stage" id="stage" aria-label="Redistricting board">
+    <div class="rdg-bar" id="bar">
+      <div class="rdg-row">
+        <div class="rdg-row" id="tools" role="group" aria-label="District to paint"></div>
+        <button type="button" class="secondary" id="undoBtn" aria-disabled="true">Undo</button>
+        <button type="button" class="secondary" id="redoBtn" aria-disabled="true">Redo</button>
+        <button type="button" class="secondary" id="clearBtn">Clear</button>
+      </div>
+      <div class="rdg-row">
+        <div class="rdg-row" id="plans" role="group" aria-label="Example plans on one set of voters">
+          <span aria-hidden="true">Plan</span>
+          <button type="button" class="secondary chip2" data-plan="A" aria-label="Plan A">A</button>
+          <button type="button" class="secondary chip2" data-plan="B" aria-label="Plan B">B</button>
+          <button type="button" class="secondary chip2" data-plan="C" aria-label="Plan C">C</button>
+        </div>
+        <span class="gap"></span>
+        <button type="button" class="secondary" id="swapBtn" aria-label="Swap Purple and Orange">Swap colours</button>
+        <button type="button" class="secondary" id="hideBtn">Hide result</button>
+        <button type="button" class="secondary" id="fsBtn">Fullscreen</button>
+      </div>
+    </div>
+    <div class="rdg-main" id="main">
+      <div class="rdg-gridwrap">
+        <div class="rdg-box" id="gridBox" role="grid" tabindex="0" aria-label="Voter grid" aria-describedby="kbHelp"></div>
+      </div>
+      <div class="rdg-panel" id="panel">
+        <p id="pVoters"></p>
+        <p id="pRule"></p>
+        <div id="pStatus"></div>
+        <div id="pResult"></div>
+      </div>
+    </div>
+    <p class="sr-only" id="live" role="status" aria-live="polite"></p>
+  </section>
+
+  <div class="card" id="planCard" hidden>
+    <h2 id="planTitle"></h2>
+    <p id="planText" style="margin:0"></p>
+  </div>
+
+  <div class="card" id="setupCard">
+    <h2>The voters and the districts</h2>
+    <div class="grid3">
+      <div><label for="sizeSel">Grid</label><select id="sizeSel"></select></div>
+      <div><label for="kSel">Districts</label><select id="kSel"></select></div>
+      <div><label for="tolSel">Equal size means</label><select id="tolSel"></select></div>
+      <div><label for="pSel">Purple voters</label><select id="pSel"></select></div>
+    </div>
+    <div class="btnrow" style="margin-top:.7rem">
+      <button type="button" class="secondary" id="shuffleBtn">New voter layout</button>
+    </div>
+    <p class="hint" id="setupHint"></p>
+    <p class="hint" id="kbHelp">Keyboard: Tab to the grid. Arrow keys move, a number key paints that district, Space paints the district chosen, Delete erases, Shift with an arrow paints as you move. Ctrl+Z undoes, Ctrl+Y redoes, F is fullscreen.</p>
+    <p class="note" id="setupNote"></p>
+  </div>
+
+  <div class="card" id="saveCard">
+    <h2>Saved plans</h2>
+    <div class="grid3">
+      <div><label for="nameIn">Name for this plan</label><input type="text" id="nameIn" maxlength="40" autocomplete="off"></div>
+      <div><label for="savedSel">Saved plans</label><select id="savedSel"></select></div>
+    </div>
+    <div class="btnrow" style="margin-top:.7rem">
+      <button type="button" id="saveBtn">Save plan</button>
+      <button type="button" class="secondary" id="loadBtn">Load plan</button>
+      <button type="button" class="danger" id="delBtn">Delete plan</button>
+    </div>
+    <div class="ask" id="ask" hidden>
+      <p id="askText"></p>
+      <div class="btnrow"><button type="button" id="askYes">Yes</button><button type="button" class="secondary" id="askNo">No</button></div>
+    </div>
+    <p class="hint">Saved plans stay in this browser, on this device only. Loading a plan or an example replaces what is on the grid, and Undo brings it back.</p>
+    <p class="note" id="saveNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Print</h2>
+    <div class="grid3">
+      <div><label for="printWhat">What to print</label><select id="printWhat">
+        <option value="both">Blank grid, then the outcomes and key</option>
+        <option value="blank">Blank grid to draw on</option>
+        <option value="key">Outcomes and key only</option>
+      </select></div>
+    </div>
+    <div class="btnrow" style="margin-top:.7rem">
+      <button type="button" class="secondary" id="previewBtn">Preview pages</button>
+      <button type="button" id="printBtn">Print</button>
+    </div>
+    <p class="hint">The blank grid has this grid's voters, the rules and room for the counts. The outcomes page shows Plans A, B and C on the 10 by 10 voters of 60 Purple and 40 Orange, with the seats each gives, so it shows results even when the result is hidden here.</p>
+  </div>
+
+  <div class="card about">
+    <h2>What this shows, and the words</h2>
+    <p>A made-up grid of voters, each Purple (P) or Orange (O). You draw districts on it: groups of voters who share one seat. In each district the colour with more voters wins the seat. The same voters can win different numbers of seats depending on where the lines go.</p>
+    <h3>How equal is measured</h3>
+    <p>By the number of voters in each district. By default every district must have exactly the same number; you can allow a difference of 1 or 2 voters. One piece means the voters of a district can be reached from each other by stepping across shared edges, so two cells that touch only at a corner are not joined.</p>
+    <h3>When a plan counts</h3>
+    <p>A plan counts only when every voter is in a district, every district is the right size and every district is in one piece. Until then the page says what is missing and in which district, and shows no seats. A district with exactly as many Purple as Orange voters is a tie: it is nobody's seat and is counted apart, so seats plus ties equal the number of districts.</p>
+    <h3>Packing and cracking</h3>
+    <p>Packing is drawing a district so that it holds many more voters of one colour than it needs to win, so those extra votes count for little. Cracking is splitting a colour's voters across several districts so that it is a minority in each. Either can be done to Purple or to Orange: press Swap colours and the lesson works the same the other way round.</p>
+    <h3>No plan is called the fair one</h3>
+    <p>People disagree about which goals matter most when districts are drawn: equal size, compact shapes, competitive districts, keeping communities together, and results that follow each side's share of the votes. A plan can do well on one goal and badly on another. This page checks only equal size and one piece; the other goals are for discussion.</p>
+    <h3>In the United States</h3>
+    <p>Most states redraw their congressional districts after each census, and the districts within a state must be close to equal in population. The voters here are made up and the grid is not a real place.</p>
+    <h3>Predicting first</h3>
+    <p>Press Hide result, load an example plan or paint one, ask the class how many seats each colour will win, then press Show result. While the result is hidden, no seat or winner is on the page, in its title or read out.</p>
+  </div>
+</div>
+
+<div id="printArea" class="pk-paper"></div>
+
+<script>
+(function () {
+  'use strict';
+  var M = window.RdgModel;
+  var KEY = 'rdg_plans_v1';
+  var TINTS = ['#cdeac0', '#b7e3dc', '#f4efb0', '#dcdcdc', '#d9e8a2', '#e2d6bd', '#b7d8b2', '#cfe5f0'];
+  var MAX_SHOWN = 5;          // problems listed on the board; the rest are counted
+  var MAX_PLANS = 40;
+  var UNDO_MAX = 100;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  /* ---------------- state ---------------- */
+  var S = {
+    w: 10, h: 10, k: 5, tol: 0, voters: M.PRESET_VOTERS, districts: blank(100), tool: 1, hidden: false, cur: 0, seed: 0
+  };
+  function blank(n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
+  var undoStack = [], redoStack = [];
+  var lastProblems = [], lastValid = false;
+
+  function snapshot() {
+    return JSON.stringify({ w: S.w, h: S.h, k: S.k, tol: S.tol, voters: S.voters, plan: M.encodePlan(S.districts), seed: S.seed });
+  }
+  function restore(text) {
+    var o = JSON.parse(text);
+    S.w = o.w; S.h = o.h; S.k = o.k; S.tol = o.tol; S.voters = o.voters; S.seed = o.seed || 0;
+    S.districts = M.decodePlan(o.plan, o.w * o.h, o.k) || blank(o.w * o.h);
+    if (S.tool > S.k) S.tool = 1;
+    if (S.cur >= S.w * S.h) S.cur = 0;
+  }
+  function pushUndo(before) {
+    undoStack.push(before);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack = [];
+  }
+  function painted() { for (var i = 0; i < S.districts.length; i++) if (S.districts[i]) return true; return false; }
+
+  /* ---------------- live region: one voice, only for what changed ---------------- */
+  var liveEl = $('live'), liveTimer = null;
+  function say(text) {
+    if (!text) return;
+    clearTimeout(liveTimer);
+    liveEl.textContent = '';
+    liveTimer = setTimeout(function () { liveEl.textContent = text; }, 40);
+  }
+
+  /* ---------------- the check, in this page's words ---------------- */
+  function current() { return M.check({ w: S.w, h: S.h, k: S.k, tol: S.tol, voters: S.voters, districts: S.districts }); }
+  function votersLine(res) {
+    var t = res.cells;
+    return t + ' voters: ' + res.votes.P + ' Purple (' + M.percent(res.votes.P, t) + '%), ' + res.votes.O + ' Orange (' + M.percent(res.votes.O, t) + '%).';
+  }
+  function ruleLine(res) {
+    return 'Each district: ' + (res.lo === res.hi ? 'exactly ' + res.lo : res.lo + ' to ' + res.hi) + ' voters, one piece.';
+  }
+  function presetNow() {
+    if (S.w !== 10 || S.h !== 10 || S.k !== 5) return null;
+    var plain = S.voters === M.PRESET_VOTERS, swapped = S.voters === M.swapColours(M.PRESET_VOTERS);
+    if (!plain && !swapped) return null;
+    var text = M.encodePlan(S.districts);
+    for (var i = 0; i < M.PRESETS.length; i++) if (M.PRESETS[i].plan === text) return M.PRESETS[i];
+    return null;
+  }
+
+  /* ---------------- the grid ---------------- */
+  var box = $('gridBox'), cellEls = [], builtW = 0, builtH = 0, cellPx = 56;
+  function buildGrid() {
+    clear(box); cellEls = [];
+    for (var y = 0; y < S.h; y++) {
+      var row = el('div', 'rdg-row-c'); row.setAttribute('role', 'row');
+      for (var x = 0; x < S.w; x++) {
+        var c = el('div', 'rdg-cell'); c.setAttribute('role', 'gridcell');
+        c.id = 'rc' + (y * S.w + x);
+        var n = el('span', 'n'), v = el('span', 'v');
+        c.appendChild(n); c.appendChild(v);
+        c._n = n; c._v = v;
+        row.appendChild(c); cellEls.push(c);
+      }
+      box.appendChild(row);
+    }
+    builtW = S.w; builtH = S.h;
+  }
+  function cellLabel(i) {
+    var x = i % S.w, y = (i - x) / S.w, d = S.districts[i];
+    return 'Row ' + (y + 1) + ', column ' + (x + 1) + ', ' + (S.voters[i] === 'P' ? 'Purple' : 'Orange') + ' voter, ' + (d ? 'district ' + d : 'not in a district yet');
+  }
+  function renderCell(i) {
+    var c = cellEls[i], d = S.districts[i], x = i % S.w, y = (i - x) / S.w;
+    c.style.background = d ? TINTS[d - 1] : '#fff';
+    c._n.textContent = d ? String(d) : '';
+    var vs = S.voters[i] === 'P';
+    c._v.className = 'v ' + (vs ? 'p' : 'o');
+    c._v.textContent = vs ? 'P' : 'O';
+    c.setAttribute('aria-label', cellLabel(i));
+    var lastx = x === S.w - 1, lasty = y === S.h - 1;
+    c.classList.toggle('lastx', lastx);
+    c.classList.toggle('lasty', lasty);
+    c.classList.toggle('bx', !lastx && S.districts[i + 1] !== d);
+    c.classList.toggle('by', !lasty && S.districts[i + S.w] !== d);
+    c.classList.toggle('cur', i === S.cur);
+  }
+  function renderGrid() {
+    if (builtW !== S.w || builtH !== S.h || cellEls.length !== S.w * S.h) buildGrid();
+    for (var i = 0; i < cellEls.length; i++) renderCell(i);
+    box.setAttribute('aria-activedescendant', 'rc' + S.cur);
+    box.setAttribute('aria-label', 'Voter grid, ' + S.w + ' by ' + S.h + ', ' + S.k + ' districts');
+  }
+  function moveCursor(i) {
+    var old = cellEls[S.cur];
+    if (old) old.classList.remove('cur');
+    S.cur = i;
+    cellEls[i].classList.add('cur');
+    box.setAttribute('aria-activedescendant', 'rc' + i);
+  }
+
+  /* ---------------- fitting: the biggest cell that keeps the whole board in the window ---------------- */
+  var stageEl = $('stage'), mainEl = $('main');
+  function fit() {
+    var full = stageEl.classList.contains('is-fullscreen');
+    var cs = getComputedStyle(stageEl);
+    var padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    var W = stageEl.clientWidth - padX - 8;
+    var wide = W >= 880;
+    mainEl.classList.toggle('stack', !wide);
+    var byW = wide ? Math.floor((W - 410 - 18) / S.w) : Math.floor(W / S.w);
+    var byH = 96;
+    if (full) byH = Math.floor((stageEl.clientHeight - padY - $('bar').offsetHeight - 10 - 12) / S.h);
+    var cell = Math.max(24, Math.min(byW, byH, full ? 92 : 64));
+    cellPx = cell;
+    var disc = cell >= 52 ? Math.max(32, Math.round(cell * 0.5)) : Math.max(14, Math.round(cell * 0.55));
+    var vfs = cell >= 52 ? Math.max(24, Math.min(36, Math.round(disc * 0.72))) : Math.max(10, Math.round(cell * 0.4));
+    var nfs = cell >= 52 ? Math.max(24, Math.min(34, Math.round(cell * 0.4))) : Math.max(10, Math.round(cell * 0.36));
+    box.style.setProperty('--cell', cell + 'px');
+    box.style.setProperty('--disc', disc + 'px');
+    box.style.setProperty('--vfs', vfs + 'px');
+    box.style.setProperty('--nfs', nfs + 'px');
+    box.style.width = (cell * S.w + 8) + 'px';
+  }
+
+  /* ---------------- tools row ---------------- */
+  var toolsEl = $('tools'), builtK = 0;
+  function renderTools() {
+    if (builtK !== S.k) {
+      clear(toolsEl);
+      for (var d = 1; d <= S.k; d++) {
+        var b = el('button', 'chip', String(d)); b.type = 'button';
+        b.style.background = TINTS[d - 1];
+        b.setAttribute('data-d', String(d));
+        b.setAttribute('aria-label', 'District ' + d);
+        toolsEl.appendChild(b);
+      }
+      var e = el('button', 'chip erase', 'Erase'); e.type = 'button'; e.setAttribute('data-d', '0'); e.setAttribute('aria-label', 'Erase');
+      toolsEl.appendChild(e);
+      builtK = S.k;
+    }
+    var kids = toolsEl.children;
+    for (var i = 0; i < kids.length; i++) kids[i].setAttribute('aria-pressed', String(+kids[i].getAttribute('data-d') === S.tool));
+  }
+  toolsEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-d]') : null;
+    if (!b) return;
+    S.tool = +b.getAttribute('data-d');
+    renderTools();
+    say(S.tool ? 'District ' + S.tool + ' chosen.' : 'Erase chosen.');
+  });
+
+  /* ---------------- the board's readout ---------------- */
+  function bar2(parts) {
+    var b = el('div', 'rdg-bar2');
+    parts.forEach(function (p) {
+      if (!p.w) return;
+      var s = el('span', p.cls, p.text); s.style.flex = p.w + ' 1 0'; b.appendChild(s);
+    });
+    return b;
+  }
+  function seatSentence(res) {
+    return 'Purple: ' + M.shareLine('Purple', res) + '. Orange: ' + M.shareLine('Orange', res) + '. Ties ' + res.seats.tie + '.';
+  }
+  function renderPanel() {
+    var res = current(), pm = presetNow();
+    $('pVoters').textContent = votersLine(res);
+    $('pRule').textContent = res.valid ? '' : ruleLine(res);
+    $('pRule').hidden = res.valid;
+    var st = $('pStatus'), rs = $('pResult');
+    clear(st); clear(rs);
+    /* what the plan on the grid is: its name and shape always, what it teaches only when the result is shown */
+    var pc = $('planCard');
+    if (pm) {
+      pc.hidden = false;
+      $('planTitle').textContent = pm.name + ': ' + pm.short;
+      $('planText').textContent = (res.valid && !S.hidden) ? pm.what : S.hidden ? 'The result is hidden, so what this plan does is not said yet. Press Show result.' : 'What this plan does is said once the plan is finished.';
+    } else pc.hidden = true;
+    var pbs = $('plans').children;
+    for (var q = 0; q < pbs.length; q++) pbs[q].setAttribute('aria-pressed', String(!!pm && pbs[q].getAttribute('data-plan') === pm.id));
+    var placed = res.cells - res.unassigned;
+    if (res.valid) {
+      st.appendChild(el('p', 'ok', 'Finished: all voters placed.'));
+      if (S.hidden) {
+        rs.appendChild(el('p', 'k', 'Result hidden. Ask the class to predict, then press Show result.'));
+      } else {
+        var lines = el('div', 'rdg-lines');
+        lines.appendChild(el('p', '', 'Purple: ' + M.shareLine('Purple', res)));
+        lines.appendChild(el('p', '', 'Orange: ' + M.shareLine('Orange', res)));
+        lines.appendChild(el('p', '', 'Ties (nobody’s seat): ' + res.seats.tie));
+        rs.appendChild(lines);
+        var tot = res.cells;
+        function barRow(label, bar) { var r = el('div', 'rdg-barrow'); r.appendChild(el('span', 'lbl', label)); r.appendChild(bar); return r; }
+        rs.appendChild(barRow('Votes', bar2([{ w: res.votes.P, cls: 'sp', text: 'P ' + M.percent(res.votes.P, tot) + '%' }, { w: res.votes.O, cls: 'so', text: 'O ' + M.percent(res.votes.O, tot) + '%' }])));
+        rs.appendChild(barRow('Seats', bar2(res.districts.map(function (d) { return { w: 1, cls: d.winner === 'P' ? 'sp' : d.winner === 'O' ? 'so' : 'st', text: d.winner === 'P' ? 'P' : d.winner === 'O' ? 'O' : 'T' }; }))));
+        var tb = el('table', 'rdg-tbl');
+        var hr = el('tr'); ['District', 'Purple', 'Orange', 'Winner'].forEach(function (t, i) { var th = el('th', i === 1 || i === 2 ? 'num' : '', t); th.scope = 'col'; hr.appendChild(th); });
+        var thead = el('thead'); thead.appendChild(hr); tb.appendChild(thead);
+        var tbody = el('tbody');
+        res.districts.forEach(function (d) {
+          var tr = el('tr'), th = el('th', '', String(d.id)); th.scope = 'row'; tr.appendChild(th);
+          tr.appendChild(el('td', 'num', String(d.purple))); tr.appendChild(el('td', 'num', String(d.orange)));
+          tr.appendChild(el('td', '', d.winner === 'P' ? 'Purple' : d.winner === 'O' ? 'Orange' : 'Tie'));
+          tbody.appendChild(tr);
+        });
+        tb.appendChild(tbody); rs.appendChild(tb);
+      }
+    } else {
+      st.appendChild(el('p', 'k', 'Not a finished plan yet: ' + placed + ' of ' + res.cells + ' voters are in a district.'));
+      var ul = el('ul'), shown = res.problems.slice(0, MAX_SHOWN);
+      shown.forEach(function (t) { ul.appendChild(el('li', '', t)); });
+      if (res.problems.length > shown.length) ul.appendChild(el('li', 'muted', 'and ' + (res.problems.length - shown.length) + ' more to fix.'));
+      st.appendChild(ul);
+      rs.appendChild(el('p', 'muted', S.hidden ? 'Nothing is counted until the plan is finished.' : 'No seats are counted until the plan is finished.'));
+    }
+    $('hideBtn').textContent = S.hidden ? 'Show result' : 'Hide result';
+    return res;
+  }
+
+  function renderUndo() {
+    $('undoBtn').setAttribute('aria-disabled', String(!undoStack.length));
+    $('redoBtn').setAttribute('aria-disabled', String(!redoStack.length));
+  }
+
+  /* ---------------- the setup card ---------------- */
+  function renderControls() {
+    var sizeSel = $('sizeSel'), kSel = $('kSel'), tolSel = $('tolSel'), pSel = $('pSel');
+    if (!sizeSel.options.length) {
+      M.offered().forEach(function (o) { var op = el('option', '', o.w + ' by ' + o.h + ' (' + o.w * o.h + ' voters)'); op.value = String(o.w); sizeSel.appendChild(op); });
+      M.TOLERANCES.forEach(function (t) { var op = el('option', '', t === 0 ? 'Exactly the same number of voters' : 'Within ' + t + (t === 1 ? ' voter' : ' voters')); op.value = String(t); tolSel.appendChild(op); });
+    }
+    sizeSel.value = String(S.w);
+    clear(kSel);
+    M.districtCounts(S.w, S.h).forEach(function (k) { var op = el('option', '', k + ' districts of ' + (S.w * S.h / k) + ' voters'); op.value = String(k); kSel.appendChild(op); });
+    kSel.value = String(S.k);
+    tolSel.value = String(S.tol);
+    var cells = S.w * S.h, nowP = 0;
+    for (var i = 0; i < cells; i++) if (S.voters[i] === 'P') nowP++;
+    var counts = M.purpleChoices(cells);
+    if (counts.indexOf(nowP) < 0) counts.push(nowP);
+    counts.sort(function (a, b) { return a - b; });
+    clear(pSel);
+    counts.forEach(function (n) { var op = el('option', '', n + ' Purple, ' + (cells - n) + ' Orange (' + M.percent(n, cells) + '% Purple)'); op.value = String(n); pSel.appendChild(op); });
+    pSel.value = String(nowP);
+    var res = current();
+    $('setupHint').textContent = 'Equal size is measured in voters: ' + (res.lo === res.hi ? 'every district must have exactly ' + res.lo + '.' : 'every district must have ' + res.lo + ' to ' + res.hi + '.') + ' The three example plans use the 10 by 10 grid of 60 Purple and 40 Orange voters.';
+  }
+
+  function renderAll() {
+    renderControls(); renderTools(); renderGrid(); var res = renderPanel(); renderUndo(); fit();
+    lastValid = res.valid; lastProblems = res.problems.slice();
+    return res;
+  }
+
+  /* ---------------- changing things: every change is one Undo step ---------------- */
+  function change(fn, message) {
+    var before = snapshot();
+    fn();
+    var after = snapshot();
+    if (after === before) return false;
+    pushUndo(before);
+    var oldValid = lastValid, oldProblems = lastProblems;
+    var res = renderAll();
+    say(message ? message + ' ' + after_say(res, oldValid, oldProblems) : after_say(res, oldValid, oldProblems));
+    return true;
+  }
+  /* what to say after a change: only the new facts, never a result the teacher has hidden */
+  function after_say(res, oldValid, oldProblems) {
+    var out = [];
+    if (res.valid) {
+      if (!oldValid) out.push(S.hidden ? 'The plan is finished. The result is hidden.' : 'The plan is finished. ' + seatSentence(res));
+    } else {
+      var fresh = res.problems.filter(function (p) { return oldProblems.indexOf(p) < 0; });
+      if (fresh.length) out.push(fresh.slice(0, 2).join(' '));
+      else if (oldValid) out.push('The plan is no longer finished.');
+    }
+    return out.join(' ');
+  }
+
+  $('sizeSel').addEventListener('change', function () {
+    var n = +this.value;
+    change(function () {
+      S.w = S.h = n;
+      var ks = M.districtCounts(n, n);
+      if (ks.indexOf(S.k) < 0) {
+        var best = ks[0]; ks.forEach(function (k) { if (Math.abs(k - S.k) < Math.abs(best - S.k)) best = k; });
+        S.k = best;
+      }
+      S.seed = 1;
+      S.voters = M.makeVoters(n, n, M.purpleChoices(n * n)[2] || Math.round(n * n * 0.5), S.seed);
+      S.districts = blank(n * n); S.cur = 0; if (S.tool > S.k) S.tool = 1;
+    }, 'Grid ' + n + ' by ' + n + '.');
+  });
+  $('kSel').addEventListener('change', function () {
+    var k = +this.value;
+    change(function () { S.k = k; S.districts = S.districts.map(function (d) { return d > k ? 0 : d; }); if (S.tool > k) S.tool = 1; }, k + ' districts.');
+  });
+  $('tolSel').addEventListener('change', function () { var t = +this.value; change(function () { S.tol = t; }, 'Equal size rule changed.'); });
+  $('pSel').addEventListener('change', function () {
+    var n = +this.value;
+    change(function () { S.seed = (S.seed || 0) + 1; S.voters = M.makeVoters(S.w, S.h, n, S.seed); }, n + ' Purple voters.');
+  });
+  $('shuffleBtn').addEventListener('click', function () {
+    change(function () {
+      var nP = 0; for (var i = 0; i < S.voters.length; i++) if (S.voters[i] === 'P') nP++;
+      S.seed = (S.seed || 0) + 1; S.voters = M.makeVoters(S.w, S.h, nP, S.seed);
+    }, 'New voter layout.');
+  });
+  $('swapBtn').addEventListener('click', function () { change(function () { S.voters = M.swapColours(S.voters); }, 'Purple and Orange swapped.'); });
+  $('clearBtn').addEventListener('click', function () {
+    if (!painted()) { say('Nothing to clear.'); return; }
+    change(function () { S.districts = blank(S.w * S.h); }, 'Districts cleared. Undo brings them back.');
+  });
+  $('plans').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-plan]') : null;
+    if (!b) return;
+    var p = M.presetById(b.getAttribute('data-plan'));
+    var swapped = S.voters === M.swapColours(M.PRESET_VOTERS);
+    var had = painted();
+    var changed = change(function () {
+      S.w = S.h = 10; S.k = 5; S.tol = 0; S.seed = 0;
+      S.voters = swapped ? M.swapColours(M.PRESET_VOTERS) : M.PRESET_VOTERS;
+      S.districts = p.districts.slice(); S.cur = 0; if (S.tool > 5) S.tool = 1;
+    }, p.name + ' loaded.' + (had ? ' Undo brings back what was there.' : ''));
+    if (!changed) say(p.name + ' is already on the grid.');
+  });
+  $('hideBtn').addEventListener('click', function () {
+    S.hidden = !S.hidden;
+    var res = renderAll();
+    if (S.hidden) say('Result hidden.');
+    else say(res.valid ? 'Result shown. ' + seatSentence(res) : 'Result shown. No seats are counted until the plan is finished.');
+  });
+
+  /* ---------------- undo / redo ---------------- */
+  function undo() {
+    if (!undoStack.length) { say('Nothing to undo.'); return; }
+    redoStack.push(snapshot());
+    restore(undoStack.pop());
+    var oldValid = lastValid, oldP = lastProblems;
+    var res = renderAll();
+    say('Undone. ' + after_say(res, oldValid, oldP));
+  }
+  function redo() {
+    if (!redoStack.length) { say('Nothing to redo.'); return; }
+    undoStack.push(snapshot());
+    restore(redoStack.pop());
+    var oldValid = lastValid, oldP = lastProblems;
+    var res = renderAll();
+    say('Redone. ' + after_say(res, oldValid, oldP));
+  }
+  $('undoBtn').addEventListener('click', undo);
+  $('redoBtn').addEventListener('click', redo);
+
+  /* ---------------- painting: pointer (mouse, pen, touch), one drag is one Undo step ---------------- */
+  var stroke = null;
+  function cellAt(e) {
+    var r = box.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left - box.clientLeft) / cellPx), y = Math.floor((e.clientY - r.top - box.clientTop) / cellPx);
+    if (x < 0 || y < 0 || x >= S.w || y >= S.h) return null;
+    return { x: x, y: y };
+  }
+  function paintCell(x, y) {
+    var i = y * S.w + x;
+    if (S.districts[i] === S.tool) return false;
+    S.districts[i] = S.tool;
+    renderCell(i); refreshBorders(x, y);
+    return true;
+  }
+  function refreshBorders(x, y) {
+    var i = y * S.w + x;
+    if (x > 0) renderCell(i - 1);
+    if (y > 0) renderCell(i - S.w);
+  }
+  function startStroke(before) { stroke = { before: before, last: null, changed: false, painted: {} }; }
+  function strokePaint(c) {
+    if (!stroke || !c) { if (stroke) stroke.last = null; return; }
+    var cells = stroke.last ? M.lineCells(stroke.last.x, stroke.last.y, c.x, c.y) : [[c.x, c.y]];
+    for (var j = 0; j < cells.length; j++) {
+      if (paintCell(cells[j][0], cells[j][1])) { stroke.changed = true; }
+    }
+    stroke.last = c;
+    moveCursor(c.y * S.w + c.x);
+    renderPanel();
+  }
+  function endStroke() {
+    if (!stroke) return;
+    var s = stroke; stroke = null;
+    if (!s.changed) return;
+    pushUndo(s.before);
+    var oldValid = lastValid, oldP = lastProblems;
+    var res = renderAll();
+    var d = S.tool, msg;
+    if (d) {
+      var row = res.districts[d - 1];
+      msg = 'District ' + d + ' has ' + row.size + ' of ' + res.target + ' voters.';
+    } else msg = 'Erased. ' + (res.cells - res.unassigned) + ' of ' + res.cells + ' voters are in a district.';
+    say(msg + ' ' + after_say(res, oldValid, oldP));
+  }
+  box.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    box.focus({ preventScroll: true });
+    box.classList.remove('kb');
+    var c = cellAt(e); if (!c) return;
+    try { box.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer */ }
+    startStroke(snapshot());
+    stroke.id = e.pointerId;
+    strokePaint(c);
+  });
+  box.addEventListener('pointermove', function (e) {
+    if (!stroke || stroke.id !== e.pointerId) return;
+    e.preventDefault();
+    var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+    if (evs.length > 1) evs.forEach(function (ce) { strokePaint(cellAt(ce)); }); else strokePaint(cellAt(e));
+  });
+  function pointerEnd(e) { if (stroke && stroke.id === e.pointerId) endStroke(); }
+  box.addEventListener('pointerup', pointerEnd);
+  box.addEventListener('pointercancel', pointerEnd);
+  box.addEventListener('lostpointercapture', pointerEnd);
+
+  /* ---------------- painting: keyboard ---------------- */
+  var kbStroke = false;
+  function kbEnd() { if (kbStroke) { kbStroke = false; endStroke(); } }
+  function paintCursorOnce(value) {
+    var before = snapshot(), i = S.cur, x = i % S.w, y = (i - x) / S.w;
+    var keep = S.tool; S.tool = value;
+    var did = paintCell(x, y);
+    S.tool = keep;
+    if (!did) { say(value ? 'Already district ' + value + '.' : 'Already empty.'); return; }
+    pushUndo(before);
+    var oldValid = lastValid, oldP = lastProblems;
+    var res = renderAll();
+    var row = value ? res.districts[value - 1] : null;
+    say((row ? 'District ' + value + ' has ' + row.size + ' of ' + res.target + ' voters.' : 'Erased. ' + (res.cells - res.unassigned) + ' of ' + res.cells + ' voters are in a district.') + ' ' + after_say(res, oldValid, oldP));
+  }
+  box.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key, x = S.cur % S.w, y = (S.cur - x) / S.w, nx = x, ny = y;
+    if (k === 'ArrowLeft') nx = Math.max(0, x - 1);
+    else if (k === 'ArrowRight') nx = Math.min(S.w - 1, x + 1);
+    else if (k === 'ArrowUp') ny = Math.max(0, y - 1);
+    else if (k === 'ArrowDown') ny = Math.min(S.h - 1, y + 1);
+    else if (k === 'Home') nx = 0;
+    else if (k === 'End') nx = S.w - 1;
+    else if (/^[0-9]$/.test(k)) {
+      var n = +k; e.preventDefault(); e.stopPropagation();
+      if (n > S.k) { say('There are only ' + S.k + ' districts.'); return; }
+      S.tool = n; renderTools(); paintCursorOnce(n); return;
+    } else if (k === 'Delete' || k === 'Backspace' || k === 'e' || k === 'E') { e.preventDefault(); paintCursorOnce(0); return; }
+    else if (k === ' ' || k === 'Enter') { e.preventDefault(); paintCursorOnce(S.tool); return; }
+    else return;
+    e.preventDefault();
+    box.classList.add('kb');
+    if (nx === x && ny === y) return;
+    if (e.shiftKey) {
+      if (!stroke) { startStroke(snapshot()); kbStroke = true; stroke.id = 'kb'; stroke.last = { x: x, y: y }; if (paintCell(x, y)) stroke.changed = true; }
+      strokePaint({ x: nx, y: ny });
+    } else { kbEnd(); moveCursor(ny * S.w + nx); }
+  });
+  box.addEventListener('keyup', function (e) { if (e.key === 'Shift') kbEnd(); });
+  box.addEventListener('blur', function () { kbEnd(); box.classList.remove('kb'); });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    if (typing) return;
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) { e.preventDefault(); undo(); return; }
+    if (mod && !e.altKey && (e.key === 'y' || e.key === 'Y' || ((e.key === 'z' || e.key === 'Z') && e.shiftKey))) { e.preventDefault(); redo(); return; }
+    if (mod || e.altKey || e.defaultPrevented) return;
+    if (/^[0-9]$/.test(e.key) && t !== box) {
+      var n = +e.key;
+      if (n <= S.k) { S.tool = n; renderTools(); say(n ? 'District ' + n + ' chosen.' : 'Erase chosen.'); }
+    }
+  });
+
+  /* ---------------- the stage ---------------- */
+  var stage = Stage.mount(stageEl, {
+    button: $('fsBtn'),
+    labels: { enter: 'Fullscreen', exit: 'Exit fullscreen' },
+    onChange: function () { fit(); setTimeout(fit, 60); }
+  });
+  window.addEventListener('resize', function () { fit(); });
+  /* the suites' hook: set a state through the same Undo path as the buttons */
+  window.rdg = {
+    S: S, stage: stage, fit: fit,
+    set: function (o) {
+      change(function () {
+        if (o.w) { S.w = S.h = o.w; }
+        if (o.k) S.k = o.k;
+        if (o.tol != null) S.tol = o.tol;
+        if (o.voters) S.voters = o.voters;
+        if (o.plan) S.districts = M.decodePlan(o.plan, S.w * S.h, S.k);
+        S.cur = 0; if (S.tool > S.k) S.tool = 1;
+      });
+      if (o.hidden != null && o.hidden !== S.hidden) $('hideBtn').click();
+    },
+    undoDepth: function () { return undoStack.length; }
+  };
+
+  /* ---------------- saved plans (rdg_plans_v1) ---------------- */
+  var failEl = $('saveFail'), failShown = false, listState = { state: 'empty', plans: [], skipped: 0, raw: [] };
+  Store.configure({ toolName: 'Redistricting Grid', onQuota: function () { /* said once by saveFailed() */ } });
+  function saveFailed(blocked) {
+    var text = (blocked
+      ? 'Could not save: this browser is blocking storage for this site. The plan is kept on this page only and will be gone when you close or reload it.'
+      : 'Could not save: this browser’s storage for this site is full or blocked. Your plan is still open on this page, but it will be lost when you close or reload it. Delete a saved plan you no longer need and try again.');
+    if (!failShown) { failEl.textContent = text; failEl.hidden = false; failShown = true; }
+  }
+  function saveWorked() { if (failShown) { failEl.hidden = true; failEl.textContent = ''; failShown = false; } }
+
+  /* Read the stored record FRESH, never from memory: { state: 'empty' | 'ok' | 'unreadable' | 'newer', plans: [clean], raw: [every entry as stored], skipped } */
+  function readStore() {
+    var out = { state: 'empty', plans: [], raw: [], skipped: 0 };
+    var raw = null;
+    if (Store.isBlocked()) {
+      var mem = Store.get(KEY, { default: null });
+      if (mem && Array.isArray(mem.plans)) { out.raw = mem.plans; out.state = 'ok'; }
+    } else {
+      try { raw = window.localStorage.getItem(KEY); } catch (err) { raw = null; }
+      if (raw === null) return out;
+      var u = Store._unwrap(raw);
+      if (!u || u.version === 0 || !u.data || typeof u.data !== 'object' || !Array.isArray(u.data.plans)) { out.state = 'unreadable'; return out; }
+      if (u.version > 1) { out.state = 'newer'; return out; }
+      out.raw = u.data.plans; out.state = 'ok';
+    }
+    out.raw.forEach(function (r) {
+      var v = M.validateRecord(r);
+      if (v) out.plans.push(v); else out.skipped++;
+    });
+    return out;
+  }
+  /* A write: re-read, change what is there, write it back. Returns 'ok', 'blocked', 'failed' or 'refused' (an unreadable record is never replaced here). */
+  function writePlans(mutate) {
+    var cur = readStore();
+    if (cur.state === 'unreadable' || cur.state === 'newer') return 'refused';
+    var next = mutate(cur.raw.slice());
+    var r = Store.set(KEY, { plans: next });
+    if (r.ok) { saveWorked(); return 'ok'; }
+    if (r.blocked) { saveFailed(true); return 'blocked'; }
+    saveFailed(false); return 'failed';
+  }
+  function fmtPlan(p) { return p.name + ' (' + p.w + ' by ' + p.h + ', ' + p.k + ' districts)'; }
+  var savedSel = $('savedSel'), saveNote = $('saveNote');
+  function setSaveNote(t, isErr) { saveNote.textContent = t || ''; saveNote.className = 'note' + (isErr ? ' error' : ''); }
+  function refreshList(keepId) {
+    listState = readStore();
+    var sel = keepId || savedSel.value;
+    clear(savedSel);
+    if (!listState.plans.length) { var o = el('option', '', listState.state === 'ok' || listState.state === 'empty' ? 'No saved plans yet' : 'Saved plans cannot be read'); o.value = ''; savedSel.appendChild(o); }
+    listState.plans.forEach(function (p) { var o = el('option', '', fmtPlan(p)); o.value = p.id; savedSel.appendChild(o); });
+    if (sel) savedSel.value = sel;
+    if (savedSel.value !== sel && listState.plans.length) savedSel.selectedIndex = 0;
+    var has = listState.plans.length > 0;
+    $('loadBtn').setAttribute('aria-disabled', String(!has));
+    $('delBtn').setAttribute('aria-disabled', String(!has));
+    $('saveBtn').setAttribute('aria-disabled', String(listState.state === 'unreadable' || listState.state === 'newer'));
+    var msg = '';
+    if (listState.state === 'unreadable') msg = 'The saved plans on this device cannot be read, so Save is off and the stored record has been left as it is.';
+    else if (listState.state === 'newer') msg = 'The saved plans on this device were made by a newer version of this page, so Save is off and the stored record has been left as it is.';
+    else if (listState.skipped) msg = listState.skipped + (listState.skipped === 1 ? ' saved plan cannot be read and is left as it is.' : ' saved plans cannot be read and are left as they are.');
+    if (msg) setSaveNote(msg, true);
+  }
+  function newId() { var s = ''; for (var i = 0; i < 10; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); return s; }
+  var askEl = $('ask'), askYes = $('askYes'), askNo = $('askNo'), askAfter = null, askAct = null;
+  function ask(text, yesLabel, noLabel, act, returnTo) {
+    $('askText').textContent = text; askYes.textContent = yesLabel; askNo.textContent = noLabel;
+    askAct = act; askAfter = returnTo; askEl.hidden = false; askNo.focus();
+  }
+  function closeAsk() { askEl.hidden = true; askAct = null; if (askAfter) askAfter.focus(); askAfter = null; }
+  askYes.addEventListener('click', function () { var a = askAct; closeAsk(); if (a) a(); });
+  askNo.addEventListener('click', function () { closeAsk(); setSaveNote('Nothing was changed.'); });
+  askEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeAsk(); setSaveNote('Nothing was changed.'); } });
+
+  function doSave(name, replaceId) {
+    var rec = { id: replaceId || newId(), name: name, w: S.w, h: S.h, k: S.k, tol: S.tol, voters: S.voters, plan: M.encodePlan(S.districts) };
+    var result = writePlans(function (raw) {
+      var out = [], done = false;
+      raw.forEach(function (r) { if (replaceId && r && r.id === replaceId) { out.push(rec); done = true; } else out.push(r); });
+      if (!done) out.push(rec);
+      return out;
+    });
+    refreshList(rec.id);
+    if (result === 'ok') { setSaveNote('Saved “' + name + '”.'); say('Saved ' + name + '.'); }
+    else if (result === 'blocked') setSaveNote('“' + name + '” is kept on this page only. It was not saved to this device.', true);
+    else if (result === 'refused') setSaveNote('Nothing was saved: the saved plans on this device cannot be read, and they were left as they are.', true);
+    else setSaveNote('“' + name + '” was not saved.', true);
+  }
+  $('saveBtn').addEventListener('click', function () {
+    if (this.getAttribute('aria-disabled') === 'true') { setSaveNote('Save is off: the saved plans on this device cannot be read.', true); return; }
+    var name = M.cleanName($('nameIn').value);
+    if (!name) { setSaveNote('Type a name for this plan first.', true); $('nameIn').focus(); return; }
+    var fresh = readStore();
+    if (fresh.state === 'unreadable' || fresh.state === 'newer') { refreshList(); setSaveNote('Nothing was saved: the saved plans on this device cannot be read, and they were left as they are.', true); return; }
+    var same = null; fresh.plans.forEach(function (p) { if (p.name.toLowerCase() === name.toLowerCase()) same = p; });
+    if (same) { ask('A saved plan called “' + same.name + '” already exists. Replace it with this plan?', 'Replace it', 'Keep the old one', function () { doSave(name, same.id); }, $('saveBtn')); return; }
+    if (fresh.raw.length >= MAX_PLANS) { setSaveNote('The list is full (' + MAX_PLANS + ' plans). Delete one first.', true); return; }
+    doSave(name, null);
+  });
+  $('loadBtn').addEventListener('click', function () {
+    if (this.getAttribute('aria-disabled') === 'true') return;
+    refreshList(savedSel.value);
+    var id = savedSel.value, rec = null;
+    listState.plans.forEach(function (p) { if (p.id === id) rec = p; });
+    if (!rec) { setSaveNote('That plan is no longer saved. The list is up to date.', true); return; }
+    var had = painted();
+    change(function () {
+      S.w = rec.w; S.h = rec.h; S.k = rec.k; S.tol = rec.tol; S.voters = rec.voters; S.seed = 0;
+      S.districts = M.decodePlan(rec.plan, rec.w * rec.h, rec.k); S.cur = 0; if (S.tool > S.k) S.tool = 1;
+    }, 'Loaded ' + rec.name + '.');
+    $('nameIn').value = rec.name;
+    setSaveNote('Loaded “' + rec.name + '”.' + (had ? ' Undo brings back what was on the grid.' : ''));
+  });
+  $('delBtn').addEventListener('click', function () {
+    if (this.getAttribute('aria-disabled') === 'true') return;
+    refreshList(savedSel.value);
+    var id = savedSel.value, rec = null;
+    listState.plans.forEach(function (p) { if (p.id === id) rec = p; });
+    if (!rec) { setSaveNote('That plan is no longer saved. The list is up to date.', true); return; }
+    ask('Delete the saved plan “' + rec.name + '”? This cannot be undone.', 'Delete it', 'Keep it', function () {
+      var result = writePlans(function (raw) { return raw.filter(function (r) { return !(r && r.id === id); }); });
+      refreshList();
+      if (result === 'ok') { setSaveNote('Deleted “' + rec.name + '”.'); say('Deleted ' + rec.name + '.'); }
+      else setSaveNote('“' + rec.name + '” was not deleted.', true);
+    }, $('delBtn'));
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY && e.key !== null) return;
+    refreshList();
+    setSaveNote('The saved plans were changed in another tab. The list is up to date.');
+  });
+
+  /* ---------------- print ---------------- */
+  PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); for (var a in attrs) e.setAttribute(a, attrs[a]); if (text != null) e.textContent = text; return e; }
+  /* a grid on paper: P is a solid disc with a white P, O an open disc with an O, so it reads in greyscale; a district number sits in its corner */
+  function printGrid(w, h, voters, districts, sizeIn) {
+    var C = 40, W = w * C, H = h * C;
+    var svg = sv('svg', { viewBox: '0 0 ' + (W + 6) + ' ' + (H + 6), width: sizeIn + 'in', height: sizeIn * (H + 6) / (W + 6) + 'in', role: 'img', 'aria-label': 'Grid of ' + w + ' by ' + h + ' voters' });
+    var g = sv('g', { transform: 'translate(3 3)' }); svg.appendChild(g);
+    var x, y, i;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      g.appendChild(sv('rect', { x: x * C, y: y * C, width: C, height: C, fill: '#fff', stroke: '#888', 'stroke-width': 1 }));
+      var cx = x * C + C * 0.58, cy = y * C + C * 0.6;
+      if (voters[i] === 'P') {
+        g.appendChild(sv('circle', { cx: cx, cy: cy, r: C * 0.3, fill: '#111', stroke: '#111', 'stroke-width': 1.5 }));
+        g.appendChild(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, 'font-family': 'Arial, sans-serif', fill: '#fff' }, 'P'));
+      } else {
+        g.appendChild(sv('circle', { cx: cx, cy: cy, r: C * 0.3, fill: '#fff', stroke: '#111', 'stroke-width': 2.5 }));
+        g.appendChild(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, 'font-family': 'Arial, sans-serif', fill: '#111' }, 'O'));
+      }
+      if (districts && districts[i]) g.appendChild(sv('text', { x: x * C + 3, y: y * C + 13, 'font-size': 12, 'font-weight': 700, 'font-family': 'Arial, sans-serif', fill: '#111' }, String(districts[i])));
+    }
+    if (districts) {
+      var d = '';
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        i = y * w + x;
+        if (x < w - 1 && districts[i] !== districts[i + 1]) d += 'M' + ((x + 1) * C) + ' ' + (y * C) + 'v' + C;
+        if (y < h - 1 && districts[i] !== districts[i + w]) d += 'M' + (x * C) + ' ' + ((y + 1) * C) + 'h' + C;
+      }
+      g.appendChild(sv('path', { d: d, stroke: '#000', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'square' }));
+    }
+    g.appendChild(sv('rect', { x: 0, y: 0, width: W, height: H, fill: 'none', stroke: '#000', 'stroke-width': 4 }));
+    return svg;
+  }
+  function pr(tag, text) { return el(tag, '', text); }
+  function blankSheet(first) {
+    var res = current();
+    var box1 = el('div', 'rdg-print');
+    box1.appendChild(pr('h3', 'Redistricting grid'));
+    var who = el('div', 'who'); who.appendChild(el('span', '', 'Name')); who.appendChild(el('span', '', 'Date')); box1.appendChild(who);
+    box1.appendChild(pr('p', 'Draw lines on the grid to split it into ' + S.k + ' districts of ' + (res.lo === res.hi ? res.lo : res.lo + ' to ' + res.hi) + ' voters each. Write a district number in each cell. A solid disc with P is a Purple voter, an open disc with O is an Orange voter.'));
+    var two = el('div', 'two');
+    var left = el('div'); left.appendChild(printGrid(S.w, S.h, S.voters, null, 4.6));
+    var right = el('div');
+    right.appendChild(pr('p', votersLine(res)));
+    var tb = el('table'), hr = el('tr');
+    ['District', 'Purple', 'Orange', 'Winner'].forEach(function (t) { hr.appendChild(el('th', '', t)); });
+    var th = el('thead'); th.appendChild(hr); tb.appendChild(th);
+    var tbody = el('tbody');
+    for (var d = 1; d <= S.k; d++) { var tr = el('tr'); tr.appendChild(el('td', '', String(d))); for (var j = 0; j < 3; j++) tr.appendChild(el('td', '', '')); tbody.appendChild(tr); }
+    tb.appendChild(tbody); right.appendChild(tb);
+    right.appendChild(pr('p', 'Seats: Purple ____  Orange ____  Ties ____'));
+    two.appendChild(left); two.appendChild(right); box1.appendChild(two);
+    var ul = el('ul', 'rules');
+    ul.appendChild(pr('li', 'Every voter is in exactly one district.'));
+    ul.appendChild(pr('li', 'Equal size: ' + (res.lo === res.hi ? 'every district has exactly ' + res.lo + ' voters.' : 'every district has ' + res.lo + ' to ' + res.hi + ' voters.')));
+    ul.appendChild(pr('li', 'One piece: the cells of a district touch along edges. Touching only at a corner does not count.'));
+    ul.appendChild(pr('li', 'A district is won by the colour with more voters. Equal numbers is a tie: nobody’s seat.'));
+    box1.appendChild(ul);
+    if (!first) box1.classList.add('second');
+    return box1;
+  }
+  function keySheet(first) {
+    var b = el('div', 'rdg-print second' + (first ? ' first' : ''));
+    b.appendChild(pr('h3', 'Outcomes and key'));
+    b.appendChild(pr('p', 'Three plans on the same 100 voters: 60 Purple and 40 Orange, in 5 districts of 20. Every plan has every voter in a district, every district at 20 voters and every district in one piece.'));
+    var swapped = S.voters === M.swapColours(M.PRESET_VOTERS);
+    M.PRESETS.forEach(function (p) {
+      var res = M.presetResult(p.id, swapped);
+      var voters = swapped ? M.swapColours(M.PRESET_VOTERS) : M.PRESET_VOTERS;
+      var plan = el('div', 'plan');
+      plan.appendChild(pr('h4', p.name + ': ' + p.short));
+      var two = el('div', 'two');
+      var l = el('div'); l.appendChild(printGrid(10, 10, voters, p.districts, 1.75));
+      var r = el('div');
+      var tb = el('table'), hr = el('tr');
+      ['District', 'Purple', 'Orange', 'Winner'].forEach(function (t) { hr.appendChild(el('th', '', t)); });
+      var th = el('thead'); th.appendChild(hr); tb.appendChild(th);
+      var tbody = el('tbody');
+      res.districts.forEach(function (d) {
+        var tr = el('tr'); tr.appendChild(el('td', '', String(d.id))); tr.appendChild(el('td', '', String(d.purple))); tr.appendChild(el('td', '', String(d.orange)));
+        tr.appendChild(el('td', '', d.winner === 'P' ? 'Purple' : d.winner === 'O' ? 'Orange' : 'Tie')); tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody); r.appendChild(tb);
+      r.appendChild(pr('p', 'Purple: ' + M.shareLine('Purple', res) + '. Orange: ' + M.shareLine('Orange', res) + '. Ties: ' + res.seats.tie + '.'));
+      two.appendChild(l); two.appendChild(r); plan.appendChild(two);
+      plan.appendChild(pr('p', p.what));
+      b.appendChild(plan);
+    });
+    var key = el('div', 'key');
+    key.appendChild(pr('p', 'Equal size is counted in voters. One piece means cells joined along shared edges. A tie is nobody’s seat. Swapping Purple and Orange gives the same lesson the other way round.'));
+    key.appendChild(pr('p', 'People disagree about which goals matter most: equal size, compact shapes, competitive districts, keeping communities together, and results that follow each side’s share of the votes. No plan here is called the fair one.'));
+    b.appendChild(key);
+    return b;
+  }
+  var built = false;
+  function renderPrint() {
+    var what = $('printWhat').value;
+    built = true;
+    PrintKit.renderSet($('printArea'), function () {
+      var wrap = el('div');
+      if (what === 'key') wrap.appendChild(keySheet(true));
+      else { wrap.appendChild(blankSheet(true)); if (what === 'both') wrap.appendChild(keySheet(false)); }
+      return wrap;
+    }, { mode: 'blank', count: 1, sheet: 'page', header: false, footer: false });
+    return true;
+  }
+  var previewBtn = $('previewBtn'), printBtn = $('printBtn');
+  printBtn.addEventListener('click', function () { if (renderPrint()) window.print(); });
+  previewBtn.addEventListener('click', function () {
+    if (renderPrint()) PrintKit.preview({ trigger: previewBtn, onPrint: function () { printBtn.click(); }, onClose: function () { built = false; } });
+  });
+  window.addEventListener('beforeprint', function () { if (!built) renderPrint(); });
+  window.addEventListener('afterprint', function () { built = false; });
+
+  /* ---------------- start ---------------- */
+  refreshList();
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
+  window.__ready = true;
+})();
+</script>
+<script src="../_shared/sw-register.js" defer></script>
+</body>
+</html>

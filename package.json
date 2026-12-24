@@ -672,6 +672,8 @@
     "test:ela-warmup": "node Tools/ela-warmup/test/smoke-ela-warmup.mjs",
     "test:ela-warmup-seen": "node Tools/ela-warmup/test/smoke-seen-records.mjs",
     "test:rdg-model": "node Tools/redistricting-grid/test/rdg-model.test.mjs",
+    "test:redistricting-grid": "node Tools/redistricting-grid/test/smoke-redistricting-grid.mjs",
+    "test:rdg-save": "node Tools/redistricting-grid/test/smoke-save.mjs",
     "test:agenda-ela-fill": "node Tools/daily-agenda-slide/test/smoke-ela-fill.mjs",
     "test:editing-paragraphs-logic": "node Tools/daily-editing-warmup-generator/test/paragraphs-logic.test.mjs",
     "test:editing-paragraph": "node Tools/daily-editing-warmup-generator/test/smoke-paragraph.mjs",
