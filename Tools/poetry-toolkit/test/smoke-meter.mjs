@@ -180,9 +180,10 @@ try {
     await settle(page, 80);
     eq(await page.$$eval('#meterList .mt-line:first-child .mt-chip', cs => cs.map(c => c.dataset.mark).join('')), '/x/x/x..', 'editing a word drops only its marks (' + '/x/x/x..' + ')');
     ok(/syllables? left to mark/.test((await names(page))[0]), 'so the line has no name until it is marked again');
-    await page.fill('#linesInput', LONGFELLOW.join('\n'));
-    await settle(page, 80);
-    eq((await names(page))[0], 'trochaic tetrameter', 'typing the text back is a text state this poem has read: its words come back with their marks');
+    await page.focus('#linesInput'); await page.keyboard.press('Control+z'); await settle(page, 80);
+    eq(await page.inputValue('#linesInput'), 'Tell me not in mournful numbers\nLife is not an empty dream', 'Ctrl+Z puts the word back');
+    await page.keyboard.press('Control+z'); await settle(page, 80);
+    eq((await names(page))[0], 'trochaic tetrameter', 'and its marks with it');
     // a word's count changed beside its chips
     await page.click('#meterList .mt-wordbtn[data-key="mournful"]'); await settle(page, 100);
     ok(await page.$eval('#countDialog', d => d.open), 'a click on the word opens its count dialog');
@@ -373,6 +374,21 @@ try {
     // pasted text shares words with marked text: no marks
     await page.click('#linesInput'); await page.keyboard.press('End'); await page.keyboard.insertText('\nrage rage'); await settle(page, 80);
     eq(await chips(), ['x', '. .'], 'a pasted line of the same words has no marks');
+    // typed letter by letter, then edited: the states passed through while typing had no marks, and must not bring that back
+    const typed = async t => { await page.click('#linesInput'); await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await page.keyboard.type(t); await settle(page, 80); };
+    const markAll = async m => { for (let i = 0; i < m.length; i++) { await page.locator('.mt-chip').nth(i).focus(); await keys(page, m[i] === '/' ? 's' : 'u'); } };
+    await typed('the cat sat'); await markAll('x//');
+    await caret(11); await page.keyboard.press('Backspace'); await settle(page, 80);
+    eq(await chips(), ['x / .'], 'one Backspace in a typed poem: only the word it touched loses its mark');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+    await page.keyboard.type(' ran'); await settle(page, 80);
+    eq(await chips(), ['x / .'], 'another word typed in its place: the others keep their marks');
+    await page.click('#clearMarksBtn'); await settle(page, 60);
+    await caret(11); for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace'); await settle(page, 80);
+    eq(await chips(), ['. .'], 'marks that were cleared do not come back when a word is taken out');
+    await typed('the night is dark'); await markAll('x/x/');
+    await caret(0, 17); await page.keyboard.insertText('the end'); await settle(page, 80);
+    eq(await chips(), ['. .'], 'a poem put over a selected one keeps none of its marks');
     // a new poem keeps nothing of another poem's marks
     await page.click('#newBtn'); await settle(page, 100);
     await page.selectOption('#formSelect', 'free'); await page.click('#linesInput'); await page.keyboard.insertText('rage rage'); await settle(page, 80);
@@ -423,7 +439,8 @@ try {
     ok(/"Tell/.test(pl) && /not,/.test(pl) && /numbers"/.test(pl), `[${tag}] and so does the Meter view (${pl.slice(0, 30)})`);
     eq(await page.$eval('.pm-key', e => [e.textContent, parseFloat(getComputedStyle(e).fontSize) >= 24]), ['/ stressed · ∪ unstressed', true], `[${tag}] the Meter view says what the marks mean, at 24 px or more`);
     const big = await page.$eval('.pm-line', e => parseFloat(getComputedStyle(e).fontSize));
-    ok(big >= 50, `[${tag}] a short line is set large (${big}px), not at the size of a long one`);
+    ok(big >= 40, `[${tag}] a short line is set large (${big}px), not at the size of a long one`);
+    eq(await page.evaluate(() => new Set([...document.querySelectorAll('.pm-t')].map(t => Math.round(t.getBoundingClientRect().top))).size), 1, `[${tag}] and stands on one row, as a line of verse does`);
     const mid = await page.evaluate(() => { const c = document.querySelector('.present-content'), k = [...c.children].filter(x => x.getBoundingClientRect().height); const top = Math.min(...k.map(x => x.getBoundingClientRect().top)), bot = Math.max(...k.map(x => x.getBoundingClientRect().bottom)); return [(top + bot) / 2, innerHeight / 2, top]; });
     ok(Math.abs(mid[0] - mid[1]) < vp.height * 0.12, `[${tag}] and the line, its marks and its name sit in the middle of the window height (${Math.round(mid[0])} of ${Math.round(mid[1])})`);
     const f = await fontsIn(page, '#presentStage');

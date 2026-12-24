@@ -107,31 +107,43 @@ console.log('112 Poetry Toolkit: meter names, stress marks, the six new forms');
     else if (reg.length && r.state !== 'named') bad.push(s + ' is regular (' + reg[0] + ') but came out ' + r.state);
     else if (r.state === 'named' && !r.regular) bad.push(s + ' named but not regular');
     else if (r.state === 'mixed' && (r.label !== 'mixed' || r.feet.length)) bad.push(s + ' mixed with a label or feet');
-    else if (r.state === 'mostly' && !/^mostly (iambic|trochaic) (dimeter|trimeter|tetrameter|pentameter|hexameter|heptameter|octameter)$/.test(r.label)) bad.push(s + ' mostly ' + r.label);
+    else if (r.state === 'mostly' && !/^mostly (iambic|trochaic|anapestic|dactylic) (dimeter|trimeter|tetrameter|pentameter|hexameter|heptameter|octameter)$/.test(r.label)) bad.push(s + ' mostly ' + r.label);
   }
-  eq([total, bad.slice(0, 5)], [8190, []], 'every pattern of 1 to 12 syllables: named only when regular, every regular line named, "mostly" only for iambic and trochaic lines');
+  eq([total, bad.slice(0, 5)], [8190, []], 'every pattern of 1 to 12 syllables: named only when regular, every regular line named');
   ok(states.named > 50 && states.mostly > 50 && states.mixed > 7000, `and the spread is sensible (${JSON.stringify(states)})`);
-  // a "mostly" line has at most a quarter of its feet unlike the pattern, in a two-syllable meter; a "mixed" one has no reading that does
-  let weird = 0, hidden = [];
+  // A second reading of the NATURAL feet: every foot ends on its stress (x/, xx/) or begins with it (/x, /xx). What a
+  // "mostly" name says is checked against its own division, and no line is "mixed" while a natural or a fixed reading holds.
+  const natural = s => {
+    const out = [], rise = /^((xx?\/)+)x?$/.exec(s), fall = /^(\/xx?)+\/?$/.test(s);
+    const share = (adj, fs, pat, freeAt) => {
+      const alike = fs.filter(f => f === pat).length, odd = fs.filter((f, i) => f !== pat && !freeAt(i, f)).length;
+      if (fs.length > 1 && fs.length <= 8 && alike * 2 >= fs.length && odd / fs.length <= 0.25) out.push(adj + ' ' + P.METERS[fs.length]);
+    };
+    if (rise) { const fs = rise[1].split('/').slice(0, -1).map(x => x + '/'); share('iambic', fs, 'x/', () => false); share('anapestic', fs, 'xx/', i => i === 0); }
+    if (fall) { const fs = s.slice(1).split('/').map(x => '/' + x); share('trochaic', fs, '/x', (i, f) => i === fs.length - 1 && f === '/'); share('dactylic', fs, '/xx', i => i === fs.length - 1); }
+    return out;
+  };
+  let weird = [], hidden = [];
   for (let n = 4; n <= 12; n++) for (let v = 0; v < (1 << n); v++) {
     let s = ''; for (let i = n - 1; i >= 0; i--) s += (v >> i) & 1 ? '/' : 'x';
-    const r = P.name(s);
+    const r = P.name(s), nat = natural(s);
     if (r.state === 'mostly') {
       const m = /^(\d+) of its (\d+) feet? (?:is|are) unlike/.exec(r.detail);
-      if (!m || m[1] / m[2] > 0.25 || !/^mostly (iambic|trochaic) /.test(r.label)) weird++;
+      if (!m || m[1] / m[2] > 0.25) weird.push(s + ' ' + r.detail);
+      if (r.feet.map(f => f.marks).join('') !== s) weird.push(s + ' feet do not make the line');
+      if (/anapestic|dactylic/.test(r.label) && !nat.includes(r.label.slice(7))) weird.push(s + ' ' + r.label);
     }
     if (r.state === 'mixed') {
-      const good = P.readings(s).filter(x => x.eligible && x.exceptions / x.k <= 0.25);
-      if (good.length) hidden.push(s);
-      if (/Closest|dactylic|anapestic|amphibrachic/.test(r.detail) || !/(feet match|feet matches|do not fit one pattern)/.test(r.detail)) weird++;
+      if (nat.length || P.readings(s).some(x => x.eligible && x.exceptions / x.k <= 0.25)) hidden.push(s);
+      if (r.detail !== 'No one foot holds for three quarters of the line, so it is "mixed".') weird.push(s + ' ' + r.detail);
     }
   }
-  eq([weird, hidden.length], [0, 0], 'every "mostly" line is iambic or trochaic with a quarter of its feet or fewer unlike it; no line is "mixed" while a two-syllable reading has a quarter or fewer unlike (patterns of 4 to 12 syllables)');
+  eq([weird.slice(0, 5), hidden.slice(0, 5)], [[], []], 'every "mostly" name has a quarter of its feet or fewer unlike it, and no line is "mixed" while a reading holds (patterns of 4 to 12 syllables)');
+  eq(['xx/xx/xx/x/', 'x/xx/x/xx/', '/xx/xx/x/xx/xx/x', 'x/x/xx/x/'].map(m => P.name(m).label), ['mostly anapestic tetrameter', 'mostly anapestic tetrameter', 'mostly dactylic hexameter', 'mostly iambic tetrameter'], 'an iamb among anapests, a trochee among dactyls, an anapest among iambs: "mostly", with the right number of feet');
   // the grammar of the reasons
   ok(/^1 of its 5 feet is unlike the pattern/.test(P.name('//x/x/x/x/').detail), '"1 of its 5 feet is unlike"');
   ok(/^2 of its 8 feet are unlike the pattern/.test(P.name('x/x//xx/x//xx/x/').detail), '"2 of its 8 feet are unlike"');
   ok(/\(not counting the opening trochee\)/.test(P.name('/xx/xxx/x/').detail), 'and the opening trochee is said not to be counted');
-  eq(P.name('///').detail, 'At best 1 of its 2 feet matches one pattern, and a name needs three quarters of them, so it is "mixed".', 'a mixed line says how many of its feet are alike, truly (1 foot matches)');
 }
 
 // ---- 60 patterns and the name a prosody handbook gives (the list the verifier checks) ----
@@ -159,10 +171,10 @@ const SIXTY = [
   eq(SIXTY.filter(([p, l]) => l === 'mixed').length >= 6 && SIXTY.filter(([p, l]) => /^mostly/.test(l)).length >= 4, true, 'the sixty include "mixed" and "mostly" lines');
 }
 
-// ---- 49 lines of real verse, marked by an independent checker (public domain: see the note in the fixture) ----
+// ---- 52 lines of real verse, marked by an independent checker (public domain: see the note in the fixture) ----
 {
   const FX = JSON.parse(fs.readFileSync(path.join(DIR, 'test', 'scansion-fixture.json'), 'utf8'));
-  eq(FX.lines.length, 49, 'the checker\'s lines of verse (49 with the metrical forms of two)');
+  eq(FX.lines.length, 52, 'the checker\'s lines of verse (52 with the metrical forms of two)');
   const wrong = [], strict = [];
   FX.lines.forEach(({ line, marks, handbook, label }) => {
     const r = P.name(marks);
@@ -171,7 +183,7 @@ const SIXTY = [
     if (r.state !== 'mixed' && !handbook.startsWith(r.label.replace(/^mostly /, ''))) strict.push(line + ': ' + r.label + ' vs ' + handbook);
     if (r.state === 'mixed' && /Closest/.test(r.detail)) strict.push(line + ': mixed with a "Closest"');
   });
-  eq([wrong, strict], [[], []], 'each of the 49 lines is named as pinned, and a named line carries the handbook name (a mixed one names no wrong meter)');
+  eq([wrong, strict], [[], []], 'each of the 52 lines is named as pinned, and a named line carries the handbook name (a mixed one names no wrong meter)');
   eq(P.name('//x/x/x/x/').label, 'mostly iambic pentameter', '"Rough winds do shake the darling buds of May": an opening spondee gives "mostly iambic pentameter"');
   eq(P.name('x/x/x/x///').label, 'mostly iambic pentameter', 'a final spondee does too');
   eq(P.name('xx/x/x/x/x/').label, 'mostly iambic pentameter', 'and an anapest opening an iambic line');
@@ -318,6 +330,23 @@ const SIXTY = [
   d = mk(['one two three'], [[0, 0, 0, '/'], [0, 2, 0, 'x']]);
   M.setLines(d, ['one 2 three']);
   eq(wm(d), ['/ . x'], 'without a caret: the unchanged start and end keep their marks');
+  // the edit is followed where the text alone is not enough: a selection replaced by words it shares
+  d = mk(['the night is dark'], [[0, 0, 0, 'x'], [0, 1, 0, '/']]);
+  M.setLines(d, ['the end'], 7, { start: 0, end: 17 });
+  eq(wm(d), ['. .'], 'a poem typed over a selected one keeps no mark, also on a word both have');
+  d = mk(['the night is dark'], [[0, 0, 0, 'x'], [0, 1, 0, '/']]);
+  M.setLines(d, ['the night was dark'], 18, { start: 0, end: 17 });
+  eq(wm(d), ['x / . .'], 'a corrected copy pasted over the poem keeps the marks of the words it did not change');
+  d = mk(['the cat sat'], [[0, 0, 0, 'x'], [0, 1, 0, '/'], [0, 2, 0, '/']]);
+  M.setLines(d, ['the big cat sat'], 0);
+  eq(wm(d), ['x . / /'], 'a change made while the caret is elsewhere leaves the words after it alone');
+  // an undo brings back only what it brought back
+  d = mk(['the cat sat'], [[0, 0, 0, 'x'], [0, 1, 0, '/']]);
+  M.undoLines(d, ['the cat'], 7, null);
+  eq(wm(d), ['x /'], 'an undo to a text that was never marked keeps the marks of the words that stay');
+  d = mk(['the cat'], [[0, 0, 0, 'x']]);
+  M.undoLines(d, ['the cat sat'], 11, [[['the', '/'], ['cat', '/'], ['sat', '/']]]);
+  eq(wm(d), ['x . /'], 'a word that was there all along keeps what it has now; the word that came back has its old mark');
   // text states: marks go with the text
   const memo = M.textMemo();
   d = mk(['one two', 'three four'], [[0, 0, 0, '/'], [1, 1, 0, 'x']]);
@@ -402,9 +431,9 @@ const SIXTY = [
 
 // ---- mutants ----
 {
-  const noFem = load({ 'pt-meter.js': src('pt-meter.js').replace("if (ext === 1) usual(0.25, NOTE.feminine); else if (ext) unusual();\n    } else if (id === 'trochee')", "if (ext) unusual();\n    } else if (id === 'trochee')") }).PtMeter;
+  const noFem = load({ 'pt-meter.js': src('pt-meter.js').replace("if (ext === 1) usual(0.25, NOTE.feminine); else if (ext) unusual();\n    } else if (id === 'trochee')", "if (ext) unusual();\n    } else if (id === 'trochee')").replace('(x?)$/.exec', '(z?)$/.exec') }).PtMeter;
   ok(noFem.name('x/x/x/x/x/x').label !== 'iambic pentameter', 'mutant caught: a namer without the feminine ending');
-  const noCat = load({ 'pt-meter.js': src('pt-meter.js').replace("if (cat === 1) usual(0.25, NOTE.catalectic); else if (cat) unusual();", "if (cat) unusual();") }).PtMeter;
+  const noCat = load({ 'pt-meter.js': src('pt-meter.js').replace("if (cat === 1) usual(0.25, NOTE.catalectic); else if (cat) unusual();", "if (cat) unusual();").replace('xx?)+\\/?$/', 'xx?)+$/') }).PtMeter;
   ok(noCat.name('/x/x/x/').label !== 'trochaic tetrameter', 'mutant caught: a namer without catalexis');
   const guess = load({ 'pt-meter.js': src('pt-meter.js').replace("if (left) {", "if (left && false) {") }).PtMeter;
   ok(guess.name('x/x./x/x/').state !== 'incomplete', 'mutant caught: a namer that names a line with a syllable unmarked');
@@ -414,9 +443,9 @@ const SIXTY = [
   ok(strictMostly.name('//x/x/x/x/').label !== 'mostly iambic pentameter', 'mutant caught: a namer that never says "mostly"');
   const edgeOnly = load({ 'pt-meter.js': src('pt-meter.js').replace("exceptions / k <= MOSTLY)", "exceptions / k <= 0.1)") }).PtMeter;
   ok(edgeOnly.name('x/x/x/x///').label !== 'mostly iambic pentameter', 'mutant caught: a namer with a tighter limit than a quarter');
-  const noPre = load({ 'pt-meter.js': src('pt-meter.js').replace("for (var pre = 0; pre <= (T.id === 'iamb' ? 1 : 0); pre++) {", "for (var pre = 0; pre <= 0; pre++) {") }).PtMeter;
+  const noPre = load({ 'pt-meter.js': src('pt-meter.js').replace("for (var pre = 0; pre <= (T.id === 'iamb' ? 1 : 0); pre++) {", "for (var pre = 0; pre <= 0; pre++) {").replace("add('iamb', rising, m[2]); ", '') }).PtMeter;
   ok(noPre.name('xx/x/x/x/x/').label !== 'mostly iambic pentameter', 'mutant caught: a namer that cannot see an anapest opening an iambic line');
-  const noCaret = load({ 'pt-meter.js': src('pt-meter.js').replace("if (cursor != null && cursor >= 0", "if (false && cursor >= 0") }).PtModel;
+  const noCaret = load({ 'pt-meter.js': src('pt-meter.js').replace("cursor != null && cursor >= 0", "false && cursor >= 0") }).PtModel;
   { const d = noCaret.normalize({ form: 'free', lines: ['rage rage'] }); noCaret.setMark(d, 0, 0, 0, '/'); noCaret.setMark(d, 0, 1, 0, 'x'); noCaret.setLines(d, ['rage'], 0);
     ok(noCaret.meterRows(d)[0].wordMarks[0] !== 'x', 'mutant caught: a reconcile that ignores where the caret is'); }
   const byWords = load({ 'pt-meter.js': src('pt-meter.js').replace("if (e <= p) ns = o.start; else if (o.start >= O.length - s) ns = o.start + shift; else return;", "ns = o.start; if (!newTok[ns] || newTok[ns].text !== o.text) { for (var q in newTok) if (newTok[q].text === o.text) { ns = +q; break; } }") }).PtModel;

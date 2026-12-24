@@ -177,12 +177,20 @@
   function clearAllMarks(d) { delete d.stresses; }
 
   /* The poem's text changed: keep the marks of every line and word that is still there. */
-  function setLines(d, newLines, cursor) {
+  function setLines(d, newLines, cursor, sel) {
     var old = d.lines, oldMarks = d.stresses || null;
     d.lines = newLines;
     var P = meter();
     if (!P || !oldMarks) { delete d.stresses; return; }
-    var m = P.reconcile(old, oldMarks, newLines, cursor);
+    var m = P.reconcile(old, oldMarks, newLines, cursor, sel);
+    if (m) d.stresses = m; else delete d.stresses;
+  }
+  /* The same after an undo or redo in the text box; `then` is the marks this text had before (textMemo). */
+  function undoLines(d, newLines, cursor, then) {
+    var old = d.lines, P = meter();
+    setLines(d, newLines, cursor);
+    if (!P) return;
+    var m = P.bringBack(old, newLines, d.stresses || null, then, cursor);
     if (m) d.stresses = m; else delete d.stresses;
   }
   /* Put marks (as stored: an array parallel to the lines, or null) back on a poem. */
@@ -241,6 +249,7 @@
     clearLineMarks: clearLineMarks,
     clearAllMarks: clearAllMarks,
     setLines: setLines,
+    undoLines: undoLines,
     restoreMarks: restoreMarks,
     textMemo: function () { return meter() ? meter().textMemo() : { remember: function () {}, has: function () { return false; }, recall: function () { return null; }, clear: function () {} }; },
     marksJSON: marksJSON,

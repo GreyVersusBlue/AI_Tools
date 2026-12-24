@@ -25,7 +25,11 @@
    the feet are the pattern (exceptions at most a quarter of the feet) the line is
    named "mostly ..."; with none it is named plainly; otherwise it is "mixed", and
    the reason says how many of its feet are alike. The opening trochee is not
-   counted as an exception. The same marks can be read two ways (/x/x/x/ is also a
+   counted as an exception. In real verse the feet of one line need not be equally
+   long, so a line is also read by its natural feet, each ending on its stress
+   (x/ and xx/) or beginning with it (/x and /xx): an anapestic line may hold iambs,
+   an iambic line anapests, a dactylic line trochees, a trochaic line dactyls, one
+   foot in four at the most (the usual opening and ending aside). The same marks can be read two ways (/x/x/x/ is also a
    headless iambic line): the reading with the fewest exceptions and the most usual
    variations wins, ties go to the older name in the list above, and `alt` says
    when a second reading is nearly as good. Spondees (//) and pyrrhics (xx) are
@@ -158,6 +162,38 @@
       passes: exceptions === 0 || (L === 2 && exceptions / k <= MOSTLY) };
   }
 
+  /* The natural feet: marks where every foot ends on its stress (x/, xx/) or begins with it (/x, /xx), whatever
+     their lengths. The feet are certain there, so an exception does not move the feet after it. */
+  function naturalReadings(marks) {
+    var out = [], m;
+    function add(id, got, extra) {
+      var order = 0, T = null;
+      TYPES.forEach(function (t, i) { if (t.id === id) { T = t; order = i; } });
+      var k = got.length, ex = 0, cost = 0, notes = [], alike = 0, feet = [];
+      got.forEach(function (g, f) {
+        var free = false;
+        if (g === T.pat) alike++;
+        else if (id === 'anapest' && f === 0) { free = true; cost += 0.25; notes.push(NOTE.iambOpen); }
+        else if (id === 'dactyl' && f === k - 1) { free = true; cost += 0.25 * (3 - g.length); notes.push(NOTE.cutShort); }
+        else if (id === 'trochee' && f === k - 1 && g === '/') { free = true; cost += 0.25; notes.push(NOTE.catalectic); }
+        if (g !== T.pat && !free) { ex++; cost += 1; if (id === 'iamb' && f === 0) notes.push(NOTE.anapestOpen); }
+        feet.push({ marks: g, name: g.length > 1 ? FOOT_NAMES[g] : 'part of a foot' });
+      });
+      if (extra) { cost += 0.25; notes.push(NOTE.feminine); feet.push({ marks: extra, name: 'extra syllable' }); }
+      if (k < 2 || k > MAX_FEET || alike * 2 < k) return;
+      out.push({ T: T, order: order, k: k, exceptions: ex, cost: cost, feet: feet, notes: notes, inverted: 0, eligible: true, passes: ex / k <= MOSTLY });
+    }
+    if ((m = /^((?:xx?\/)+)(x?)$/.exec(marks))) {
+      var rising = m[1].match(/xx?\//g);
+      add('iamb', rising, m[2]); add('anapest', rising, m[2]);
+    }
+    if (/^(?:\/xx?)+\/?$/.test(marks)) {
+      var falling = marks.match(/\/x{0,2}/g);
+      add('trochee', falling, ''); add('dactyl', falling, '');
+    }
+    return out;
+  }
+
   function labelOf(r) { return r.T.adj + ' ' + METERS[r.k]; }
 
   function better(a, b) { return a.cost < b.cost - 1e-9 || (Math.abs(a.cost - b.cost) < 1e-9 && a.order < b.order); }
@@ -175,10 +211,8 @@
       return base;
     }
     if (n === 1) { base.state = 'short'; base.detail = 'One syllable is too short to name a meter.'; return base; }
-    var all = readings(marks), best = null, alt = null, alike = null;
+    var all = readings(marks).concat(naturalReadings(marks)), best = null, alt = null;
     all.forEach(function (r) {
-      var a = r.k - r.exceptions;
-      if (r.eligible && (!alike || a / r.k > alike.a / alike.k + 1e-9 || (Math.abs(a / r.k - alike.a / alike.k) < 1e-9 && r.k > alike.k))) alike = { a: a, k: r.k };
       if (r.passes && (!best || better(r, best))) best = r;
     });
     if (!best && n > 17) {
@@ -188,8 +222,8 @@
     }
     if (!best) {
       base.state = 'mixed'; base.label = 'mixed';
-      if (!alike || alike.a <= 0) base.detail = 'Its feet do not fit one pattern, so it is "mixed".';
-      else base.detail = 'At best ' + alike.a + ' of its ' + alike.k + (alike.a === 1 ? ' feet matches' : ' feet match') + ' one pattern, and a name needs three quarters of them, so it is "mixed".';
+      // no numbers: where no pattern holds, the count of the feet is itself a matter of reading
+      base.detail = 'No one foot holds for three quarters of the line, so it is "mixed".';
       return base;
     }
     if (n >= 4) all.forEach(function (r) {
@@ -308,15 +342,25 @@
      where the edit ended, which settles "rage rage" with one rage deleted); without it the unchanged start and
      end are taken as long as they can be. A word keeps its marks only if the same word stands in the same place
      in the new text (so "the" typed longer into "theater" is a new word). */
-  function reconcile(oldLines, oldMarks, newLines, cursor) {
+  function reconcile(oldLines, oldMarks, newLines, cursor, sel) {
     if (!oldMarks) return null;
     var O = oldLines.join('\n'), N = newLines.join('\n'), p, s;
-    if (cursor != null && cursor >= 0 && cursor <= N.length && O.length >= N.length - cursor && O.slice(O.length - (N.length - cursor)) === N.slice(cursor)) {
+    // the caret is asked only where the text alone cannot say what was changed ("rage rage" with one rage gone)
+    p = commonPrefix(O, N); s = commonSuffix(O, N, 1e9);
+    var least = Math.min(O.length, N.length);
+    if (p + s > least && cursor != null && cursor >= 0 && cursor <= N.length && O.length >= N.length - cursor && O.slice(O.length - (N.length - cursor)) === N.slice(cursor)) {
       s = N.length - cursor;
       p = Math.min(commonPrefix(O, N), N.length - s, O.length - s);
     } else {
-      p = commonPrefix(O, N);
-      s = commonSuffix(O, N, Math.min(O.length, N.length) - p);
+      s = Math.min(s, least - p);
+    }
+    // What was selected when the edit began was replaced, also where the new text happens to begin or end like it ("the
+    // end" over "the night is dark"). A corrected copy of the same passage, alike in half of its length or more, is the
+    // same passage: there the marks of what did not change stay.
+    if (sel && sel.end > sel.start) {
+      var tail = Math.max(0, O.length - sel.end), was = sel.end - sel.start, now = Math.max(0, N.length - (O.length - was));
+      var same = Math.max(0, p - sel.start) + Math.max(0, s - tail);
+      if (same * 2 < Math.max(was, now)) { p = Math.min(p, sel.start); s = Math.min(s, tail); }
     }
     var shift = N.length - O.length, newTok = {};
     tokens(newLines).forEach(function (t) { newTok[t.start] = t; });
@@ -335,8 +379,25 @@
     return out.map(function (e) { return e.some(function (x) { return x[1]; }) ? e : null; });
   }
 
-  /* Marks kept with the TEXT: the poem's marks as they were the last time its lines read exactly like this. An undo
-     in the text box, or typing a deleted passage back, brings the words back with their marks. */
+  /* The marks of a poem after an UNDO or REDO in the text box: `now` is what following the edit left (as reconcile()
+     returns), `then` the marks this text had when it was last read. Only a word that the undo brought back takes its
+     old marks; a word that was there all along keeps what it has now, also when that is nothing. */
+  function bringBack(oldLines, newLines, now, then, cursor) {
+    if (!then) return now;
+    var all = oldLines.map(function (line) { return tokens([line]).map(function (t) { return [t.key, '/']; }); });
+    var stayed = reconcile(oldLines, all, newLines, cursor), any = false;
+    var out = newLines.map(function (line, li) {
+      return tokens([line]).map(function (t, i) {
+        var kept = stayed && stayed[li] && stayed[li][i][1], from = kept ? now : then;
+        var p = from && from[li] && from[li][i], m = p && p[0] === t.key ? p[1] : '';
+        if (m) any = true;
+        return [t.key, m];
+      });
+    });
+    return any ? out.map(function (e) { return e.some(function (x) { return x[1]; }) ? e : null; }) : null;
+  }
+
+  /* The poem's marks as they were the last time its lines read exactly like this, for bringBack(). */
   function textMemo(cap) {
     var map = {}, order = [], max = cap || 120;
     function key(lines) { return lines.join('\n'); }
@@ -368,6 +429,7 @@
     wordMarks: wordMarks,
     setMark: setMark,
     reconcile: reconcile,
+    bringBack: bringBack,
     textMemo: textMemo,
     tokens: tokens
   };

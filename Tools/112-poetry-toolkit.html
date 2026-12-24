@@ -243,6 +243,7 @@
   #presentStage.meterview .present-content { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   #presentStage.meterview .present-head { margin-bottom: .6rem; }
   .pm-line { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .7em; font-family: Georgia, "Times New Roman", serif; font-size: var(--pms); line-height: 1.12; margin: .2rem 0 .5rem; }
+  #presentStage.one-row .pm-line { flex-wrap: nowrap; justify-content: safe center; }
   .pm-w { display: flex; flex-direction: column; align-items: center; }
   .pm-m { font-size: .85em; letter-spacing: .3em; padding-left: .3em; color: #8fb4d6; font-weight: 700; white-space: pre; min-height: 1.1em; }
   .pm-t { white-space: nowrap; }
@@ -902,11 +903,15 @@
   buildTp();
   els.formSelect.addEventListener('change', function () { doc.form = els.formSelect.value; saveDoc(); refreshForm(); renderCounted(); renderMeter(); });
   els.titleInput.addEventListener('input', function () { doc.title = els.titleInput.value; saveDoc(); renderCounted(); });
-  els.linesInput.addEventListener('input', function () {
-    var nl = M.textToLines(els.linesInput.value);
-    // the text is one this poem has read before (Ctrl+Z, or the passage typed back): its words come back with their marks
-    if (memo.has(nl)) { doc.lines = nl; M.restoreMarks(doc, memo.recall(nl)); }
-    else M.setLines(doc, nl, els.linesInput.selectionStart);
+  // what was selected when an edit began: it is what the edit replaced
+  var editSel = null;
+  els.linesInput.addEventListener('beforeinput', function () { editSel = { start: els.linesInput.selectionStart, end: els.linesInput.selectionEnd }; });
+  els.linesInput.addEventListener('input', function (e) {
+    var nl = M.textToLines(els.linesInput.value), at = els.linesInput.selectionStart, sel = editSel, kind = e.inputType || '';
+    editSel = null;
+    // marks follow the edit; only a real undo or redo brings words back with the marks they had
+    if (kind === 'historyUndo' || kind === 'historyRedo') M.undoLines(doc, nl, at, memo.recall(nl));
+    else M.setLines(doc, nl, at, kind.indexOf('insert') === 0 && kind !== 'insertFromDrop' ? sel : null);
     saveDoc(); renderCounted(); renderMeter();
   });
 
@@ -1035,7 +1040,18 @@
   function fitPresent() {
     var st = els.presentStage;
     if (!st.classList.contains('active')) return;
-    if (presentView === 'meter') { setLevel(st, ''); largest(st, '--pms', 24, 110); return; }
+    if (presentView === 'meter') {
+      // a line of verse stands on one row as long as that is still large type; a long one goes over more rows
+      setLevel(st, '');
+      st.classList.add('one-row');
+      var one = largest(st, '--pms', 24, 110);
+      if (st.scrollWidth > st.clientWidth) { one -= 1; st.style.setProperty('--pms', one + 'px'); }    // fits() lets one pixel pass
+      if (one >= 40 && st.scrollWidth <= st.clientWidth) return;
+      st.classList.remove('one-row');
+      largest(st, '--pms', 24, 110);
+      return;
+    }
+    st.classList.remove('one-row');
     // Word counts need the roomy spacing (their small numbers stand above the line). They stay while the poem can be set
     // at least as large as the old Present set it (2.6vw, 20.8 to 40 px); otherwise they leave by themselves, if that
     // buys larger type, and the button says "Show word counts".

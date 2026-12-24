@@ -269,7 +269,7 @@
    "line": "Bearded with moss, and in garments green, indistinct in the twilight",
    "marks": "/xx/xx/x/xx/xx/x",
    "handbook": "dactylic hexameter with trochee",
-   "label": "mixed"
+   "label": "mostly dactylic hexameter"
   },
   {
    "line": "Break, break, break",
@@ -294,6 +294,24 @@
    "marks": "x/xx/xx/",
    "handbook": "anapestic trimeter",
    "label": "anapestic trimeter"
+  },
+  {
+   "line": "So your chimneys I sweep, and in soot I sleep",
+   "marks": "xx/xx/xx/x/",
+   "handbook": "anapestic tetrameter with an iamb",
+   "label": "mostly anapestic tetrameter"
+  },
+  {
+   "line": "Two owls and a hen, four larks and a wren",
+   "marks": "x/xx/x/xx/",
+   "handbook": "anapestic tetrameter with iambs",
+   "label": "mostly anapestic tetrameter"
+  },
+  {
+   "line": "But we loved with a love that was more than love",
+   "marks": "xx/xx/xx/x/",
+   "handbook": "anapestic tetrameter with an iamb",
+   "label": "mostly anapestic tetrameter"
   }
  ]
 }
