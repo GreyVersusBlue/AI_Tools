@@ -42,7 +42,7 @@
      circles to shade). No marker-end anywhere (SimKit's copy keeps one since AI-132; none
      was needed).
 
-     THE TIDES VIEW (WS16, AI-495). A View choice in the toolbar beside "Start from", "Phases" (everything above,
+     THE TIDES VIEW (WS16, AI-495). A View choice at the top of the side column, "Phases" (everything above,
      unchanged, and the way every old link opens) or "Tides": the same Moon to drag, seen from above with
      exaggerated water bulges (the Moon's, and the Sun's, smaller and drawn in a different line style; what
      is filled is their sum), the label Spring tides / Neap tides / In between, and under it the day's tide
@@ -129,6 +129,9 @@
   .mp-tide-low { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
   #panel [data-sim-readout="tide"] > dd, #panel [data-sim-readout="range"] > dd, #panel [data-sim-readout="highs"] > dd, #panel [data-sim-readout="lows"] > dd,
   #panel [data-sim-readout="tidewords"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
+  .mp-viewrow { display: flex; align-items: center; gap: 0.6rem; }
+  .mp-viewrow label { font-size: 1.1rem; font-weight: 600; }
+  .mp-viewrow select { flex: 1 1 auto; min-height: 44px; font-size: 1.1rem; }
   .mp-tide-note { margin: 0; font-size: 1.1rem; line-height: 1.4; color: var(--ink); }
 
   /* the eight circles on the sheet */
@@ -166,12 +169,7 @@
       <option value="flat">If the orbit were flat</option>
       <option value="spring">Spring tides (full moon)</option>
       <option value="neap">Neap tides (first quarter)</option>
-      <option value="phasesview">Back to Phases (first quarter)</option>
-    </select>
-    <label for="view">View</label>
-    <select id="view">
-      <option value="phases">Phases</option>
-      <option value="tides">Tides</option>
+      <option value="phasesview">Back to Phases</option>
     </select>
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step a day</button>
@@ -565,6 +563,14 @@
   /* The side column for the view chosen: the Phases rows and controls, or the Tides rows (Phases is as it always was). */
   var PHASE_ROWS = ['phase', 'lit', 'deg', 'day', 'up', 'height', 'eclipse'], TIDE_ROWS = ['tide', 'range', 'highs', 'lows', 'tidewords'];
   var PHASE_CONTROLS = ['tilt', 'nu', 'obs', 'goEclipse'];
+  /* the View choice: the top of the side column (the toolbar is full on a 1920 screen, and fullscreen shows the column) */
+  var viewRow = document.createElement('div');
+  viewRow.className = 'mp-viewrow';
+  var viewLabel = document.createElement('label'); viewLabel.htmlFor = 'view'; viewLabel.textContent = 'View';
+  var viewSel = document.createElement('select'); viewSel.id = 'view';
+  [['phases', 'Phases'], ['tides', 'Tides']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; viewSel.appendChild(op); });
+  viewRow.appendChild(viewLabel); viewRow.appendChild(viewSel);
+  panelEl.insertBefore(viewRow, panelEl.firstChild);
   var tideNote = document.createElement('p');
   tideNote.className = 'mp-tide-note';
   tideNote.id = 'tideNote';
@@ -809,7 +815,7 @@
 
   /* ── print: the observation sheet ── */
   var CIRCLE_DAYS = [0, 45, 90, 135, 180, 225, 270, 315];
-  function buildSheet() {
+  function buildPhasesSheet() {
     var e = state.e;
     var sheet = SimKit.observationSheet({
       title: 'Moon phase observation sheet',
@@ -939,7 +945,8 @@
     sheet.appendChild(key);
     return sheet;
   }
-  window.sheet = SimKit.mountPrint($('print'), $('preview'), function () { return state.view === 'tides' ? buildTidesSheet() : buildSheet(); });
+  function buildSheet() { return state.view === 'tides' ? buildTidesSheet() : buildPhasesSheet(); }
+  window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
 
   /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02) ── */
   window.phone = SimKit.remote({
@@ -960,7 +967,7 @@
       n: function () { moveTo(0); },
       q: function () { moveTo(90); },
       u: function () { moveTo(180); },
-      t: function () { setView(state.view === 'tides' ? 'phases' : 'tides'); }   // the View select is in the toolbar, which fullscreen does not show
+      t: function () { setView(state.view === 'tides' ? 'phases' : 'tides'); }   // the View select is at the top of the column
     }
   });
 

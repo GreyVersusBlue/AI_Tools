@@ -255,7 +255,7 @@ try {
   const said = await page.evaluate(() => window.__said.join(' | '));
   ok(said.length > 0 && !LABEL_WORDS.test(said.replace(/Prediction: [^|]*/g, '')), 'no announcement says the label while the question is open: ' + said.slice(0, 200));
   ok(!LABEL_WORDS.test(await page.evaluate(() => window.__live)), 'nor the live region');
-  eq(await page.evaluate(() => window.phone.spec.onCommand('preset', 'Back to Phases (first quarter)')), false, 'the phone\'s Start from is refused while the question is open');
+  eq(await page.evaluate(() => window.phone.spec.onCommand('preset', 'Back to Phases')), false, 'the phone\'s Start from is refused while the question is open');
   eq(await st(), { e: 180, view: 'tides' }, 'and nothing moved');
   await page.click('.sim-predict-choice >> text=Spring tides');
   await page.click('.sim-predict-actions button >> text=Reveal');
@@ -284,7 +284,7 @@ try {
   await page.selectOption('#preset', 'phasesview');
   eq(await st(), { e: 90, view: 'phases' }, 'Back to Phases (first quarter) closes Tides');
   eq(await page.evaluate(() => window.phone.spec.commands.map(c => c.id)), ['play', 'step', 'preset', 'ask', 'reveal'], 'the phone\'s pad is the five commands every sim has: it reaches the view through Start from');
-  eq(await page.evaluate(() => window.phone.spec.groups[0].items.map(i => i.label).slice(-3)), ['Spring tides (full moon)', 'Neap tides (first quarter)', 'Back to Phases (first quarter)'], 'and Start from offers the two Tides presets and the way back');
+  eq(await page.evaluate(() => window.phone.spec.groups[0].items.map(i => i.label).slice(-3)), ['Spring tides (full moon)', 'Neap tides (first quarter)', 'Back to Phases'], 'and Start from offers the two Tides presets and the way back');
 
   /* ── a link ── */
   await page.selectOption('#view', 'tides');
