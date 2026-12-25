@@ -48,6 +48,9 @@
                  id (a '' or missing id is allowed: that student is found by name only), name (never the
                  preferred name), rosterName (the np_rosters name of the class they are on).
 
+       keptNote   (fix pass 2) the teacher's sentence for records held under this child's name, naming where they are kept ('3 marks
+                  for a Tom Ek are kept under A day (copy) and are not counted here.'); screen only, never printed, '' when none.
+
        result = { source, tool, label, href, matchedBy, ambiguous, range, note, summary, columns, rows, total,
                   teacherOnly, ...extra }
          source     'flags' | 'attendance' | 'missing' | 'contacts'
@@ -308,7 +311,7 @@
     var name = typeof who.name === 'string' ? who.name : '';
     var roster = typeof who.rosterName === 'string' ? plain(who.rosterName) : '';
     if (!id && !normName(name)) return null;
-    return { id: id, nameKey: normName(name), rosterName: roster };
+    return { id: id, nameKey: normName(name), rosterName: roster, display: plain(name) };
   }
   /* An id that stands for a name (123's 'n:<name>', 124's 's1', or none), not for a student of 006's roster. */
   function nameKeyedId(id) { return typeof id !== 'string' || id === '' || id.slice(0, 2) === 'n:' || /^s\d{1,6}$/.test(id); }
@@ -464,13 +467,67 @@
     return t.join(' ');
   }
   /* The result for a 123/124 reader when no section can be shown. */
-  function nothingShown(source, rs, m) {
-    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = m.held.length + m.found.length; return r; }
-    if (m.found.length || m.other.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; f.heldCount = m.found.length; return f; }
-    return noData(source, rs);
+  function nothingShown(source, rs, m, hc, w) {
+    var kept = keptNote(source, hc, w);
+    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = hc.n; r.keptNote = kept; return r; }
+    if (m.found.length || m.other.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; f.heldCount = hc.n; f.keptNote = kept; return f; }
+    if (hc.n) { var h = blankResult(source, rs, ''); h.noteTeacherOnly = true; h.heldCount = hc.n; h.keptNote = kept; return h; }
+    var nd = noData(source, rs); nd.heldCount = 0; return nd;
   }
   /* Of the matched sections, those that may be shown: when any section is held back only the id matches stay. */
   function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id' || h.how === 'copy'; }) : m.list; }
+
+  /* NO GUESSING WHOSE THEY ARE (fix pass 2). Whatever record in the chosen dates sits under this child's name (or their id)
+     and is not counted as this child's is HELD, whichever id it hangs on: an orphan, a copy, a merged class, a known
+     namesake, a section matched only by name while another is held. An undated one counts too; one outside the dates does
+     not (the same rule as for the shown ones). `kind` 'attendance' | 'missing'; `shownSids` { section name: the sid shown }
+     -> { n: sections holding such records, records, where: [labels] }. */
+  function heldScan(kind, doc, w, rg, shownSids, needs) {
+    var out = { n: 0, records: 0, where: [] };
+    if (!isObj(doc) || !isObj(doc.sections)) return out;
+    Object.keys(doc.sections).forEach(function (name) {
+      var s = doc.sections[name];
+      if (!isObj(s) || !Array.isArray(s.students) || !needs(s)) return;
+      var skip = own(shownSids, name) ? shownSids[name] : null, seen = {}, count = 0, due = {};
+      if (kind === 'missing') (Array.isArray(s.assignments) ? s.assignments : []).forEach(function (a) { if (isObj(a) && typeof a.id === 'string') due[a.id] = a.due; });
+      s.students.forEach(function (st) {
+        if (!isObj(st)) return;
+        var sid = st.id;
+        if (!((w.id && sid === w.id) || (w.nameKey && normName(st.name) === w.nameKey))) return;
+        if (skip !== null && sid === skip) return;
+        var key = typeof sid === 'string' ? sid : '';
+        if (key === '' || own(seen, key)) return;
+        seen[key] = true;
+        if (kind === 'attendance') {
+          Object.keys(s.days).forEach(function (date) {
+            var d = s.days[date];
+            if (isIso(date) && !inRange(rg, date)) return;
+            if (isObj(d) && isObj(d.a) && own(d.a, key) && d.a[key]) count++;
+          });
+        } else {
+          Object.keys(s.cells).forEach(function (aid) {
+            var row = s.cells[aid];
+            if (!isObj(row) || !own(row, key) || !row[key]) return;
+            if (isIso(due[aid]) && !inRange(rg, due[aid])) return;
+            count++;
+          });
+        }
+      });
+      if (count) { out.n++; out.records += count; out.where.push(cut(name, 40)); }
+    });
+    return out;
+  }
+  function shownSidMap(list) {
+    var o = Object.create(null);
+    list.forEach(function (h) { if (typeof h.sid === 'string' && h.sid) o[h.name] = h.sid; });
+    return o;
+  }
+  /* The teacher's sentence for what is held: 'N marks for a Tom Ek are kept under A day (copy).' (screen only) */
+  function keptNote(kind, hc, w) {
+    if (!hc.n) return '';
+    var what = kind === 'attendance' ? pl(hc.records, 'mark') : pl(hc.records, 'entry', 'entries');
+    return what + ' for a ' + (w.display || 'student of this name') + ' ' + (hc.records === 1 ? 'is' : 'are') + ' kept under ' + listOf(hc.where) + ' and ' + (hc.records === 1 ? 'is' : 'are') + ' not counted here.';
+  }
 
   /* ---- flags (006's own key, by id) ---- */
   function readFlags(ctx, who) {
@@ -495,9 +552,10 @@
     var w = cleanWho(who);
     if (!rg.ok) return badRange('attendance');
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('attendance', rangeText(rg));
-    var m = matchSections(ctx, readDoc(ctx, 'alc_v1'), w, function (s) { return isObj(s.days); });
-    var list = shown(m);
-    if (!list.length) return nothingShown('attendance', rangeText(rg), m);
+    var adoc = readDoc(ctx, 'alc_v1'), aneeds = function (s) { return isObj(s.days); };
+    var m = matchSections(ctx, adoc, w, aneeds);
+    var list = shown(m), hc = heldScan('attendance', adoc, w, rg, shownSidMap(list), aneeds);
+    if (!list.length) return nothingShown('attendance', rangeText(rg), m, hc, w);
     // 123 keeps only the last ALC_KEEP_DAYS days (it prunes the rest when its page opens). When the range starts
     // before the oldest day kept and that day is at the limit, the days before it are gone, not zero: the counts
     // start at the cutoff and the note and the range words say so.
@@ -539,8 +597,9 @@
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
     if (m.found.length || m.other.length) notes.push(foundNote(m));
-    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;
-    res.heldCount = m.held.length + m.found.length;
+    res.keptNote = keptNote('attendance', hc, w);
+    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0 || hc.n > 0;
+    res.heldCount = hc.n;
     res.sectionCount = list.length;
     if (keepNote) notes.push(keepNote);
     res.note = notes.join(' ');
@@ -554,9 +613,10 @@
     if (!rg.ok) return badRange('missing');
     var rs = rangeText(rg), open = rg.from === null && rg.to === null;
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('missing', rs);
-    var m = matchSections(ctx, readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); });
-    var list = shown(m);
-    if (!list.length) return nothingShown('missing', rs, m);
+    var mdoc = readDoc(ctx, 'mwt_v1'), mneeds = function (s) { return Array.isArray(s.assignments) && isObj(s.cells); };
+    var m = matchSections(ctx, mdoc, w, mneeds);
+    var list = shown(m), hc = heldScan('missing', mdoc, w, rg, shownSidMap(list), mneeds);
+    if (!list.length) return nothingShown('missing', rs, m, hc, w);
     var res = blankResult('missing', rs), rows = [], multi = list.length > 1;
     res.matchedBy = howOf(list);
     var entered = 0;
@@ -590,8 +650,9 @@
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Missing work', m)); }
     if (m.found.length || m.other.length) notes.push(foundNote(m));
-    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;
-    res.heldCount = m.held.length + m.found.length;
+    res.keptNote = keptNote('missing', hc, w);
+    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0 || hc.n > 0;
+    res.heldCount = hc.n;
     res.sectionCount = list.length;
     if (!entered) notes.unshift(NO_ASSIGNMENTS);
     res.note = notes.join(' ');
@@ -631,6 +692,8 @@
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
     var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, onlyId = true;
     var edited = 0, unknown = 0, heldBack = 0;
+    // an entry in the chosen dates (an undated one is always in): the only ones that can be held
+    function inDates(en) { return rg.from === null && rg.to === null ? true : (isIso(en.date) ? inRange(rg, en.date) : true); }
     var showHeld = isObj(ctx) && ctx.showHeld === true;   // 006's 'Show them anyway' (screen only): entries under the name are shown although another student may share it
     for (i = 0; i < list.length; i++) {
       e = list[i];
@@ -645,13 +708,16 @@
           var owner = mach.owners[sid];
           if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }
           else if (nameOk && copyTwin(mach, owner, w, key)) proof = true;   // logged from the B-day copy of this class: this child
-          else { if (nameOk && !owner) unknown++; continue; }   // another real id: another child (or a class made again)
+          else { if (nameOk && inDates(e)) { if (owner) heldBack++; else unknown++; } continue; }   // tied to another real id: not counted, but held when it bears this name (a copy, a merged class, a namesake)
         }
       }
       if (!proof) {
-        if (!nameOk) continue;
-        if (ambiguous && !showHeld) { heldBack++; continue; }
-        if (staleDup) { unknown++; continue; }
+        if (!nameOk) {
+          if (key !== w.nameKey && normName(e.student) === w.nameKey && inDates(e)) heldBack++;   // the contact list knows this child under another name: the entries under the name on the roster are held
+          continue;
+        }
+        if (ambiguous && !showHeld) { if (inDates(e)) heldBack++; continue; }
+        if (staleDup) { if (inDates(e)) unknown++; continue; }
         onlyId = false;
       }
       total++;
@@ -670,7 +736,11 @@
     if (unknown && !ambiguous) notes.push('A record under this name was found in Family contacts but could not be matched to this student.');
     res.note = notes.join(' ');
     res.heldCount = heldBack + edited + unknown;   // entries that may be this child's and are not shown; 0 means nothing was held back
-    if (!total) return notes.length ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });
+    if (res.heldCount) {
+      var cn = pl(heldBack + unknown, 'entry', 'entries') + ' for a ' + (w.display || 'student of this name') + ' ' + (heldBack + unknown === 1 ? 'is' : 'are') + ' kept in the contact log, which names no class, and ' + (heldBack + unknown === 1 ? 'is' : 'are') + ' not counted here.';
+      if (heldBack + unknown) { res.keptNote = cn; res.noteTeacherOnly = true; }
+    }
+    if (!total) return notes.length || res.heldCount ? res : Object.assign(noData('contacts', rs), { followUpsDue: null, heldCount: 0 });
     res.followUpsDue = any ? due : null;
     res.matchedBy = (how === 'id' || onlyId) && !(ambiguous && showHeld) ? 'id' : 'name';
     res.summary.push(['Contacts', pl(mine.length, 'contact')]);

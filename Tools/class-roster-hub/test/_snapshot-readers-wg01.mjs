@@ -732,7 +732,8 @@ export async function runReaders({ SITE, SOURCE }) {
       // an id match with every mark shown, and another student of the same name in another class: nothing of this child's is held back
       const nm = { np_rosters: { P1: ['S Quin'], P2: ['S Quin'] }, crh_students_v1: { version: 1, rosters: { P1: { students: [{ id: 'x1', name: 'S Quin' }], orphans: [] }, P2: { students: [{ id: 'y9', name: 'S Quin' }], orphans: [] } } } };
       a = R.attendance(ctxOf({ ...alcDoc2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S Quin' }], days: { '2026-12-01': { a: { x1: 'A' } } } }, P2: { rosterName: 'P2', students: [{ id: 'y9', name: 'S Quin' }], days: { '2026-12-01': { a: { y9: 'A' } } } } }), ...nm }), W('x1', 'S Quin', 'P1'));
-      eq([a.heldCount, a.summary[0]], [0, ['Absent', '1 absence']], 'attendance: tied by id, a namesake in another class holds nothing of this child back');
+      eq([a.heldCount, a.summary[0]], [1, ['Absent', '1 absence']], 'attendance: tied by id, a namesake in another class is held (no guessing whose): its mark is not counted and the line is raised');
+      eq(a.keptNote, '1 mark for a S Quin is kept under P2 and is not counted here.', 'attendance: the teacher is told where the held mark is kept');
       // contacts: entries under the name only, name shared: held back and counted; with none, nothing is held
       const pc = (rows) => ({ pcl_entries_v1: rows, np_rosters: { P1: ['S Quin'], P2: ['S Quin'] }, crh_students_v1: nm.crh_students_v1 });
       c = R.contacts(ctxOf(pc([ent('S Quin', 'said x', '', '2026-12-01')])), W('x1', 'S Quin', 'P1'));
@@ -855,6 +856,72 @@ export async function runReaders({ SITE, SOURCE }) {
       eq([a.matchedBy, a.note, a.rows.map(r => r[2] + r[1])], ['id', '', ['BTardy', 'AAbsent']], 'a copy class\'s section of the same child is shown, labelled, and says nothing');
     }
 
+    // ===== 9d. fix pass 2: NO GUESSING WHOSE THEY ARE. Random worlds with the truth known: whenever a record under this
+    //       child's name (or id), in the dates, is not in the numbers the sheet shows, heldCount is above 0. No exception list. =====
+    {
+      let worlds = 0, gaps = 0, raised = 0, quiet = 0;
+      const NAMES = ['Tom Ek', 'Ana Ruiz', 'Mia Kim', 'Pat Lee', 'Sam Diaz', 'Kai Oduya', 'Lena Voss', 'Omar Haddad', 'Priya Nair', 'Wes Ito'];
+      const dayOf = k => isoAdd(TODAY, -k);
+      for (let n = 0; n < 3000; n++) {
+        const rnd = rngOf(90000 + n), pick = a => a[Math.floor(rnd() * a.length)];
+        const classes = ['P1', 'P2', 'P3'].slice(0, 2 + Math.floor(rnd() * 2));
+        let idc = 0;
+        const roster = {};   // class -> [{id,name}]
+        classes.forEach(c => { roster[c] = NAMES.filter(() => rnd() < 0.6).map(nm => ({ id: 'k' + (idc++) + 'q' + Math.floor(rnd() * 1e5), name: nm })); });
+        const T0 = classes.map(c => roster[c].find(k => k.name === 'Tom Ek')).find(Boolean);
+        if (!T0) continue;
+        const Tc = classes.find(c => roster[c].includes(T0));
+        const secs = []; // { name, rosterName, students }
+        classes.forEach(c => secs.push({ name: 'S-' + c, rosterName: c, students: roster[c].map(k => ({ id: k.id, name: k.name })) }));
+        const extra = Math.floor(rnd() * 3);
+        for (let e = 0; e < extra; e++) {
+          const kind = pick(['copy', 'orphan', 'namesake', 'typed', 'merged']), c = pick(classes);
+          if (kind === 'copy') secs.push({ name: c + ' (copy)', rosterName: c + ' (copy)', students: roster[c].map(k => ({ id: 'c' + k.id, name: k.name })) });
+          else if (kind === 'orphan') secs.push({ name: 'old-' + c, rosterName: c, students: [{ id: 'o' + idc++, name: 'Tom Ek' }] });
+          else if (kind === 'namesake') secs.push({ name: 'ns-' + e, rosterName: 'X' + e, students: [{ id: 'z' + idc++, name: 'Tom Ek' }] });
+          else if (kind === 'typed') secs.push({ name: 'typed-' + e, rosterName: '', students: [{ id: 'n:tom ek', name: 'Tom Ek' }] });
+          else secs.push({ name: 'merged-' + e, rosterName: Tc, students: [{ id: 'm' + idc++, name: 'Tom Ek' }, { id: 'm' + idc++, name: 'Ana Ruiz' }] });
+        }
+        const days = {}, cells = {}, ents = [];
+        const alcS = {}, mwS = {};
+        secs.forEach(sc => {
+          const d = {}, asg = [], cl = {};
+          sc.students.forEach(st => {
+            for (let j = 0; j < Math.floor(rnd() * 4); j++) { const dt = dayOf(Math.floor(rnd() * 70)); (d[dt] = d[dt] || { a: {}, l: {} }).a[st.id] = pick(['P', 'A', 'T', 'E']); }
+            for (let j = 0; j < Math.floor(rnd() * 3); j++) { const id = 'as' + asg.length; asg.push({ id, title: 'w' + asg.length, due: dayOf(Math.floor(rnd() * 70)) }); (cl[id] = cl[id] || {})[st.id] = pick(['M', 'L', 'E']); }
+          });
+          alcS[sc.name] = { rosterName: sc.rosterName, students: sc.students, days: d };
+          mwS[sc.name] = { rosterName: sc.rosterName, students: sc.students, assignments: asg, cells: cl };
+        });
+        for (let j = 0; j < Math.floor(rnd() * 4); j++) ents.push({ student: pick(['Tom Ek', 'tom  ek', 'Ana Ruiz']), date: dayOf(Math.floor(rnd() * 70)), method: 'Email', reason: 'Other', outcome: 'x' + j, ...(rnd() < 0.4 ? { id: 'mwt-2026-12-01-' + Tc + '-' + pick([T0.id, 'z1', 'c' + T0.id]) } : {}) });
+        const o = { alc_v1: { v: 1, data: { sections: alcS } }, mwt_v1: { v: 1, data: { sections: mwS } }, pcl_entries_v1: ents };
+        if (rnd() < 0.7) { o.np_rosters = Object.fromEntries(classes.map(c => [c, roster[c].map(k => k.name)])); o.crh_students_v1 = { version: 1, rosters: Object.fromEntries(classes.map(c => [c, { students: roster[c].map(k => ({ id: k.id, name: k.name })), orphans: [] }])) }; }
+        const kind = pick(['all', '30d', 'all']), rg = kind === 'all' ? null : SS.rangeFor('30d', TODAY);
+        const who = { id: T0.id, name: 'Tom Ek', rosterName: Tc };
+        worlds++;
+        const inR = d => !rg || (d >= rg.from && d <= rg.to);
+        // attendance: every mark of anyone named Tom Ek or holding his id, in the dates
+        let truthA = 0, truthM = 0, truthC = 0;
+        secs.forEach(sc => sc.students.forEach(st => {
+          if (!(st.name === 'Tom Ek' || st.id === T0.id)) return;
+          Object.keys(alcS[sc.name].days).forEach(dt => { if (inR(dt) && alcS[sc.name].days[dt].a[st.id]) truthA++; });
+          mwS[sc.name].assignments.forEach(a => { const v = (mwS[sc.name].cells[a.id] || {})[st.id]; if ((v === 'M' || v === 'L') && inR(a.due)) truthM++; });
+        }));
+        ents.forEach(e => { if (SS.normName(e.student) === 'tom ek' && inR(e.date)) truthC++; });
+        const a = R.attendance(ctxOf(o, rg), who), m = R.missing(ctxOf(o, rg), who), c = R.contacts(ctxOf(o, rg), who);
+        const shownA = a.summary.filter(p => /Days marked$/.test(p[0])).reduce((x, p) => x + Number(p[1]), 0);
+        const shownM = m.summary.filter(p => /Missing$|Turned in late$/.test(p[0])).reduce((x, p) => x + (parseInt(p[1], 10) || 0), 0);
+        const shownC = c.summary.filter(p => p[0] === 'Contacts').reduce((x, p) => x + parseInt(p[1], 10), 0);
+        const chk = (kindName, truth, shown, res) => {
+          if (res.heldCount === 0 && shown !== truth) { gaps++; console.log(`  FAIL world #${n} ${kindName}: ${truth} records of the child's name in the dates, ${shown} shown, heldCount 0`); }
+          if (res.heldCount > 0) raised++; else quiet++;
+        };
+        chk('attendance', truthA, shownA, a); chk('missing', truthM, shownM, m); chk('contacts', truthC, shownC, c);
+      }
+      eq(gaps, 0, `${worlds} random worlds: no record of this child's name in the dates is left out of the sheet without heldCount above 0 (${raised} raised, ${quiet} quiet)`);
+      ok(worlds > 2000 && raised > 1000 && quiet > 1000, `the worlds cover both the raised and the quiet line (${worlds} worlds, ${raised} raised, ${quiet} quiet)`);
+    }
+
     // ===== 10. attention() is exactly what it was =====
     {
       const oc = {}; oc.globalThis = oc; vm.createContext(oc);
@@ -906,7 +973,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['name: case matters', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.replace(/\\s+/g, ' ').trim() : '';"],
     ['name: spaces matter', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.toLowerCase() : '';"],
     ['ambiguous: one section does not hide the rest', "if (m.how === 'ambiguous') out.held.push(label);", "if (m.how === 'ambiguous') { }"],
-    ['ambiguous: nothing said when all is held back', "if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = m.held.length + m.found.length; return r; }", ''],
+    ['ambiguous: nothing said when all is held back', "if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = hc.n; r.keptNote = kept; return r; }", ''],
     ['range: from excluded', "(rg.from === null || d >= rg.from)", "(rg.from === null || d > rg.from)"],
     ['range: to excluded', "(rg.to === null || d <= rg.to)", "(rg.to === null || d < rg.to)"],
     ['range: junk means everything', "if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: false };", "if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: true, from: null, to: null };"],
@@ -946,13 +1013,18 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: a moved child (same id) is a clash', "var me = id !== '' ? id === w.id : (!orphan && r === w.rosterName);", "var me = !orphan && r === w.rosterName;"],
     ['contacts: orphans ignored', "R.recs.forEach(function (x) { if (x.orphan && x.name === key) consider(x.id, true); });", ""],
     ['contacts: np_rosters ignored', "if (!studentsWith && R.set[key]) consider('', false);", ""],
-    ['contacts: another child\'s entry id is counted', "else { if (nameOk && !owner) unknown++; continue; }", "else { }"],
+    ['contacts: another child\'s entry id is counted', "else { if (nameOk && inDates(e)) { if (owner) heldBack++; else unknown++; } continue; }", "else { }"],
     ['contacts: this child\'s id does not prove', "proof = true;", "proof = false;"],
-    ['contacts: plain entries shown when ambiguous', "if (ambiguous && !showHeld) { heldBack++; continue; }", ""],
-    ['contacts: held entries not counted', "{ heldBack++; continue; }", "{ continue; }"],
+    ['contacts: plain entries shown when ambiguous', "if (ambiguous && !showHeld) { if (inDates(e)) heldBack++; continue; }", ""],
+    ['contacts: held entries not counted', "{ if (inDates(e)) heldBack++; continue; }", "{ continue; }"],
+    ['contacts: a held entry outside the dates counted', "{ if (inDates(e)) heldBack++; continue; }", "{ heldBack++; continue; }"],
+    ['held: a known namesake NOT counted', "if (!((w.id && sid === w.id) || (w.nameKey && normName(st.name) === w.nameKey))) return;", "if (!(w.id && sid === w.id)) return;"],
+    ['held: a record outside the dates counted (attendance)', "if (isIso(date) && !inRange(rg, date)) return;", ""],
+    ['held: an undated record not counted (missing)', "if (isIso(due[aid]) && !inRange(rg, due[aid])) return;", "if (!isIso(due[aid]) || !inRange(rg, due[aid])) return;"],
+    ['held: a held section dropped from the count', "if (count) { out.n++;", "if (count && !out.n) { out.n++;"],
     ['missing: a class with no assignment reads 0', "if (!here) res.summary.push([pre + 'Missing', 'No assignments entered']);\n      else res.summary.push(", "res.summary.push("],
     ['missing: the gap is not said', "if (!entered) notes.unshift(NO_ASSIGNMENTS);", ""],
-    ['held: a known namesake counted as held', "res.heldCount = m.held.length + m.found.length;\n    res.sectionCount = list.length;\n    if (keepNote)", "res.heldCount = m.held.length + m.found.length + m.other.length;\n    res.sectionCount = list.length;\n    if (keepNote)"],
+    ['held: heldCount ignores held sections (attendance)', "res.heldCount = hc.n;\n    res.sectionCount = list.length;\n    if (keepNote)", "res.heldCount = m.held.length;\n    res.sectionCount = list.length;\n    if (keepNote)"],
     ['sectionCount dropped', "res.sectionCount = list.length;\n    if (keepNote)", "if (keepNote)"],
     ['contacts: showHeld ignored', "ctx.showHeld === true;", "false;"],
     ['contacts: showHeld shown as matched by id', "&& !(ambiguous && showHeld) ? 'id'", "&& !(false) ? 'id'"],
@@ -962,7 +1034,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['match: id match needs the same class', "if (byId.length === 1) return { how: 'id', sid: byId[0].id };", "if (byId.length === 1) return secRoster === w.rosterName ? { how: 'id', sid: byId[0].id } : { how: 'none' };"],
     ['match: found is silent', "t.push('A record under this name was found in '", "[].push('A record under this name was found in '"],
     ['match: a foreign id is ambiguous in words', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'found', sid: same[0].id };", "if (w.id && !nameKeyedId(same[0].id)) return { how: 'ambiguous' };"],
-    ['match: found note only when nothing matched', "if (m.found.length || m.other.length) notes.push(foundNote(m));\n    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    res.heldCount", "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    res.heldCount"],
+    ['match: found note only when nothing matched', "if (m.found.length || m.other.length) notes.push(foundNote(m));\n    res.keptNote = keptNote('attendance', hc, w);", "res.keptNote = keptNote('attendance', hc, w);"],
     ['match: held back sections keep name matches', "function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id' || h.how === 'copy'; }) : m.list; }", "function shown(m) { return m.list; }"],
     ['match: the held note does not name sections', "var t = 'More than one student could be this one in ' + listOf(m.held) + ', so '", "var t = 'More than one student could be this one in ' + 'a section' + ', so '"],
     ['match: name-only marks shown despite an orphan', "if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }", ""],
@@ -980,7 +1052,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['edit: name need not agree with the id', "if (!nameOk) { edited++; continue; }", "if (!nameOk) { proof = true; }"],
     ['edit: no note for held edited entries', "if (edited) notes.push(", "if (false) notes.push("],
     ['edit: the edited entry is dropped on the new name\'s page', "if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }\n          else if (nameOk", "if (false) { }\n          else if (nameOk"],
-    ['remade: silent when the old id is unknown', "if (nameOk && !owner) unknown++; continue; }", "continue; }"],
+    ['remade: silent when the old id is unknown', "else { if (nameOk && inDates(e)) { if (owner) heldBack++; else unknown++; } continue; }", "else { continue; }"],
     ['remade: the found note shown with a clash too', "if (unknown && !ambiguous) notes.push(", "if (unknown) notes.push("],
     ['map: a stale id counts as a second student', "if (!haveRosters || ow) liveDup = true; else staleDup = true;", "liveDup = true;"],
     ['map: a stale id is ignored', "if (!haveRosters || ow) liveDup = true; else staleDup = true;", "if (!haveRosters || ow) liveDup = true;"],
@@ -1001,7 +1073,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['found: the other live Sam is called unmatched', "{ out.other.push(label); return; }", "{ out.found.push(label); return; }"],
     ['note: teacherOnly lost on a clash', "res.noteTeacherOnly = true; }\n      else notes.push('Two", "}\n      else notes.push('Two"],
     ['note: teacherOnly lost on found', "f.noteTeacherOnly = true; f.heldCount", "f.heldCount"],
-    ['note: teacherOnly always', "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    res.heldCount", "res.noteTeacherOnly = true;\n    res.heldCount"],
+    ['note: teacherOnly always', "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0 || hc.n > 0;\n    res.heldCount", "res.noteTeacherOnly = true;\n    res.heldCount"],
     ['range: before the cutoff reads zeros', "if (rg.to !== null && rg.to < cutoff) {", "if (false) {"],
     ['range: ends on the cutoff is gone', "if (rg.to !== null && rg.to < cutoff) {", "if (rg.to !== null && rg.to <= cutoff) {"],
     ['store: deleted classes still count', "var live = Object.keys(lists).length ? lists : recs,", "var live = Object.assign({}, recs, lists),"],

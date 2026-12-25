@@ -128,6 +128,7 @@
   function screenSection(res, o) {
     var s = section(res), rows = fmtRows(res.source, res.rows, o.today);
     if (str(res.note)) s.notes.push(str(res.note));
+    if (str(res.keptNote)) s.notes.push(str(res.keptNote));   // where the held records are kept: the teacher's words, screen only
     if (res.teacherOnly === true) s.notes.push('Only on your screen: this is never printed.');
     s.summary = (Array.isArray(res.summary) ? res.summary : []).map(function (p) { return [str(p[0]), str(p[1])]; });
     s.columns = Array.isArray(res.columns) ? res.columns.map(str) : [];
