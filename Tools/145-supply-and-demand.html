@@ -236,6 +236,7 @@
     .sd-hs.is-fullscreen #hsMain .sim-group + .sim-group { display: flex; flex-direction: column; }
     .sd-hs.is-fullscreen #outsBox .sim-readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
     .sd-hs.is-fullscreen #outsBox .sim-readout { line-height: 1.02; }
+    .sd-hs.is-fullscreen #outsBox { min-height: 13.5rem; align-content: start; }
     .sd-hs.is-fullscreen #outsHs .sd-hsnote { line-height: 1.08; }
     .sd-hs.is-fullscreen #outsBox { display: grid; grid-template-columns: minmax(0, 1fr); }
     .sd-hs.is-fullscreen #showHs .sim-controls { grid-template-columns: 1fr; padding: 0.05rem 0.4rem 0.15rem; }
@@ -835,12 +836,13 @@
     function trySnug(lb, form) {
       var pl = lb.shape.poly, bx = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 }, best = null, bestD = 1e9, cen = lb.shape.cen, TOP = form.h * 0.25, BOT = form.h * 0.25;
       pl.forEach(function (pt) { bx.l = Math.min(bx.l, pt.x); bx.r = Math.max(bx.r, pt.x); bx.t = Math.min(bx.t, pt.y); bx.b = Math.max(bx.b, pt.y); });
+      if (lb.key !== 'area-rev' || bx.b - bx.t >= form.h + 8) return;   /* only the revenue box (a rectangle), and only when thin */
       var own = ownKey(lb), ownEdges = obs.filter(function (ob) { return ob.own === own; }).map(function (ob) { return ob.s; });
       for (var T = bx.t - TOP; T + form.h - BOT <= bx.b; T += 1) for (var L = bx.l; L + form.w <= bx.r; L += 4) {
         var b = { l: L, t: T, r: L + form.w, b: T + form.h }, ink = { l: b.l, r: b.r, t: b.t + TOP, b: b.b - BOT };
         if (!boxCorners(ink, 1).every(function (k) { return inPoly(k[0], k[1], pl); })) continue;
         var pb = padded(ink, 1), bad = false, i;
-        if (!inArea(pb) || blocks(pb)) continue;
+        if (!inArea(pb) || blocks(padded(b, 1))) continue;
         for (i = 0; i < obs.length; i++) if (!obs[i].soft && obs[i].own !== own && !ownEdges.some(function (es) { return alongSame(obs[i].s, es); }) && segHitsBox(obs[i].s, pb)) { bad = true; break; }
         if (bad) continue;
         for (i = 0; i < leaders.length; i++) if (segHitsBox(leaders[i], padded(b, 6))) { bad = true; break; }
@@ -854,7 +856,7 @@
     function leaderOk(lb, L, pass) {
       var i, k, f;
       for (i = 0; i < placed.length; i++) if (!placed[i].res2 && !(placed[i].eq && lb.key === 'wedge') && segHitsBox(L, padded(placed[i], 1))) return false;
-      for (i = 0; i < leaders.length; i++) if (crossStrict(L, leaders[i]) || dSeg(L[0], L[1], leaders[i]) < 3 || dSeg(L[2], L[3], leaders[i]) < 6) return false;
+      for (i = 0; i < leaders.length; i++) if (crossStrict(L, leaders[i]) || dSeg(L[0], L[1], leaders[i]) < 3 || dSeg(L[2], L[3], leaders[i]) < 3.5) return false;
       for (i = 0; i < drawn.length; i++) {
         if (drawn[i].k === lb.key.replace('area-', '')) continue;
         for (f = 0.03; f < 1; f += 0.03) if (inPoly(L[0] + (L[2] - L[0]) * f, L[1] + (L[3] - L[1]) * f, drawn[i].poly)) return false;
@@ -1038,7 +1040,8 @@
     var fsn = $('simApp').classList.contains('is-fullscreen'), host = fsn ? $('outsHs') : $('hsNotes');
     if (noteBox.parentNode !== host) { if (fsn) host.appendChild(noteBox); else host.insertBefore(noteBox, host.firstChild); }
   }
-  new MutationObserver(placeNotes).observe($('simApp'), { attributes: true, attributeFilter: ['class'] });
+  var fsWas = false;
+  new MutationObserver(function () { placeNotes(); var f = $('simApp').classList.contains('is-fullscreen'); if (f !== fsWas) { fsWas = f; if (window.sd) window.sd.refresh(); } }).observe($('simApp'), { attributes: true, attributeFilter: ['class'] });
   placeNotes();
   /* a note has a long form (the page) and a short one (fullscreen, where the class reads it from the back at 24 px) */
   function setNote(n, long, short) {

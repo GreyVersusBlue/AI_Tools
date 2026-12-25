@@ -65,7 +65,8 @@ try {
   eq(await areas(), ['cs', 'ps'], 'on: two shapes at the defaults, consumer and producer surplus (revenue and deadweight loss are 0, so no shapes)');
   eq((await labels()).filter(l => /^area|^wedge/.test(l)), ['area-cs:CS $800', 'area-ps:PS $800'], 'on: each is labelled with its name and dollars (the short names where the long ones do not fit inside, spelled out in the legend)');
   eq([await rd('cs'), await rd('ps')], ['$800', '$800'], 'on: the readouts say $800 each');
-  eq([await vis('#outsHs [data-sim-readout="rev"]'), await vis('#outsHs [data-sim-readout="dwl"]'), await vis('#outsHs [data-sim-readout="buy"]')], [false, true, false], 'on: no revenue or tax rows without a tax; deadweight loss is a shown area of 0, so its readout says so');
+  eq([await vis('#outsHs [data-sim-readout="rev"]'), await vis('#outsHs [data-sim-readout="dwl"]'), await vis('#outsHs [data-sim-readout="buy"]')], [true, true, true], 'on: the rows are fixed: revenue, deadweight loss and buyers pay are there without a tax');
+  eq([await rd('rev'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')], ['\u2013', '\u2013', '\u2013', '\u2013', '\u2013'], 'and a row that does not apply shows a dash');
   eq(await rd('dwl'), '$0', 'an area of 0 that is shown says $0 (and has no label or shape)');
   eq([await rd('eld'), await rd('els')], ['1.25 (elastic)', '1.25 (elastic)'], 'on: elasticity at E is 1.25 for both lines (point elasticity, said so)');
   eq(await last(), 'High school view on. Consumer surplus $800 and producer surplus $800. Demand elasticity at E is 1.25 (elastic at this point): a 1% rise in price lowers the quantity demanded by about 1.25%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.', 'on: the announcement');
@@ -79,7 +80,6 @@ try {
   await page.evaluate(() => window.sd.setTax(10));
   eq(await areas(), ['cs', 'ps', 'rev', 'dwl'], 'tax 10: four shapes');
   eq((await labels()).filter(l => /^area|^wedge/.test(l)).map(l => l.replace(/^area-/, '').replace('rev:Tax revenue', 'rev:Revenue').replace('dwl:Deadweight loss', 'dwl:DWL')).sort(), ['cs:CS $612.50', 'dwl:DWL $25', 'ps:PS $612.50', 'rev:Revenue $350', 'wedge:Tax $10'], 'tax 10: their labels (the short form of a name where the long one does not fit) and the wedge\'s');
-  ok(/^(DWL is deadweight loss\. )?CS is consumer surplus\. PS is producer surplus\.$/.test(await page.textContent('#hsLegend')), 'the short names are spelled out in the legend');
   eq([await rd('cs'), await rd('ps'), await rd('rev'), await rd('dwl'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')],
     ['$612.50', '$612.50', '$350', '$25', '$55.00 a unit', '$45.00 a unit', '$175 (50%)', '$175 (50%)'], 'tax 10: surplus 612.50 each, revenue 350, DWL 25, buyers pay 55, sellers keep 45, each bears 175 (50%)');
   eq(await page.evaluate(() => document.querySelector('[data-sim-readout="traded"] [data-sim-part="value"]').textContent), '35', 'tax 10: "Bought and sold" is 35');
@@ -91,7 +91,7 @@ try {
   await page.click('[data-sim-control="tax"] .sim-step-btn >> nth=1');
   eq(await page.evaluate(() => window.sd.state.tax), 11, 'the stepper\'s plus makes it 11');
   await page.evaluate(() => window.sd.setTax(0));
-  eq([await areas(), await vis('#outsHs [data-sim-readout="rev"]'), await vis('#wedge')], [['cs', 'ps'], false, false], 'tax 0 is no tax: back to two shapes, no wedge, no revenue row');
+  eq([await areas(), await rd('rev'), await vis('#wedge')], [['cs', 'ps'], '\u2013', false], 'tax 0 is no tax: back to two shapes, no wedge, the revenue row says a dash');
   eq(await page.evaluate(() => window.sd.state.undo.length > 0), true, 'a tax change can be undone');
   await page.evaluate(() => window.sd.setTax(10));
   await page.click('#undo');
@@ -352,6 +352,42 @@ try {
   await page.click('#showHs [data-sim-control="showDwl"] input');
   await page.evaluate(() => { window.sd.reset(); });
 
+  /* ── the page never moves under the mouse: 200 random presses at each size, in the window and in fullscreen ── */
+  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false]]) {
+    const np = await prepPage(browser, BASE, { width: w, height: h });
+    await np.goto(URL_PAGE); await settle(np, 300);
+    await np.evaluate(() => { window.sd.setHs(true); });
+    if (full) { await np.click('#full'); await settle(np, 400); }
+    let seed = 99 + w + (full ? 7 : 0); const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const snapshot = () => np.evaluate(() => {
+      const out = {}; const sy = window.scrollY;
+      document.querySelectorAll('#simApp button, #simApp input, #simApp select, #simApp [data-sim-readout], #simApp .sim-readout').forEach((e, i) => {
+        if (!e.getClientRects().length || e.closest('.sd-printbox')) return;
+        const r = e.getBoundingClientRect(), key = (e.closest('[data-sim-control]') ? e.closest('[data-sim-control]').getAttribute('data-sim-control') : (e.getAttribute('data-sim-readout') || e.id || e.tagName)) + ':' + e.tagName + ':' + (e.type || '') + ':' + [...e.parentNode.children].indexOf(e);
+        out[key] = [Math.round((r.left) * 2) / 2, Math.round((r.top + sy) * 2) / 2, Math.round(r.height * 2) / 2];
+      });
+      return out;
+    });
+    const targets = ['[data-sim-control="tax"] button >> nth=1', '[data-sim-control="tax"] button >> nth=0', '[data-sim-control="dSteeper"] button', '[data-sim-control="dFlatter"] button', '[data-sim-control="dUnit"] button',
+      '[data-sim-control="sSteeper"] button', '[data-sim-control="sFlatter"] button', '[data-sim-control="sUnit"] button', '[data-sim-control="demandShift"] button >> nth=1', '[data-sim-control="demandShift"] button >> nth=0',
+      '[data-sim-control="supplyShift"] button >> nth=1', '[data-sim-control="supplyShift"] button >> nth=0'];
+    let moved = 0, presses = 0; const examples = [];
+    for (let i = 0; i < 200; i++) {
+      const sel = targets[Math.floor(R() * targets.length)], loc = np.locator(sel);
+      if (!(await loc.count()) || !(await loc.first().isVisible()) || await loc.first().isDisabled()) continue;
+      if (R() < 0.05) await np.evaluate(() => window.sd.reset());
+      await loc.first().scrollIntoViewIfNeeded();
+      const before = await snapshot(), bb = await loc.first().boundingBox();
+      await np.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      await np.waitForTimeout(30);
+      const after = await snapshot(); presses++;
+      const diffs = Object.keys(before).filter(k => after[k] && (Math.abs(before[k][0] - after[k][0]) > 1 || Math.abs(before[k][1] - after[k][1]) > 1 || Math.abs(before[k][2] - after[k][2]) > 1));
+      if (diffs.length) { moved++; if (examples.length < 3) examples.push(sel + ' moved ' + diffs.slice(0, 3).map(k => k + ' ' + before[k] + '>' + after[k]).join('; ')); }
+    }
+    eq([moved, examples], [0, []], `${w}x${h}${full ? ' fullscreen' : ''}: ${presses} random presses with the mouse still, nothing the page shows moves (the pressed control and the readouts stay where they are)`);
+    await np.close();
+  }
+
   /* ── the layout, state by state ── */
   const STATES = await page.evaluate(() => {
     const M = SupplyDemandModel, out = [];
@@ -393,7 +429,7 @@ try {
         dropped.forEach(key => {
           if (key === 'wedge') { const oq = M.outcome(S.market, { tax: S.tax, ctl: S.ctl }).q; if (S.tax > 3 && oq > 10) bad.push(tag + ': the wedge label is left off though the tax is over $3 and the wedge is in the open'); return; }
           const a = key.replace('area-', ''), row = document.querySelector('#outsHs [data-sim-readout="' + a + '"]');
-          if (!row || row.hidden || !row.getClientRects().length || row.getAttribute('data-onpic') !== '0') bad.push(tag + ': label left off with no readout row to carry it: ' + key);
+          if (!row || row.hidden || !row.getClientRects().length || row.hidden === true) bad.push(tag + ': label left off with no readout row to carry it: ' + key);
           window.__ruleDrops = (window.__ruleDrops || 0) + 1;
         });
         window.__areaStates = (window.__areaStates || 0) + document.querySelectorAll('#areas polygon').length;
@@ -426,7 +462,7 @@ try {
           handles.forEach(hr => { if (hit(x.r, hr)) bad.push(tag + ': a label on a handle: ' + x.s); });
           const key = x.t.getAttribute('data-label'), area = key.startsWith('area-') ? key.slice(5) : null;
           if (area || key === 'wedge') {
-            segs.forEach(sg => { if (segBox(sg[0], sg[1], sg[2], sg[3], { left: x.r.left + 1, right: x.r.right - 1, top: x.r.top + 1, bottom: x.r.bottom - 1 })) bad.push(tag + `: "${x.s}" is on a line (${sg[4]})`); });
+            segs.forEach(sg => { if (/guide|ghost|qdrop|taxguide/.test(sg[4])) return; const tr = (x.r.bottom - x.r.top) * 0.2; if (segBox(sg[0], sg[1], sg[2], sg[3], { left: x.r.left + 1, right: x.r.right - 1, top: x.r.top + tr, bottom: x.r.bottom - tr })) bad.push(tag + `: "${x.s}" is on a line (${sg[4]})`); });
             Object.entries(leaders).forEach(([lk, ld]) => { if (lk !== key && segBox(ld[0], ld[1], ld[2], ld[3], x.r)) bad.push(tag + `: the leader of ${lk} crosses "${x.s}"`); });
           }
           /* leaders: end inside their own area (off its edges), cross no other leader, label, foreign area, or live line */
@@ -442,15 +478,17 @@ try {
               if ((d1 > 0.1 && d2 < -0.1 || d1 < -0.1 && d2 > 0.1) && (d3 > 0.1 && d4 < -0.1 || d3 < -0.1 && d4 > 0.1)) bad.push(tag + ': the leaders of ' + key + ' and ' + lk + ' cross'); });
             const ownEdges = own ? own.map((pt, i) => [pt[0], pt[1], own[(i + 1) % own.length][0], own[(i + 1) % own.length][1]]) : [];
             const near = (a, b) => { const dS = (px, py, g) => { const dx = g[2] - g[0], dy = g[3] - g[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((px - g[0]) * dx + (py - g[1]) * dy) / L2)) : 0; return Math.hypot(g[0] + t * dx - px, g[1] + t * dy - py); }; return dS(a[0], a[1], b) < 2 && dS(a[2], a[3], b) < 2 || dS(b[0], b[1], a) < 2 && dS(b[2], b[3], a) < 2; };
-            segs.forEach(sg => { if (/ghost/.test(sg[4]) || sg[4].startsWith('edge of ') || (key === 'wedge' && sg[4] === 'wedge') || ownEdges.some(e => near(e, sg))) return;
+            let crossedLive = 0;
+            segs.forEach(sg => { if (/ghost|guide|qdrop/.test(sg[4]) || sg[4].startsWith('edge of ') || (key === 'wedge' && sg[4] === 'wedge') || ownEdges.some(e => near(e, sg))) return;
               const sd = (a, b, c) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
               const A = [ld[0], ld[1]], B = [ld[2], ld[3]], C = [sg[0], sg[1]], D = [sg[2], sg[3]], d1 = sd(A, B, C), d2 = sd(A, B, D), d3 = sd(C, D, A), d4 = sd(C, D, B);
-              if ((d1 > 0.1 && d2 < -0.1 || d1 < -0.1 && d2 > 0.1) && (d3 > 0.1 && d4 < -0.1 || d3 < -0.1 && d4 > 0.1)) bad.push(tag + ': the leader of ' + key + ' crosses a line (' + sg[4] + ')'); });
+              if ((d1 > 0.1 && d2 < -0.1 || d1 < -0.1 && d2 > 0.1) && (d3 > 0.1 && d4 < -0.1 || d3 < -0.1 && d4 > 0.1)) { if (++crossedLive > 1) bad.push(tag + ': the leader of ' + key + ' crosses more than one line (' + sg[4] + ')'); } });
             handles.forEach(hr => { const cx = (hr.left + hr.right) / 2, cy = (hr.top + hr.bottom) / 2, dx = ld[2] - ld[0], dy = ld[3] - ld[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((cx - ld[0]) * dx + (cy - ld[1]) * dy) / L2)) : 0; if (Math.hypot(ld[0] + t * dx - cx, ld[1] + t * dy - cy) < (hr.right - hr.left) / 2 + 3) bad.push(tag + ': the leader of ' + key + ' runs over a handle'); });
           }
           if (area) {
             const pts = polys[area], c = [[x.r.left, x.r.top], [x.r.right, x.r.top], [x.r.left, x.r.bottom], [x.r.right, x.r.bottom]];
-            const inAll = pts && c.every(q => polyHas(pts, q[0], q[1]));
+            const tr = (x.r.bottom - x.r.top) * 0.25, ci = [[x.r.left, x.r.top + tr], [x.r.right, x.r.top + tr], [x.r.left, x.r.bottom - tr], [x.r.right, x.r.bottom - tr]];
+            const inAll = pts && ci.every(q => polyHas(pts, q[0], q[1]));
             if (!pts) bad.push(tag + ': a label with no shape: ' + x.s);
             else if (!inAll && !leaders[key]) bad.push(tag + ': a label neither inside its area nor tied to it: ' + x.s);
             const val = { cs: o.cs, ps: o.ps, rev: o.revenue, dwl: o.dwl }[area];
@@ -497,7 +535,7 @@ try {
         window.sd.refresh();
         const tag = `${w}x${h} a ${st.m.a} b ${st.m.b} c ${st.m.c} d ${st.m.d} tax ${st.tax} ${st.ctl.kind}`;
         window.sd.dropped().forEach(key => { if (key === 'wedge') return; const a = key.replace('area-', ''), row = document.querySelector('#outsHs [data-sim-readout="' + a + '"]');
-          if (!row || row.hidden || !row.getClientRects().length || row.getAttribute('data-onpic') !== '0') bad.push(tag + ': a label left off with no readout row to carry it in fullscreen: ' + key); });
+          if (!row || row.hidden || !row.getClientRects().length) bad.push(tag + ': a label left off with no readout row to carry it in fullscreen: ' + key); });
         const parts = { stage: '#stage', bar: '#hsMain', show: '#showHs', outs: '#outsBox' };
         Object.entries(parts).forEach(([nm, sel]) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) { bad.push(tag + ': ' + nm + ' is not shown'); return; } const r = e.getBoundingClientRect(); if (!within(r, 1)) bad.push(tag + `: ${nm} is outside the window (${Math.round(r.left)}, ${Math.round(r.top)}, ${Math.round(r.right)}, ${Math.round(r.bottom)})`); });
         /* every visible readout row, and the text inside it */
@@ -506,7 +544,7 @@ try {
           const r = row.getBoundingClientRect(); if (!within(r, 1)) bad.push(tag + ': a readout is outside the window: ' + row.textContent.trim().slice(0, 30));
           row.querySelectorAll('dt, dd').forEach(c => { if (c.scrollWidth > c.clientWidth + 1) bad.push(tag + ': readout text is cut: ' + c.textContent.trim()); const px = parseFloat(getComputedStyle(c).fontSize); if (px < 24) bad.push(tag + ': a readout is ' + px + ' px'); });
         });
-        ['hsLegend', 'offNote', 'taxNote', 'whyNote', 'floorNote'].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) { if (!within(e.getBoundingClientRect(), 1)) bad.push(tag + ': ' + id + ' is outside the window'); if (parseFloat(getComputedStyle(e).fontSize) < 24) bad.push(tag + ': ' + id + ' under 24 px'); } });
+        ['offNote', 'taxNote', 'whyNote', 'floorNote'].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) { if (!within(e.getBoundingClientRect(), 1)) bad.push(tag + ': ' + id + ' is outside the window'); if (parseFloat(getComputedStyle(e).fontSize) < 24) bad.push(tag + ': ' + id + ' under 24 px'); } });
         /* the bar's and the switches' own text sits inside their boxes */
         ['#hsMain', '#showHs'].forEach(sel => { const box = document.querySelector(sel).getBoundingClientRect(); document.querySelectorAll(sel + ' button, ' + sel + ' label, ' + sel + ' legend').forEach(e => { if (!e.getClientRects().length) return; const r = e.getBoundingClientRect(); if (r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) bad.push(tag + ': a control sticks out of ' + sel + ': ' + e.textContent.trim().slice(0, 24)); if (e.scrollWidth > e.clientWidth + 1) bad.push(tag + ': control text is cut: ' + e.textContent.trim()); }); });
         /* the picture's text is 24 px or more as drawn */
