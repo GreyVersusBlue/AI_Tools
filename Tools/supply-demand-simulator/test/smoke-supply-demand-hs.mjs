@@ -635,6 +635,45 @@ try {
     await pp.close();
   }
 
+  /* ── 3. a greyed control says why, in sight: windowed (Tax hint place, note box) and fullscreen (the note line) ── */
+  for (const [w, h, full] of [[1280, 720, false], [1024, 768, false], [360, 740, false], [1280, 720, true], [1024, 768, true]]) {
+    const pp = await prepPage(browser, BASE, { width: w, height: h });
+    await pp.goto(URL_PAGE); await settle(pp, 300);
+    await pp.evaluate(() => window.sd.setHs(true));
+    if (full) { await pp.click('#full'); await settle(pp, 400); }
+    const note = () => pp.evaluate(() => { const e = document.getElementById('reasonNote'); const sh = e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
+      const r = e.getBoundingClientRect(); return { shown: sh, text: sh ? e.innerText.trim() : '', inWin: sh && r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, px: parseFloat(getComputedStyle(e).fontSize) }; });
+    const taxWhy = () => pp.evaluate(() => { const e = document.querySelector('#hsMain [data-sim-control="tax"] .sim-why'); return e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length ? e.textContent : ''; });
+    const tag = `${w}x${h}${full ? ' fullscreen' : ''}`;
+    /* a binding ceiling greys the tax stepper */
+    await pp.evaluate(() => { window.sd.reset(); window.sd.setControl('ceiling', 40); });
+    let n = await note();
+    ok(n.shown && /remove the price control first/i.test(n.text), `${tag}: ceiling on: the note says why the tax is greyed (${JSON.stringify(n.text)})`);
+    if (full) ok(n.inWin && n.px >= 24, `${tag}: and it is inside the window, 24 px or more (${n.px})`);
+    else ok(/Remove the price control first/.test(await taxWhy()), `${tag}: ceiling on: the reason stands in place of the Tax hint`);
+    /* a tax greys the kind of control (and the price set by law does not say 'choose a ceiling') */
+    await pp.evaluate(() => { window.sd.reset(); window.sd.setTax(10); });
+    n = await note();
+    ok(n.shown && /set the tax to \$0 first/i.test(n.text), `${tag}: tax on: the note says why None / Ceiling / Floor are greyed (${JSON.stringify(n.text)})`);
+    if (full) ok(n.inWin && n.px >= 24, `${tag}: and it is inside the window, 24 px or more`);
+    else eq(await pp.evaluate(() => document.querySelector('[data-sim-control="ctlPrice"] .sim-why').textContent), 'Set the tax to $0 first: a tax and a price control are not shown together.', `${tag}: Price set by law, greyed by a tax, says so (not 'choose a ceiling')`);
+    /* a preset that has just done its work */
+    await pp.evaluate(() => { window.sd.reset(); window.sd.applyPreset('demand', 'steeper'); });
+    n = await note();
+    ok(n.shown && /already has slope/.test(n.text), `${tag}: a greyed preset says why (${JSON.stringify(n.text)})`);
+    if (full) ok(n.inWin, `${tag}: and it is inside the window`);
+    /* presets the tax cannot carry */
+    await pp.evaluate(() => { window.sd.reset(); const S = window.sd.state; S.market = { a: 70, b: 0.5, c: 3.333333, d: 2 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(23); });
+    n = await note();
+    ok(n.shown && /Lower the tax first/.test(n.text), `${tag}: with a $23 tax in a steep-supply market 'Flatter supply' is greyed: the note says to lower the tax (${JSON.stringify(n.text).slice(0, 120)})`);
+    if (full) ok(n.inWin, `${tag}: and it is inside the window`);
+    /* a reason goes when it no longer applies */
+    await pp.evaluate(() => { window.sd.reset(); });
+    n = await note();
+    ok(!n.shown, `${tag}: nothing greyed by anything: no reason shown`);
+    await pp.close();
+  }
+
   /* ── 4. fullscreen under 988 px wide: nothing wider than the window, the picture over the readouts ── */
   for (const [w, h] of [[360, 740], [800, 600], [987, 700], [988, 700], [1024, 768]]) {
     const pp = await prepPage(browser, BASE, { width: w, height: h });

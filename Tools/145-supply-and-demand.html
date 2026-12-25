@@ -191,19 +191,30 @@
   .sd-hs.is-fullscreen #showHs .sim-toggle-label .sim-label { font-size: 1rem; font-weight: 600; }
   .sd-hs.is-fullscreen #showHs .sim-hint, .sd-hs.is-fullscreen #showHs .sim-why { display: none; }
   /* FIXED ROWS: a row's height never depends on its value. In the window each row is label over value; in fullscreen one line
-     (the long ones are stacked, always). Reasons for a greyed control are read from its title and by assistive technology and
-     take no room, so greying a button never moves the page. */
+     (the long ones are stacked, always). The reason for a greyed control is read by assistive technology (aria-describedby) and shown in sight in the notes (the
+     note box in the window, the note line in fullscreen) or in place of the Tax hint, in places kept free, so greying a button never moves the page. */
   .sd-hs:not(.is-fullscreen) #outsHs .sim-readout, .sd-hs:not(.is-fullscreen) #outs .sim-readout { flex-direction: column; align-items: stretch; gap: 0; }
   .sd-hs:not(.is-fullscreen) #outsHs .sim-readout > dd, .sd-hs:not(.is-fullscreen) #outs .sim-readout > dd { text-align: right; min-height: 1.3em; }
   .sd-hs.is-fullscreen #outsHs .sim-readout, .sd-hs.is-fullscreen #outs .sim-readout { flex-wrap: nowrap; }
   .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: nowrap; }
   @media (min-width: 1100px) { .sd-hs.is-fullscreen #outsHs [data-sim-readout="eld"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="els"] { flex-direction: column; align-items: stretch; } }
   .sd-hs.is-fullscreen #outsBox .sim-readout { line-height: 1.02; }
-  .sd-hs #hsMain .sim-why, .sd-hs [data-sim-control="ctlKind"] .sim-why { display: none; }
+  /* a greyed control says why in sight: the Tax control's reason stands where its hint is (both share one place, so nothing moves when it
+     comes or goes); every other reason is in the note box (the window lists all of them, fullscreen the one for what the teacher last did) */
+  .sd-hs #hsMain [data-sim-control="ctlKind"] .sim-why, .sd-hs #hsMain [data-sim-control^="dS"] .sim-why, .sd-hs #hsMain [data-sim-control^="dF"] .sim-why, .sd-hs #hsMain [data-sim-control^="dU"] .sim-why,
+  .sd-hs #hsMain [data-sim-control^="sS"] .sim-why, .sd-hs #hsMain [data-sim-control^="sF"] .sim-why, .sd-hs #hsMain [data-sim-control^="sU"] .sim-why, .sd-hs [data-sim-control="ctlKind"] .sim-why { display: none; }
+  .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 7.5em; }
+  .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-hint, .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-why { grid-row: 3; grid-column: 1; align-self: start; }
+  .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-why[hidden] { display: block; visibility: hidden; }
+  .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"].sim-disabled .sim-hint { visibility: hidden; }
+  #reasonNote { font-size: 1.1rem; white-space: pre-line; }
+  .sd-hs.is-fullscreen #reasonNote { font-size: 1.5rem; line-height: 1.25; white-space: normal; }
+  .sd-hs.is-fullscreen #reasonNote.sd-nomatch { display: none; }
+  .sd-hs.is-fullscreen #hsNoteBox.sd-reasoning .sd-hsnote:not(#reasonNote) { display: none; }
   #hsNoteBox { display: block; }
   /* narrow fullscreen: the notes' place is reserved (four short lines), so a note coming or going moves nothing below it */
   @media (max-width: 639px) { .sd-hs.is-fullscreen #hsNoteBox { min-height: 6.5rem; } }
-  .sd-hs:not(.is-fullscreen) #hsNoteBox { min-height: 12rem; }
+  .sd-hs:not(.is-fullscreen) #hsNoteBox { min-height: 22rem; }
   .sd-hs.is-fullscreen #outsBox .sim-readouts { gap: 0.2rem; }
   /* what the picture already says is not said twice: the control's price and the two quantities are labelled on it, "it started at" is D1 and S1 */
   .sd-hs.is-fullscreen #outs [data-sim-readout="start"], .sd-hs.is-fullscreen #outs [data-sim-readout="control"], .sd-hs.is-fullscreen #outs [data-sim-readout="qd"],
@@ -1051,12 +1062,13 @@
     dt.insertBefore(sw, dt.firstChild);
   });
   var hsLegendEl = document.createElement('p'), taxNoteEl = document.createElement('p'), offNoteEl = document.createElement('p'),
-    whyNoteEl = document.createElement('p'), floorNoteEl = document.createElement('p');
+    whyNoteEl = document.createElement('p'), floorNoteEl = document.createElement('p'), reasonEl = document.createElement('p');
+  reasonEl.id = 'reasonNote';
   hsLegendEl.id = 'hsLegend'; taxNoteEl.id = 'taxNote'; offNoteEl.id = 'offNote'; whyNoteEl.id = 'whyNote'; floorNoteEl.id = 'floorNote';
   /* the notes are one box: under the readouts in fullscreen, at the bottom of the side column (below every control) in the window,
      so a note coming or going never moves a control under the mouse */
   var noteBox = document.createElement('div'); noteBox.id = 'hsNoteBox';
-  [whyNoteEl, floorNoteEl, taxNoteEl, offNoteEl].forEach(function (n) { n.className = 'sd-hsnote'; n.hidden = true; noteBox.appendChild(n); });
+  [reasonEl, whyNoteEl, floorNoteEl, taxNoteEl, offNoteEl].forEach(function (n) { n.className = 'sd-hsnote'; n.hidden = true; noteBox.appendChild(n); });
   function placeNotes() {
     var fsn = $('simApp').classList.contains('is-fullscreen'), host = fsn ? $('outsHs') : $('hsNotes');
     if (noteBox.parentNode !== host) { if (fsn) host.appendChild(noteBox); else host.insertBefore(noteBox, host.firstChild); }
@@ -1101,7 +1113,8 @@
   var PRESET_IDS = { dSteeper: ['demand', 'steeper'], dFlatter: ['demand', 'flatter'], dUnit: ['demand', 'unit'],
     sSteeper: ['supply', 'steeper'], sFlatter: ['supply', 'flatter'], sUnit: ['supply', 'unit'] };
 
-  var kindLocked = false, cardLocked = false;
+  var kindLocked = false, cardLocked = false, lastDid = null;
+  var TAX_WHY = 'Remove the price control first: a tax and a price control are not shown together.', KIND_WHY = 'Set the tax to $0 first: a tax and a price control are not shown together.';
   function showHs() {
     var on = S.hs;
     $('outsHs').hidden = !on; $('ctlHs').hidden = !on; $('hsNotes').hidden = !on;
@@ -1137,12 +1150,29 @@
     hsPanel.set('tax', S.tax, { silent: true });
     Object.keys(SHOW_IDS).forEach(function (id) { showCtl.set(id, S.show[SHOW_IDS[id]], { silent: true }); });
     var withCtl = S.ctl.kind !== 'none';
-    hsPanel.disable('tax', withCtl, 'Remove the price control first: a tax and a price control are not shown together.');
-    if ((t > 0) !== kindLocked) { panel.disable('ctlKind', t > 0, 'Set the tax to $0 first: a tax and a price control are not shown together.'); kindLocked = t > 0; }
+    hsPanel.disable('tax', withCtl, TAX_WHY);
+    if ((t > 0) !== kindLocked) { panel.disable('ctlKind', t > 0, KIND_WHY); kindLocked = t > 0; }
+    var rs = [], taxroom = [];
+    if (withCtl) rs.push({ key: 'tax', did: ['ctl'], text: 'Tax: ' + TAX_WHY, short: 'Tax is off: remove the price control first.' });
+    if (t > 0) rs.push({ key: 'ctlKind', did: ['tax'], text: 'Price control: ' + KIND_WHY, short: 'Price control is off: set the tax to $0 first.' });
     Object.keys(PRESET_IDS).forEach(function (id) {
       var info = M.preset(S.market, PRESET_IDS[id][0], PRESET_IDS[id][1], t);
       hsPanel.disable(id, !info.ok, info.why);
+      if (info.ok) return;
+      var nm = hsPanel.control(id).querySelector('button').textContent.trim();
+      if (/Lower the tax first/.test(info.why)) { taxroom.push({ id: id, name: nm, why: info.why }); return; }
+      var shortW = /unit elastic/.test(info.why) ? (PRESET_IDS[id][0] === 'demand' ? 'Demand' : 'Supply') + ' cannot be made unit elastic here: the slope would be out of range.' : info.why;
+      if (!rs.some(function (r) { return r.text === nm.split(' ')[0] + ' ' + info.why; })) rs.push({ key: id, did: [id], text: nm + ': ' + info.why, short: shortW });
     });
+    if (taxroom.length) {
+      var tail = (taxroom[0].why.match(/in place: ([^.]*)\./) || [0, 'the market could not carry it'])[1];
+      rs.push({ key: 'taxroom', did: ['tax'].concat(taxroom.map(function (x) { return x.id; })), text: taxroom.map(function (x) { return x.name; }).join(', ') + ': not with the ' + M.fmtD(t) + ' tax in place, because ' + tail + '. Lower the tax first.',
+        short: 'Presets are off: ' + tail + '. Lower the tax first.' });
+    }
+    var fsNow = $('simApp').classList.contains('is-fullscreen'), mine = rs.filter(function (r) { return r.did.indexOf(lastDid) >= 0; });
+    setNote(reasonEl, rs.length ? rs.map(function (r) { return r.text; }).join('\n') : '', mine.length ? mine.map(function (r) { return r.short; }).join(' ') : '');
+    reasonEl.classList.toggle('sd-nomatch', !mine.length);
+    noteBox.classList.toggle('sd-reasoning', fsNow && mine.length > 0);
     var cut = [];
     if (ok) [['cs', 'consumer surplus'], ['ps', 'producer surplus'], ['rev', 'tax revenue'], ['dwl', 'deadweight loss']].forEach(function (k) { if (o.polys[k[0]] && o.polys[k[0]].off && S.show[k[0]]) cut.push(k[1]); });
     setNote(offNoteEl, cut.length ? 'The shading stops at the top of the chart; the dollar figure counts the whole area.' : '', 'Shading stops at the top.');
@@ -1163,7 +1193,7 @@
     panel.set('ctlPrice', S.ctl.price, { silent: true });
     panel.set('demandSlope', S.market.b, { silent: true });
     panel.set('supplySlope', S.market.d, { silent: true });
-    panel.disable('ctlPrice', S.ctl.kind === 'none', 'Choose a ceiling or a floor first.');
+    panel.disable('ctlPrice', S.ctl.kind === 'none' || effTax() > 0, effTax() > 0 ? KIND_WHY : 'Choose a ceiling or a floor first.');
     panel.control('demandSlope').hidden = !S.advanced;
     panel.control('supplySlope').hidden = !S.advanced;
     panel.set('hs', S.hs, { silent: true });
@@ -1208,6 +1238,7 @@
   }
   /* one shift of 5; true when it happened */
   function shiftBy(curve, dir, quiet) {
+    lastDid = null;
     var r = M.shift(S.market, curve, dir, effTax());
     if (!r.ok) { if (!quiet) { refresh(); announcer.announce(r.why, { throttleMs: 0 }); } return false; }
     if (!quiet) pushUndo();
@@ -1217,6 +1248,7 @@
     return true;
   }
   function setSlope(curve, v) {
+    lastDid = null;
     var r = M.slope(S.market, curve, v, effTax());
     if (!r.ok) { refresh(); announcer.announce(r.why, { throttleMs: 0 }); return; }
     pushUndo();
@@ -1230,6 +1262,7 @@
     return Math.max(0, Math.min(100, Math.round(kind === 'ceiling' ? p - 20 : p + 20)));
   }
   function setControl(kind, price, quiet) {
+    lastDid = 'ctl';
     if (kind !== 'none' && effTax() > 0) { refresh(); if (!quiet) announcer.announce('Set the tax to $0 first: a tax and a price control are not shown together.', { throttleMs: 0 }); return; }
     if (!quiet) pushUndo();
     S.ctl = { kind: kind, price: Math.max(0, Math.min(100, Math.round(price))) };
@@ -1238,6 +1271,7 @@
   }
   /* WH16: the tax, the presets, the switches */
   function setTax(v, quiet) {
+    lastDid = 'tax';
     v = Math.max(M.TAX.min, Math.min(M.TAX.max, Math.round(v)));
     if (v === S.tax) { refresh(); return; }
     if (!S.hs) { refresh(); return; }
@@ -1263,6 +1297,7 @@
     (pick || document.querySelector('[data-sim-control="hs"] input')).focus({ preventScroll: true });
   }
   function applyPreset(curve, id) {
+    lastDid = Object.keys(PRESET_IDS).filter(function (k) { return PRESET_IDS[k][0] === curve && PRESET_IDS[k][1] === id; })[0] || null;
     var info = M.preset(S.market, curve, id, effTax());
     if (!info.ok) { refresh(); announcer.announce(info.why, { throttleMs: 0 }); return false; }
     var before = snap(); before.start = M.market(S.start);
@@ -1273,6 +1308,7 @@
     return true;
   }
   function setHs(on) {
+    lastDid = null;
     on = !!on;
     if (on === S.hs) { refresh(); return; }
     S.hs = on;
@@ -1280,12 +1316,14 @@
     announcer.announce(on ? 'High school view on. ' + hsWords(true) : 'High school view off.', { throttleMs: 0 });
   }
   function setShow(key, on) {
+    lastDid = null;
     S.show[key] = !!on;
     refresh();
     var names = { cs: 'Consumer surplus', ps: 'Producer surplus', rev: 'Tax revenue', dwl: 'Deadweight loss', who: 'Who bears the tax', el: 'Elasticity at E' };
     announcer.announce(names[key] + (on ? ' shown. ' + hsWords(true) : ' hidden.'), { throttleMs: 0 });
   }
   function undo() {
+    lastDid = null;
     if (!S.undo.length) { announcer.announce('Nothing to undo.'); return; }
     var s = S.undo.pop();
     S.market = s.market; S.ctl = s.ctl; S.tax = s.tax || 0;
@@ -1294,6 +1332,7 @@
     announcer.announce('Undone. ' + describe(), { throttleMs: 0 });
   }
   function reset() {
+    lastDid = null;
     if (gate) gate.close();
     S.market = M.market(); S.start = M.market(); S.ctl = { kind: 'none', price: 30 }; S.undo = []; S.tax = 0;
     refresh();
