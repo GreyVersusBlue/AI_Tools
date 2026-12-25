@@ -81,7 +81,7 @@ const MEASURE = () => {
     const b = box(mb);
     [...svg.querySelectorAll('.abt-mark, .abt-marksub')].forEach(x => {
       const tb = box(x);
-      if (Math.abs(tb.y - b.y) < b.height && tb.x >= b.x - 1 && tb.x <= b.x + b.width && (tb.x < b.x + 3 || tb.x + tb.width > b.x + b.width - 3)) out.problems.push(`marker text "${x.textContent}" is within 3 px of its box`);
+      if (Math.abs(tb.y - b.y) < b.height && tb.x >= b.x - 1 && tb.x <= b.x + b.width && (tb.x < b.x + 3 || tb.x + tb.width > b.x + b.width - 3)) out.problems.push(`marker text "${x.textContent}" is within 3 px of its box (text ${Math.round(tb.x * 10) / 10}..${Math.round((tb.x + tb.width) * 10) / 10}, box ${Math.round(b.x * 10) / 10}..${Math.round((b.x + b.width) * 10) / 10}, font ${getComputedStyle(x).fontSize})`);
     });
   });
   svg.querySelectorAll('.abt-stub').forEach(x => {
