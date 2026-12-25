@@ -160,6 +160,8 @@
   .sim-app.ab-wide #tpanel { order: -1; }
   .ab-views--panel { display: none; }
   .sim-app.is-fullscreen .ab-views--panel { display: inline-flex; order: -2; }
+  /* a question needs the room (and the other views are shut until it is answered) */
+  .sim-app.is-fullscreen .sim-predict:not([hidden]) ~ .ab-views--panel { display: none; }
   .ab-vbar .ab-why { flex: 1 1 14rem; margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--muted); min-width: 0; }
   .ab-vbar label { font-size: 1.1rem; font-weight: 600; }
   .ab-vbar select { min-height: 44px; font: inherit; font-size: 1.1rem; padding: 0.3rem 0.5rem; background: var(--card); color: var(--ink);

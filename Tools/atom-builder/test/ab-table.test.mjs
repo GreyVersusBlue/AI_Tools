@@ -244,9 +244,10 @@ function check(P, D, tag) {
   eq(Object.keys(SH), Object.keys(S), t('a short sentence for each trend'));
   ok(Object.keys(SH).every(k => SH[k].length <= 135), t('each short sentence is at most 135 characters (two lines at 24 px, 1024 wide)'));
   ok(['radius', 'en', 'ie'].every(k => /^In general/.test(SH[k]) && /main group/.test(SH[k]) && /exception:/.test(SH[k])), t('short numeric sentences: In general, main group, one exception'));
-  ok(v('Au', 'radius_pm') === 136 && v('Ag', 'radius_pm') === 145 && /gold \(136 pm\) is below silver \(145 pm\)/.test(SH.radius), t('short radius: gold 136 below silver 145'));
-  ok(v('Ga', 'en_pauling') === 1.81 && v('Al', 'en_pauling') === 1.61 && /gallium \(1\.81\) is above aluminum \(1\.61\)/.test(SH.en), t('short en: gallium 1.81 above aluminum 1.61'));
-  ok(v('B', 'ie1_kJmol') === 801 && v('Be', 'ie1_kJmol') === 900 && /boron \(801\) is below beryllium \(900\)/.test(SH.ie), t('short ie: boron 801 below beryllium 900'));
+  ok(v('Ar', 'radius_pm') === 106 && v('Cl', 'radius_pm') === 102 && /argon \(106 pm\) is larger than chlorine \(102 pm\)/.test(SH.radius) && /argon \(106 pm\) is larger than chlorine \(102 pm\)/.test(S.radius), t('radius: argon 106 larger than chlorine 102, an exception to the rule as it is said'));
+  ok(!/ (is )?(above|below) /.test(SH.radius + SH.en + SH.ie + S.radius + S.en + S.ie), t('no "above" or "below" for a value: on a table they are places'));
+  ok(v('Ga', 'en_pauling') === 1.81 && v('Al', 'en_pauling') === 1.61 && /gallium \(1\.81\) is higher than aluminum \(1\.61\)/.test(SH.en), t('short en: gallium 1.81 above aluminum 1.61'));
+  ok(v('B', 'ie1_kJmol') === 801 && v('Be', 'ie1_kJmol') === 900 && /boron \(801\) is lower than beryllium \(900\)/.test(SH.ie), t('short ie: boron 801 below beryllium 900'));
   ok(/^Metals fill the left/.test(SH.metallic) && /^Color and pattern/.test(SH.family), t('short class and family sentences'));
   ok(Object.keys(S).every(k => !/colour/i.test(S[k] + SH[k])), t('American spelling in every sentence'));
 }

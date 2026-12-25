@@ -24,6 +24,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Not verified.** A real projector, a real screen reader, Firefox and Safari; a printed table (none was added).
 
+**After the recheck (Operator).** In fullscreen the Builder's view buttons step aside while a question or its answer is up. The trend sentences name an exception to the rule as it is said (argon over chlorine, not gold under silver) and say higher, lower, larger for values: above and below are places on a table.
+
 ## AI-487 (selector line code, in-process): WH14, 115 Electoral College Map gets a House apportionment lab (`CACHE_VERSION` v1059, above AI-485's v1058; no decision numbers)
 
 **Compared with main first.** With the lab unopened, a Playwright run of main and this branch gave byte-identical screenshots of the map area (blank map, the 2024 result, the 2010 census, the 2016 result, tiles with a third candidate), a byte-identical stored `ecm_state_v1` and the same toolbar apart from the new button; a state saved without the new field opens the same map and stores no `lab` until the lab is opened; an older build's `cleanState` ignores the extra field. `ecm-logic.test.mjs`, `smoke-electoral-map.mjs` and `smoke-electoral-tiles.mjs` pass unchanged.
