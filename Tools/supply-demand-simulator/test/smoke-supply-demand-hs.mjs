@@ -674,6 +674,38 @@ try {
     await pp.close();
   }
 
+  /* ── choosing a kind of control does not move the Tax box; 'It started at' is a row in the window ── */
+  for (const [w, h] of [[1280, 720], [1024, 768], [360, 740]]) {
+    const pp = await prepPage(browser, BASE, { width: w, height: h });
+    await pp.goto(URL_PAGE); await settle(pp, 300);
+    await pp.evaluate(() => window.sd.setHs(true));
+    const y = () => pp.evaluate(() => { const r = document.querySelector('#hsMain [data-sim-control="tax"]').getBoundingClientRect(); return Math.round(r.top + window.scrollY); });
+    const y0 = await y(), ys = [];
+    for (const k of ['ceiling', 'floor', 'none', 'floor', 'ceiling', 'none']) { await pp.evaluate(k => window.sd.setControl(k, 40), k); ys.push(await y()); }
+    eq(ys.filter(v => Math.abs(v - y0) > 1), [], `${w}x${h}: choosing None, Ceiling or Floor does not move the Tax box (${y0}; ${ys})`);
+    const st = () => pp.evaluate(() => { const r = document.querySelector('#outs [data-sim-readout="start"]'); return r && !r.hidden && r.getClientRects().length ? r.querySelector('[data-sim-part="value"]').textContent.trim() : null; });
+    eq(await st(), '–', `${w}x${h}: 'It started at' is a row with a dash while nothing has moved`);
+    await pp.evaluate(() => { window.sd.reset(); window.sd.shiftBy('demand', 1); });
+    eq(await st(), '$50.00, 40', `${w}x${h}: and says where the market started once it has (the first market)`);
+    await pp.close();
+  }
+
+  /* ── 'a leader may cross ONE demand, supply or guide line': in this market a floor of 40 gets all its labels only because one may ──
+     (red when the permission is taken away: the same state then loses a label) */
+  {
+    const cp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await cp.goto(URL_PAGE); await settle(cp, 300);
+    const r = await cp.evaluate(() => { const T = window.__sdTestHooks, S = window.sd.state; window.sd.setHs(true);
+      S.market = { a: 90, b: 1, c: 40, d: 0.5 }; S.start = { ...S.market }; S.ctl = { kind: 'floor', price: 40 };
+      const out = {};
+      for (const lim of [1, 0]) { T.crossLimit = lim; window.sd.refresh(); out[lim] = window.sd.dropped().slice(); }
+      T.crossLimit = 1; window.sd.refresh();
+      return out; });
+    eq(r[1], [], 'one crossing allowed: every label of the state is placed');
+    ok(r[0].length > 0, 'no crossing allowed: the same state loses a label (so the permission is what places it)');
+    await cp.close();
+  }
+
   /* ── dark theme: each readout swatch (the deadweight loss one too) stands out from its ground by 3:1, and its outline from the swatch ── */
   {
     const dp = await prepPage(browser, BASE, { width: 1280, height: 720 });

@@ -208,6 +208,8 @@
   .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-hint, .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-why { grid-row: 3; grid-column: 1; align-self: start; }
   .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-why[hidden] { display: block; visibility: hidden; }
   .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"].sim-disabled .sim-hint { visibility: hidden; }
+  /* choosing a kind of control makes the reason under 'Price set by law' come or go: its place is kept, so the Tax box below does not move */
+  .sd-hs:not(.is-fullscreen) [data-sim-control="ctlPrice"] { min-height: 13em; }
   #reasonNote { font-size: 1.1rem; white-space: pre-line; }
   .sd-hs.is-fullscreen #reasonNote { font-size: 1.5rem; line-height: 1.25; white-space: normal; }
   .sd-hs.is-fullscreen #reasonNote.sd-nomatch { display: none; }
@@ -383,7 +385,7 @@
   var SUB1 = '₁', SUB2 = '₂';
 
   /* the suite's hook (as the other pages have one): its long random runs skip the label search */
-  var TEST = window.__sdTestHooks = { skipLabels: false };
+  var TEST = window.__sdTestHooks = { skipLabels: false, crossLimit: 1 };
   var S = {
     market: M.market(),          /* now */
     start: M.market(),           /* where it started: the last Reset */
@@ -902,7 +904,7 @@
         if (obs[i].own === own || obs[i].soft || !crossStrict(L, obs[i].s)) continue;
         var mine = false;
         for (k = 0; k < ownEdges.length; k++) if (alongSame(obs[i].s, ownEdges[k])) { mine = true; break; }
-        if (!mine && ++crossed > (pass === 2 ? 1 : 0)) return false;
+        if (!mine && ++crossed > (pass === 2 ? TEST.crossLimit : 0)) return false;   /* a leader may cross ONE demand, supply or guide line, in the second pass */
       }
       return true;
     }
@@ -974,9 +976,29 @@
       lb.size = lb.shape.poly ? polyAreaPx(lb.shape.poly) : 0;
     });
     rest.sort(function (u, v) { return u.size - v.size; });
-    [1, 2, 3].forEach(function (pass) {
-      rest.forEach(function (lb) { lb.forms.forEach(function (f) { if (!lb.done) tryBeside(lb, f, pass); }); });
-    });
+    /* the labels are placed one at a time, smallest area first; when that leaves one off, the other orders are tried (one label's
+       leader can shut another's way in), and the order that leaves fewest off is kept. Only at rest, and only for a state that lost one. */
+    var base = { placed: placed.length, leaders: leaders.length, kids: gLabels.childNodes.length };
+    function undoBeside() {
+      placed.length = base.placed; leaders.length = base.leaders;
+      while (gLabels.childNodes.length > base.kids) gLabels.removeChild(gLabels.lastChild);
+      rest.forEach(function (lb) { lb.done = false; lb.used = undefined; lb.box = undefined; lb.leader = undefined; });
+    }
+    function runBeside(order) {
+      [1, 2, 3].forEach(function (pass) { order.forEach(function (lb) { lb.forms.forEach(function (f) { if (!lb.done) tryBeside(lb, f, pass); }); }); });
+      return order.filter(function (lb) { return !lb.done; }).length;
+    }
+    function perms(a) { if (a.length < 2) return [a]; var out = []; a.forEach(function (x, i) { perms(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (r) { out.push([x].concat(r)); }); }); return out; }
+    var missed = runBeside(rest);
+    if (missed && rest.length > 1 && rest.length <= 4) {
+      var bestOrder = rest.slice(), bestMiss = missed, all = perms(rest.slice());
+      for (var pi = 1; pi < all.length && bestMiss > 0; pi++) {
+        undoBeside();
+        var mm = runBeside(all[pi]);
+        if (mm < bestMiss) { bestMiss = mm; bestOrder = all[pi]; }
+      }
+      undoBeside(); runBeside(bestOrder);
+    }
     labels.forEach(function (lb) { if (!lb.done) { gLabels.removeChild(lb.t); lb.done = true; dropped.push(lb.key); if (lb.key !== 'wedge') hsDropped.push(lb.key.replace('area-', '')); } });
     /* a short form on the picture is spelled out once, in the legend (the readouts column) */
     var abbr = [];
@@ -1129,7 +1151,9 @@
        before anything moved), and all of them while a tax is on; with it off every row is there, as before */
     /* the readouts stand in fixed places while the layer is on: the picture says the control's price, the two quantities and the
        gap, so those rows are gone for good (not when a label comes or goes), and nothing here comes or goes with a tax or control */
-    ['start', 'control', 'qd', 'qs', 'gap'].forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = on; });
+    /* ('It started at' stays in the window, a dash until something moves; fullscreen's CSS leaves it to the picture's E1 and D1/S1) */
+    ['control', 'qd', 'qs', 'gap'].forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = on; });
+    outs.el.querySelector('[data-sim-readout="start"]').hidden = false;
     /* constant while the layer is on (a label that changes length would change the row's height): E is the market without a tax */
     outs.el.querySelector('[data-sim-readout="price"] dt').textContent = on ? 'Price at E' : 'Equilibrium price';
     outs.el.querySelector('[data-sim-readout="qty"] dt').textContent = on ? 'Quantity at E' : 'Equilibrium quantity';
@@ -1209,7 +1233,7 @@
     var e = M.equilibrium(S.market), e0 = M.equilibrium(S.start), c = M.control(S.market, S.ctl);
     outs.setText('price', M.fmtP(e.p));
     outs.setText('qty', M.fmtQ(e.q));
-    outs.setText('start', M.fmtP(e0.p) + ', ' + M.fmtQ(e0.q));
+    outs.setText('start', S.hs && !moved('demand') && !moved('supply') ? '\u2013' : M.fmtP(e0.p) + ', ' + M.fmtQ(e0.q));
     outs.setText('control', c.kind === 'none' ? 'None' : (c.kind === 'ceiling' ? 'Ceiling ' : 'Floor ') + M.fmtP(c.price) + (c.binds ? '' : ' (does not bind)'));
     var p = c.binds ? c.price : e.p;
     outs.setText('qd', M.fmtQ(M.qd(S.market, p)) + ' at ' + M.fmtP(p));
