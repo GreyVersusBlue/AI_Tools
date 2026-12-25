@@ -424,7 +424,7 @@
       el('text', { x: f(gx(h)), y: GY1 + 29, 'text-anchor': 'middle', 'class': 'tt tt-xnum' }, tideLiveG, TICK_NAMES[h]);
     });
     el('line', { x1: GX0, y1: f(GMID), x2: GX1, y2: f(GMID), 'class': 'mp-tide-mid' }, tideLiveG);
-    [[1, '1 m'], [0, '0'], [-1, '\u22121 m']].forEach(function (p) {
+    [[1, '1 m'], [0, '0'], [-1, '\u22121']].forEach(function (p) {
       el('text', { x: GX0 - 10, y: f(gy(p[0]) + 10), 'class': 'tt tt-r tt-ynum' }, tideLiveG, p[1]);
     });
     el('path', { d: 'M' + GX0 + ' ' + GY0 + ' L' + GX0 + ' ' + GY1 + ' L' + GX1 + ' ' + GY1, 'class': 'mp-tide-axis' }, tideLiveG);

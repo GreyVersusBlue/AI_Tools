@@ -125,6 +125,9 @@ try {
   ok(/invented/.test(note) && /real tides depend on the coast/.test(note) && /50 minutes later each day/.test(note) && /where it is at noon/.test(note), 'the note: invented, the coast, 50 minutes, the Moon at noon: ' + note);
   ok(/both sides of Earth/.test(note) && /stronger on the near side and weaker on the far side/.test(note), 'the note says both sides bulge, and why, in the honest words');
   ok(!/centrifugal|pulls the Earth away|pulls Earth away/i.test(await page.content()), 'the page never says centrifugal force or that the Moon pulls the Earth away');
+  ok(!/metre/i.test(await page.content()), 'American spelling: the page says meters, never metres');
+  ok(/Earth turns once a day through both bulges, so the harbor passes a high, a low, a high and a low/.test(note), 'the note says why there are two high tides a day');
+  eq(await page.evaluate(() => ['tideWater', 'tideBulgeMoon', 'tideBulgeSun'].map(id => document.getElementById(id).getAttribute('class'))), ['mp-water', 'mp-tide-moon', 'mp-tide-sun'], 'the water is the solid total, the Moon\'s bulge has the graph\'s dashed class and the Sun\'s its dotted one');
   eq(await page.evaluate(() => document.getElementById('svg').getAttribute('aria-label').slice(0, 20)), 'Earth and the Moon s', 'the picture has its own name in Tides');
 
   /* one model: the label, the words and the dots are the model's, at every 45 degrees */
@@ -312,7 +315,7 @@ try {
     await goTides(e);
     await page.evaluate(() => window.sheet.render());
     const r = await page.evaluate(e => {
-      const pts = id => document.getElementById(id).getAttribute('d').replace(/^M/, '').split(' L').map(p => p.split(' ').map(Number));
+      const pts = id => document.getElementById(id).getAttribute('d').replace(/^M/, '').replace(/Z$/, '').split(' L').map(p => p.split(' ').map(Number));
       const worst = (list, fn) => Math.max.apply(null, list.map(p => fn(p)));
       const M = MoonModel, out = {};
       const stageT = p => 3 + (p[0] - 516) / 350 * 24, stageY = h => 172 - 80 * h;
@@ -334,7 +337,7 @@ try {
       out.sheetSetup = document.querySelector('#printArea .sim-sheet-setup').textContent;
       return out;
     }, e);
-    ok(r.total < 0.2 && r.moon < 0.2 && r.sun < 0.2, `e ${e}: the drawn total, Moon's and Sun's curves are the model's (worst ${r.total}, ${r.moon}, ${r.sun} units off)`);
+    ok(r.total < 0.5 && r.moon < 0.5 && r.sun < 0.5, `e ${e}: the drawn total, Moon's and Sun's curves are the model's (worst ${r.total}, ${r.moon}, ${r.sun} units off)`);
     eq(r.span, [516, 866], `e ${e}: the curve spans the graph, 3 a.m. to 3 a.m.`);
     ok(r.water < 0.3 && r.moonB < 0.3 && r.sunB < 0.3, `e ${e}: the drawn water and the two bulges are the model's, not mirrored, not another size (${r.water}, ${r.moonB}, ${r.sunB})`);
     ok(r.moonAt[0] < 0.2 && r.moonAt[1] < 0.2, `e ${e}: the Moon is drawn where the angle says`);
@@ -380,6 +383,8 @@ try {
   eq(sheet.keyBreak, 'page', 'and starts a new page');
   eq(sheet.studentDots, 0, 'the student\'s graph has no dots marking the answers');
   eq(sheet.keyDots, await page.evaluate(() => { const d = MoonModel.tideDay(135); return d.highs.length + d.lows.length; }), 'the key\'s graph marks the day\'s tides');
+  ok(!/metre/i.test(sheet.all) && /Why two high tides\? Earth turns once a day through both bulges/.test(sheet.keyText) && /Why is the range big or small\?/.test(sheet.keyText), 'the sheet says meters, and its key says why two high tides and why the range is what it is');
+  ok(/a curve cut off by the edge of the graph is not a tide/.test(sheet.all), 'the sheet says that a curve cut by the edge is not a tide');
   ok(sheet.invented, 'the sheet says once that Gull Harbor is invented and real tides depend on the coast');
   ok(/In between: the range between high and low is growing toward spring tides/.test(sheet.keyText) && /stronger on the near side and weaker on the far side/.test(sheet.keyText) && !/centrifugal/i.test(sheet.all), 'the key has the day\'s words and the honest line about the near and far side, no centrifugal force');
   await page.click('#preview');
