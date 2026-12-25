@@ -211,7 +211,7 @@
   /* choosing a kind of control makes the reason under 'Price set by law' come or go: its place is kept, so the Tax box below does not move */
   .sd-hs [data-sim-control="ctlPrice"] { min-height: 13em; }
   #reasonNote { font-size: 1.1rem; white-space: pre-line; }
-  .sd-hs.is-fullscreen #reasonNote { font-size: 1.5rem; line-height: 1.25; white-space: normal; }
+  .sd-hs.is-fullscreen #reasonNote { font-size: 1.5rem; line-height: 1.15; white-space: normal; }
   .sd-hs.is-fullscreen #reasonNote.sd-nomatch { display: none; }
   .sd-hs.is-fullscreen #hsNoteBox.sd-reasoning .sd-hsnote:not(#reasonNote) { display: none; }
   #hsNoteBox { display: block; }
@@ -260,10 +260,17 @@
     .sd-hs.is-fullscreen #outsHs .sd-hsnote { grid-column: 1 / -1; }
   }
   /* the market's three numbers (price at E, quantity at E, bought and sold) stand in one row, so the nine rows under the picture fit at 1024x768 */
-  @media (min-width: 640px) and (max-width: 1099px) {
+  @media (min-width: 900px) and (max-width: 1099px) {
     .sd-hs.is-fullscreen #outsBox #outs .sim-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; }
   }
-  /* under 640 px wide, fullscreen with the layer on: one column, each row label over value (as in the window), so no two texts meet and none leaves the window */
+  /* under 900 px wide, fullscreen with the layer on: each row is label over value (as in the window), so no two texts meet and none leaves the window;
+     under 640 px one column */
+  @media (max-width: 899px) {
+    .sd-hs.is-fullscreen #outsHs .sim-readout, .sd-hs.is-fullscreen #outs .sim-readout { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; }
+    .sd-hs.is-fullscreen #outsHs .sim-readout > dd, .sd-hs.is-fullscreen #outs .sim-readout > dd { text-align: right; }
+    .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: normal; overflow-wrap: anywhere; }
+    .sd-hs.is-fullscreen #outsBox .sim-readout { min-width: 0; }
+  }
   @media (max-width: 639px) {
     .sd-hs.is-fullscreen #outsBox .sim-readouts, .sd-hs.is-fullscreen #outsBox #outs .sim-readouts { display: block; }
     .sd-hs.is-fullscreen #outsHs .sim-readout, .sd-hs.is-fullscreen #outs .sim-readout { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; }
@@ -271,8 +278,8 @@
     .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: normal; overflow-wrap: anywhere; }
     .sd-hs.is-fullscreen #outsBox .sim-readout { min-width: 0; }
   }
-  /* under 988 px wide, fullscreen with the layer on: nothing is wider than the window: the picture, the readouts, then the controls, one column */
-  @media (max-width: 987px) {
+  /* under 1020 px wide, fullscreen with the layer on: nothing is wider than the window: the picture, the readouts, then the controls, one column */
+  @media (max-width: 1019px) {
     .sd-hs.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
     .sd-hs.is-fullscreen #stage { grid-column: 1; grid-row: 1; width: 100%; }
     .sd-hs.is-fullscreen #outsBox { grid-column: 1; grid-row: 2; }
@@ -1245,7 +1252,7 @@
     if (taxroom.length) {
       var tail = (taxroom[0].why.match(/in place: ([^.]*)\./) || [0, 'the market could not carry it'])[1];
       rs.push({ key: 'taxroom', did: ['tax'].concat(taxroom.map(function (x) { return x.id; })), text: taxroom.map(function (x) { return x.name; }).join(', ') + ': not with the ' + M.fmtD(t) + ' tax in place, because ' + tail + '. Lower the tax first.',
-        short: 'Presets are off: ' + tail + '. Lower the tax first.' });
+        short: 'Some presets are off: lower the tax first.' });
     }
     var fsNow = $('simApp').classList.contains('is-fullscreen'), mine = rs.filter(function (r) { return r.did.indexOf(lastDid) >= 0; });
     setNote(reasonEl, rs.length ? rs.map(function (r) { return r.text; }).join('\n') : '', mine.length ? mine.map(function (r) { return r.short; }).join(' ') : '');

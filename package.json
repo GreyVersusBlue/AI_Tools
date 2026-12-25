@@ -442,6 +442,7 @@
     "test:supply-demand-smoke": "node Tools/supply-demand-simulator/test/smoke-supply-demand.mjs",
     "test:supply-demand-hs": "node Tools/supply-demand-simulator/test/sds-hs-model.test.mjs",
     "test:supply-demand-hs-smoke": "node Tools/supply-demand-simulator/test/smoke-supply-demand-hs.mjs",
+    "test:supply-demand-hs-press": "node Tools/supply-demand-simulator/test/smoke-supply-demand-hs-press.mjs",
     "test:trade-ppf-model": "node Tools/trade-ppf/test/ppf-model.test.mjs",
     "test:trade-ppf": "node Tools/trade-ppf/test/smoke-trade-ppf.mjs",
     "test:natural-selection": "node Tools/natural-selection/test/ns-model.test.mjs",

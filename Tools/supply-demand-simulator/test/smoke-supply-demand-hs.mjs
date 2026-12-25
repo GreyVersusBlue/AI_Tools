@@ -31,8 +31,7 @@ import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/har
 
 const PORT = 11410;
 const BIG_BOUND = 30;   /* the true counts, DejaVu / the default font, are in HISTORY (AI-488 fix pass 3) */
-/* SDS_ONLY=press,layout runs only those parts (each part is under 9 minutes on its own); without it everything runs.
-   Parts: press (windowed), press2 (fullscreen) or one size each (p1280w, p1280f, p1024w, p1024f, p360w, p360f), everyday, layout, fs, fix3 */
+/* SDS_ONLY=layout,fix3 runs only those parts (for working on them); without it everything runs. Parts: everyday, layout, fs, fix3 (the presses are in smoke-supply-demand-hs-press.mjs) */
 const RUN = n => !process.env.SDS_ONLY || process.env.SDS_ONLY.split(',').includes(n);
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/145-supply-and-demand.html';
@@ -356,44 +355,6 @@ try {
   await page.click('#showHs [data-sim-control="showDwl"] input');
   await page.evaluate(() => { window.sd.reset(); });
 
-  if (['press', 'press2', 'p1280w', 'p1280f', 'p1024w', 'p1024f', 'p360w', 'p360f'].some(RUN)) {
-  /* ── the page never moves under the mouse: 200 random presses at each size, in the window and in fullscreen ── */
-  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false], [360, 740, true]].filter(c => RUN(c[2] ? 'press2' : 'press') || RUN('p' + c[0] + (c[2] ? 'f' : 'w')))) {
-    const np = await prepPage(browser, BASE, { width: w, height: h });
-    await np.goto(URL_PAGE); await settle(np, 300);
-    await np.evaluate(() => { window.sd.setHs(true); });
-    if (full) { await np.click('#full'); await settle(np, 400); }
-    let seed = 99 + w + (full ? 7 : 0); const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-    const snapshot = () => np.evaluate(() => {
-      const out = {}; const sy = window.scrollY;
-      document.querySelectorAll('#simApp button, #simApp input, #simApp select, #simApp [data-sim-readout], #simApp .sim-readout').forEach((e, i) => {
-        if (!e.getClientRects().length || e.closest('.sd-printbox')) return;
-        const r = e.getBoundingClientRect(), key = (e.closest('[data-sim-control]') ? e.closest('[data-sim-control]').getAttribute('data-sim-control') : (e.getAttribute('data-sim-readout') || e.id || e.tagName)) + ':' + e.tagName + ':' + (e.type || '') + ':' + [...e.parentNode.children].indexOf(e);
-        out[key] = [Math.round((r.left) * 2) / 2, Math.round((r.top + sy) * 2) / 2, Math.round(r.height * 2) / 2];
-      });
-      return out;
-    });
-    const targets = ['[data-sim-control="tax"] button >> nth=1', '[data-sim-control="tax"] button >> nth=0', '[data-sim-control="dSteeper"] button', '[data-sim-control="dFlatter"] button', '[data-sim-control="dUnit"] button',
-      '[data-sim-control="sSteeper"] button', '[data-sim-control="sFlatter"] button', '[data-sim-control="sUnit"] button', '[data-sim-control="demandShift"] button >> nth=1', '[data-sim-control="demandShift"] button >> nth=0',
-      '[data-sim-control="supplyShift"] button >> nth=1', '[data-sim-control="supplyShift"] button >> nth=0'];
-    let moved = 0, presses = 0; const examples = [];
-    for (let i = 0; i < 200; i++) {
-      const sel = targets[Math.floor(R() * targets.length)], loc = np.locator(sel);
-      if (!(await loc.count()) || !(await loc.first().isVisible()) || await loc.first().isDisabled()) continue;
-      if (R() < 0.05) await np.evaluate(() => window.sd.reset());
-      await loc.first().scrollIntoViewIfNeeded();
-      const before = await snapshot(), bb = await loc.first().boundingBox();
-      await np.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
-      await np.waitForTimeout(30);
-      const after = await snapshot(); presses++;
-      const diffs = Object.keys(before).filter(k => after[k] && (Math.abs(before[k][0] - after[k][0]) > 1 || Math.abs(before[k][1] - after[k][1]) > 1 || Math.abs(before[k][2] - after[k][2]) > 1));
-      if (diffs.length) { moved++; if (examples.length < 3) examples.push(sel + ' moved ' + diffs.slice(0, 3).map(k => k + ' ' + before[k] + '>' + after[k]).join('; ')); }
-    }
-    eq([moved, examples], [0, []], `${w}x${h}${full ? ' fullscreen' : ''}: ${presses} random presses with the mouse still, nothing the page shows moves (the pressed control and the readouts stay where they are)`);
-    await np.close();
-  }
-
-  }
   if (RUN('everyday')) {
   /* ── everyday states: every area above $0 is labelled (the rule of leaving one off is for the rest: at most 3%) ── */
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
@@ -680,7 +641,7 @@ try {
     /* presets the tax cannot carry */
     await pp.evaluate(() => { window.sd.reset(); const S = window.sd.state; S.market = { a: 70, b: 0.5, c: 3.333333, d: 2 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(23); });
     n = await note();
-    ok(n.shown && /Lower the tax first/.test(n.text), `${tag}: with a $23 tax in a steep-supply market 'Flatter supply' is greyed: the note says to lower the tax (${JSON.stringify(n.text).slice(0, 120)})`);
+    ok(n.shown && /lower the tax first/i.test(n.text), `${tag}: with a $23 tax in a steep-supply market 'Flatter supply' is greyed: the note says to lower the tax (${JSON.stringify(n.text).slice(0, 120)})`);
     if (full) ok(n.inWin, `${tag}: and it is inside the window`);
     /* a reason goes when it no longer applies */
     await pp.evaluate(() => { window.sd.reset(); });
@@ -758,6 +719,53 @@ try {
   }
 
   }
+  /* ═══ FIX PASS 4 ═══ */
+  /* ── fullscreen, layer on: the TEXT of the readouts and notes (Range rectangles, not boxes): no two texts overlap, none leaves the window sideways ── */
+  for (const w of [320, 360, 414, 560, 639, 640, 800, 987, 988, 1019, 1020, 1024]) {
+    const tp = await prepPage(browser, BASE, { width: w, height: 740 });
+    await tp.goto(URL_PAGE); await settle(tp, 300);
+    await tp.evaluate(() => { window.sd.setHs(true); const S = window.sd.state; S.market = { a: 70, b: 0.5, c: 10, d: 1 }; S.start = { ...S.market }; window.sd.refresh(); window.sd.setTax(30); });
+    await tp.click('#full'); await settle(tp, 400);
+    const bad = await tp.evaluate(() => {
+      const out = [], W = document.documentElement.clientWidth, rects = [];
+      document.querySelectorAll('#outsBox .sim-readout, #outsBox .sd-hsnote').forEach(row => {
+        if (row.hidden || !row.getClientRects().length || row.closest('[hidden]') || getComputedStyle(row).display === 'none') return;
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const pe = n.parentElement; if (!n.textContent.trim() || getComputedStyle(pe).display === 'none' || pe.closest('[hidden]')) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          [...r.getClientRects()].forEach(q => { if (q.width > 0.5 && q.height > 0.5) rects.push({ q, t: n.textContent.trim().slice(0, 18), id: row.dataset.simReadout || row.id }); });
+        }
+      });
+      rects.forEach(a => { if (a.q.left < -1 || a.q.right > W + 1) out.push('outside: ' + a.t + ' (' + Math.round(a.q.left) + ' to ' + Math.round(a.q.right) + ' of ' + W + ')'); });
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i].q, b = rects[j].q, ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 1.5 && oy > 0.5 * Math.min(a.height, b.height)) out.push('overlap: ' + rects[i].t + ' / ' + rects[j].t);
+      }
+      return out;
+    });
+    eq(bad.slice(0, 4), [], `${w} px fullscreen, layer on, the longest values: no two texts overlap, none leaves the window (${bad.length})`);
+    await tp.close();
+  }
+
+  /* ── the label search is bounded by COUNT, not by time: the same picture slowed 4x, and no press takes long ── */
+  {
+    const sp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await sp.goto(URL_PAGE); await settle(sp, 300);
+    await sp.evaluate(() => window.sd.setHs(true));
+    const cdp = await sp.context().newCDPSession(sp);
+    const states = ["sd.reset(); sd.shiftBy('demand', 1); sd.shiftBy('demand', 1); sd.setTax(25)", "sd.reset(); sd.applyPreset('demand', 'flatter'); sd.setTax(10)", "sd.reset(); sd.applyPreset('supply', 'flatter'); sd.setTax(7)",
+      "sd.reset(); sd.shiftBy('demand', 1); sd.setTax(2)", "sd.reset(); sd.setTax(1)", "sd.reset(); sd.shiftBy('supply', 1); sd.setControl('ceiling', 30)", "sd.reset(); sd.shiftBy('demand', -1); sd.shiftBy('supply', -1); sd.setControl('floor', 70)"];
+    const run = () => sp.evaluate(states => states.map(f => { new Function('sd', f)(window.sd); const t = performance.now(); window.sd.refresh(); const ms = performance.now() - t; return [document.getElementById('labels').innerHTML, Math.round(ms)]; }), states);
+    const a = await run();
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const b = await run();
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    eq(a.map((x, i) => x[0] === b[i][0]), a.map(() => true), 'the labels are the same at 1x and with the CPU slowed 4x (the search is bounded by count, never by the clock)');
+    ok(Math.max(...a.map(x => x[1])) < 300, `no refresh in these states takes 300 ms or more (slowest ${Math.max(...a.map(x => x[1]))} ms; it was 400 to 1000)`);
+    await sp.close();
+  }
+
   /* ── 360 px, and axe ── */
   {
     const sm = await prepPage(browser, BASE, { width: 360, height: 740 });
