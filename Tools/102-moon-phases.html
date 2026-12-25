@@ -120,17 +120,13 @@
   .mp-bulge-moon { fill: none; stroke: #1f5f9e; stroke-width: 3; }
   .mp-bulge-sun { fill: none; stroke: #8a5f00; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
   .mp-tide-axis { fill: none; stroke: var(--ink); stroke-width: 2.5; }
-  .mp-tide-grid { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+  .mp-tide-grid { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }   /* the stage is a paper sheet: its tokens are the light ones in either theme */
   .mp-tide-mid { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 14 8; }
   .mp-tide-total { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
   .mp-tide-moon { fill: none; stroke: #1f5f9e; stroke-width: 3.5; stroke-dasharray: 14 8; }
   .mp-tide-sun { fill: none; stroke: #8a5f00; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
   .mp-tide-high { fill: var(--ink); stroke: var(--ink); stroke-width: 3; }
   .mp-tide-low { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
-  :root[data-theme="dark"] .mp-water { fill: #2f6ea8; stroke: #9cc9f5; }
-  :root[data-theme="dark"] .mp-bulge-moon, :root[data-theme="dark"] .mp-tide-moon { stroke: #7db8f0; }
-  :root[data-theme="dark"] .mp-bulge-sun, :root[data-theme="dark"] .mp-tide-sun { stroke: #e0b030; }
-  :root[data-theme="dark"] .mp-land { fill: #5d7d4a; }
   #panel [data-sim-readout="tide"] > dd, #panel [data-sim-readout="range"] > dd, #panel [data-sim-readout="highs"] > dd, #panel [data-sim-readout="lows"] > dd,
   #panel [data-sim-readout="tidewords"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
   .mp-tide-note { margin: 0; font-size: 1.1rem; line-height: 1.4; color: var(--ink); }
@@ -417,7 +413,7 @@
     var mp = onOrbit(e, ORBIT_R);
     moonG.setAttribute('transform', 'translate(' + f(mp.x) + ' ' + f(mp.y) + ')');
     var ux = -Math.cos(e * RAD), uy = Math.sin(e * RAD);
-    el('text', { x: f(mp.x + ux * 66), y: f(mp.y + uy * 40), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'tideMoonName', 'class': 'tt mp-halo' }, tideLiveG, 'Moon');
+    el('text', { x: f(mp.x + ux * 72), y: f(mp.y + uy * 46), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'tideMoonName', 'class': 'tt mp-halo' }, tideLiveG, 'Moon');
 
     /* the graph: height of the water at Gull Harbor over the 24 hours, the Moon's part, the Sun's part and the sum */
     el('text', { x: 450, y: 34, 'class': 'tt' }, tideLiveG, 'Gull Harbor, height in m');

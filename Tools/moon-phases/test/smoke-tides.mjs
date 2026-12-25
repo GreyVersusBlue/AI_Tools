@@ -68,7 +68,7 @@ const MEASURE = () => {
   const tr = document.getElementById('moon').getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\)/);
   const mx = parseFloat(tr[1]), my = parseFloat(tr[2]);
   boxes.forEach(b => {
-    if (b.t !== 'Moon' && hit(b, mx, my, 27)) problems.push('over the Moon: ' + b.t);
+    if (hit(b, mx, my, 24)) problems.push('over the Moon: ' + b.t);   // the Moon's own name too: its body is 20 and its ring a little more
     if (hit(b, -30, 200, 64)) problems.push('over the Sun: ' + b.t);
   });
   /* the graph's numbers are inside the graph's frame: the x numbers under it, the y numbers left of it */
