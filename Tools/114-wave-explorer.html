@@ -347,7 +347,7 @@
   function wallBlock(parent, edge, side) {
     var x0 = side < 0 ? edge - 34 : edge, top = SMID - 78;
     el('rect', { x: x0, y: top, width: 34, height: 156, 'class': 'we-wall', 'data-wall': side < 0 ? 'left' : 'right' }, parent);
-    for (var i = 0; i < 7; i++) el('line', { x1: x0, y1: top + 14 + i * 22, x2: x0 + 34, y2: top + 14 + i * 22 - 20, 'class': 'we-hatch' }, parent);
+    for (var i = 0; i < 7; i++) el('line', { x1: x0, y1: top + 20 + i * 22, x2: x0 + 34, y2: top + i * 22, 'class': 'we-hatch' }, parent);
   }
   /* a short sample of a line style, for a legend */
   function keyLine(parent, x, y, cls) { el('line', { x1: x, y1: y, x2: x + 50, y2: y, 'class': cls }, parent); }
