@@ -30,6 +30,9 @@ import path from 'node:path';
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 11410;
+/* SDS_ONLY=press,layout runs only those parts (each part is under 9 minutes on its own); without it everything runs.
+   Parts: press (windowed), press2 (fullscreen) or one size each (p1280w, p1280f, p1024w, p1024f, p360w, p360f), everyday, layout, fs, fix3 */
+const RUN = n => !process.env.SDS_ONLY || process.env.SDS_ONLY.split(',').includes(n);
 const BASE = `http://127.0.0.1:${PORT}`;
 const URL_PAGE = BASE + '/Tools/145-supply-and-demand.html';
 
@@ -352,10 +355,9 @@ try {
   await page.click('#showHs [data-sim-control="showDwl"] input');
   await page.evaluate(() => { window.sd.reset(); });
 
-  /* SDS_FIX3=1 runs only the fix-pass-3 checks below (for working on them; the suite itself runs everything) */
-  if (!process.env.SDS_FIX3) {
+  if (['press', 'press2', 'p1280w', 'p1280f', 'p1024w', 'p1024f', 'p360w', 'p360f'].some(RUN)) {
   /* ── the page never moves under the mouse: 200 random presses at each size, in the window and in fullscreen ── */
-  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false], [360, 740, true]]) {
+  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false], [360, 740, true]].filter(c => RUN(c[2] ? 'press2' : 'press') || RUN('p' + c[0] + (c[2] ? 'f' : 'w')))) {
     const np = await prepPage(browser, BASE, { width: w, height: h });
     await np.goto(URL_PAGE); await settle(np, 300);
     await np.evaluate(() => { window.sd.setHs(true); });
@@ -390,6 +392,8 @@ try {
     await np.close();
   }
 
+  }
+  if (RUN('everyday')) {
   /* ── everyday states: every area above $0 is labelled (the rule of leaving one off is for the rest: at most 3%) ── */
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
     await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
@@ -413,6 +417,8 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  }
+  if (RUN('layout')) {
   /* ── the layout, state by state ── */
   const STATES = await page.evaluate(() => {
     const M = SupplyDemandModel, out = [];
@@ -533,6 +539,8 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  }
+  if (RUN('fs')) {
   /* ── fullscreen with the layer on: nothing the class needs is outside the window ── */
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
     const fs = await prepPage(browser, BASE, { width: w, height: h });
@@ -587,6 +595,7 @@ try {
   }
 
   }
+  if (RUN('fix3')) {
   /* ═══ FIX PASS 3 ═══ */
   /* ── 1. the price is always readable, windowed and fullscreen ── */
   for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, true], [1024, 768, false]]) {
@@ -742,6 +751,7 @@ try {
     await pp.close();
   }
 
+  }
   /* ── 360 px, and axe ── */
   {
     const sm = await prepPage(browser, BASE, { width: 360, height: 740 });

@@ -209,14 +209,14 @@
   .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"] .sim-why[hidden] { display: block; visibility: hidden; }
   .sd-hs:not(.is-fullscreen) #hsMain [data-sim-control="tax"].sim-disabled .sim-hint { visibility: hidden; }
   /* choosing a kind of control makes the reason under 'Price set by law' come or go: its place is kept, so the Tax box below does not move */
-  .sd-hs:not(.is-fullscreen) [data-sim-control="ctlPrice"] { min-height: 13em; }
+  .sd-hs [data-sim-control="ctlPrice"] { min-height: 13em; }
   #reasonNote { font-size: 1.1rem; white-space: pre-line; }
   .sd-hs.is-fullscreen #reasonNote { font-size: 1.5rem; line-height: 1.25; white-space: normal; }
   .sd-hs.is-fullscreen #reasonNote.sd-nomatch { display: none; }
   .sd-hs.is-fullscreen #hsNoteBox.sd-reasoning .sd-hsnote:not(#reasonNote) { display: none; }
   #hsNoteBox { display: block; }
-  /* narrow fullscreen: the notes' place is reserved (four short lines), so a note coming or going moves nothing below it */
-  @media (max-width: 639px) { .sd-hs.is-fullscreen #hsNoteBox { min-height: 6.5rem; } }
+  /* narrow fullscreen: the notes' place is reserved (a dozen short lines at most), so a note coming or going moves nothing below it */
+  @media (max-width: 639px) { .sd-hs.is-fullscreen #hsNoteBox { min-height: 13rem; } }
   .sd-hs:not(.is-fullscreen) #hsNoteBox { min-height: 22rem; }
   .sd-hs.is-fullscreen #outsBox .sim-readouts { gap: 0.2rem; }
   /* what the picture already says is not said twice: the control's price and the two quantities are labelled on it, "it started at" is D1 and S1 */
@@ -992,7 +992,8 @@
     var missed = runBeside(rest);
     if (missed && rest.length > 1 && rest.length <= 4) {
       var bestOrder = rest.slice(), bestMiss = missed, all = perms(rest.slice());
-      for (var pi = 1; pi < all.length && bestMiss > 0; pi++) {
+      var t0 = performance.now();   /* a budget of 150 ms for the other orders: a click never waits for them */
+      for (var pi = 1; pi < all.length && bestMiss > 0 && performance.now() - t0 < 150; pi++) {
         undoBeside();
         var mm = runBeside(all[pi]);
         if (mm < bestMiss) { bestMiss = mm; bestOrder = all[pi]; }
