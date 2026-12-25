@@ -190,7 +190,18 @@
   .sd-hs.is-fullscreen #showHs .sim-check { width: 20px; height: 20px; }
   .sd-hs.is-fullscreen #showHs .sim-toggle-label .sim-label { font-size: 1rem; font-weight: 600; }
   .sd-hs.is-fullscreen #showHs .sim-hint, .sd-hs.is-fullscreen #showHs .sim-why { display: none; }
-  #outsHs [data-sim-readout][data-onpic="1"] { display: none; }
+  /* FIXED ROWS: a row's height never depends on its value. In the window each row is label over value; in fullscreen one line
+     (the long ones are stacked, always). Reasons for a greyed control are read from its title and by assistive technology and
+     take no room, so greying a button never moves the page. */
+  .sd-hs:not(.is-fullscreen) #outsHs .sim-readout, .sd-hs:not(.is-fullscreen) #outs .sim-readout { flex-direction: column; align-items: stretch; gap: 0; }
+  .sd-hs:not(.is-fullscreen) #outsHs .sim-readout > dd, .sd-hs:not(.is-fullscreen) #outs .sim-readout > dd { text-align: right; min-height: 1.3em; }
+  .sd-hs.is-fullscreen #outsHs .sim-readout, .sd-hs.is-fullscreen #outs .sim-readout { flex-wrap: nowrap; }
+  .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: nowrap; }
+  .sd-hs.is-fullscreen #outsHs [data-sim-readout="eld"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="els"] { flex-direction: column; align-items: stretch; }
+  .sd-hs.is-fullscreen #outs [data-sim-readout="price"], .sd-hs.is-fullscreen #outs [data-sim-readout="qty"] { display: none; }
+  .sd-hs #hsMain .sim-why, .sd-hs [data-sim-control="ctlKind"] .sim-why { display: none; }
+  #hsNoteBox { display: block; }
+  .sd-hs:not(.is-fullscreen) #hsNoteBox { min-height: 12rem; }
   .sd-hs.is-fullscreen #outsBox .sim-readouts { gap: 0.2rem; }
   /* what the picture already says is not said twice: the control's price and the two quantities are labelled on it, "it started at" is D1 and S1 */
   .sd-hs.is-fullscreen #outs [data-sim-readout="start"], .sd-hs.is-fullscreen #outs [data-sim-readout="control"], .sd-hs.is-fullscreen #outs [data-sim-readout="qd"],
@@ -592,7 +603,7 @@
     if (ghosts) {
       if (dMoved) place('D' + SUB1, 'sd-lab-ghost', along(S.start, 'demand', 'bottom'), 'ghostDemand');
       if (sMoved) place('S' + SUB1, 'sd-lab-ghost', along(S.start, 'supply', 'top'), 'ghostSupply');
-      place('E' + SUB1, 'sd-lab-ghost', around(X(e0.q), Y(e0.p), 16), 'ghostEq');
+      if (!S.hs) place('E' + SUB1, 'sd-lab-ghost', around(X(e0.q), Y(e0.p), 16), 'ghostEq');
     }
     if (c.kind !== 'none') {
       var yl = Y(c.price), words = (c.kind === 'ceiling' ? 'Ceiling ' : 'Floor ') + M.fmtP(c.price);
@@ -611,6 +622,8 @@
       }
     }
     if (S.hs && !window.__sdFast) drawAreas(c, ghosts, e0);   /* __sdFast: the suite's long random runs skip the label search */
+    /* with the layer on, E1 is placed last: it moves, or goes, before an area's label does */
+    if (S.hs && ghosts) place('E' + SUB1, 'sd-lab-ghost', around(X(e0.q), Y(e0.p), 16), 'ghostEq');
   }
 
   /* ── WH16: the shaded areas, their labels, and the tax wedge ──
@@ -724,7 +737,7 @@
     hsOut = o; hsLegend = ''; hsDropped = []; hsLabeled = [];
     if (!o.ok) return;
     var obs = [];    /* every line a label must keep off: { s: [x1, y1, x2, y2], own: the area it bounds, or '' } */
-    function seg(x1, y1, x2, y2, own, ghost) { obs.push({ s: [x1, y1, x2, y2], own: own || '', ghost: !!ghost }); }
+    function seg(x1, y1, x2, y2, own, ghost, soft) { obs.push({ s: [x1, y1, x2, y2], own: own || '', ghost: !!ghost, soft: !!(ghost || soft) }); }
     ['demand', 'supply'].forEach(function (cv) {
       [m].concat(ghosts ? [S.start] : []).forEach(function (mk, gi) {
         var sg = M.segment(mk, cv);
@@ -732,11 +745,11 @@
       });
     });
     var e = o.eq;
-    seg(o.kind === 'tax' ? X(o.q) : PX0, Y(e.p), X(e.q), Y(e.p)); seg(X(e.q), Y(e.p), X(e.q), PY1);
+    seg(o.kind === 'tax' ? X(o.q) : PX0, Y(e.p), X(e.q), Y(e.p), '', false, true); seg(X(e.q), Y(e.p), X(e.q), PY1, '', false, true);
     if (ghosts) { seg(PX0, Y(e0.p), X(e0.q), Y(e0.p), '', true); seg(X(e0.q), Y(e0.p), X(e0.q), PY1, '', true); }
     if (c.kind !== 'none') {
       seg(PX0, Y(c.price), PX1, Y(c.price));
-      if (c.binds) [c.qs, c.qd].forEach(function (q) { if (q <= 100) seg(X(q), Y(c.price), X(q), PY1); });
+      if (c.binds) [c.qs, c.qd].forEach(function (q) { if (q <= 100) seg(X(q), Y(c.price), X(q), PY1, '', false, true); });
     }
     /* the shapes, in the order they are drawn; a hidden shape is not drawn, not labelled, not counted */
     var drawn = [];
@@ -774,7 +787,7 @@
     function free(b) {
       var pb = padded(b, 4), i;
       if (!inArea(pb) || blocks(pb)) return false;
-      for (i = 0; i < obs.length; i++) if (segHitsBox(obs[i].s, obs[i].ghost ? padded(b, 1) : pb)) return false;
+      for (i = 0; i < obs.length; i++) if (!obs[i].soft && segHitsBox(obs[i].s, pb)) return false;
       for (i = 0; i < leaders.length; i++) if (segHitsBox(leaders[i], padded(b, 6))) return false;
       return true;
     }
@@ -817,25 +830,21 @@
       if (best) settle(lb, best, null, form);
     }
     /* may a leader run from (lx, ly) to the anchor? pass 1: crossing no line but its own area's; pass 2: lines allowed */
-    var failC = {};
-    function fail(n) { if (window.__dbg) { failC[n] = (failC[n] || 0) + 1; failC.last = n; } return false; }
     function leaderOk(lb, L, pass) {
       var i, k, f;
-      for (i = 0; i < placed.length; i++) if (!placed[i].res2 && segHitsBox(L, padded(placed[i], 1))) { if (window.__dbg && lb.key === 'wedge' && Math.abs(L[0] - 336) < 1) console.log('HIT', JSON.stringify(placed[i])); return fail(1); }
-      for (i = 0; i < leaders.length; i++) if (crossStrict(L, leaders[i]) || dSeg(L[0], L[1], leaders[i]) < 3 || dSeg(L[2], L[3], leaders[i]) < 6) return fail(2);
+      for (i = 0; i < placed.length; i++) if (!placed[i].res2 && segHitsBox(L, padded(placed[i], 1))) return false;
+      for (i = 0; i < leaders.length; i++) if (crossStrict(L, leaders[i]) || dSeg(L[0], L[1], leaders[i]) < 3 || dSeg(L[2], L[3], leaders[i]) < 6) return false;
       for (i = 0; i < drawn.length; i++) {
         if (drawn[i].k === lb.key.replace('area-', '')) continue;
-        for (f = 0.03; f < 1; f += 0.03) if (inPoly(L[0] + (L[2] - L[0]) * f, L[1] + (L[3] - L[1]) * f, drawn[i].poly)) return fail(3);
+        for (f = 0.03; f < 1; f += 0.03) if (inPoly(L[0] + (L[2] - L[0]) * f, L[1] + (L[3] - L[1]) * f, drawn[i].poly)) return false;
       }
-      if (true) {
-        var own = lb.key === 'wedge' ? 'wedge' : lb.key.replace('area-', ''), ownEdges = [];
-        obs.forEach(function (ob) { if (ob.own === own) ownEdges.push(ob.s); });
-        for (i = 0; i < obs.length; i++) {
-          if (obs[i].own === own || obs[i].ghost || !crossStrict(L, obs[i].s)) continue;
-          var mine = false;
-          for (k = 0; k < ownEdges.length; k++) if (alongSame(obs[i].s, ownEdges[k])) { mine = true; break; }
-          if (!mine) return fail(4);
-        }
+      var own = lb.key === 'wedge' ? 'wedge' : lb.key.replace('area-', ''), ownEdges = [], crossed = 0;
+      obs.forEach(function (ob) { if (ob.own === own) ownEdges.push(ob.s); });
+      for (i = 0; i < obs.length; i++) {
+        if (obs[i].own === own || obs[i].soft || !crossStrict(L, obs[i].s)) continue;
+        var mine = false;
+        for (k = 0; k < ownEdges.length; k++) if (alongSame(obs[i].s, ownEdges[k])) { mine = true; break; }
+        if (!mine && ++crossed > (pass === 2 ? 1 : 0)) return false;
       }
       return true;
     }
@@ -861,7 +870,6 @@
         cand.push({ b: b, near: near, cost: near[0].d + pen + (hitArea ? 120 : 0) });
       }
       cand.sort(function (u, v) { return u.cost - v.cost; });
-      if (window.__dbg) console.log('BESIDE', lb.key, form.text, 'pass', pass, 'anchors', anchors.length, JSON.stringify(anchors.map(function (a) { return [Math.round(a.x), Math.round(a.y)]; })), 'cands', cand.length);
       /* the wedge's own label may stand right beside the wedge with no leader (second pass) */
       if (pass === 2 && lb.key === 'wedge') {
         var wg = sh.seg;
@@ -871,17 +879,14 @@
         }
         return;
       }
-      if (window.__dbg) { failC = {}; }
       for (var ci = 0; ci < cand.length; ci++) {
         var cd = cand[ci];
         for (var ni = 0; ni < cd.near.length; ni++) {
           var nn = cd.near[ni];
           var Lq = [nn.lx, nn.ly, nn.a.x, nn.a.y];
-          if (window.__dbg && lb.key === 'wedge' && ci < 400 && ci % 40 === 0) console.log('CAND', ci, JSON.stringify(cd.b), JSON.stringify(Lq.map(Math.round)), failC.last);
           if (leaderOk(lb, Lq, pass)) { settle(lb, cd.b, nn.a, form); return; }
         }
       }
-      if (window.__dbg) console.log('FAILS', lb.key, pass, JSON.stringify(failC));
     }
     if (wedge) makeLabel('wedge', [['Tax ' + M.fmtD(o.tax)]], 'sd-lab-rev', { poly: null, cen: wedge, seg: wedge.seg });
     ['dwl', 'rev', 'cs', 'ps'].forEach(function (k) {
@@ -975,12 +980,13 @@
 
   /* ── WH16: the high school column: its readouts, its controls ── */
   var hsOuts = SimKit.readouts($('outsHs'), [
+    { id: 'buy', label: 'Buyers pay' }, { id: 'sell', label: 'Sellers keep' },
     { id: 'cs', label: 'Consumer surplus' }, { id: 'ps', label: 'Producer surplus' },
     { id: 'rev', label: 'Tax revenue' }, { id: 'dwl', label: 'Deadweight loss' },
-    { id: 'buy', label: 'Buyers pay' }, { id: 'sell', label: 'Sellers keep' },
     { id: 'bbear', label: 'Buyers bear' }, { id: 'sbear', label: 'Sellers bear' },
-    { id: 'eld', label: 'Demand elasticity at E' }, { id: 'els', label: 'Supply elasticity at E' }
+    { id: 'eld', label: 'Demand elasticity' }, { id: 'els', label: 'Supply elasticity' }
   ]);
+
   /* each area's pattern beside its name, so the readout and the picture are told apart by more than colour */
   ['cs', 'ps', 'rev', 'dwl'].forEach(function (k) {
     var dt = hsOuts.el.querySelector('[data-sim-readout="' + k + '"] dt'), sw = document.createElement('span');
@@ -993,7 +999,16 @@
   var hsLegendEl = document.createElement('p'), taxNoteEl = document.createElement('p'), offNoteEl = document.createElement('p'),
     whyNoteEl = document.createElement('p'), floorNoteEl = document.createElement('p');
   hsLegendEl.id = 'hsLegend'; taxNoteEl.id = 'taxNote'; offNoteEl.id = 'offNote'; whyNoteEl.id = 'whyNote'; floorNoteEl.id = 'floorNote';
-  [hsLegendEl, whyNoteEl, floorNoteEl, taxNoteEl, offNoteEl].forEach(function (n) { n.className = 'sd-hsnote'; n.hidden = true; $('outsHs').appendChild(n); });
+  /* the notes are one box: under the readouts in fullscreen, at the bottom of the side column (below every control) in the window,
+     so a note coming or going never moves a control under the mouse */
+  var noteBox = document.createElement('div'); noteBox.id = 'hsNoteBox';
+  [hsLegendEl, whyNoteEl, floorNoteEl, taxNoteEl, offNoteEl].forEach(function (n) { n.className = 'sd-hsnote'; n.hidden = true; noteBox.appendChild(n); });
+  function placeNotes() {
+    var fsn = $('simApp').classList.contains('is-fullscreen'), host = fsn ? $('outsHs') : $('hsNotes');
+    if (noteBox.parentNode !== host) { if (fsn) host.appendChild(noteBox); else host.insertBefore(noteBox, host.firstChild); }
+  }
+  new MutationObserver(placeNotes).observe($('simApp'), { attributes: true, attributeFilter: ['class'] });
+  placeNotes();
   /* a note has a long form (the page) and a short one (fullscreen, where the class reads it from the back at 24 px) */
   function setNote(n, long, short) {
     n.hidden = !long;
@@ -1041,36 +1056,29 @@
     /* the readouts that are about the market without a tax step aside while a tax is on */
     /* with the layer on, the rows that say nothing right now step aside (control rows without a control, "It started at"
        before anything moved), and all of them while a tax is on; with it off every row is there, as before */
-    var noCtl = S.ctl.kind === 'none';
-    /* with the layer on the picture already says the control's price, the two quantities and the gap (a label on the chart
-       each); their rows come back only for a label the picture could not place */
-    ['control', 'qd', 'qs', 'gap'].forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = on && (taxed || noCtl || dropped.indexOf(id) < 0); });
-    var rs = outs.el.querySelector('[data-sim-readout="start"]'); if (rs) rs.hidden = on && !(moved('demand') || moved('supply'));
+    /* the readouts stand in fixed places while the layer is on: the picture says the control's price, the two quantities and the
+       gap, so those rows are gone for good (not when a label comes or goes), and nothing here comes or goes with a tax or control */
+    ['start', 'control', 'qd', 'qs', 'gap'].forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = on; });
     outs.el.querySelector('[data-sim-readout="price"] dt').textContent = taxed ? 'Price, no tax' : 'Equilibrium price';
     outs.el.querySelector('[data-sim-readout="qty"] dt').textContent = taxed ? 'Quantity, no tax' : 'Equilibrium quantity';
-    ['price', 'qty'].forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = taxed; });
     if (!on) { if (kindLocked) { panel.disable('ctlKind', false); kindLocked = false; } return; }
     var o = M.outcome(S.market, { tax: t, ctl: S.ctl }), el = M.elasticity(S.market);
     var ok = o.ok;
-    /* every area that is shown has its readout, an area of 0 saying $0; one that is hidden has none. Tax revenue only under a tax.
-       In fullscreen the four numbers live on the picture, so a row is hidden there only while its label is on the picture. */
+    /* Fixed rows: each quantity that is switched on has its row, always in the same place; one that does not apply shows a dash. */
+    var DASH = '\u2013', perCent = !S.show.rev;
+    hsOuts.setText('buy', ok && taxed ? M.fmtP(o.pBuy) + ' a unit' : DASH); row('buy', true);
+    hsOuts.setText('sell', ok && taxed ? M.fmtP(o.pSell) + ' a unit' : DASH); row('sell', true);
     [['cs', o.cs, true], ['ps', o.ps, true], ['rev', o.revenue, taxed], ['dwl', o.dwl, true]].forEach(function (a) {
-      var k = a[0], r = hsOuts.el.querySelector('[data-sim-readout="' + k + '"]');
-      hsOuts.setText(k, ok ? M.fmtD(a[1]) : ''); row(k, ok && a[2] && S.show[k]);
-      if (r) r.setAttribute('data-onpic', hsLabeled.indexOf(k) >= 0 ? '1' : '0');
+      hsOuts.setText(a[0], ok && a[2] ? M.fmtD(a[1]) : DASH); row(a[0], S.show[a[0]]);
     });
-    var perCent = !(S.show.rev && o.polys && o.polys.rev);
-    hsOuts.setText('buy', ok ? M.fmtP(o.pBuy) + ' a unit' : ''); row('buy', ok && taxed);
-    hsOuts.setText('sell', ok ? M.fmtP(o.pSell) + ' a unit' : ''); row('sell', ok && taxed);
     /* with the revenue hidden, the two shares in dollars would add up to it: per cent only */
-    hsOuts.setText('bbear', ok ? (perCent ? M.fmtPct(o.buyersShare) : M.fmtD(o.buyersBear) + ' (' + M.fmtPct(o.buyersShare) + ')') : ''); row('bbear', ok && taxed && S.show.who);
-    hsOuts.setText('sbear', ok ? (perCent ? M.fmtPct(o.sellersShare) : M.fmtD(o.sellersBear) + ' (' + M.fmtPct(o.sellersShare) + ')') : ''); row('sbear', ok && taxed && S.show.who);
+    hsOuts.setText('bbear', ok && taxed ? (perCent ? M.fmtPct(o.buyersShare) : M.fmtD(o.buyersBear) + ' (' + M.fmtPct(o.buyersShare) + ')') : DASH); row('bbear', S.show.who);
+    hsOuts.setText('sbear', ok && taxed ? (perCent ? M.fmtPct(o.sellersShare) : M.fmtD(o.sellersBear) + ' (' + M.fmtPct(o.sellersShare) + ')') : DASH); row('sbear', S.show.who);
     hsOuts.setText('eld', M.fmtE(el.demand) + ' (' + M.elasticKind(el.demand) + ')'); row('eld', S.show.el);
     hsOuts.setText('els', M.fmtE(el.supply) + ' (' + M.elasticKind(el.supply) + ')'); row('els', S.show.el);
     /* the controls */
     hsPanel.set('tax', S.tax, { silent: true });
     Object.keys(SHOW_IDS).forEach(function (id) { showCtl.set(id, S.show[SHOW_IDS[id]], { silent: true }); });
-    showCtl.control('showRev').hidden = !(t > 0); showCtl.control('showWho').hidden = !(t > 0);
     var withCtl = S.ctl.kind !== 'none';
     hsPanel.disable('tax', withCtl, 'Remove the price control first: a tax and a price control are not shown together.');
     if ((t > 0) !== kindLocked) { panel.disable('ctlKind', t > 0, 'Set the tax to $0 first: a tax and a price control are not shown together.'); kindLocked = t > 0; }
