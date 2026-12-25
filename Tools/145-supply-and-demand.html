@@ -245,6 +245,11 @@
     .sd-hs.is-fullscreen #showHs .sim-check { width: 18px; height: 18px; }
     .sd-hs.is-fullscreen #outsHs .sd-hsnote { grid-column: 1 / -1; }
   }
+  /* 900 to 1099 px wide, in the window, layer on: the chart and the readouts stand side by side, so the numbers are in the window */
+  @media (min-width: 900px) and (max-width: 1099px) {
+    .sim-app.sd-hs:not(.is-fullscreen) { grid-template-columns: 700px minmax(0, 1fr); }
+    .sim-app.sd-hs:not(.is-fullscreen) .sim-stage { width: 700px; justify-self: start; }
+  }
   .sd-printbox { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .sd-printbox h2 { margin: 0; font-size: 1.25rem; }
   .sd-printbox label { font-weight: 600; }
@@ -631,6 +636,7 @@
   /* ── WH16: the shaded areas, their labels, and the tax wedge ──
      The patterns and the group are made when High school goes on and taken out when it goes off, so with it off the
      picture is exactly what it was. */
+  var dragging = false;
   var gAreas = null, hsOut = null, hsLegend = '', hsDropped = [], hsLabeled = [];
   var PATTERNS = [
     { id: 'sdCs', k: 'cs', rotate: 45, w: 12 }, { id: 'sdPs', k: 'ps', rotate: -45, w: 12 },
@@ -775,6 +781,9 @@
       seg(PX0, yb, xq, yb, 'rev'); seg(PX0, ys, xq, ys, 'rev'); seg(xq, yb - 3, xq, ys + 3, 'wedge');
       wedge = { x: xq, y: (yb + ys) / 2, seg: [xq, yb, xq, ys] };
     }
+    /* while a line is being dragged the labels are not searched for (each search can take over 50 ms): the shapes follow the pointer and
+       the labels come back when it is let go */
+    if (dragging) return;
     /* LABELS. Each area's label is put INSIDE the area where a box fits clear of every line and label; else in the empty
        part of the chart (clear of every area, line, point, handle and label), with a leader that starts at the box and
        ends INSIDE its own area, well off its corners, and crosses no other leader, label, line or area. Beside labels
@@ -1301,7 +1310,7 @@
       coords: 'svg', axis: 'x',
       bounds: { minX: PX0, maxX: PX1 },
       position: function () { var p = handlePoint(curve); return { x: X(p.q), y: Y(p.p) }; },
-      onStart: function () { startMarket = M.market(S.market); before = snap(); },
+      onStart: function () { startMarket = M.market(S.market); before = snap(); dragging = true; },
       onMove: function (p) {
         /* the pointer moved dq across: that is (slope x dq) on the price axis, in whole steps of 5 */
         var slopeNow = curve === 'demand' ? startMarket.b : startMarket.d;
@@ -1310,14 +1319,15 @@
         if (!same(m, S.market)) { S.market = m; refresh(); }
       },
       onEnd: function () {
-        if (!before || same(before.market, S.market)) { before = null; return; }
+        dragging = false;
+        if (!before || same(before.market, S.market)) { before = null; refresh(); return; }
         pushUndo(before); before = null;
         refresh();
         var n = curve === 'demand' ? (S.market.a - startMarket.a) : (startMarket.c - S.market.c);
         announcer.announce((curve === 'demand' ? 'Demand' : 'Supply') + ' shifted ' + (n > 0 ? 'right' : 'left') + '. ' +
           M.eqWords(M.equilibrium(S.market)) + ctlTail(startMarket) + hsTail(), { throttleMs: 0 });
       },
-      onCancel: function () { if (before) { S.market = before.market; before = null; refresh(); } },
+      onCancel: function () { dragging = false; if (before) { S.market = before.market; before = null; } refresh(); },
       onNudge: function (dx, dy, ev) {
         var k = ev && ev.key;
         if (k === 'Home' || k === 'End') return;
@@ -1333,18 +1343,19 @@
     coords: 'svg', axis: 'y',
     bounds: { minY: PY0, maxY: PY1 },
     position: function () { return { x: ctlX(), y: Y(S.ctl.price) }; },
-    onStart: function () { ctlBefore = snap(); },
+    onStart: function () { ctlBefore = snap(); dragging = true; },
     onMove: function (p) {
       var price = Math.max(0, Math.min(100, Math.round((PY1 - p.y) / KY)));
       if (price !== S.ctl.price) setControl(S.ctl.kind, price, true);
     },
     onEnd: function () {
-      if (!ctlBefore || ctlBefore.ctl.price === S.ctl.price) { ctlBefore = null; return; }
+      dragging = false;
+      if (!ctlBefore || ctlBefore.ctl.price === S.ctl.price) { ctlBefore = null; refresh(); return; }
       pushUndo(ctlBefore); ctlBefore = null;
       refresh();
       announcer.announce(M.controlWords(M.control(S.market, S.ctl)) + hsTail(), { throttleMs: 0 });
     },
-    onCancel: function () { if (ctlBefore) { S.ctl = ctlBefore.ctl; ctlBefore = null; refresh(); } },
+    onCancel: function () { dragging = false; if (ctlBefore) { S.ctl = ctlBefore.ctl; ctlBefore = null; } refresh(); },
     onNudge: function (dx, dy, ev) {
       var k = ev && ev.key;
       if (k === 'Home' || k === 'End' || !dy) return;

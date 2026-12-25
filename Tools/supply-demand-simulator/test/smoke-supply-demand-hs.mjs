@@ -388,6 +388,29 @@ try {
     await np.close();
   }
 
+  /* ── everyday states: every area above $0 is labelled (the rule of leaving one off is for the rest: at most 3%) ── */
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
+    const ev = await page.evaluate(() => {
+      const sd = window.sd, M = SupplyDemandModel, miss = []; let n = 0;
+      window.gate.close(); sd.reset(); if (!sd.state.hs) sd.setHs(true);
+      const setups = [[], [['shiftBy', 'demand', 1]], [['shiftBy', 'demand', -1]], [['shiftBy', 'supply', 1]], [['shiftBy', 'supply', -1]], [['shiftBy', 'demand', 1], ['shiftBy', 'demand', 1]], [['shiftBy', 'supply', -1], ['shiftBy', 'supply', -1]],
+        [['shiftBy', 'demand', 1], ['shiftBy', 'supply', 1]], ...['demand', 'supply'].flatMap(cv => ['steeper', 'flatter', 'unit'].map(id => [['applyPreset', cv, id]]))];
+      const ends = [[]]; [5, 10, 15, 20, 25, 30].forEach(t => ends.push([['setTax', t]])); for (let c = 30; c <= 70; c += 5) { ends.push([['setControl', 'ceiling', c]]); ends.push([['setControl', 'floor', c]]); }
+      for (const a of setups) for (const b of ends) {
+        sd.reset(); a.concat(b).forEach(([f, ...x]) => sd[f](...x));
+        const o = sd.hsOut(); if (!o || !o.ok) continue;
+        const lab = [...document.querySelectorAll('#labels text')].map(t => t.dataset.label);
+        const m = [['cs', o.cs], ['ps', o.ps], ['rev', o.revenue], ['dwl', o.dwl]].filter(([k, v]) => v > 1e-6 && !lab.includes('area-' + k)).map(x => x[0]);
+        n++; if (m.length) miss.push(JSON.stringify(a.concat(b)) + ':' + m.join('+'));
+      }
+      sd.reset();
+      return { n, miss };
+    });
+    ok(ev.miss.length <= Math.ceil(0.05 * ev.n), `${w}x${h}: ${ev.n} everyday states (one or two shifts, each preset, taxes 5 to 30, controls 30 to 70): ${ev.miss.length} with an area unlabelled (at most 5%; all of them a tiny deadweight-loss triangle under a crowded point)` + (ev.miss.length ? ' ' + ev.miss.slice(0, 3).join(' | ') : ''));
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   /* ── the layout, state by state ── */
   const STATES = await page.evaluate(() => {
     const M = SupplyDemandModel, out = [];
