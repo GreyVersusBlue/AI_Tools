@@ -9607,6 +9607,12 @@ five tools.
   beside the capped rows ("last 10 of 15") and use `columns` for the headings; never put a result with `teacherOnly`
   (flags: do not cold call, absent) on a sheet a family sees; when `ambiguous` is true `summary`/`rows` hold only what
   is proved by id (often nothing). A section label sits in each attendance and missing row.
+  **Also for (b):** `noteTeacherOnly` notes (they name a class) stay off a family's sheet. Two classes that are copies of each
+  other (5+ shared names and 80% of the larger) hold the same children, so A/B-day copies are not held back; an advisory
+  drawn from several classes is not a copy and IS held back for contacts: the card should offer the teacher a "show them
+  anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
+  entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
+  `np_rosters` no longer lists.
   **(b) open:** the card in 006 (student and range pickers, one `<section>` per result with `textContent`, headings linking
   to `href`, the projector-mode rule A2, the print through PrintKit, `smoke-snapshot.mjs`). It must stay out of
   `shareableRoster`, the CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.

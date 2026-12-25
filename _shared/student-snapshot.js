@@ -63,6 +63,8 @@
          columns    the names of the cells of a row (['Date', 'Mark', 'Section'] ...), [] for flags
          rows       [[...], ...] strings, capped (below)      total  how many rows there were before the cap
          teacherOnly  true for flags: for the teacher's own screen, not for a sheet a family sees
+         noteTeacherOnly  true when `note` names a class or section (held back, found, 'Also on P3'): keep it off a
+                    family's sheet. Notes that name nobody (an edited entry, the 200 days) are false.
          attendance rows [date, 'Absent' | 'Tardy' | 'Excused', section], the last 10 non-present days, newest first.
                     Excused is its own count and is never called absent. 123 keeps only the last 200 days (the
                     number is read in the suite from 123's own code): when the range starts before the oldest day
@@ -79,18 +81,27 @@
                     per student; a class renamed in 006 or a child moved keeps its id), each section labelled; else
                     the one student of the same normalized name, only in a section of the same rosterName, and only
                     when that student's id is not another student's real id, and only when no other roster (or
-                    orphan record) on the machine holds the name under another id. Two same-name students in a
+                    orphan record) on the machine holds the name under another id (a COPY of this class, below, does
+                    not count). Two same-name students in a
                     section: that section is ambiguous (held back, named in the note; sections matched by id stay).
                     A name found but not accepted (another real id: a class made again or a student who left; a
                     typed name in a section of no class; a section of another class) is said in the note, never
                     shown, and never turned into zero counts.
+         copies     two classes are copies (A/B days, a duplicated class) when they share at least 5 normalized names and at
+                    least 80% of the LARGER one's names: the same name in both is one child, no clash, and a section of
+                    the copy that holds the child under the copy's id is shown (labelled). Only the two classes asked
+                    about, never chained. A name that stands twice in one class stays a clash. An advisory drawn from
+                    several classes is not a copy: held back (part (b) offers 'show them anyway', on screen only).
          068        entries name the student as text only: pcl_idnames_v1.ids[who.id] (follows a rename) else who.name,
                     normalized. If ANY roster (np_rosters, crh_students_v1 students or orphans) holds that name under
                     another id or without an id in another class, or a second id in the map has it: ambiguous, no
                     rows ('Also on <class>: the contact log keeps names only ...'). The same id in another roster is
                     no clash. An entry whose own id is 124's 'mwt-<date>-<class>-<student id>' with ANOTHER real
                     student id is left out and not counted; with this student's id it is shown even when the name
-                    is ambiguous.
+                    is ambiguous. 068's Edit can change an entry's student and keep its id: an entry is this student's by its
+                    id ONLY IF its name is this student's too; otherwise it is held back (a note that names no one). The
+                    student whose name it now bears judges it by the name (the id's owner has another name).
+                    A class deleted in the Name Picker (gone from np_rosters) holds no one.
          flags      by id only.
          Names are compared with normName: case and runs of spaces do not matter; accents and punctuation DO (José
          is not Jose). The preferred name is never used.
