@@ -1102,8 +1102,9 @@
     /* the readouts stand in fixed places while the layer is on: the picture says the control's price, the two quantities and the
        gap, so those rows are gone for good (not when a label comes or goes), and nothing here comes or goes with a tax or control */
     ['start', 'control', 'qd', 'qs', 'gap'].forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = on; });
-    outs.el.querySelector('[data-sim-readout="price"] dt').textContent = taxed ? 'Price, no tax' : 'Equilibrium price';
-    outs.el.querySelector('[data-sim-readout="qty"] dt').textContent = taxed ? 'Quantity, no tax' : 'Equilibrium quantity';
+    /* constant while the layer is on (a label that changes length would change the row's height): E is the market without a tax */
+    outs.el.querySelector('[data-sim-readout="price"] dt').textContent = on ? 'Price at E' : 'Equilibrium price';
+    outs.el.querySelector('[data-sim-readout="qty"] dt').textContent = on ? 'Quantity at E' : 'Equilibrium quantity';
     if (!on) { if (kindLocked) { panel.disable('ctlKind', false); kindLocked = false; } return; }
     var o = M.outcome(S.market, { tax: t, ctl: S.ctl }), el = M.elasticity(S.market);
     var ok = o.ok;
