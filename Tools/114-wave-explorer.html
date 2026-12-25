@@ -95,8 +95,8 @@
     body:not([data-we-scene="travelling"]) #panel .sim-readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1.5rem; }
     body:not([data-we-scene="travelling"]) #panel .sim-readouts > [hidden] { display: none; }
   }
-  /* the scenes (WS17): stage text 29.5 viewBox px, so 24 px or more drawn at 740 px wide or more (the page's stage at 1280 x 720) */
-  #svg text.we-s { font-size: 29.5px; }
+  /* the scenes (WS17): stage text 30.5 viewBox px, so 24 px or more drawn at 708 px wide or more (the page's stage at 1024 x 768 is 713 px, at 1280 x 720 it is 740) */
+  #svg text.we-s { font-size: 30.5px; }
   .we-sum { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
   .we-p1 { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 14 9; opacity: 0.8; }
   .we-p2 { fill: none; stroke: #b4400d; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; opacity: 0.9; }
@@ -411,12 +411,12 @@
     else cap = state.w1 === 0 ? 'No pulse' : 'A pulse at a wall: ' + pulseWord(state.w1);
     el('text', { x: 16, y: 38, 'class': 'we-s', id: 'cap' }, live, cap);
     if (pulses && overlapping(c)) {
-      el('text', { x: 16, y: 80, 'class': 'we-s', id: 'ovl' }, live, W.pulsesFlatNow((c - Math.floor(c)) * runSeconds(), state.p1, state.p2)
+      el('text', { x: 16, y: 82, 'class': 'we-s', id: 'ovl' }, live, W.pulsesFlatNow((c - Math.floor(c)) * runSeconds(), state.p1, state.p2)
         ? 'Flat for an instant. Nothing is lost.' : 'Where they overlap, the heights add.');
     } else if (reduced) {
-      el('text', { x: 16, y: 80, 'class': 'we-s', id: 'ghostNote' }, live, 'Faint lines: other moments.');
+      el('text', { x: 16, y: 82, 'class': 'we-s', id: 'ghostNote' }, live, 'Faint lines: other moments.');
     } else if (pulses) {
-      el('text', { x: 16, y: 80, 'class': 'we-s', id: 'passNote' }, live, 'Waves pass through each other.');
+      el('text', { x: 16, y: 82, 'class': 'we-s', id: 'passNote' }, live, 'Waves pass through each other.');
     }
     if (pulses) {
       var ly = 386;

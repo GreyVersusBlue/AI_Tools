@@ -371,6 +371,30 @@ try {
     const bad = seen.join(' ').match(new RegExp('.{0,25}(' + BRIT.source + ').{0,15}'));
     ok(!bad, '9. no British spelling on the page, in a question, a choice, an explanation or a sheet' + (bad ? ': ' + bad[0] : ''));
   }
+
+  /* ── 12. STAGE TEXT ON THE PAGE, 24 PX AT 1024 x 768 AND 1280 x 720 ── */
+  if (want(12)) {
+    for (const [w, h] of [[1024, 768], [1280, 720], [1920, 1080]]) {
+      const pp = await prepPage(browser, BASE, { width: w, height: h });
+      await pp.goto(URL_PAGE); await settle(pp, 300);
+      for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
+        await pp.selectOption('#preset', id); await settle(pp, 60);
+        await pp.evaluate(() => window.we.moment(0.5));
+        const r = await pp.evaluate(() => {
+          const sc = document.getElementById('svg').getBoundingClientRect().width / 900;
+          const texts = [...document.querySelectorAll('#svg text.we-s')].map(t => { const b = t.getBoundingClientRect(); return { s: t.textContent, px: parseFloat(getComputedStyle(t).fontSize) * sc, r: [b.left, b.top, b.right, b.bottom] }; });
+          const sv = document.getElementById('svg').getBoundingClientRect();
+          const bad = [];
+          texts.forEach(t => { if (t.r[0] < sv.left - 0.5 || t.r[2] > sv.right + 0.5 || t.r[1] < sv.top - 0.5 || t.r[3] > sv.bottom + 0.5) bad.push('outside: ' + t.s); });
+          for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) { const a = texts[i].r, b = texts[j].r; if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) bad.push('overlap: ' + texts[i].s + ' / ' + texts[j].s); }
+          return { min: Math.min(...texts.map(t => t.px)), n: texts.length, bad, width: sv.width };
+        });
+        ok(r.n > 0 && r.min >= 24, `12. the page at ${w}x${h}, ${id}: stage text is ${r.min.toFixed(2)} px (stage ${Math.round(r.width)} px wide), 24 or more`);
+        eq(r.bad, [], `12. the page at ${w}x${h}, ${id}: every text inside the picture, none on another`);
+      }
+      await pp.close();
+    }
+  }
 } finally {
   await browser.close();
   server.close();
