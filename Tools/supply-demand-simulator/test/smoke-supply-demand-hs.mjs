@@ -369,13 +369,13 @@ try {
         sd.reset(); a.concat(b).forEach(([f, ...x]) => sd[f](...x));
         const o = sd.hsOut(); if (!o || !o.ok) continue;
         const lab = [...document.querySelectorAll('#labels text')].map(t => t.dataset.label);
-        const m = [['cs', o.cs], ['ps', o.ps], ['rev', o.revenue], ['dwl', o.dwl]].filter(([k, v]) => v > 1e-6 && !lab.includes('area-' + k)).map(x => x[0]);
+        const m = [['cs', o.cs], ['ps', o.ps], ['rev', o.revenue], ['dwl', o.dwl]].filter(([k, v]) => v > 1e-6 && !(k === 'dwl' && v < 10) && !lab.includes('area-' + k)).map(x => x[0]);   /* a deadweight loss under $10 may stay unlabelled (Operator, 12-25): its row stands beside the chart */
         n++; if (m.length) miss.push(JSON.stringify(a.concat(b)) + ':' + m.join('+'));
       }
       sd.reset();
       return { n, miss };
     });
-    ok(ev.miss.length <= Math.ceil(0.06 * ev.n), `${w}x${h}: ${ev.n} everyday states (one or two shifts, each preset, taxes 5 to 30, controls 30 to 70): ${ev.miss.length} with an area unlabelled (at most 6%; all of them a tiny deadweight-loss triangle under a crowded point)` + (ev.miss.length ? ' ' + ev.miss.slice(0, 3).join(' | ') : ''));
+    ok(ev.miss.length <= Math.ceil(0.06 * ev.n), `${w}x${h}: ${ev.n} everyday states (one or two shifts, each preset, taxes 5 to 30, controls 30 to 70): ${ev.miss.length} with an area unlabelled (at most 6%; a deadweight loss under $10 may stay unlabelled and is not counted)` + (ev.miss.length ? ' ' + ev.miss.slice(0, 3).join(' | ') : ''));
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
