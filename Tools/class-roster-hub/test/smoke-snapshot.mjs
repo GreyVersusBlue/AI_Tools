@@ -457,7 +457,6 @@ try {   // fix pass 2 items 3, 4, 8: one page at the smallest type; nothing unde
     await pick(page, 'Marco Polo');
     if (notes) await page.check('#snapOutcomes');
     await page.click('#snapPrintBtn'); await settle(page, 200);
-    const fit = await page.evaluate(() => (window.__fit = document.getElementById('snapPrintArea').className));
     const sm = await smallestText(page);
     ok(sm.min >= 9 - 0.01, `4: ${n} classes${notes ? ' with notes' : ''}: no text under 9 pt (smallest ${sm.min} pt: ${sm.who})`);
     eq(await sheetWithin(page), [], `${n} classes: nothing reaches past the right edge`);

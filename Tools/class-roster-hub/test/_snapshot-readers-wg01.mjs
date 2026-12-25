@@ -897,7 +897,7 @@ export async function runReaders({ SITE, SOURCE }) {
           else if (kind === 'typed') secs.push({ name: 'typed-' + e, rosterName: '', students: [{ id: 'n:tom ek', name: 'Tom Ek' }] });
           else secs.push({ name: 'merged-' + e, rosterName: Tc, students: [{ id: 'm' + idc++, name: 'Tom Ek' }, { id: 'm' + idc++, name: 'Ana Ruiz' }] });
         }
-        const days = {}, cells = {}, ents = [];
+        const ents = [];
         const alcS = {}, mwS = {};
         secs.forEach(sc => {
           const d = {}, asg = [], cl = {};

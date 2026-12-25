@@ -458,7 +458,7 @@ export const TOOLS = [
     view: { width: 1280, height: 900 },
     buttons: [{ preview: 'snapPreviewBtn', print: 'snapPrintBtn', what: ' student snapshot', label: 'Preview pages', rest: true }],
     tagRe: b => new RegExp(`<button class="secondary small" id="${b.preview}" type="button" disabled>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
-    wiring: [/PrintKit\.preview\(\{\s*area: snapEls\.snapPrintArea, trigger: snapEls\.snapPreviewBtn, title: 'Student snapshot: pages',\s*onPrint: function \(\) \{ if \(snapBuildSheet\(\)\) window\.print\(\); \},\s*onClose: snapClearSheet\s*\}\)/],
+    wiring: [/PrintKit\.preview\(\{\s*area: snapEls\.snapPrintArea, trigger: snapEls\.snapPreviewBtn, title: 'Student snapshot: pages',\s*onPrint: snapPrintNow,\s*onClose: snapClearSheet\s*\}\)/],
     store: () => {
       const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       const P2 = 'Period 2 Geography', P4 = 'Period 4 Civics';
