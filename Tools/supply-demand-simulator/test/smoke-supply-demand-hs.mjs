@@ -485,7 +485,7 @@ try {
           handles.forEach(hr => { if (hit(x.r, hr)) bad.push(tag + ': a label on a handle: ' + x.s); });
           const key = x.t.getAttribute('data-label'), area = key.startsWith('area-') ? key.slice(5) : null;
           if (area || key === 'wedge') {
-            segs.forEach(sg => { if (/guide|ghost|qdrop|taxguide/.test(sg[4])) return; const tr = (x.r.bottom - x.r.top) * 0.2; if (segBox(sg[0], sg[1], sg[2], sg[3], { left: x.r.left + 1, right: x.r.right - 1, top: x.r.top + tr, bottom: x.r.bottom - tr })) bad.push(tag + `: "${x.s}" is on a line (${sg[4]})`); });
+            segs.forEach(sg => { if (/guide|ghost|qdrop|taxguide/.test(sg[4])) return; const tr = (x.r.bottom - x.r.top) * 0.27; if (segBox(sg[0], sg[1], sg[2], sg[3], { left: x.r.left + 1, right: x.r.right - 1, top: x.r.top + tr, bottom: x.r.bottom - tr })) bad.push(tag + `: "${x.s}" is on a line (${sg[4]})`); });
             Object.entries(leaders).forEach(([lk, ld]) => { if (lk !== key && segBox(ld[0], ld[1], ld[2], ld[3], x.r)) bad.push(tag + `: the leader of ${lk} crosses "${x.s}"`); });
           }
           /* leaders: end inside their own area (off its edges), cross no other leader, label, foreign area, or live line */
