@@ -196,20 +196,22 @@
     var m = d.getUTCMonth() + 1, day = d.getUTCDate();
     return d.getUTCFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
   }
-  /* '30d' = the 30 days ending today (today included); 'year' = the school year, Aug 1 to Jul 31; 'all' = null. */
+  /* '30d' = the 30 days ending today (today included); 'year' = the school year, Aug 1 to Jul 31; 'all' = null.
+     A kind that is not one of the three, or a today that is not a real date, gives a MARKED ERROR
+     { error: 'range', from: null, to: null }, which every reader refuses (never "all dates" by accident). */
   function rangeFor(kind, today) {
-    if (!isIso(today)) return null;
+    var bad = { error: 'range', from: null, to: null };
+    if (kind !== '30d' && kind !== 'year' && kind !== 'all') return bad;
+    if (kind === 'all') return null;
+    if (!isIso(today)) return bad;
     if (kind === '30d') return { from: addDays(today, -29), to: today };
-    if (kind === 'year') {
-      var y = +today.slice(0, 4), m = +today.slice(5, 7), s = m >= 8 ? y : y - 1;
-      return { from: s + '-08-01', to: (s + 1) + '-07-31' };
-    }
-    return null;
+    var y = +today.slice(0, 4), m = +today.slice(5, 7), s = m >= 8 ? y : y - 1;
+    return { from: s + '-08-01', to: (s + 1) + '-07-31' };
   }
   /* The range as the reader uses it: { ok, from, to } with null for an open end. */
   function readRange(r) {
     if (r === null || r === undefined) return { ok: true, from: null, to: null };
-    if (!isObj(r)) return { ok: false };
+    if (!isObj(r) || own(r, 'error')) return { ok: false };
     var f = r.from === null || r.from === undefined ? null : r.from;
     var t = r.to === null || r.to === undefined ? null : r.to;
     if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: false };
@@ -222,30 +224,34 @@
   }
   function inRange(rg, d) { return isIso(d) && (rg.from === null || d >= rg.from) && (rg.to === null || d <= rg.to); }
 
+  /* 123 prunes any day older than today - 200 days when its page opens (alc-core prune(), KEEP_DAYS in 123's page);
+     the suite pins this number to those two. */
+  var ALC_KEEP_DAYS = 200;
+
   var SOURCES = {
-    flags:      { tool: '006', label: 'Flags',               href: '006-class-roster-hub.html' },
-    attendance: { tool: '123', label: 'Attendance',          href: '123-attendance-lunch-count.html' },
-    missing:    { tool: '124', label: 'Missing work',        href: '124-missing-work-tracker.html' },
-    contacts:   { tool: '068', label: 'Family contacts',     href: '068-parent-contact-log.html' }
+    flags:      { tool: '006', label: 'Flags',               href: '006-class-roster-hub.html',     columns: [] },
+    attendance: { tool: '123', label: 'Attendance',          href: '123-attendance-lunch-count.html', columns: ['Date', 'Mark', 'Section'] },
+    missing:    { tool: '124', label: 'Missing work',        href: '124-missing-work-tracker.html', columns: ['Assignment', 'Due', 'Section'] },
+    contacts:   { tool: '068', label: 'Family contacts',     href: '068-parent-contact-log.html',   columns: ['Date', 'Method', 'Reason', 'Outcome'] }
   };
   function blankBase(source, rangeStr, note) {
     var s = SOURCES[source];
     return { source: source, tool: s.tool, label: s.label, href: s.href, matchedBy: null, ambiguous: false,
-             range: rangeStr || '', note: note || '', summary: [], rows: [] };
+             range: rangeStr || '', note: note || '', summary: [], columns: s.columns.slice(), rows: [], total: 0,
+             teacherOnly: source === 'flags' };
   }
   function blankResult(source, rangeStr, note) {
     var r = blankBase(source, rangeStr, note);
     if (source === 'contacts') r.followUpsDue = null;
     return r;
   }
-  function ambiguousResult(source, rangeStr, what) {
-    var r = blankResult(source, rangeStr, 'More than one student could be this one (' + what + '), so nothing is shown from ' + SOURCES[source].label + '.');
-    r.ambiguous = true;
-    return r;
-  }
   function noData(source, rangeStr) {
     return blankResult(source, rangeStr, 'No data in ' + SOURCES[source].label + ' for this student.');
   }
+  function badRange(source) {
+    return blankResult(source, '', 'The date range was not understood, so nothing is shown from ' + SOURCES[source].label + '.');
+  }
+  function listOf(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 
   /* who, cleaned: strings only; id '' when there is none. */
   function cleanWho(who) {
@@ -259,7 +265,37 @@
   /* An id that stands for a name (123's 'n:<name>', 124's 's1', or none), not for a student of 006's roster. */
   function nameKeyedId(id) { return typeof id !== 'string' || id === '' || id.slice(0, 2) === 'n:' || /^s\d{1,6}$/.test(id); }
 
-  /* Find the student in one 123/124 section: { how: 'id'|'name'|'ambiguous'|'none', sid }. */
+  /* Who else on this machine holds the name: the rosters (np_rosters, crh_students_v1 students and orphans) that list
+     it under another id, or without an id in another class. The same id in another roster (a moved student, a handoff
+     copy) is the same student and no clash. -> sorted roster names. A student who left may leave an orphan record. */
+  function otherHolders(ctx, key, w) {
+    var np = readDoc(ctx, 'np_rosters'), cr = readDoc(ctx, 'crh_students_v1'), out = {};
+    var lists = isObj(np) ? np : {}, recs = isObj(cr) && isObj(cr.rosters) ? cr.rosters : {};
+    var names = {};
+    Object.keys(lists).forEach(function (r) { names[r] = true; });
+    Object.keys(recs).forEach(function (r) { names[r] = true; });
+    Object.keys(names).forEach(function (r) {
+      var rec = isObj(recs[r]) ? recs[r] : {}, studentsWith = 0;
+      function consider(id, orphan) {
+        var me = id !== '' ? id === w.id : (!orphan && r === w.rosterName);
+        if (!me && w.id === '' && !orphan && r === w.rosterName) me = true;
+        if (!me) out[plain(r)] = true;
+      }
+      (Array.isArray(rec.students) ? rec.students : []).forEach(function (s) {
+        if (isObj(s) && normName(s.name) === key) { studentsWith++; consider(typeof s.id === 'string' ? s.id : '', false); }
+      });
+      if (!studentsWith) (Array.isArray(lists[r]) ? lists[r] : []).forEach(function (n) { if (normName(n) === key) consider('', false); });
+      (Array.isArray(rec.orphans) ? rec.orphans : []).forEach(function (s) {
+        if (isObj(s) && normName(s.name) === key) consider(typeof s.id === 'string' ? s.id : '', true);
+      });
+    });
+    return Object.keys(out).sort();
+  }
+
+  /* Find the student in one 123/124 section:
+       { how: 'id' | 'name' | 'ambiguous' | 'found' | 'none', sid }
+     'found' = the name is there but the record cannot be accepted as this student (another real id, a section of
+     another class), which is said to the teacher, never shown and never counted as zero. */
   function matchSection(section, w) {
     var students = section.students, secRoster = plain(section.rosterName);
     var byId = [], same = [], i, st;
@@ -270,31 +306,57 @@
       if (w.nameKey && normName(st.name) === w.nameKey) same.push(st);
     }
     if (byId.length > 1) return { how: 'ambiguous' };
-    if (byId.length === 1) {
-      if (secRoster !== '' && secRoster !== w.rosterName) return { how: 'none' };
-      return { how: 'id', sid: byId[0].id };
-    }
-    if (secRoster !== w.rosterName || !same.length) return { how: 'none' };
+    if (byId.length === 1) return { how: 'id', sid: byId[0].id };    // an id is random per student: any section, whatever its class is called now
+    if (!same.length) return { how: 'none' };
+    if (secRoster !== w.rosterName) return { how: 'found' };
     if (same.length > 1) return { how: 'ambiguous' };
-    if (w.id && !nameKeyedId(same[0].id)) return { how: 'none' };
-    if (typeof same[0].id !== 'string' || same[0].id === '') return { how: 'none' };
+    if (typeof same[0].id !== 'string' || same[0].id === '') return { how: 'found' };
+    if (w.id && !nameKeyedId(same[0].id)) return { how: 'found' };
     return { how: 'name', sid: same[0].id };
   }
 
-  /* The matched sections of a doc with sections: [{ name, section, sid, how }], or ambiguous. */
-  function matchSections(doc, w, needs) {
-    var out = { list: [], ambiguous: false };
+  /* The sections of a doc that hold this student:
+       { list: [{ name, section, sid, how }], held: [section names held back as ambiguous],
+         found: [section names], clash: [other rosters holding the name] }
+     A name-only match is also held back when another roster (or an orphan) holds the name under another id. */
+  function matchSections(ctx, doc, w, needs) {
+    var out = { list: [], held: [], found: [], clash: [] };
     if (!isObj(doc) || !isObj(doc.sections)) return out;
+    var holders = null;
     Object.keys(doc.sections).forEach(function (name) {
       var s = doc.sections[name];
       if (!isObj(s) || !Array.isArray(s.students) || !needs(s)) return;
-      var m = matchSection(s, w);
-      if (m.how === 'ambiguous') out.ambiguous = true;
-      else if (m.how !== 'none') out.list.push({ name: cut(name, 40), section: s, sid: m.sid, how: m.how });
+      var m = matchSection(s, w), label = cut(name, 40);
+      if (m.how === 'name') {
+        if (holders === null) holders = otherHolders(ctx, w.nameKey, w);
+        if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }
+      }
+      if (m.how === 'ambiguous') out.held.push(label);
+      else if (m.how === 'found') out.found.push(label);
+      else if (m.how !== 'none') out.list.push({ name: label, section: s, sid: m.sid, how: m.how });
     });
     return out;
   }
   function howOf(list) { return list.every(function (m) { return m.how === 'id'; }) ? 'id' : 'name'; }
+
+  /* The notes that explain what is held back or not matched. */
+  function heldNote(label, m) {
+    var t = 'More than one student could be this one in ' + listOf(m.held) + ', so ' + (m.held.length === 1 ? 'that section is' : 'those sections are') +
+      ' held back from ' + label + '.';
+    if (m.clash.length) t = 'Another student with this name is on ' + listOf(m.clash) + ', so records kept under the name alone in ' + listOf(m.held) + ' are held back from ' + label + '.';
+    return t;
+  }
+  function foundNote(m) {
+    return 'A record under this name was found in ' + listOf(m.found) + ' but could not be matched to this student.';
+  }
+  /* The result for a 123/124 reader when no section can be shown. */
+  function nothingShown(source, rs, m) {
+    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; return r; }
+    if (m.found.length) return blankResult(source, rs, foundNote(m));
+    return noData(source, rs);
+  }
+  /* Of the matched sections, those that may be shown: when any section is held back only the id matches stay. */
+  function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id'; }) : m.list; }
 
   /* ---- flags (006's own key, by id) ---- */
   function readFlags(ctx, who) {
@@ -316,16 +378,27 @@
   /* ---- 123 attendance ---- */
   function readAttendance(ctx, who) {
     var rg = isObj(ctx) ? readRange(ctx.range) : { ok: true, from: null, to: null };
-    var rs = rg.ok ? rangeText(rg) : '';
     var w = cleanWho(who);
-    if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('attendance', rs);
-    if (!rg.ok) return blankResult('attendance', '', 'The date range was not understood, so nothing is shown from Attendance.');
-    var m = matchSections(readDoc(ctx, 'alc_v1'), w, function (s) { return isObj(s.days); });
-    if (m.ambiguous) return ambiguousResult('attendance', rs, 'two with the same name in a class');
-    if (!m.list.length) return noData('attendance', rs);
-    var res = blankResult('attendance', rs), rows = [], multi = m.list.length > 1;
-    res.matchedBy = howOf(m.list);
-    m.list.forEach(function (hit) {
+    if (!rg.ok) return badRange('attendance');
+    if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('attendance', rangeText(rg));
+    var m = matchSections(ctx, readDoc(ctx, 'alc_v1'), w, function (s) { return isObj(s.days); });
+    var list = shown(m);
+    if (!list.length) return nothingShown('attendance', rangeText(rg), m);
+    // 123 keeps only the last ALC_KEEP_DAYS days (it prunes the rest when its page opens). When the range starts
+    // before the oldest day kept and that day is at the limit, the days before it are gone, not zero: the counts
+    // start at the cutoff and the note and the range words say so.
+    var today = isIso(ctx.today) ? ctx.today : localIso(Date.now()), cutoff = addDays(today, -ALC_KEEP_DAYS), keepNote = '', oldest = '';
+    list.forEach(function (h) {
+      Object.keys(h.section.days).forEach(function (d) { if (isIso(d) && (oldest === '' || d < oldest)) oldest = d; });
+    });
+    if (oldest !== '' && oldest <= addDays(cutoff, 14) && (rg.from === null || rg.from < cutoff)) {
+      rg = { ok: true, from: cutoff, to: rg.to };
+      keepNote = 'Attendance is kept for the last ' + ALC_KEEP_DAYS + ' days: counts start on ' + cutoff + '.';
+    }
+    var rs = rangeText(rg);
+    var res = blankResult('attendance', rs), rows = [], multi = list.length > 1;
+    res.matchedBy = howOf(list);
+    list.forEach(function (hit) {
       var days = hit.section.days, a = 0, t = 0, e = 0, marked = 0;
       Object.keys(days).forEach(function (date) {
         var d = days[date];
@@ -342,31 +415,41 @@
         [pre + 'Excused', pl(e, 'day') + ' excused'], [pre + 'Days marked', String(marked)]);
     });
     rows.sort(function (x, y) { return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
+    res.total = rows.length;
     res.rows = rows.slice(0, 10);
+    var notes = [];
+    if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
+    if (m.found.length) notes.push(foundNote(m));
+    if (keepNote) notes.push(keepNote);
+    res.note = notes.join(' ');
     return res;
   }
 
   /* ---- 124 missing work ---- */
   function readMissing(ctx, who) {
     var rg = isObj(ctx) ? readRange(ctx.range) : { ok: true, from: null, to: null };
-    var rs = rg.ok ? rangeText(rg) : '';
     var w = cleanWho(who);
+    if (!rg.ok) return badRange('missing');
+    var rs = rangeText(rg), open = rg.from === null && rg.to === null;
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('missing', rs);
-    if (!rg.ok) return blankResult('missing', '', 'The date range was not understood, so nothing is shown from Missing work.');
-    var m = matchSections(readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); });
-    if (m.ambiguous) return ambiguousResult('missing', rs, 'two with the same name in a class');
-    if (!m.list.length) return noData('missing', rs);
-    var res = blankResult('missing', rs), rows = [], multi = m.list.length > 1;
-    res.matchedBy = howOf(m.list);
-    m.list.forEach(function (hit) {
+    var m = matchSections(ctx, readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); });
+    var list = shown(m);
+    if (!list.length) return nothingShown('missing', rs, m);
+    var res = blankResult('missing', rs), rows = [], multi = list.length > 1;
+    res.matchedBy = howOf(list);
+    list.forEach(function (hit) {
       var miss = 0, late = 0, cells = hit.section.cells;
       hit.section.assignments.forEach(function (a) {
         if (!isObj(a) || typeof a.id !== 'string' || !own(cells, a.id) || !isObj(cells[a.id]) || !own(cells[a.id], hit.sid)) return;
         var due = isIso(a.due) ? a.due : '';
-        if (due && !inRange(rg, due)) return;
         var mark = cells[a.id][hit.sid];
-        if (mark === 'L') late++;
-        else if (mark === 'M') { miss++; rows.push([cut(a.title, MAX_TEXT) || 'Untitled', due || 'No due date', hit.name]); }
+        if (mark === 'M') {
+          if (due && !inRange(rg, due)) return;           // a missing item with no due date stays under any range
+          miss++; rows.push([cut(a.title, MAX_TEXT) || 'Untitled', due || 'No due date', hit.name]);
+        } else if (mark === 'L') {
+          if (due ? !inRange(rg, due) : !open) return;    // a late item with no due date cannot be placed in a range: counted only for all dates
+          late++;
+        }
       });
       var pre = multi ? hit.name + ': ' : '';
       res.summary.push([pre + 'Missing', pl(miss, 'assignment')], [pre + 'Turned in late', pl(late, 'assignment')]);
@@ -375,44 +458,72 @@
       var dx = x[1] === 'No due date' ? '9999-99-99' : x[1], dy = y[1] === 'No due date' ? '9999-99-99' : y[1];
       return dx < dy ? -1 : dx > dy ? 1 : (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
     });
-    res.rows = rows;
+    res.rows = rows; res.total = rows.length;
+    var notes = [];
+    if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Missing work', m)); }
+    if (m.found.length) notes.push(foundNote(m));
+    res.note = notes.join(' ');
     return res;
+  }
+
+  /* 124 writes a contact entry's id as 'mwt-<date>-<class>-<student id>': the student id is what follows the last '-'. */
+  function entryStudentId(e) {
+    var id = e.id;
+    if (typeof id !== 'string' || id.slice(0, 4) !== 'mwt-') return '';
+    var i = id.lastIndexOf('-');
+    return i > 3 && /^mwt-\d{4}-\d{2}-\d{2}-/.test(id) ? id.slice(i + 1) : '';
   }
 
   /* ---- 068 family contacts ---- */
   function readContacts(ctx, who) {
     var rg = isObj(ctx) ? readRange(ctx.range) : { ok: true, from: null, to: null };
-    var rs = rg.ok ? rangeText(rg) : '';
     var w = cleanWho(who);
+    if (!rg.ok) return badRange('contacts');
+    var rs = rangeText(rg);
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('contacts', rs);
-    if (!rg.ok) return blankResult('contacts', '', 'The date range was not understood, so nothing is shown from Family contacts.');
     var key = w.nameKey, how = 'name', ids = readDoc(ctx, 'pcl_idnames_v1');
     ids = isObj(ids) && isObj(ids.ids) ? ids.ids : null;
     if (ids && w.id && own(ids, w.id) && normName(ids[w.id])) { key = normName(ids[w.id]); how = 'id'; }
     if (!key) return noData('contacts', rs);
-    if (ids) {
-      var dup = Object.keys(ids).some(function (id) { return id !== w.id && normName(ids[id]) === key; });
-      if (dup) return ambiguousResult('contacts', rs, 'two with the same name on the contact list');
-    }
-    var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e,
-        today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
+    // 068 keeps NAMES only, so the name must belong to this student alone on the whole machine
+    var held = [], dupIds = false;
+    if (ids) dupIds = Object.keys(ids).some(function (id) { return id !== w.id && normName(ids[id]) === key; });
+    var clash = otherHolders(ctx, key, w);
+    var ambiguous = dupIds || clash.length > 0;
+    var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
+    var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, kind, onlyId = true;
     for (i = 0; i < list.length; i++) {
       e = list[i];
-      if (!isObj(e) || normName(e.student) !== key) continue;
+      if (!isObj(e)) continue;
+      sid = entryStudentId(e);
+      kind = sid && w.id && !nameKeyedId(sid) ? (sid === w.id ? 'mine' : 'other') : 'plain';
+      if (kind === 'other') continue;                                   // another real id in the entry's own id: another child
+      if (kind === 'plain' && normName(e.student) !== key) continue;
+      if (kind === 'plain' && ambiguous) { held.push(i); continue; }   // the name is not this student's alone: held back
+      if (kind === 'plain') onlyId = false;
       total++;
       if (isIso(e.followUp)) { any = true; if (e.followUp <= today && e.followDone !== true) due++; }
       if (rg.from === null && rg.to === null ? true : inRange(rg, e.date)) mine.push({ i: i, e: e });
     }
-    var res = blankResult('contacts', rs);
+    var res = blankResult('contacts', rs), notes = [];
+    if (ambiguous) {
+      res.ambiguous = true;
+      if (clash.length) notes.push('Also on ' + listOf(clash) + ': the contact log keeps names only, so these entries cannot be told apart.');
+      else notes.push('Two students on the contact list share this name, so the entries under it cannot be told apart.');
+      if (total) notes.push('Only entries tied to this student by id are shown; the rest are held back.');
+      else if (held.length) notes.push('Nothing is shown from Family contacts.');
+    }
+    res.note = notes.join(' ');
+    if (!total) return ambiguous ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });
     res.followUpsDue = any ? due : null;
-    if (!total) return Object.assign(noData('contacts', rs), { followUpsDue: null });
-    res.matchedBy = how;
+    res.matchedBy = how === 'id' || onlyId ? 'id' : 'name';
     res.summary.push(['Contacts', pl(mine.length, 'contact')]);
     if (any) res.summary.push(['Follow-ups due now', String(due)]);
     mine.sort(function (x, y) {
       var dx = isIso(x.e.date) ? x.e.date : '', dy = isIso(y.e.date) ? y.e.date : '';
       return dx < dy ? 1 : dx > dy ? -1 : y.i - x.i;
     });
+    res.total = mine.length;
     res.rows = mine.slice(0, 5).map(function (x) {
       return [isIso(x.e.date) ? x.e.date : '', cut(x.e.method, 40), cut(x.e.reason, MAX_TEXT), cut(x.e.outcome, MAX_TEXT)];
     });

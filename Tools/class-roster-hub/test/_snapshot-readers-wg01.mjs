@@ -134,6 +134,9 @@ export async function runReaders({ SITE, SOURCE }) {
     const onDisk = rw.mem.get('alc_v1');
     ok(/^\{"v":1,"data":/.test(onDisk), 'the Store envelope is {v,data} on disk (what the reader unwraps)');
     const real = ctx0 => ({ read: rw.read, today: TODAY, range: null, ...ctx0 });
+    // the machine as it is when only P1 exists (no other class holds the name Sam Lee): 068 may then match by name
+    const onlyP1 = k => (k === 'np_rosters' ? { P1: rw.read('np_rosters').P1 } : k === 'crh_students_v1' ? { version: 1, rosters: { P1: rw.read('crh_students_v1').rosters.P1 } } : rw.read(k));
+    const realP1 = ctx0 => real({ read: onlyP1, ...ctx0 });
     const me = W(SAM1, 'Sam Lee');
 
     {   // flags
@@ -149,7 +152,7 @@ export async function runReaders({ SITE, SOURCE }) {
     }
     {   // attendance, by id, real fixtures
       const a = R.attendance(real(), me);
-      eq([a.matchedBy, a.ambiguous, a.range, a.note], ['id', false, 'All dates', ''], 'attendance: id match, all dates, no note');
+      eq([a.matchedBy, a.ambiguous, a.range, a.note], ['id', false, 'All dates', 'A record under this name was found in P3 but could not be matched to this student.'], 'attendance: id match, all dates; the other class\'s Sam Lee is told as found-not-matched, never shown');
       eq(a.summary, [['Absent', '6 absences'], ['Tardy', '3 tardies'], ['Excused', '2 days excused'], ['Days marked', '12']], 'attendance: counts in words, A / T / E apart, P only in the days marked');
       eq(a.rows.map(r => r[0]), ['2026-12-09', '2026-12-08', '2026-12-07', '2026-12-04', '2026-12-03', '2026-12-02', '2026-11-27', '2026-11-26', '2026-09-01', '2026-08-31'], 'attendance: the last 10 non-present days, newest first (P is not a row; the oldest, 08-20, is cut: 11 are non-present)');
       eq(a.rows[0], ['2026-12-09', 'Absent', 'P1'], 'attendance: a row is [date, word, section]');
@@ -180,7 +183,7 @@ export async function runReaders({ SITE, SOURCE }) {
       ok(R.missing(real(), me).rows.every(r => r[0] !== 'P3 only'), 'missing: no row of the other class');
     }
     {   // contacts, real fixtures
-      const c = R.contacts(real(), me);
+      const c = R.contacts(realP1(), me);
       eq(c.summary, [['Contacts', '3 contacts'], ['Follow-ups due now', '1']], 'contacts: count, and follow-ups due (e2 is due 12-10, e4 is 12-30)');
       eq(c.followUpsDue, 1, 'contacts: followUpsDue');
       eq(c.rows.map(r => r[0]), ['2026-12-20', '2026-12-03', '2026-09-02'], 'contacts: newest first');
@@ -189,13 +192,13 @@ export async function runReaders({ SITE, SOURCE }) {
       ok(c.rows[1][3].startsWith('Spoke with a parent about the missing lab report'), 'contacts: the cut keeps the start');
       eq(c.matchedBy, 'id', 'contacts: followed through pcl_idnames_v1');
       ok(!JSON.stringify(c).includes('AB'), 'contacts: the initials are not carried');
-      eq(R.contacts(real({ range: { from: '2026-12-01', to: '2026-12-31' } }), me).summary[0], ['Contacts', '2 contacts'], 'contacts: the range cuts');
-      eq(R.contacts(real({ range: { from: '2026-12-01', to: '2026-12-31' } }), me).followUpsDue, 1, 'contacts: follow-ups due are not cut by the range');
-      eq(R.contacts(real({ range: { from: '2026-12-21', to: '2026-12-31' } }), me).summary, [['Contacts', '0 contacts'], ['Follow-ups due now', '1']], 'contacts: a range with none is zero, still matched');
-      eq(R.contacts(real({ range: { from: '2026-12-20', to: '2026-12-20' } }), me).summary[0], ['Contacts', '1 contact'], 'contacts: singular');
-      eq(R.contacts(real(), W(ANA, 'Ana Ruiz')).rows.map(r => r[0]), ['2026-12-08', '2026-12-04'], 'contacts: a tool-appended entry reads like a typed one');
-      eq(R.contacts(real(), W(ANA, 'Ana Ruiz')).followUpsDue, null, 'contacts: null when the student has no follow-up date');
-      eq(R.contacts(real(), W(PAT, 'Pat Kim')).matchedBy, null, 'contacts: nothing logged is no data');
+      eq(R.contacts(realP1({ range: { from: '2026-12-01', to: '2026-12-31' } }), me).summary[0], ['Contacts', '2 contacts'], 'contacts: the range cuts');
+      eq(R.contacts(realP1({ range: { from: '2026-12-01', to: '2026-12-31' } }), me).followUpsDue, 1, 'contacts: follow-ups due are not cut by the range');
+      eq(R.contacts(realP1({ range: { from: '2026-12-21', to: '2026-12-31' } }), me).summary, [['Contacts', '0 contacts'], ['Follow-ups due now', '1']], 'contacts: a range with none is zero, still matched');
+      eq(R.contacts(realP1({ range: { from: '2026-12-20', to: '2026-12-20' } }), me).summary[0], ['Contacts', '1 contact'], 'contacts: singular');
+      eq(R.contacts(realP1(), W(ANA, 'Ana Ruiz')).rows.map(r => r[0]), ['2026-12-08', '2026-12-04'], 'contacts: a tool-appended entry reads like a typed one');
+      eq(R.contacts(realP1(), W(ANA, 'Ana Ruiz')).followUpsDue, null, 'contacts: null when the student has no follow-up date');
+      eq(R.contacts(realP1(), W(PAT, 'Pat Kim')).matchedBy, null, 'contacts: nothing logged is no data');
       const seven = { pcl_entries_v1: Array.from({ length: 7 }, (_, i) => ({ student: 'Zed', date: '2026-12-0' + (i + 1), method: 'Email', reason: 'Other', outcome: 'n' + i })) };
       eq(R.contacts(ctxOf(seven), W('', 'Zed')).rows.map(r => r[3]), ['n6', 'n5', 'n4', 'n3', 'n2'], 'contacts: 7 entries give the last 5, newest first');
       eq(R.contacts(ctxOf(seven), W('', 'Zed')).summary[0], ['Contacts', '7 contacts'], 'contacts: the count is all 7, not the 5 shown');
@@ -222,7 +225,8 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(R.attendance(ctxOf(alcDoc({ P2: sec('P2', [{ id: 'n:sam lee', name: 'Sam Lee' }], day('n:sam lee', 'A')) })), W('x1', 'Sam Lee')).matchedBy, null, 'match: a name in another class is not this student');
       // ids: the same id in another roster's section
       const o4 = alcDoc({ P3: sec('P3', [{ id: 'x1', name: 'Sam Lee' }], day('x1', 'A')) });
-      eq(R.attendance(ctxOf(o4), W('x1', 'Sam Lee', 'P1')).matchedBy, null, 'match: the same id in a section of another class is not shown');
+      eq(R.attendance(ctxOf(o4), W('x1', 'Sam Lee', 'P1')).matchedBy, 'id', 'match: an id match counts in a section of ANY class (ids are random per student; a renamed or moved class keeps the id), labelled by its section');
+      eq(R.attendance(ctxOf(o4), W('x1', 'Sam Lee', 'P1')).rows, [['2026-12-02', 'Absent', 'P3']], 'match: ... and the row says which section');
       eq(R.attendance(ctxOf(alcDoc({ '': sec('', [{ id: 'x1', name: 'Sam Lee' }], day('x1', 'A')) })), W('x1', 'Sam Lee', 'P1')).matchedBy, 'id', 'match: a section tied to no class still matches by id');
       // two with one normalized name in a section: ambiguous, nothing shown, also when only one has an id
       const two = alcDoc({ P1: sec('P1', [{ id: 'n:sam lee', name: 'Sam Lee' }, { id: 'n:sam lee2', name: 'SAM LEE ' }], { ...day('n:sam lee', 'A'), ...day('n:sam lee2', 'A', '2026-12-03') }) });
@@ -263,7 +267,7 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(R.missing(ctxOf(mwo({ P1: msec('P1', [{ id: 's1', name: 'Sam Lee' }], { s1: 'M' }) })), W('x1', 'Sam Lee')).rows, [['Quiz', '2026-12-01', 'P1']], 'missing: an s1 record is found by name');
       eq(R.missing(ctxOf(mwo({ P1: msec('P1', [{ id: 's1', name: 'Sam Lee' }, { id: 's2', name: 'sam lee' }], { s1: 'M' }) })), W('x1', 'Sam Lee')).ambiguous, true, 'missing: two same-name students: ambiguous');
       eq(R.missing(ctxOf(mwo({ P1: msec('P1', [{ id: 'xOLD', name: 'Sam Lee' }], { xOLD: 'M' }) })), W('xNEW', 'Sam Lee')).matchedBy, null, 'missing: a student who left is not the new one with his name');
-      eq(R.missing(ctxOf(mwo({ P3: msec('P3', [{ id: 'x1', name: 'Sam Lee' }], { x1: 'M' }) })), W('x1', 'Sam Lee', 'P1')).matchedBy, null, 'missing: the same id in another class\'s section is not shown');
+      eq(R.missing(ctxOf(mwo({ P3: msec('P3', [{ id: 'x1', name: 'Sam Lee' }], { x1: 'M' }) })), W('x1', 'Sam Lee', 'P1')).rows, [['Quiz', '2026-12-01', 'P3']], 'missing: an id match counts in any class\'s section');
       // 068 matching
       const ent = (student, date = '2026-12-01') => ({ id: 'e' + Math.random(), student, date, method: 'Email', reason: 'Other', initials: '', outcome: 'o' });
       const pc = (entries, ids) => ({ pcl_entries_v1: entries, ...(ids ? { pcl_idnames_v1: ids } : {}) });
@@ -288,7 +292,11 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(SS.rangeFor('year', '2027-07-31'), { from: '2026-08-01', to: '2027-07-31' }, 'school year: Jul 31 is the last day of the old year');
       eq(SS.rangeFor('year', '2027-08-01'), { from: '2027-08-01', to: '2028-07-31' }, 'school year: Aug 1 is the first day of the new year');
       eq(SS.rangeFor('year', '2026-01-01'), { from: '2025-08-01', to: '2026-07-31' }, 'school year: January belongs to the year that began the August before');
-      eq(SS.rangeFor('year', 'junk'), null, 'rangeFor: a bad date gives null');
+      eq(SS.rangeFor('year', 'junk'), { error: 'range', from: null, to: null }, 'rangeFor: a bad date is a marked error, not null (null is "all dates")');
+      eq(SS.rangeFor('30days', TODAY), { error: 'range', from: null, to: null }, 'rangeFor: an unknown kind is a marked error');
+      eq(SS.rangeFor(undefined, TODAY), { error: 'range', from: null, to: null }, 'rangeFor: no kind is a marked error');
+      eq(SS.rangeFor('all', 'junk'), null, 'rangeFor: all needs no date');
+      ['attendance', 'missing', 'contacts'].forEach(k => ok(/not understood/.test(R[k](ctxOf({}, SS.rangeFor('30d', 'junk')), W('x1', 'S')).note), `${k}: a marked-error range is refused, never read as all dates`));
       const days = {};
       ['2026-07-30', '2026-07-31', '2026-08-01', '2026-08-02', '2027-07-31', '2027-08-01'].forEach(d => { days[d] = { a: { x1: 'A' }, l: {} }; });
       const o = { alc_v1: { v: 1, data: { v: 1, current: 'P1', sections: { P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'Sam Lee' }], days } } } } };
@@ -304,8 +312,8 @@ export async function runReaders({ SITE, SOURCE }) {
       });
       eq(R.attendance(ctxOf(o, 'last week'), W('x1', 'Sam Lee')).rows.length, 0, 'a range that is not an object gives nothing');
       // a day key that is not a real date is ignored; the clock never matters
-      const o2 = { alc_v1: { v: 1, data: { sections: { P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], days: { '2026-02-30': { a: { x1: 'A' } }, '2026-3-1': { a: { x1: 'A' } }, '2026-03-01': { a: { x1: 'A' } } } } } } } };
-      eq(R.attendance(ctxOf(o2), W('x1', 'S')).rows.map(r => r[0]), ['2026-03-01'], 'a day that is not a real date is not counted');
+      const o2 = { alc_v1: { v: 1, data: { sections: { P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], days: { '2026-11-31': { a: { x1: 'A' } }, '2026-2-3': { a: { x1: 'A' } }, '2026-12-01': { a: { x1: 'A' } } } } } } } };
+      eq(R.attendance(ctxOf(o2), W('x1', 'S')).rows.map(r => r[0]), ['2026-12-01'], 'a day that is not a real date is not counted');
       // 124 range boundary on the due date text
       const mo = { mwt_v1: { v: 1, data: { sections: { P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '2026-08-01' }, { id: 'b', title: 'B', due: '2026-07-31' }], cells: { a: { x1: 'M' }, b: { x1: 'M' } } } } } } };
       eq(R.missing(ctxOf(mo, SS.rangeFor('year', '2026-10-01')), W('x1', 'S')).rows.map(r => r[0]), ['A'], 'missing: due Aug 1 is this school year, Jul 31 is the last');
@@ -462,24 +470,25 @@ export async function runReaders({ SITE, SOURCE }) {
         const decide = sc => {   // -> ['id'|'name'|'none'|'ambiguous', sid]
           const sameId = who.id === '' ? [] : sc.students.filter(s => s.id === who.id);
           if (sameId.length >= 2) return ['ambiguous'];
-          if (sameId.length === 1) return (sc.rosterName === '' || sc.rosterName === who.rosterName) ? ['id', who.id] : ['none'];
-          if (sc.rosterName !== who.rosterName) return ['none'];
+          if (sameId.length === 1) return ['id', who.id];
           const same = sc.students.filter(s => nk(s.name) === nk(who.name));
-          if (same.length >= 2) return ['ambiguous'];
           if (same.length === 0) return ['none'];
-          if (same[0].id === '') return ['none'];
-          if (who.id !== '' && realIdOf(same[0].id)) return ['none'];
+          if (sc.rosterName !== who.rosterName) return ['found'];
+          if (same.length >= 2) return ['ambiguous'];
+          if (same[0].id === '') return ['found'];
+          if (who.id !== '' && realIdOf(same[0].id)) return ['found'];
           return ['name', same[0].id];
         };
         const inR = d => d !== '' && (!range || ((range.from === null || d >= range.from) && (range.to === null || d <= range.to)));
         const hits = [], names = Object.keys(secsA);
         let amb = false;
-        names.forEach(k => { const d = decide(secsA[k]); if (d[0] === 'ambiguous') amb = true; else if (d[0] !== 'none') hits.push([k, d]); });
+        names.forEach(k => { const d = decide(secsA[k]); if (d[0] === 'ambiguous') amb = true; else if (d[0] === 'id' || d[0] === 'name') hits.push([k, d]); });
+        if (amb) { const keep = hits.filter(h => h[1][0] === 'id'); hits.length = 0; keep.forEach(h => hits.push(h)); }
         stats.cases++;
-        if (amb) { stats.ambiguous++; ok(got.a.ambiguous === true && got.a.rows.length === 0 && got.a.summary.length === 0 && got.a.matchedBy === null, `oracle #${n}: attendance ambiguous`); }
-        else if (!hits.length) { stats.none++; ok(!got.a.ambiguous && got.a.matchedBy === null && got.a.rows.length === 0 && got.a.summary.length === 0, `oracle #${n}: attendance none`); }
+        if (!hits.length) { amb ? stats.ambiguous++ : stats.none++; ok(got.a.ambiguous === amb && got.a.matchedBy === null && got.a.rows.length === 0 && got.a.summary.length === 0, `oracle #${n}: attendance none/ambiguous`); }
         else {
           hits.some(h => h[1][0] === 'id') ? stats.id++ : stats.name++;
+          ok(got.a.ambiguous === amb, `oracle #${n}: attendance ambiguous flag with something shown`);
           let want = [];
           const counts = {};
           hits.forEach(([k, d]) => {
@@ -501,17 +510,18 @@ export async function runReaders({ SITE, SOURCE }) {
         }
         // missing
         const mh = [], mnames = Object.keys(secsM); let mamb = false;
-        mnames.forEach(k => { const d = decide(secsM[k]); if (d[0] === 'ambiguous') mamb = true; else if (d[0] !== 'none') mh.push([k, d]); });
-        if (mamb) ok(got.m.ambiguous === true && got.m.rows.length === 0 && got.m.summary.length === 0, `oracle #${n}: missing ambiguous`);
-        else if (!mh.length) ok(!got.m.ambiguous && got.m.matchedBy === null && got.m.rows.length === 0, `oracle #${n}: missing none`);
+        mnames.forEach(k => { const d = decide(secsM[k]); if (d[0] === 'ambiguous') mamb = true; else if (d[0] === 'id' || d[0] === 'name') mh.push([k, d]); });
+        if (mamb) { const keep = mh.filter(h => h[1][0] === 'id'); mh.length = 0; keep.forEach(h => mh.push(h)); }
+        if (!mh.length) ok(got.m.ambiguous === mamb && got.m.matchedBy === null && got.m.rows.length === 0 && got.m.summary.length === 0, `oracle #${n}: missing none/ambiguous`);
         else {
+          ok(got.m.ambiguous === mamb, `oracle #${n}: missing ambiguous flag with something shown`);
           const want = [], sums = [];
           mh.forEach(([k, d]) => {
             let miss = 0, late = 0;
             secsM[k].assignments.forEach(a => {
-              if (a.due !== '' && !inR(a.due)) return;
               const mk = secsM[k].cells[a.id][d[1]];
-              if (mk === 'M') { miss++; want.push([a.title, a.due || 'No due date', k]); } else if (mk === 'L') late++;
+              if (mk === 'M' && (a.due === '' || inR(a.due))) { miss++; want.push([a.title, a.due || 'No due date', k]); }
+              else if (mk === 'L' && (a.due === '' ? !range : inR(a.due))) late++;
             });
             sums.push([miss, late]);
           });
@@ -521,7 +531,7 @@ export async function runReaders({ SITE, SOURCE }) {
           ok(!w0 || JSON.stringify(got.m.summary) === JSON.stringify(w0), `oracle #${n}: missing summary`);
         }
       }
-      ok(stats.id > 100 && stats.name > 100 && stats.none > 100 && stats.ambiguous > 100, `the random sets cover every outcome (${JSON.stringify(stats)})`);
+      ok(stats.id > 100 && stats.name > 100 && stats.none > 100 && stats.ambiguous > 50, `the random sets cover every outcome (${JSON.stringify(stats)})`);
     }
 
     // ===== 9. 2,000 random worlds with a ground truth: a mark tagged with another child must never be shown =====
