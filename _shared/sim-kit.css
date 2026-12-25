@@ -603,3 +603,6 @@ fieldset.sim-controls,
   padding: 0;
   list-style: none;
 }
+
+/* The phone remote's card (SimKit.remote) is for the teacher's screen, never the paper. */
+@media print { .sim-remote { display: none !important; } }

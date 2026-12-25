@@ -203,6 +203,7 @@
       <p class="er-note-side" id="drawHelp" hidden>Draw your own: drag the six round points, or focus one and use the arrow keys (0.1 m a press, Shift 1 m). The ends stay at the edges and at least as high as the point next to them. A point stops where a bend would get too sharp: a fast skater would fly off the track there, and this model has no flying.</p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -214,6 +215,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="energy-skate-ramp/er-model.js"></script>
 <script>
@@ -1081,6 +1086,14 @@
     return sheet;
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02) ── */
+  window.phone = SimKit.remote({
+    title: 'Energy Skate Ramp', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    preset: $('preset'),
+    outs: outs, show: ['height', 'speed', 'pe', 'ke', 'eth', 'total']
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
