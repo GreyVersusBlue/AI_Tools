@@ -535,12 +535,13 @@
         if (res.lots === 0) out.top = 'Nothing is traded yet, so there is no gain to show. Go back and choose how much to trade.';
         else if (both && res.bothBetter) out.top = 'Each country ends outside its own frontier with more of both goods. The hatched shape is the gain.';
         else if (both && !lose[0] && !lose[1]) out.top = 'Each country ends outside its own frontier with no less of either good. The hatched shape is the gain.';
-        else if (both) out.top = 'Each country ends outside its own frontier, but ' + [0, 1].filter(function (k) { return lose[k]; }).map(function (k) { return nm(spec, k) + ' has less of one good (' + lose[k] + ')'; }).join(' and ') + ' than with no trade. The hatched shape is what trade adds beyond the frontier.';
+        else if (both) out.top = 'Each country ends outside its own frontier, but ' + (lose[0] === lose[1] ? 'both have less of one good (' + lose[0] + ')' : [0, 1].filter(function (k) { return lose[k]; }).map(function (k) { return nm(spec, k) + ' has less of one good (' + lose[k] + ')'; }).join(' and ')) + ' than with no trade. The hatched shape is what trade adds beyond the frontier.';
         else {
           var no = res.outside[0] ? 1 : 0, other = 1 - no;
           out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less of one good (' + lose[other] + '). The hatched shape is what trade adds beyond the frontier.' : ' gets all of the gain (hatched).');
         }
-        if (res.lots > 0 && lossWarning(spec)) out.top += ' ' + lossWarning(spec);
+        /* said at Specialize and in the words list too: here it goes first when the graphs need the room */
+        if (res.lots > 0 && !tightWorld && lossWarning(spec)) out.top += ' ' + lossWarning(spec);
         out.countries = [0, 1].map(function (i) { return compact ? gainCompact(spec, res, i) : gainShort(spec, res, i); });
         out.world = tightWorld ? worldCompact(spec, res) : worldShort(spec, res);
       }

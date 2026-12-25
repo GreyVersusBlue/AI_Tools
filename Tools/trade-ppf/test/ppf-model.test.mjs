@@ -339,6 +339,11 @@ function runAll(env, report, N) {
     ok(/pottery/.test(line) && !/potteryt|\bpots?\b/.test(line), 'the short line has whole words: ' + line);
     ok(M.stepText(pots, 5, rp, true).world.includes('pottery') && M.stepText(pots, 5, rp, true).world.includes('bread'), 'the world line names its goods beside the short lines');
     ok(!M.stepText(pots, 5, rp, true, true).world.includes('pottery'), 'only the last resort leaves the names out');
+    const alike = two([25, 9, 5], [9, 9, 9]), da = M.defaultTrade(alike), ra = M.afterTrade(alike, da.rate, da.lots);
+    if (ok(M.lessOf(alike, ra, 0) && M.lessOf(alike, ra, 0) === M.lessOf(alike, ra, 1), 'a trade after which both have less of the same good')) {
+      ok(/but both have less of one good \(/.test(M.stepText(alike, 5, ra).top), 'is said once: ' + M.stepText(alike, 5, ra).top);
+      ok(!/world ends up/.test(M.stepText(alike, 5, ra, true, true).top) && /world ends up/.test(M.stepText(alike, 3, ra, true, true).top), 'the last resort leaves the world sentence to Specialize');
+    }
   }
   // ---- the presets
   const ids = P.PRESETS.map(p => p.id);
