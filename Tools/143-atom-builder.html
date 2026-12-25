@@ -277,7 +277,7 @@
       <select id="trendSel"></select>
       <p class="ab-why" id="buildWhy"></p>
     </div>
-    <p class="ab-vnote" id="vNote"></p>
+    <p class="ab-vnote" id="vNote" hidden></p>
   </div>
   <section class="ab-about" id="tAbout" aria-labelledby="tAboutH" hidden>
     <p id="tFull" class="ab-full"></p>
@@ -1277,7 +1277,7 @@
     var wide = v !== 'builder';
     simAppEl.classList.toggle('ab-wide', wide);
     $('stage').hidden = wide; $('panel').hidden = wide;
-    tstage.hidden = !wide; tpanel.hidden = !wide; $('tAbout').hidden = !wide;
+    tstage.hidden = !wide; tpanel.hidden = !wide; $('tAbout').hidden = !wide; $('vNote').hidden = !wide;
     $('ask').hidden = wide; $('preset').hidden = wide;
     $('preview').hidden = wide; $('print').hidden = wide;   /* they print the Builder's worksheet only */
     var lab = document.querySelector('label[for="preset"]'); if (lab) lab.hidden = wide;
