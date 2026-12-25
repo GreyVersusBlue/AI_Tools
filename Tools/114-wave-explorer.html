@@ -87,6 +87,9 @@
   #marker:focus-visible .we-ring { stroke: var(--accent); }
   #panel [data-sim-readout="pitch"] > dd { white-space: normal; }
 
+  /* The new scenes, fullscreen under 1100 px wide (a 1024 by 768 projector): the column goes under the stage, so while a question is open
+     (veiled, then answered) the graph, which is veiled and then only a second picture, makes way: the picture and the answer fit the window. */
+  @media (max-width: 1099px) { body:not([data-we-scene="travelling"]) #simApp.is-fullscreen.we-asking #plot { display: none; } }
   /* the scenes (WS17): stage text 28 viewBox px, so 24 px or more drawn at 780 px wide or more */
   #svg text.we-s { font-size: 28px; }
   .we-sum { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -200,8 +203,8 @@
     scene: 'travelling', p1: 1.5, p2: 1.5, wmode: 'pulse', w1: 1.5, harm: 1, parts: true };
   var cycles = 0, simT = 0;
 
-  /* the scenes (WS17): the string 0 to 6 m, a dot every 0.1 m, drawn 70 to 820 px, the rest line at 205 */
-  var ST = W.STRING, SX0 = 70, SPXM = 125, SMID = 205, SPXU = 20;
+  /* the scenes (WS17): the string 0 to 6 m, a dot every 0.1 m, drawn 70 to 820 px, the rest line at 190, 18 px to a unit */
+  var ST = W.STRING, SX0 = 70, SPXM = 125, SMID = 190, SPXU = 18;
   function sx(x) { return SX0 + x * SPXM; }
   function inScene() { return state.scene !== 'travelling'; }
   function isStanding() { return state.scene === 'wall' && state.wmode === 'standing'; }
@@ -358,7 +361,7 @@
   }
   function drawScene(c) {
     var pulses = state.scene === 'pulses', standing = isStanding(), reduced = SimKit.motion.reduced();
-    sceneX0 = pulses ? -0.55 : 0; sceneX1 = pulses ? ST.L + 0.55 : ST.L;
+    sceneX0 = pulses ? -0.5 : 0; sceneX1 = pulses ? ST.L + 0.5 : ST.L;
     clear(live);
     if (!pulses) { wallBlock(live, sx(0), -1); wallBlock(live, sx(ST.L), 1); }
     el('line', { x1: f1(sx(sceneX0)), y1: SMID, x2: f1(sx(sceneX1)), y2: SMID, 'class': 'we-rest' }, live);
@@ -395,10 +398,10 @@
     } else cap = 'A pulse at a wall';
     el('text', { x: 16, y: 38, 'class': 'we-s', id: 'cap' }, live, cap);
     if (pulses && overlapping(c)) {
-      el('text', { x: 16, y: 76, 'class': 'we-s', id: 'ovl' }, live, W.pulsesFlatNow((c - Math.floor(c)) * runSeconds(), state.p1, state.p2)
+      el('text', { x: 16, y: 80, 'class': 'we-s', id: 'ovl' }, live, W.pulsesFlatNow((c - Math.floor(c)) * runSeconds(), state.p1, state.p2)
         ? 'Flat for an instant. Nothing is lost.' : 'Where they overlap, the heights add.');
     } else if (reduced) {
-      el('text', { x: 16, y: 76, 'class': 'we-s', id: 'ghostNote' }, live, 'Faint lines: other moments.');
+      el('text', { x: 16, y: 80, 'class': 'we-s', id: 'ghostNote' }, live, 'Faint lines: other moments.');
     }
     if (pulses) {
       var ly = 392;
@@ -411,14 +414,14 @@
       var h = W.harmonic(state.harm);
       h.nodes.forEach(function (x) { el('rect', { x: f1(sx(x) - 9), y: SMID - 9, width: 18, height: 18, 'class': 'we-node', 'data-mark': 'node' }, live); });
       h.antinodes.forEach(function (x) { el('circle', { cx: f1(sx(x)), cy: SMID, r: 12, 'class': 'we-anti', 'data-mark': 'antinode' }, live); });
-      el('rect', { x: 16, y: 372, width: 18, height: 18, 'class': 'we-node' }, live);
+      el('rect', { x: 16, y: 373, width: 18, height: 18, 'class': 'we-node' }, live);
       el('text', { x: 44, y: 392, 'class': 'we-s', id: 'nodeKey' }, live, 'node: stays still');
-      el('circle', { cx: 392, cy: 381, r: 12, 'class': 'we-anti' }, live);
+      el('circle', { cx: 392, cy: 382, r: 12, 'class': 'we-anti' }, live);
       el('text', { x: 412, y: 392, 'class': 'we-s', id: 'antiKey' }, live, 'antinode: moves most');
       if (state.parts) {
-        keyLine(live, 16, 353, 'we-key-p1'); el('text', { x: 76, y: 362, 'class': 'we-s' }, live, 'going right');
-        keyLine(live, 330, 353, 'we-key-p2'); el('text', { x: 390, y: 362, 'class': 'we-s' }, live, 'going left');
-        keyLine(live, 640, 353, 'we-key-sum'); el('text', { x: 700, y: 362, 'class': 'we-s' }, live, 'sum');
+        keyLine(live, 16, 341, 'we-key-p1'); el('text', { x: 76, y: 350, 'class': 'we-s' }, live, 'going right');
+        keyLine(live, 330, 341, 'we-key-p2'); el('text', { x: 390, y: 350, 'class': 'we-s' }, live, 'going left');
+        keyLine(live, 640, 341, 'we-key-sum'); el('text', { x: 700, y: 350, 'class': 'we-s' }, live, 'sum');
       }
     } else {
       el('text', { x: 16, y: 392, 'class': 'we-s' }, live, 'The ends are fixed to walls.');
@@ -430,6 +433,7 @@
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
   var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'harm', label: 'Harmonic', format: function (v) { return String(Math.round(v)); } },
     { id: 'lambda', label: 'Wavelength', format: function (v) { return two(v) + ' m'; } },
     { id: 'f', label: 'Frequency', format: function (v) { return two(v) + ' Hz'; } },
     { id: 'T', label: 'Period (time for one cycle)', format: function (v) { return two(v) + ' s'; } },
@@ -441,11 +445,10 @@
     { id: 'm1', label: 'Marked dot: left pulse alone', format: sgn },
     { id: 'm2', label: 'Marked dot: right pulse alone', format: sgn },
     { id: 'ms', label: 'Marked dot: the sum (what you see)', format: sgn },
-    { id: 'md', label: 'Marked dot: height now', format: sgn },
-    { id: 'harm', label: 'Harmonic', format: function (v) { return String(Math.round(v)); } },
     { id: 'loops', label: 'Loops (bulges)', format: function (v) { return String(Math.round(v)); } },
     { id: 'nodes', label: 'Nodes: points that stay still (the ends count)', format: function (v) { return String(Math.round(v)); } },
-    { id: 'anti', label: 'Antinodes: where it moves most', format: function (v) { return String(Math.round(v)); } }
+    { id: 'anti', label: 'Antinodes: where it moves most', format: function (v) { return String(Math.round(v)); } },
+    { id: 'md', label: 'Marked dot: height now', format: sgn }
   ]);
   function sgn(v) { return (v > 0.005 ? '+' : v < -0.005 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' units'; }
   function pulseFmt(v) { return v === 0 ? 'no pulse' : (v > 0 ? 'crest ' : 'trough ') + Math.abs(v).toFixed(1) + ' units'; }
@@ -459,8 +462,6 @@
       hint: 'Travelling: a wave runs along the line. Two pulses: two pulses start toward each other. Wall: a string fixed to a wall at each end.' },
     { type: 'slider', id: 'p1', label: 'Left pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p1, format: pulseFmt },
     { type: 'slider', id: 'p2', label: 'Right pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p2, format: pulseFmt },
-    { type: 'toggle', id: 'parts', label: 'Show each part on its own (faint)', value: true,
-      hint: 'The strong line is what you would see: the two parts added at every point. The faint dashed and dotted lines are the parts.' },
     { type: 'choice', id: 'wmode', label: 'On the string', value: 'pulse',
       options: [{ value: 'pulse', label: 'One pulse' }, { value: 'standing', label: 'Standing wave' }] },
     { type: 'slider', id: 'w1', label: 'Pulse (a crest is up, a trough is down)', min: W.WALL.aMin, max: W.WALL.aMax, step: W.WALL.step, value: state.w1, format: pulseFmt },
@@ -469,6 +470,8 @@
       hint: 'Only these four are offered. A string fixed at both ends settles into a steady pattern only when a whole number of half-wavelengths fits; at any other frequency the waves coming back are out of step with the waves going out, and no big steady pattern builds up.' },
     { type: 'slider', id: 'A', label: 'Amplitude', min: R.A.min, max: R.A.max, step: R.A.step, value: state.A, unit: 'units',
       format: function (v) { return v.toFixed(1); } },
+    { type: 'toggle', id: 'parts', label: 'Show each part on its own (faint)', value: true,
+      hint: 'The strong line is what you would see: the two parts added at every point. The faint dashed and dotted lines are the parts.' },
     { type: 'slider', id: 'f', label: 'Frequency (hertz)', min: R.f.min, max: R.f.max, step: R.f.step, value: state.f, unit: 'Hz',
       format: function (v) { return v.toFixed(2); } },
     { type: 'slider', id: 'lambda', label: 'Wavelength (metres)', min: R.lambda.min, max: R.lambda.max, step: R.lambda.step, value: state.lambda, unit: 'm',
@@ -876,6 +879,7 @@
     showPhase();
   }
   panelEl.insertBefore(gate.el, panel.el);
+  new MutationObserver(function () { $('simApp').classList.toggle('we-asking', !gate.el.hidden); }).observe(gate.el, { attributes: true, attributeFilter: ['hidden'] });
   /* The next question, from this scene's own list, round again; the teacher's own question follows the built-in ones in every
      scene. The travelling wave asks its three in the order it always has. */
   var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'] };

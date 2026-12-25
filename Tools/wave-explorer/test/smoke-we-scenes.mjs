@@ -38,7 +38,7 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-const MID = 205, SPXU = 20, SX0 = 70, SPXM = 125;
+const MID = 190, SPXU = 18, SX0 = 70, SPXM = 125;
 
 /* the y values (px, from the rest line) of a drawn path: "M70 205 L70.5 204.9 ..." */
 const ysOf = d => d.replace(/^M/, '').split(' L').map(p => +p.split(' ')[1] - MID);
@@ -59,7 +59,7 @@ try {
   const preset = async id => { await page.selectOption('#preset', id); await settle(page, 60); };
   const moment = async f => { await page.evaluate(x => window.we.moment(x), f); await settle(page, 30); };
   const paths = () => page.evaluate(() => ['sum', 'part1', 'part2'].map(id => { const e = document.getElementById(id); return e ? e.getAttribute('d') : null; }));
-  const dotsY = () => page.evaluate(() => [...document.querySelectorAll('#dots circle')].map(c => +c.getAttribute('cy') - 205));
+  const dotsY = () => page.evaluate(() => [...document.querySelectorAll('#dots circle')].map(c => +c.getAttribute('cy') - 190));
   const scene = () => page.evaluate(() => window.we.state.scene);
 
   /* ── 1. THE TRAVELLING WAVE IS AS IT WAS ── */
@@ -124,8 +124,8 @@ try {
     // the dots sit on the sum
     await moment(0.3);
     const [sum] = (await paths()).map(ysOf), dys = await dotsY();
-    // path sampled every 0.02 m from -0.55: dot i (x = 0.1 i) is sample (0.1 i + 0.55) / 0.02
-    ok(dys.every((y, i) => near(y, sum[Math.round((0.1 * i + 0.55) / 0.02)], 0.25)), id + ': every dot is on the strong line');
+    // path sampled every 0.02 m from -0.5: dot i (x = 0.1 i) is sample (0.1 i + 0.5) / 0.02
+    ok(dys.every((y, i) => near(y, sum[Math.round((0.1 * i + 0.5) / 0.02)], 0.25)), id + ': every dot is on the strong line');
     kinds.push(id);
   }
   /* the meeting moment (0.3 of the 4 s run): twice one crest; flat; the words */
@@ -145,12 +145,12 @@ try {
   /* after passing: each is as before */
   await preset('pu'); await moment(0.6);   // 2.4 s: the left pulse at 4.8 m, the right pulse at 1.2 m
   const aft = (await paths()).map(ysOf);
-  const idxOf = x => Math.round((x + 0.55) / 0.02);
+  const idxOf = x => Math.round((x + 0.5) / 0.02);
   ok(near(aft[0][idxOf(4.8)], -2 * SPXU, 1) && near(aft[0][idxOf(1.2)], 1 * SPXU, 1), 'after they cross: 2 units up where the left pulse went, 1 unit down where the right pulse went (' + aft[0][idxOf(4.8)].toFixed(1) + ', ' + aft[0][idxOf(1.2)].toFixed(1) + ' px)');
   /* line styles: the parts differ from each other and from the sum by dash pattern, not only colour */
   const dash = await page.evaluate(() => ['sum', 'part1', 'part2'].map(id => { const c = getComputedStyle(document.getElementById(id)); return [c.strokeDasharray, c.strokeWidth, c.opacity]; }));
   ok(dash[0][0] === 'none' && dash[1][0] !== 'none' && dash[2][0] !== 'none' && dash[1][0] !== dash[2][0], 'line styles: the sum solid, the left pulse dashed, the right pulse dotted: ' + JSON.stringify(dash.map(d => d[0])));
-  ok(+dash[1][2] < 1 && +dash[2][2] < 1 && +dash[0][1] > +dash[1][1], 'the parts are faint and the sum strong');
+  ok(+dash[1][2] < 1 && +dash[2][2] < 1 && parseFloat(dash[0][1]) > parseFloat(dash[1][1]) && parseFloat(dash[0][1]) > parseFloat(dash[2][1]), 'the parts are faint and thinner, the sum strong: ' + JSON.stringify(dash));
   /* the toggle turns the parts off */
   await page.uncheck('[data-sim-control="parts"] input');
   eq(await page.evaluate(() => [!!document.getElementById('part1'), !!document.getElementById('part2')]), [false, false], 'Show each part off: only the sum');
@@ -198,7 +198,7 @@ try {
   for (let n = 1; n <= 4; n++) {
     await preset('h' + n);
     eq(await visibleCtrls(), ['scene', 'wmode', 'harm', 'A', 'parts', 'phase'], 'standing wave: its controls');
-    eq(await visibleRows(), ['lambda', 'f', 'T', 'v', 'A', 'loops', 'nodes', 'anti', 'md', 'harm'].sort((x, y) => ['harm', 'lambda', 'f', 'T', 'v', 'A', 'loops', 'nodes', 'anti', 'md'].indexOf(x) - ['harm', 'lambda', 'f', 'T', 'v', 'A', 'loops', 'nodes', 'anti', 'md'].indexOf(y)), 'standing wave: its rows, harmonic first');
+    eq(await visibleRows(), ['harm', 'lambda', 'f', 'T', 'v', 'A', 'loops', 'nodes', 'anti', 'md'], 'standing wave: its rows, harmonic first');
     const lam = parseFloat(await readout('lambda')), f = parseFloat(await readout('f')), v = parseFloat(await readout('v'));
     ok(near(lam, 12 / n, 0.005), `harmonic ${n}: wavelength 2L/n = ${12 / n} m (page says ${lam})`);
     ok(near(f, n * 0.25, 0.005), `harmonic ${n}: frequency ${n} times the first (page says ${f})`);
@@ -230,7 +230,7 @@ try {
   }
   eq(await page.evaluate(() => [...document.querySelectorAll('.sim-readouts [data-sim-readout]')].filter(r => !r.hidden).length > 0), true, 'rows are showing');
   ok(/Only these four are offered/.test(await page.textContent('[data-sim-control="harm"] .sim-hint')) && /no big steady pattern builds up/.test(await page.textContent('[data-sim-control="harm"] .sim-hint')), 'the harmonic choice says why only 1 to 4, and does not fake a resonance');
-  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="harm"] label')].map(l => l.textContent.trim()).filter(Boolean)), ['Harmonic', '1', '2', '3', '4'], 'only harmonics 1 to 4 can be chosen');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="harm"] label')].map(l => l.textContent.trim()).filter(Boolean)), ['1', '2', '3', '4'], 'only harmonics 1 to 4 can be chosen');
   /* amplitude moves the swing, the words are the page's */
   await page.evaluate(() => window.we.apply(window.we.setup({ A: 3, harm: 2 })));
   await moment(0);
@@ -284,8 +284,9 @@ try {
     tq.push((await page.textContent('.sim-predict-q')).slice(0, 30));
     await page.click('.sim-predict-actions button >> text=Reveal');
   }
-  eq(tq, ['We double the amplitude. The e', 'In the same medium the speed is', 'In a longitudinal wave the dot'], 'the travelling wave asks its three questions in its own order');
-  /* the reveals at their moments */
+  eq(tq, ['We double the amplitude. The e', 'In the same medium the speed i', 'In a longitudinal wave the dot'], 'the travelling wave asks its three questions in its own order');
+  /* the reveals at their moments (a fresh page, so each scene's questions start from the first) */
+  await page.goto(URL_PAGE); await settle(page, 300);
   await preset('pt'); await page.evaluate(() => window.we.ask()); await settle(page, 50);
   /* the first question of the scene is pAdd; reveal it, the picture is at the meeting */
   await page.click('.sim-predict-actions button >> text=Reveal');
