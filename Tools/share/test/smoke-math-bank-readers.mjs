@@ -52,7 +52,9 @@ const browser = await launch();
   const ex = await collect(browser, '026-math-drill-generator.html', drill('exprules'));
   const ms = await collect(browser, '026-math-drill-generator.html', drill('multistep', 20));
   const iq = await collect(browser, '026-math-drill-generator.html', drill('ineq', 20));
-  const sp = await collect(browser, '098-pythagorean-explorer.html', async p => { await p.click('#tabSheet'); for (const k of ['special', 'context']) { const b = p.locator('#kind-' + k); if (!(await b.isChecked())) await b.check(); } await p.fill('#countInput', '16'); await p.dispatchEvent('#countInput', 'change'); });
+  // 098 draws its problems at random and now and then none of the 16 is a long one (CI, 12-25): ask again, a few times
+  let sp = null;
+  for (let t = 0; t < 8 && !(sp && sp.some(q => q.prompt.length > 300) && sp.some(q => /Here x /.test(q.prompt))); t++) sp = await collect(browser, '098-pythagorean-explorer.html', async p => { await p.click('#tabSheet'); for (const k of ['special', 'context']) { const b = p.locator('#kind-' + k); if (!(await b.isChecked())) await b.check(); } await p.fill('#countInput', '16'); await p.dispatchEvent('#countInput', 'change'); });
   const dp = await collect(browser, '061-fraction-decimal-percent-drill-generator.html', async p => { await p.selectOption('#difficulty', 'hard'); await p.selectOption('#givenForm', 'fraction'); await p.selectOption('#range', 'improper'); await p.fill('#rowCount', '12'); await p.click('#generateBtn'); });
   const pick = (list, f, what) => { const q = (list || []).find(f); if (!q) throw new Error('no ' + what + ' among the questions the page made'); return q; };
   QS = [

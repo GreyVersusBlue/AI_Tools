@@ -16,6 +16,7 @@
          reveal: function () { ... },    // shows the answer on the board
          shuffle: function () { ... },
          enabled: function () { return true; },    // false: the board is not showing items now
+         note: 'text',                  // optional: the line above the code (SimKit.remote words its own)
          current: function () { return { item: 'Sentence 3 of 24', answer: 'The fix', key: 'b3', revealed: false }; }
        });
        ... phone.push() whenever the board changed ...
@@ -162,7 +163,7 @@
     var note = doc.createElement('p');
     note.className = 'pr-note';
     var what = s.commands.map(function (c) { return c.label; });
-    note.textContent = 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') +
+    note.textContent = typeof opts.note === 'string' ? opts.note : 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') +
       ' from your seat. The answer shows on the phone only, never on the board. ' +
       'If the link drops it does not come back by itself: scan the new code the board shows.';
     var slot = doc.createElement('div');

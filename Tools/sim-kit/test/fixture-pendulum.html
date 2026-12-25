@@ -76,6 +76,7 @@
     </div>
     <div id="side" class="sim-side"></div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../../../_shared/state-link.js"></script>
@@ -85,6 +86,10 @@
 <script src="../../../_shared/chart-svg.js"></script>
 <script src="../../../_shared/print-kit.js"></script>
 <script src="../../../_shared/stage.js"></script>
+<script src="../../../_shared/webrtc-pair.js"></script>
+<script src="../../../_shared/remote-channel.js"></script>
+<script src="../../../_shared/remote.js"></script>
+<script src="../../../_shared/projector-remote.js"></script>
 <script src="../../../_shared/sim-kit.js"></script>
 <script>
 (function () {
@@ -275,6 +280,19 @@
       tables: [{ caption: 'My measurements', cols: ['Length (m)', 'Bob mass (kg)', 'Time for 10 swings, there and back (s)', 'Time for 1 swing (s)'], rows: 4 }],
       vocab: ['pendulum', 'swing', 'length', 'mass', 'gravity']
     });
+  });
+
+  /* the phone remote: a closed card under the sim, nothing started until it is opened */
+  window.phone = SimKit.remote({
+    title: 'Pendulum', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    preset: $('preset'),
+    readouts: [
+      { label: 'Length', get: function () { return setup.length.toFixed(2) + ' m'; } },
+      { label: 'Start angle', get: function () { return angleWords(setup.angle); } },
+      { label: 'Time', get: function () { return loop.time.toFixed(2) + ' s'; } },
+      { label: 'Period (hidden by the question)', get: function () { return outs.text('period'); } }
+    ]
   });
 
   window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), loop: loop, gate: gate });
