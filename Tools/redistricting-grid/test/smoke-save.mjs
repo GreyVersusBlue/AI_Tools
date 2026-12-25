@@ -267,6 +267,7 @@ const paintSome = async page => { await page.click('[data-plan="A"]'); await pag
   const p2 = await open({ seed: keep });
   eq(await p2.evaluate(() => window.rdg.S.districts[12]), 2, 'after a reload the plan is open again');
   ok(/Your last plan is open again/.test(await note(p2)), 'the status line says so');
+  ok(await p2.evaluate(() => /Your last plan is open again/.test(document.getElementById('setupNote').textContent)), 'and so does the card right under the board');
   eq(await p2.evaluate(() => document.getElementById('live').textContent), '', 'quietly: nothing is announced');
   await p2.click('#undoBtn', { force: true });
   eq((await p2.evaluate(() => window.rdg.S.districts)).filter(Boolean).length, 0, 'Undo works on it (back to an empty grid)');
@@ -326,6 +327,10 @@ const paintSome = async page => { await page.click('[data-plan="A"]'); await pag
   eq(await raw(page), null, 'nothing was stored');
   eq(await page.evaluate(() => window.__failMut), 1, 'the failure line was written once across four strokes, not at each');
   ok(!/Saved|saved/.test(await note(page)), 'no message claims a save');
+  await page.evaluate(() => { window.__failSave = false; });
+  await page.click('#undoBtn'); await settle(page, 1000);
+  ok(await raw(page) !== null, 'once there is room the draft is stored');
+  eq(await page.evaluate(() => document.getElementById('saveFail').hidden), true, 'and the line that said it would be lost is gone');
   await page.close();
   const blocked = await open({ init: () => { Storage.prototype.setItem = function () { throw new DOMException('blocked', 'SecurityError'); }; } });
   await paintSome(blocked); await settle(blocked, 1000);
@@ -368,6 +373,7 @@ const paintSome = async page => { await page.click('[data-plan="A"]'); await pag
   await page.click('#resetListBtn'); await page.click('#askYes'); await settle(page, 100);
   eq(JSON.parse(await raw(page)), { v: 1, data: { plans: [] } }, 'Yes: a new empty list');
   eq(await disabled(page, 'saveBtn'), 'false', 'and Save is on again');
+  eq(await page.evaluate(() => document.activeElement.id), 'nameIn', 'the focus goes to the name, not to the page');
   await page.close();
   const nw = await open({ seed: JSON.stringify({ v: 2, data: { plans: [] } }) });
   ok(await nw.evaluate(() => document.getElementById('resetListBtn').hidden), 'a newer record has no way to replace it');

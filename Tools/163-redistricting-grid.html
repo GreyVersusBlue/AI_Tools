@@ -914,7 +914,8 @@
   }
   /* The ONE write of the record: re-read it, let `mutate` change a copy of what is there (plans, and the draft, and anything else a later
      version put beside them), write it back. Returns 'ok', 'blocked', 'failed' or 'refused': a record that cannot be read, or that a newer
-     version made, is never replaced here. `quiet` (the draft) says nothing when storage is blocked and never clears the failure line. */
+     version made, is never replaced here. `quiet` (the draft) says nothing when storage is blocked and clears only its own failure line. */
+  var draftFail = false;
   function writeData(mutate, quiet) {
     var cur = readStore();
     if (cur.state === 'unreadable' || cur.state === 'newer') return 'refused';
@@ -923,8 +924,9 @@
     data.plans = cur.raw.slice();
     data = mutate(data);
     var r = Store.set(KEY, data);
-    if (r.ok) { if (!quiet) saveWorked(); return 'ok'; }
+    if (r.ok) { if (!quiet || draftFail) saveWorked(); draftFail = false; return 'ok'; }
     if (r.blocked) { if (!quiet) saveFailed(true); return 'blocked'; }
+    if (quiet && !failShown) draftFail = true;     // the draft's own failure line goes when a later draft is stored; a named save's stays until a save works
     saveFailed(false); return 'failed';
   }
   function writePlans(mutate) { return writeData(function (d) { d.plans = mutate(d.plans); return d; }, false); }
@@ -935,7 +937,7 @@
     if (!painted()) return null;
     return { w: S.w, h: S.h, k: S.k, tol: S.tol, voters: S.voters, plan: M.encodePlan(S.districts), hidden: S.hidden };
   }
-  function markDirty() { if (draftSkip) return; clearTimeout(draftTimer); draftTimer = setTimeout(flushDraft, 700); }
+  function markDirty() { if (draftSkip) return; $('setupNote').textContent = ''; clearTimeout(draftTimer); draftTimer = setTimeout(flushDraft, 700); }
   function flushDraft() {
     clearTimeout(draftTimer); draftTimer = null;
     if (stroke) { markDirty(); return; }
@@ -989,7 +991,7 @@
       var cur = readStore();
       if (cur.state !== 'unreadable') { refreshList(); setSaveNote('The saved plans can be read now, so nothing was replaced.', false); return; }
       var r = Store.set(KEY, { plans: [] });
-      if (r.ok) { saveWorked(); refreshList(); setSaveNote('Started a new list.'); } else { saveFailed(!!r.blocked); setSaveNote('The new list was not saved.', true); }
+      if (r.ok) { saveWorked(); refreshList(); setSaveNote('Started a new list.'); $('nameIn').focus(); } else { saveFailed(!!r.blocked); setSaveNote('The new list was not saved.', true); }
     }, $('resetListBtn'));
   });
   function doSave(name, replaceId) {
@@ -1181,6 +1183,7 @@
     undoStack = [base];                // Undo goes back to an empty grid
     draftStored = true;
     setSaveNote('Your last plan is open again.', false, true);
+    $('setupNote').textContent = 'Your last plan is open again. Clear starts afresh.';
   })();
   renderAll();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
