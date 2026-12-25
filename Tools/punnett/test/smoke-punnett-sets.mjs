@@ -210,6 +210,7 @@ try {
     ['Only type AB', 'Type AB or type O', 'Any of the four types', 'Type A or type B only'], 'its four choices, each a real misconception but one');
   await reveal();
   eq(await page.textContent('.sim-predict [data-sim-part="answer"]'), 'Answer: Type A or type B only', 'the answer');
+  ok(!/\b[ABI] i\b|\bI [AB]\b|\bX [Bb]\b|\^/.test(await page.textContent('.sim-predict [data-sim-part="explain"]')), 'the explanation shows no allele as plain letters (a genotype is drawn with raised letters or said in words)');
   eq(await cells(), ['Ai', 'Bi', 'Ai', 'Bi'], 'AB x O fills as A or B');
   await page.evaluate(() => window.gate.show('sons'));
   eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['xlinked', 'Bb', 'BY', false], 'the sons question sets up carrier mother x typical father, grid empty');
