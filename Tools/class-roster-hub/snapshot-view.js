@@ -1,0 +1,189 @@
+/* snapshot-view.js — SnapshotView: what Class Roster Hub's "Student snapshot" card shows and prints (WG01 part b).
+
+   Pure apart from render(), which builds DOM nodes with textContent only (never markup). It takes the results
+   of StudentSnapshot (_shared/student-snapshot.js, read for ONE named student) and decides, in one place, what
+   goes to the teacher's screen and what may go on a sheet a family reads:
+
+     model(results, { audience, today, rangeKind, rangeFrom, showHeld, name }) -> model
+        audience 'screen'  every source, every note (the teacher sees it all), the flags (absent today, do not
+                           cold call), and a 'Show them anyway' button on contacts that were held back.
+        audience 'print'   only attendance, missing work and family contacts. NEVER: the flags (teacherOnly), a
+                           note that names a class (noteTeacherOnly), the text of any note but the 200-day one,
+                           a held-back entry. A source with anything held back, found-but-not-matched or edited
+                           away prints ONLY the neutral line 'Not complete: ask the teacher', with none of its
+                           numbers (a count that leaves out what was held back would read as a clean record).
+                           A source with no record says 'No record found.'; a child with nothing at all gets one
+                           kind sentence instead of three empty tables.
+
+     render(doc, container, model, kind)    builds the sections into `container` ('screen' or 'print')
+     formatDate(iso, todayIso)              'Dec 1' (the year is added when it is not today's year)
+     KEEP_DAYS                              123 keeps 200 days of marks (the suite reads 123's own number)
+
+   A section: { source, tool, label, href, byName, notes[], notComplete, none, summary[[k,v]], columns[], rows[[..]],
+                more, canShowHeld, heldWarning, keepNote }. */
+(function (root) {
+  'use strict';
+
+  var KEEP_DAYS = 200;
+  var NOT_COMPLETE = 'Not complete: ask the teacher';
+  var NO_RECORD = 'No record found.';
+  var HELD_WARNING = 'These may be about another student of the same name';
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var PRINT_CAPS = { attendance: 10, missing: 8, contacts: 5 };
+  var PER_SECTION = { attendance: 4, missing: 2, contacts: 0 };
+  var PRINTED = { attendance: true, missing: true, contacts: true };
+
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function isIso(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')); }
+  function str(v) { return typeof v === 'string' ? v : (v === null || v === undefined ? '' : String(v)); }
+
+  function formatDate(iso, today) {
+    if (!isIso(iso)) return str(iso);
+    var m = MONTHS[Number(iso.slice(5, 7)) - 1], d = Number(iso.slice(8, 10));
+    var t = m + ' ' + d;
+    if (isIso(today) && iso.slice(0, 4) !== today.slice(0, 4)) t += ', ' + iso.slice(0, 4);
+    return t;
+  }
+  function dayNumber(iso) { return Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000); }
+
+  /* The sentence about 123's 200 days, as a person reads it. `keepNote` is the reader's own sentence
+     ('Attendance is kept for the last 200 days: counts start on 2026-06-08.') or ''. */
+  function keepSentence(res, o) {
+    var note = str(res.note), m = /Attendance is kept for the last (\d+) days: counts start on (\d{4}-\d{2}-\d{2})\./.exec(note);
+    if (m) return 'Attendance is kept for the last ' + m[1] + ' days, so these counts start on ' + formatDate(m[2], o.today) + '.';
+    var g = /^No attendance is kept for these dates: 123 keeps the last (\d+) days, from (\d{4}-\d{2}-\d{2})\.$/.exec(note);
+    if (g) return 'Nothing is shown for these dates: attendance is kept for the last ' + g[1] + ' days, from ' + formatDate(g[2], o.today) + '.';
+    var open = o.rangeKind === 'all' || (isIso(o.rangeFrom) && isIso(o.today) && dayNumber(o.today) - dayNumber(o.rangeFrom) > KEEP_DAYS);
+    return open ? 'Attendance is kept for the last ' + KEEP_DAYS + ' days, so earlier days are not on this sheet.' : '';
+  }
+  /* What is left of a note once the 200-day sentences are taken out: '' when the note was only those. */
+  function restOfNote(res) {
+    return str(res.note)
+      .replace(/Attendance is kept for the last \d+ days: counts start on \d{4}-\d{2}-\d{2}\./, '')
+      .replace(/^No attendance is kept for these dates: 123 keeps the last \d+ days, from \d{4}-\d{2}-\d{2}\.$/, '')
+      .replace(/^No data in [A-Za-z ]+ for this student\.$/, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function dateCols(source) { return source === 'attendance' ? [0] : source === 'missing' ? [1] : source === 'contacts' ? [0] : []; }
+  function fmtRows(source, rows, today) {
+    var cols = dateCols(source);
+    return (Array.isArray(rows) ? rows : []).map(function (r) {
+      return (Array.isArray(r) ? r : []).map(function (c, i) { return cols.indexOf(i) >= 0 ? formatDate(str(c), today) : str(c); });
+    });
+  }
+
+  function section(res) {
+    return { source: str(res.source), tool: str(res.tool), label: str(res.label), href: str(res.href), byName: res.matchedBy === 'name',
+      notes: [], notComplete: false, none: '', summary: [], columns: [], rows: [], more: '', canShowHeld: false, heldWarning: '', keepNote: '' };
+  }
+  function hasRecord(res) { return (Array.isArray(res.summary) && res.summary.length > 0) || (Array.isArray(res.rows) && res.rows.length > 0); }
+
+  function screenSection(res, o) {
+    var s = section(res), rows = fmtRows(res.source, res.rows, o.today);
+    if (str(res.note)) s.notes.push(str(res.note));
+    if (res.teacherOnly === true) s.notes.push('Only on your screen: this is never printed.');
+    s.summary = (Array.isArray(res.summary) ? res.summary : []).map(function (p) { return [str(p[0]), str(p[1])]; });
+    s.columns = Array.isArray(res.columns) ? res.columns.map(str) : [];
+    s.rows = rows;
+    if (res.source === 'contacts' && res.ambiguous) {
+      if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;
+      else if (!o.showHeld) s.canShowHeld = true;
+    }
+    var total = typeof res.total === 'number' ? res.total : rows.length;
+    if (total > rows.length) s.more = '+' + (total - rows.length) + ' more';
+    if (!hasRecord(res) && !s.notes.length) s.none = 'No data in ' + str(res.label) + ' for this student.';
+    return s;
+  }
+
+  function printSection(res, o) {
+    var s = section(res), src = res.source, rest = restOfNote(res);
+    s.keepNote = src === 'attendance' ? keepSentence(res, o) : '';
+    if (res.ambiguous === true || res.noteTeacherOnly === true || rest !== '') {
+      s.notComplete = true;     // something is held back: the line, and none of this source's numbers or words
+      s.byName = false;
+      return s;
+    }
+    if (src === 'attendance' && !hasRecord(res) && /^No attendance is kept for these dates/.test(str(res.note))) return s;   // the keep sentence says it
+    if (!hasRecord(res)) { s.none = NO_RECORD; return s; }
+    var rows = fmtRows(src, res.rows, o.today), cap = PRINT_CAPS[src] || 8, total = typeof res.total === 'number' ? res.total : rows.length;
+    var multi = PER_SECTION[src] > 0 && Array.isArray(res.summary) && res.summary.length > PER_SECTION[src];
+    var cols = Array.isArray(res.columns) ? res.columns.map(str) : [];
+    s.summary = res.summary.map(function (p) { return [str(p[0]), str(p[1])]; });
+    // the class a row came from is named only when the child has marks in more than one section; with one, the sheet's header says the class
+    if ((src === 'attendance' || src === 'missing') && !multi && cols.length === 3) {
+      cols = cols.slice(0, 2);
+      rows = rows.map(function (r) { return r.slice(0, 2); });
+    }
+    s.columns = cols;
+    s.rows = rows.slice(0, cap);
+    if (total > s.rows.length) s.more = '+' + (total - s.rows.length) + ' more';
+    return s;
+  }
+
+  function model(results, opts) {
+    var o = isObj(opts) ? opts : {}, print = o.audience === 'print';
+    var list = (Array.isArray(results) ? results : []).filter(isObj);
+    var out = { audience: print ? 'print' : 'screen', sections: [], nothing: false, nothingText: '' };
+    list.forEach(function (res) {
+      if (print) {
+        if (res.teacherOnly === true || !PRINTED[res.source]) return;   // flags and any source that is not for a family
+        out.sections.push(printSection(res, o));
+      } else out.sections.push(screenSection(res, o));
+    });
+    if (print) {
+      out.nothing = out.sections.length > 0 && out.sections.every(function (s) { return !s.notComplete && !s.summary.length && !s.rows.length && !s.keepNote; });
+      if (out.nothing) out.nothingText = 'Nothing is recorded for ' + (str(o.name) || 'this student') + ' in attendance, missing work or family contacts for these dates.';
+    }
+    return out;
+  }
+
+  /* ---------- DOM (textContent only) ---------- */
+  function el(doc, tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function table(doc, columns, rows, cls) {
+    var t = el(doc, 'table', cls), head = el(doc, 'thead'), hr = el(doc, 'tr'), body = el(doc, 'tbody');
+    columns.forEach(function (c) { var th = el(doc, 'th', '', c); th.scope = 'col'; hr.appendChild(th); });
+    head.appendChild(hr); t.appendChild(head);
+    rows.forEach(function (r) { var tr = el(doc, 'tr'); r.forEach(function (c) { tr.appendChild(el(doc, 'td', '', c)); }); body.appendChild(tr); });
+    t.appendChild(body);
+    return t;
+  }
+  function render(doc, container, m, kind) {
+    var print = kind === 'print';
+    container.textContent = '';
+    if (m.nothingText) container.appendChild(el(doc, 'p', 'snap-nothing', m.nothingText));
+    m.sections.forEach(function (s) {
+      var box = el(doc, 'section', 'snap-sec');
+      box.setAttribute('data-source', s.source);
+      var h = el(doc, print ? 'h3' : 'h4', 'snap-h');
+      if (!print && s.href && s.source !== 'flags') { var a = el(doc, 'a', '', s.label); a.href = s.href; h.appendChild(a); } else h.appendChild(doc.createTextNode(s.label));
+      if (s.byName) h.appendChild(el(doc, 'span', 'snap-by', 'Matched by name'));
+      box.appendChild(h);
+      if (s.heldWarning) { var w = el(doc, 'p', 'snap-warn', s.heldWarning); w.setAttribute('data-snap', 'held-warning'); box.appendChild(w); }
+      if (s.notComplete) { var nc = el(doc, 'p', 'snap-notcomplete', NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
+      s.notes.forEach(function (n) { box.appendChild(el(doc, 'p', 'snap-note', n)); });
+      if (s.none) box.appendChild(el(doc, 'p', 'snap-none', s.none));
+      if (s.summary.length) {
+        var dl = el(doc, 'dl', 'snap-sum');
+        s.summary.forEach(function (p) { dl.appendChild(el(doc, 'dt', '', p[0])); dl.appendChild(el(doc, 'dd', '', p[1])); });
+        box.appendChild(dl);
+      }
+      if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table'));
+      if (s.more) box.appendChild(el(doc, 'p', 'snap-more', s.more));
+      if (s.keepNote) box.appendChild(el(doc, 'p', 'snap-keep', s.keepNote));
+      if (s.canShowHeld) {
+        var b = el(doc, 'button', 'secondary small', 'Show them anyway');
+        b.type = 'button'; b.id = 'snapShowHeldBtn';
+        box.appendChild(b);
+      }
+      container.appendChild(box);
+    });
+  }
+
+  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_RECORD: NO_RECORD, HELD_WARNING: HELD_WARNING, PRINT_CAPS: PRINT_CAPS };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

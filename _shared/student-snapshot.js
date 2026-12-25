@@ -72,7 +72,10 @@
          missing    rows [title, due date or 'No due date', section], missing items by due date. A missing item with no
                     due date stays under any range; a LATE item with no due date is counted only for all dates.
                     Excused is not counted.
-         contacts   rows [date, method, reason, outcome], the last 5 in the range, newest first, outcome cut at
+         contacts   ctx.showHeld === true (006's 'Show them anyway', teacher's screen only, never printed): when the name is shared
+                    (ambiguous) the entries under the name are shown too, matchedBy 'name', heldShown true, and the
+                    'only entries tied by id' note is left out; an entry tied to ANOTHER student's id is still never shown.
+                    rows [date, method, reason, outcome], the last 5 in the range, newest first, outcome cut at
                     120 characters (whole characters) plus an ellipsis. extra: followUpsDue (a number, or null
                     when no entry carries a follow-up date; not limited by the range).
 
@@ -610,6 +613,7 @@
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
     var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, onlyId = true;
     var edited = 0, unknown = 0;
+    var showHeld = isObj(ctx) && ctx.showHeld === true;   // 006's 'Show them anyway' (screen only): entries under the name are shown although another student may share it
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (!isObj(e)) continue;
@@ -628,7 +632,7 @@
       }
       if (!proof) {
         if (!nameOk) continue;
-        if (ambiguous) continue;
+        if (ambiguous && !showHeld) continue;
         if (staleDup) { unknown++; continue; }
         onlyId = false;
       }
@@ -641,14 +645,15 @@
       res.ambiguous = true;
       if (clash.length) { notes.push('Also on ' + listOf(clash) + ': the contact log keeps names only, so these entries cannot be told apart.'); res.noteTeacherOnly = true; }
       else notes.push('Two students on the contact list share this name, so the entries under it cannot be told apart.');
-      if (total) notes.push('Only entries tied to this student by id are shown; the rest are held back.');
+      if (total && !showHeld) notes.push('Only entries tied to this student by id are shown; the rest are held back.');
+      if (showHeld) res.heldShown = true;
     }
     if (edited) notes.push(pl(edited, 'contact entry', 'contact entries') + ' made for this student now ' + (edited === 1 ? 'carries' : 'carry') + ' a different name, so ' + (edited === 1 ? 'it is' : 'they are') + ' held back.');
     if (unknown && !ambiguous) notes.push('A record under this name was found in Family contacts but could not be matched to this student.');
     res.note = notes.join(' ');
     if (!total) return notes.length ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });
     res.followUpsDue = any ? due : null;
-    res.matchedBy = how === 'id' || onlyId ? 'id' : 'name';
+    res.matchedBy = (how === 'id' || onlyId) && !(ambiguous && showHeld) ? 'id' : 'name';
     res.summary.push(['Contacts', pl(mine.length, 'contact')]);
     if (any) res.summary.push(['Follow-ups due now', String(due)]);
     mine.sort(function (x, y) {

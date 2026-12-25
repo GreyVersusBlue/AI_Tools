@@ -277,6 +277,19 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(R.contacts(ctxOf(pc([ent('Samuel Lee')], { roster: 'P1', ids: { x1: 'Samuel Lee' } })), W('x1', 'Samuel Lee')).summary[0], ['Contacts', '1 contact'], 'contacts: ... and by the current name');
       eq(R.contacts(ctxOf(pc([ent('Sam Lee')], { roster: 'P1', ids: { x1: 'Samuel Lee' } })), W('x1', 'Sam Lee')).matchedBy, null, 'contacts: the map says the entries are under another name: Sam Lee is not matched (never the old and the new together)');
       eq(R.contacts(ctxOf(pc([ent('Sam Lee')], { roster: 'P1', ids: { x1: 'Sam Lee', x2: 'sam lee' } })), W('x1', 'Sam Lee')).ambiguous, true, 'contacts: two ids with one name in the map: ambiguous');
+      // 006's 'Show them anyway' (ctx.showHeld, screen only): the entries under a shared name are shown, by name; nothing is shown without it
+      {
+        const amb = pc([ent('Sam Lee', '2026-12-02'), ent('Sam Lee', '2026-12-03')], { roster: 'P1', ids: { x1: 'Sam Lee', x2: 'sam lee' } });
+        const held = R.contacts(ctxOf(amb), W('x1', 'Sam Lee')), shownAnyway = R.contacts(ctxOf(amb, null, { showHeld: true }), W('x1', 'Sam Lee'));
+        eq([held.ambiguous, held.rows.length, held.matchedBy, !!held.heldShown], [true, 0, null, false], 'contacts: a shared name holds the entries back by default');
+        eq([shownAnyway.ambiguous, shownAnyway.rows.length, shownAnyway.matchedBy, shownAnyway.heldShown, shownAnyway.total], [true, 2, 'name', true, 2], 'contacts: showHeld shows them, matched by name, still ambiguous');
+        ok(!/Only entries tied/.test(shownAnyway.note) && shownAnyway.note !== '', 'contacts: showHeld says the name is shared and does not say the rest are held back');
+        eq(R.contacts(ctxOf(amb, null, { showHeld: 'yes' }), W('x1', 'Sam Lee')).rows.length, 0, 'contacts: only the boolean true shows them');
+        eq(R.contacts(ctxOf(pc([ent('Sam Lee')]), null, { showHeld: true }), W('x1', 'Sam Lee')).heldShown, undefined, 'contacts: showHeld on an unshared name changes nothing');
+        // an entry that carries ANOTHER student's id (124's 'mwt-<date>-<class>-<id>') is never shown, even with showHeld
+        const other = pc([{ ...ent('Sam Lee'), id: 'mwt-2026-12-01-P3-x9' }, ent('Sam Lee', '2026-12-04')], { roster: 'P1', ids: { x1: 'Sam Lee', x2: 'sam lee' } });
+        eq(R.contacts(ctxOf(other, null, { showHeld: true }), W('x1', 'Sam Lee')).rows.length, 1, 'contacts: showHeld, an entry that carries another student id is still left out');
+      }
       eq(R.contacts(ctxOf(pc([ent('Sam Lee')])), { id: 'x1', name: 'Samuel Lee', preferred: 'Sam Lee', rosterName: 'P1' }).matchedBy, null, 'contacts: the preferred name never matches');
       eq(R.contacts(ctxOf(pc([ent('José Díaz')])), W('', 'Jose Diaz')).matchedBy, null, 'contacts: accents matter');
       eq(R.contacts(ctxOf(pc([ent('JOSÉ   DÍAZ')])), W('', 'José Díaz')).matchedBy, 'name', 'contacts: case and spaces do not');
@@ -905,10 +918,12 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: np_rosters ignored', "if (!studentsWith && R.set[key]) consider('', false);", ""],
     ['contacts: another child\'s entry id is counted', "else { if (nameOk && !owner) unknown++; continue; }", "else { }"],
     ['contacts: this child\'s id does not prove', "proof = true;", "proof = false;"],
-    ['contacts: plain entries shown when ambiguous', "if (ambiguous) continue;", ""],
+    ['contacts: plain entries shown when ambiguous', "if (ambiguous && !showHeld) continue;", ""],
+    ['contacts: showHeld ignored', "ctx.showHeld === true;", "false;"],
+    ['contacts: showHeld shown as matched by id', "&& !(ambiguous && showHeld) ? 'id'", "&& !(false) ? 'id'"],
     ['contacts: the student id is the first part after the date', "var i = id.lastIndexOf('-');", "var i = id.indexOf('-', 15);"],
     ['contacts: a name-keyed id proves another child', "if (sid && w.id && !nameKeyedId(sid)) {", "if (sid && w.id) {"],
-    ['contacts: ambiguous says nothing about held entries', "if (total) notes.push('Only entries tied", "if (false) notes.push('Only entries tied"],
+    ['contacts: ambiguous says nothing about held entries', "if (total && !showHeld) notes.push('Only entries tied", "if (false) notes.push('Only entries tied"],
     ['match: id match needs the same class', "if (byId.length === 1) return { how: 'id', sid: byId[0].id };", "if (byId.length === 1) return secRoster === w.rosterName ? { how: 'id', sid: byId[0].id } : { how: 'none' };"],
     ['match: found is silent', "t.push('A record under this name was found in '", "[].push('A record under this name was found in '"],
     ['match: a foreign id is ambiguous in words', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'found', sid: same[0].id };", "if (w.id && !nameKeyedId(same[0].id)) return { how: 'ambiguous' };"],
