@@ -140,7 +140,7 @@
   .mp-circles ol { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.06in 0.1in; margin: 0.06in 0 0; padding: 0; list-style: none; }
   .mp-circles li { text-align: center; font-size: 9.5pt; }
   .mp-tidegraph { margin: 0 0 0.1in; break-inside: avoid; }
-  .mp-sheetgraph svg { display: block; width: 100%; max-width: 5.1in; height: auto; margin: 0 auto; }
+  .mp-sheetgraph svg { display: block; width: 100%; max-width: 4.8in; height: auto; margin: 0 auto; }
   .mp-key { break-before: page; page-break-before: always; font-size: 11pt; }
   .mp-key p { margin: 0.08in 0; }
   .mp-circle { display: block; width: 0.72in; height: 0.72in; margin: 0 auto 0.04in; border: 2px solid #000; border-radius: 50%; }
@@ -888,13 +888,13 @@
       title: 'Tides observation sheet',
       learningGoal: 'Explain why there are two high tides and two low tides in a day, and why the range between high and low changes with the Moon\u2019s phase.',
       setup: [
-        { label: 'Moon position', value: Math.round(e) % 360 + '\u00b0 round the orbit from the Sun, ' + M.phaseName(e) + ' (where it is at noon)' },
-        { label: 'The harbor', value: 'Gull Harbor is invented. Real tides depend on the coast, so real times differ.' }
+        { label: 'Moon position', value: Math.round(e) % 360 + '\u00b0 round the orbit from the Sun, ' + M.phaseName(e) + ', at noon' },
+        { label: 'The harbor', value: 'Gull Harbor is invented; real tides depend on the coast, so real times differ.' }
       ],
       prompts: [
         { label: 'My prediction: spring tides, neap tides or in between? (circle one)', lines: 1 },
         { label: 'The range from the highest high to the lowest low is about ______ metres.', lines: 0 },
-        { label: 'Why is the range big or small on this day? Use the Sun, the Moon and the water bulges in your answer.', lines: 3 }
+        { label: 'Why is the range big or small on this day? Use the Sun, the Moon and the water bulges in your answer.', lines: 2 }
       ],
       tables: [{
         caption: 'Read the graph to the nearest quarter hour (some days have only three of the four)',
