@@ -74,7 +74,7 @@ const MEASURE = () => {
   /* the graph's numbers are inside the graph's frame: the x numbers under it, the y numbers left of it */
   const gx = [...document.querySelectorAll('#tides .tt-xnum')].map(t => t.getBBox()), gy = [...document.querySelectorAll('#tides .tt-ynum')].map(t => t.getBBox());
   gx.forEach(b => { if (b.y + b.height / 2 < 300 || b.x + b.width > 900) problems.push('an x number is off its axis'); });
-  gy.forEach(b => { if (b.x + b.width > 516 || b.x < 440) problems.push('a y number is off its axis'); });
+  gy.forEach(b => { if (b.x + b.width > 516 || b.x < 430) problems.push('a y number is off its axis'); });
   return { minPx, problems, n: texts.length };
 };
 /* Run in the page: the stage is inside the window, and (when asked) the question's answer and explanation. */
@@ -146,17 +146,20 @@ try {
     const pts = got.curve.slice(1).split(' L').map(p => p.split(' ').map(Number));
     const tops = [], bottoms = [];
     for (let i = 1; i < pts.length - 1; i++) {
-      if (pts[i][1] < pts[i - 1][1] && pts[i][1] <= pts[i + 1][1]) tops.push((pts[i][0] - 516) / 350 * 24);
-      if (pts[i][1] > pts[i - 1][1] && pts[i][1] >= pts[i + 1][1]) bottoms.push((pts[i][0] - 516) / 350 * 24);
+      if (pts[i][1] < pts[i - 1][1] && pts[i][1] <= pts[i + 1][1]) tops.push(3 + (pts[i][0] - 516) / 350 * 24);
+      if (pts[i][1] > pts[i - 1][1] && pts[i][1] >= pts[i + 1][1]) bottoms.push(3 + (pts[i][0] - 516) / 350 * 24);
     }
     const near = (list, mins) => mins.every(m => list.some(t => Math.abs(t * 60 - m) <= 16));
     ok(near(tops, want.hi) && near(bottoms, want.lo), `e ${e}: every dot is on a top or bottom of the drawn curve`);
     eq(await page.evaluate(() => document.querySelectorAll('#tideLive circle[data-min]').length), want.hi.length + want.lo.length, `e ${e}: and no other dot`);
   }
-  await goTides(0);
+  const eOne = await page.evaluate(() => { const o = {}; for (let e = 0; e < 360; e++) { const d = MoonModel.tideDay(e); if (d.highs.length === 1 && o.high === undefined) o.high = e; if (d.lows.length === 1 && o.low === undefined) o.low = e; } return o; });
+  await goTides(eOne.high);
   ok(/Only one high tide falls in these 24 hours/.test(await readout('highs')), 'a day with one high says so: ' + await readout('highs'));
-  await goTides(90);
+  await goTides(eOne.low);
   ok(/Only one low tide falls in these 24 hours/.test(await readout('lows')), 'a day with one low says so: ' + await readout('lows'));
+  await goTides(0);
+  ok(/after midnight/.test(await readout('highs')) && !/Only one/.test(await readout('highs') + await readout('lows')), 'new moon: two highs and two lows in the 3 a.m. day, one of them after midnight');
   await goTides(45);
   ok(!/Only one/.test(await readout('highs') + await readout('lows')), 'and a day of four says nothing of the sort');
   ok(/nothing to do with the season/.test((await goTides(0), await readout('tidewords'))), 'spring tides: the words say it is not the season');
@@ -257,8 +260,10 @@ try {
   ok(!LABEL_WORDS.test(await page.evaluate(() => window.__live)), 'nor the live region');
   eq(await page.evaluate(() => window.phone.spec.onCommand('preset', 'Back to Phases')), false, 'the phone\'s Start from is refused while the question is open');
   eq(await st(), { e: 180, view: 'tides' }, 'and nothing moved');
+  await page.evaluate(() => window.mp.apply(Object.assign({}, window.mp.state, { e: 200 })));
   await page.click('.sim-predict-choice >> text=Spring tides');
   await page.click('.sim-predict-actions button >> text=Reveal');
+  eq((await st()).e, 180, 'the reveal puts the Moon back where the question had it');
   eq(await page.evaluate(() => document.getElementById('tideLabel').classList.contains('sim-veiled')), false, 'the reveal unveils the label');
   eq(await page.textContent('#tideLabelText'), 'Spring tides', 'it reads Spring tides at full moon');
   ok(/Answer: Spring tides/.test(await page.textContent('.sim-predict')) && /nothing to do with the season/.test(await page.textContent('.sim-predict')), 'the answer and the not-the-season line');
@@ -284,7 +289,7 @@ try {
   await page.selectOption('#preset', 'phasesview');
   eq(await st(), { e: 90, view: 'phases' }, 'Back to Phases (first quarter) closes Tides');
   eq(await page.evaluate(() => window.phone.spec.commands.map(c => c.id)), ['play', 'step', 'preset', 'ask', 'reveal'], 'the phone\'s pad is the five commands every sim has: it reaches the view through Start from');
-  eq(await page.evaluate(() => window.phone.spec.groups[0].items.map(i => i.label).slice(-3)), ['Spring tides (full moon)', 'Neap tides (first quarter)', 'Back to Phases'], 'and Start from offers the two Tides presets and the way back');
+  eq(await page.evaluate(() => window.phone.spec.groups[0].items.map(i => i.label).slice(-3)), ['Tides at full moon', 'Tides at first quarter', 'Back to Phases'], 'and Start from offers the two Tides presets and the way back');
 
   /* ── a link ── */
   await page.selectOption('#view', 'tides');
@@ -301,6 +306,59 @@ try {
   eq(await sp.evaluate(() => Object.keys(localStorage)), [], 'sharing stores nothing');
   eq(sp.__errs, [], 'no page errors on the shared pages');
   await sp.close();
+
+  /* ── what is DRAWN is the model's, at eight angles: the stage's curves and water, and the sheet's graphs (a wrong picture fails here) ── */
+  for (const e of [0, 45, 90, 135, 180, 225, 270, 315]) {
+    await goTides(e);
+    await page.evaluate(() => window.sheet.render());
+    const r = await page.evaluate(e => {
+      const pts = id => document.getElementById(id).getAttribute('d').replace(/^M/, '').split(' L').map(p => p.split(' ').map(Number));
+      const worst = (list, fn) => Math.max.apply(null, list.map(p => fn(p)));
+      const M = MoonModel, out = {};
+      const stageT = p => 3 + (p[0] - 516) / 350 * 24, stageY = h => 172 - 80 * h;
+      out.total = worst(pts('tideCurve'), p => Math.abs(p[1] - stageY(M.tideHeight(stageT(p), e))));
+      out.moon = worst(pts('tideMoonCurve'), p => Math.abs(p[1] - stageY(M.tideMoon(stageT(p), e))));
+      out.sun = worst(pts('tideSunCurve'), p => Math.abs(p[1] - stageY(M.tideSun(stageT(p)))));
+      out.span = [pts('tideCurve')[0][0], pts('tideCurve').slice(-1)[0][0]];
+      const rad = (id, fn) => worst(pts(id), p => { const a = Math.atan2(p[1] - 200, -(p[0] - 248)) * 180 / Math.PI, r = Math.hypot(p[0] - 248, p[1] - 200); return Math.abs(r - 60 * fn(a)); });
+      out.water = rad('tideWater', a => M.bulgeFactor(a, e));
+      out.moonB = rad('tideBulgeMoon', a => M.bulgeMoonOnly(a, e));
+      out.sunB = rad('tideBulgeSun', a => M.bulgeSunOnly(a));
+      const mt = document.getElementById('moon').getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\)/);
+      out.moonAt = [Math.abs(+mt[1] - (248 - 100 * Math.cos(e * Math.PI / 180))), Math.abs(+mt[2] - (200 + 100 * Math.sin(e * Math.PI / 180)))];
+      out.words = [document.getElementById('tideLabelText').textContent, document.getElementById('tideRangeText').textContent, M.tideKind(e)];
+      const sg = svg => [...svg.querySelectorAll('path')].filter(p => p.getAttribute('stroke-width') === '3.2')[0];
+      const sheetPts = svg => sg(svg).getAttribute('d').replace(/^M/, '').split(' L').map(p => p.split(' ').map(Number));
+      out.sheet = [...document.querySelectorAll('#printArea .mp-sheetgraph svg')].map(svg => worst(sheetPts(svg), p => Math.abs(p[1] - (141 - 69.4 * M.tideHeight(3 + (p[0] - 58) / 564 * 24, e)))));
+      out.sheetSpan = [...document.querySelectorAll('#printArea .mp-sheetgraph svg')].map(svg => { const q = sheetPts(svg); return [q[0][0], q.slice(-1)[0][0]]; });
+      out.sheetSetup = document.querySelector('#printArea .sim-sheet-setup').textContent;
+      return out;
+    }, e);
+    ok(r.total < 0.2 && r.moon < 0.2 && r.sun < 0.2, `e ${e}: the drawn total, Moon's and Sun's curves are the model's (worst ${r.total}, ${r.moon}, ${r.sun} units off)`);
+    eq(r.span, [516, 866], `e ${e}: the curve spans the graph, 3 a.m. to 3 a.m.`);
+    ok(r.water < 0.3 && r.moonB < 0.3 && r.sunB < 0.3, `e ${e}: the drawn water and the two bulges are the model's, not mirrored, not another size (${r.water}, ${r.moonB}, ${r.sunB})`);
+    ok(r.moonAt[0] < 0.2 && r.moonAt[1] < 0.2, `e ${e}: the Moon is drawn where the angle says`);
+    eq(r.words, [{ spring: 'Spring tides', neap: 'Neap tides', between: 'In between' }[r.words[2]], { spring: 'The range is big', neap: 'The range is small', between: 'The range is changing' }[r.words[2]], r.words[2]], `e ${e}: the stage's label and its range words are the model's kind, big for spring and small for neap`);
+    ok(r.sheet.length === 2 && r.sheet.every(x => x < 0.2), `e ${e}: both graphs on the sheet are this day's curve (worst ${r.sheet})`);
+    eq(r.sheetSpan, [[58, 622], [58, 622]], `e ${e}: and span 3 a.m. to 3 a.m.`);
+    ok(r.sheetSetup.includes(e + '°') && r.sheetSetup.includes(await page.evaluate(e => MoonModel.phaseName(e), e)), `e ${e}: the sheet's setup names this Moon position`);
+  }
+
+  /* choosing a view announces the NEW view, and the T key too */
+  await goTides(180);
+  await page.selectOption('#view', 'phases');
+  await page.evaluate(() => { window.__said = []; const a = window.live.announce; window.live.announce = function (t) { window.__said.push(String(t)); return a.apply(this, arguments); }; });
+  await page.selectOption('#view', 'tides');
+  let said2 = await page.evaluate(() => window.__said.join(' | '));
+  ok(/^Tides view\. Full moon: Spring tides/.test(said2), 'choosing Tides says the Tides words, not the Phases ones: ' + said2);
+  await page.evaluate(() => { window.__said = []; });
+  await page.selectOption('#view', 'phases');
+  said2 = await page.evaluate(() => window.__said.join(' | '));
+  ok(/^Phases view\. Full moon, 100 percent lit/.test(said2), 'choosing Phases says the Phases words: ' + said2);
+  await page.evaluate(() => { window.__said = []; document.activeElement && document.activeElement.blur(); });
+  await page.keyboard.press('t'); await settle(page, 100);
+  ok(/^Tides view\. Full moon: Spring tides/.test(await page.evaluate(() => window.__said.join(' | '))), 'the T key says the new view too');
+  await page.keyboard.press('t'); await settle(page, 100);
 
   /* ── the Tides sheet: the graph, the table, the key on a page of its own ── */
   await goTides(135);
@@ -321,7 +379,7 @@ try {
   eq(sheet.keyTitle, 'Tides observation sheet: answer key', 'the key is headed as the key');
   eq(sheet.keyBreak, 'page', 'and starts a new page');
   eq(sheet.studentDots, 0, 'the student\'s graph has no dots marking the answers');
-  ok(sheet.keyDots === 4, 'the key\'s graph marks the day\'s four tides (' + sheet.keyDots + ')');
+  eq(sheet.keyDots, await page.evaluate(() => { const d = MoonModel.tideDay(135); return d.highs.length + d.lows.length; }), 'the key\'s graph marks the day\'s tides');
   ok(sheet.invented, 'the sheet says once that Gull Harbor is invented and real tides depend on the coast');
   ok(/In between: the range between high and low is growing toward spring tides/.test(sheet.keyText) && /stronger on the near side and weaker on the far side/.test(sheet.keyText) && !/centrifugal/i.test(sheet.all), 'the key has the day\'s words and the honest line about the near and far side, no centrifugal force');
   await page.click('#preview');
