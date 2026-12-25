@@ -163,11 +163,11 @@ function check(P, D, tag) {
     ok(used.every(n => n > 0), t(id + ': every step of the key holds an element ' + used.join(',')));
     ok(E.every(e => (P.valueOf(e, id) === null) === (P.binOf(id, P.valueOf(e, id)) === -1)), t(id + ': no value is no step, a value is a step'));
     ok(P.binOf(id, tr.edges[0]) === 1 && P.binOf(id, tr.edges[0] - 0.001) === 0 && P.binOf(id, tr.edges[5]) === 6 && P.binOf(id, tr.edges[5] - 0.001) === 5, t(id + ': a value on an edge goes up a step'));
-    ok(tr.labels.every(l => /\d/.test(l)) && tr.labels[0].indexOf('under') === 0 && /and over$/.test(tr.labels[6]), t(id + ': labels are numbers'));
+    ok(tr.labels.every(l => /\d/.test(l)) && tr.labels[0].indexOf('under') === 0 && /and up$/.test(tr.labels[6]), t(id + ': labels are numbers'));
   });
-  eq(P.trend('radius').labels, ['under 100', '100 to 124', '125 to 139', '140 to 159', '160 to 189', '190 to 219', '220 and over'], t('radius labels'));
-  eq(P.trend('en').labels, ['under 1.00', '1.00 to 1.29', '1.30 to 1.59', '1.60 to 1.99', '2.00 to 2.49', '2.50 to 2.99', '3.00 and over'], t('electronegativity labels'));
-  eq(P.trend('ie').labels, ['under 500', '500 to 599', '600 to 699', '700 to 799', '800 to 999', '1000 to 1399', '1400 and over'], t('ionization energy labels'));
+  eq(P.trend('radius').labels, ['under 100', '100 to 124', '125 to 139', '140 to 159', '160 to 189', '190 to 219', '220 and up'], t('radius labels'));
+  eq(P.trend('en').labels, ['under 1.00', '1.00 to 1.29', '1.30 to 1.59', '1.60 to 1.99', '2.00 to 2.49', '2.50 to 2.99', '3.00 and up'], t('electronegativity labels'));
+  eq(P.trend('ie').labels, ['under 500', '500 to 599', '600 to 699', '700 to 799', '800 to 999', '1000 to 1399', '1400 and up'], t('ionization energy labels'));
   ok(P.binOf('metallic', 'metal') === 0 && P.binOf('metallic', 'metalloid') === 1 && P.binOf('metallic', 'nonmetal') === 2 && P.binOf('metallic', null) === -1, t('metallic bins'));
   ok(P.valueOf(P.byZ(1), 'family') === null && P.valueOf(P.byZ(109), 'metallic') === null, t('family has no value; 109 has no class'));
 

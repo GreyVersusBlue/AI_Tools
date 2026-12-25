@@ -271,7 +271,7 @@
     function f(v) { return decimals ? v.toFixed(decimals) : String(v); }
     var step = decimals ? Math.pow(10, -decimals) : 1;
     if (i === 0) return 'under ' + f(edges[0]);
-    if (i === edges.length) return f(edges[edges.length - 1]) + ' and over';
+    if (i === edges.length) return f(edges[edges.length - 1]) + ' and up';
     return f(edges[i - 1]) + ' to ' + f(Math.round((edges[i] - step) * 100) / 100);
   }
   var TRENDS = [
