@@ -323,6 +323,14 @@
       ],
       reads: [
         'seating-chart-v1',
+        /* WG01 (b): the Student snapshot card reads one student's rows, through StudentSnapshot, for the teacher's
+           screen and one printed page. It writes none of them and puts none in a share link, an export or a handoff.
+           np_rosters and crh_students_v1 (the machine's rosters, for the same-name check) are this page's own. */
+        'alc_v1',
+        'mwt_v1',
+        'pcl_entries_v1',
+        'pcl_idnames_v1',
+        'gvb-command-center:settings',
       ],
     },
     {

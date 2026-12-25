@@ -106,6 +106,10 @@
     }
     if (src === 'attendance' && !hasRecord(res) && /^No attendance is kept for these dates/.test(str(res.note))) return s;   // the keep sentence says it
     if (!hasRecord(res)) { s.none = NO_RECORD; return s; }
+    if (src === 'attendance' && res.summary.every(function (p) { return !/Days marked$/.test(str(p[0])) || str(p[1]) === '0'; }) && res.summary.some(function (p) { return /Days marked$/.test(str(p[0])); })) {
+      s.none = 'No attendance was marked for these dates.';   // a record with no marked day is a gap, not a clean record
+      return s;
+    }
     var rows = fmtRows(src, res.rows, o.today), cap = PRINT_CAPS[src] || 8, total = typeof res.total === 'number' ? res.total : rows.length;
     var multi = PER_SECTION[src] > 0 && Array.isArray(res.summary) && res.summary.length > PER_SECTION[src];
     var cols = Array.isArray(res.columns) ? res.columns.map(str) : [];

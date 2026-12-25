@@ -252,7 +252,7 @@
   .snap-sum dt { color: var(--muted); overflow-wrap: anywhere; }
   .snap-sum dd { margin: 0; font-weight: 600; text-align: right; }
   .snap-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin: .2rem 0; }
-  .snap-table th, .snap-table td { border-top: 1px solid var(--line); padding: .2rem .35rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .snap-table th, .snap-table td { border-top: 1px solid var(--line); padding: .2rem .35rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
   .snap-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: none; }
   #snapProjector { padding: .6rem .7rem; margin-bottom: .8rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card-2); }
   #snapProjector p { margin: 0 0 .5rem; font-weight: 600; }
@@ -593,15 +593,15 @@
           <option value="year">This school year</option>
           <option value="all">All dates</option>
         </select>
+        <div class="btn-row" style="margin-bottom:.7rem;">
+          <button class="small" id="snapPrintBtn" type="button" disabled>Print snapshot</button>
+          <button class="secondary small" id="snapPreviewBtn" type="button" disabled>Preview pages</button>
+        </div>
         <div id="snapProjector" hidden>
           <p>Hidden while Command Center is in projector mode.</p>
           <button class="secondary small" id="snapShowHereBtn" type="button">Show here</button>
         </div>
         <div id="snapBody" aria-live="polite"></div>
-        <div class="btn-row">
-          <button class="small" id="snapPrintBtn" type="button" disabled>Print snapshot</button>
-          <button class="secondary small" id="snapPreviewBtn" type="button" disabled>Preview pages</button>
-        </div>
         <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and anything that could belong to another student, and says so where something is missing.</p>
       </div>
 
@@ -3023,6 +3023,7 @@
       (r.range && r.range.from ? ' (' + full(r.range.from) + ' to ' + full(r.range.to) + ')' : '');
     var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, name: p.name });
     var area = snapEls.snapPrintArea;
+    document.getElementById('printArea').classList.remove('active');   // a roster printed earlier leaves its class list switched on: it must not ride along on a child's page
     area.textContent = '';
     var h = document.createElement('h2'); h.textContent = p.name; area.appendChild(h);
     var sub = document.createElement('p'); sub.className = 'p-sub';
