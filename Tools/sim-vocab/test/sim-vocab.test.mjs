@@ -65,7 +65,7 @@ for (const [slug, file] of Object.entries(PAGES)) {
 }
 eq(V.list('density-buoyancy').length + V.list('forces-and-motion').length + V.list('wave-explorer').length, 25, 'the three wired pages: 6 + 6 + 13 (114 also defines the words of its new scenes\' sheets)');
 eq(Object.values(PAGES).length, 7, 'seven literal lists');
-eq(V.slugs().reduce((n, s) => n + V.list(s).length, 0), 60, 'sixty definitions in all (seven for the new scenes of 114)');
+eq(V.slugs().reduce((n, s) => n + V.list(s).length, 0), 67, 'sixty-seven definitions in all (seven for the scenes of 114, seven for the tides of 102)');
 
 /* The lookups. */
 eq(V.define('density-buoyancy', 'DENSITY'), V.list('density-buoyancy')[0].definition, 'define() ignores case');
