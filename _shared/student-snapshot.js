@@ -166,7 +166,7 @@
 
   /* ===== WG01 part a: readers for ONE named student (006's snapshot only; see the header) ===== */
 
-  var MAX_TEXT = 120, MAX_NAME = 80, MAX_ID = 64;
+  var MAX_TEXT = 120, MAX_ID = 64;
 
   function normName(s) { return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().toLowerCase() : ''; }
   function plain(s) { return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : ''; }

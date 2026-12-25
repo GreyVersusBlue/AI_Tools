@@ -1,4 +1,4 @@
-// snapshot-readers-wg01.mjs — the second half of snapshot-readers.test.mjs (WG01 part a). Not run by itself.
+// _snapshot-readers-wg01.mjs — the second half of snapshot-readers.test.mjs (WG01 part a). Not run by itself.
 //
 // The readers of _shared/student-snapshot.js for ONE named student: flags, attendance (123), missing work (124),
 // family contacts (068). What it pins:
@@ -130,7 +130,6 @@ export async function runReaders({ SITE, SOURCE }) {
     const plan = CL.plan(CL.readEntries(rw.ls), CL.readRoster(rw.ls), [{ name: 'Ana Ruiz', date: '2026-12-08', method: 'Phone call', reason: 'Attendance', outcome: 'Called about absences.' }], { prefix: 'att' });
     ok(CL.append(rw.ls, plan.add).added === 1, 'ContactLog.append wrote an entry');
     // flags, as 006 writes them
-    let fdoc = SF.parse(null); fdoc = SF.set(fdoc, SAM1, 'absent', true, TODAY) || fdoc;
     rw.ls.setItem('crh_flags_v1', JSON.stringify(SF.set(SF.parse(null), SAM1, 'absent', true, TODAY)));
     const onDisk = rw.mem.get('alc_v1');
     ok(/^\{"v":1,"data":/.test(onDisk), 'the Store envelope is {v,data} on disk (what the reader unwraps)');
@@ -207,7 +206,6 @@ export async function runReaders({ SITE, SOURCE }) {
     const alcDoc = secs => ({ alc_v1: { v: 1, data: { v: 1, current: '', sections: secs } } });
     const day = (id, mark, d = '2026-12-02') => ({ [d]: { a: { [id]: mark }, l: {} } });
     const sec = (rosterName, students, days = {}) => ({ rosterName, students, days });
-    const absentCount = (o, who, range = null) => R.attendance(ctxOf(o, range), who).summary.length ? R.attendance(ctxOf(o, range), who).summary[0][1] : null;
     {
       // id beats name
       const o = alcDoc({ P1: sec('P1', [{ id: 'x1', name: 'Pat Kim' }, { id: 'x2', name: 'Sam Lee' }], { ...day('x1', 'A'), '2026-12-03': { a: { x2: 'T' }, l: {} } }) });

@@ -9595,6 +9595,19 @@ five tools.
 
 #### Major Features
 
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1075; (b) and (c) are open).** The readers
+  are built and tested but nothing calls them yet: `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)`
+  and `collect(ctx, who)` in `_shared/student-snapshot.js` (`ctx = { read(key), today, range }`, `range` null or
+  `{from, to}`; `who = { id, name, rosterName }` as `Roster.getStudents` gives it, never the preferred name;
+  `StudentSnapshot.rangeFor('30d'|'year'|'all', today)` gives the range). A result is
+  `{ source, tool, label, href, matchedBy, ambiguous, range, note, summary: [[label, value]], rows, followUpsDue? }` of plain
+  strings; when `ambiguous` is true, or nothing matched, `summary` and `rows` are empty and `note` says why (show `note`).
+  **(b) open:** the card in 006 (student and range pickers, one `<section>` per result with `textContent`, headings linking
+  to `href`, "No data" from `note`, the projector-mode rule A2, the print through PrintKit, `smoke-snapshot.mjs`). It must
+  stay out of `shareableRoster`, the CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
+  with the same wrong-student rules (an id beats a name; two same-name students in a section hide the source; a student
+  who left is not the new one of the same name). Part (a) suite: `npm run test:snapshot-readers`.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
   stable id by the eight tools that call `Roster.trackRenames`, and the dependency hint says which

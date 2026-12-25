@@ -123,7 +123,7 @@ for (const [name, from, to] of MUTANTS) {
 console.log(`snapshot-readers.test: ${killed}/${MUTANTS.length} mutants killed`);
 
 // ---- WG01 part a: the readers (second half). It lives in its own file so this one stays readable. ----
-const { runReaders } = await import('./snapshot-readers-wg01.mjs');
+const { runReaders } = await import('./_snapshot-readers-wg01.mjs');
 const rd = await runReaders({ SITE, SOURCE });
 failed += rd.failed;
 process.exit(failed ? 1 : 0);
