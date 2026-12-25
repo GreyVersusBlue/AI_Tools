@@ -474,7 +474,7 @@ try {
     await click(page, '#printKBtn');
     const k = await dom(), pK = pdfPages(await pdfNow());
     eq([k.sheets, k.keys, k.calls], [0, 1, 3], `${id}: Print answer key prints the key alone`);
-    ok(pW >= 1 && pW <= 3, `${id}: the worksheet is ${pW} pages`);
+    ok(pW >= 1 && pW <= 2, `${id}: the worksheet is ${pW} pages`);
     ok(pK >= 1 && pK <= 2, `${id}: the key is ${pK} pages`);
     eq(pBoth, pW + pK, `${id}: the key starts on its own page and leaves no blank page (${pW} + ${pK} = ${pBoth})`);
     await click(page, '#previewWBtn'); ok(await page.isVisible('.pk-preview'), `${id}: Preview opens`); await page.click('.pk-preview-close'); await settle(page, 100);
