@@ -42,7 +42,7 @@
      circles to shade). No marker-end anywhere (SimKit's copy keeps one since AI-132; none
      was needed).
 
-     THE TIDES VIEW (WS16, AI-495). A View choice at the top of the side column, "Phases" (everything above,
+     THE TIDES VIEW (WS16, AI-495). A View choice in the toolbar beside "Start from", "Phases" (everything above,
      unchanged, and the way every old link opens) or "Tides": the same Moon to drag, seen from above with
      exaggerated water bulges (the Moon's, and the Sun's, smaller and drawn in a different line style; what
      is filled is their sum), the label Spring tides / Neap tides / In between, and under it the day's tide
@@ -108,7 +108,7 @@
   .sim-stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 1.5))); }
   #panel [data-sim-readout="eclipse"] > dd, #panel [data-sim-readout="up"] > dd, #panel [data-sim-readout="height"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
 
-  /* the Tides view: its text is 28 units in the 900 by 600 picture, 24.3 px at the smallest the picture is drawn */
+  /* the Tides view: its text is 28 units in a 900 by 520 picture, 24.3 px drawn at the smallest width the page gives it (771 px) */
   #tides, #tideLabel { pointer-events: none; }
   #svg .tt { font-size: 28px; }
   #svg .tt-big { font-size: 40px; font-weight: 700; }
@@ -397,7 +397,7 @@
     return k === 'spring' ? 'The range is big' : k === 'neap' ? 'The range is small' : 'The range is changing';
   }
   function drawTides() {
-    var e = state.e, day = M.tideDay(e), t;
+    var e = state.e, day = M.tideDay(e);
     clear(tideLiveG); clear(tideLabelLive);
     /* the Sun, far off to the left, and the Moon's orbit */
     el('circle', { cx: -30, cy: 200, r: 64, 'class': 'mp-sunball' }, tideLiveG);
@@ -648,7 +648,8 @@
       draw();
       var kind = M.eclipse(state.e, state.nu, state.tilted).kind;
       if (kind !== lastKind) {
-        if (kind !== 'none') live.announce(kind === 'solar' ? 'Solar eclipse.' : 'Lunar eclipse.');
+        /* an eclipse is said in Phases only: the Tides view has none to show */
+        if (kind !== 'none' && state.view !== 'tides') live.announce(kind === 'solar' ? 'Solar eclipse.' : 'Lunar eclipse.');
         lastKind = kind;
       }
     }
