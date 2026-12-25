@@ -175,7 +175,7 @@
      Wide windows: the picture and its control bar on the left, the readouts on the right. Under 1100 px: the picture with
      the bar beside it, the readouts under both in three columns. The four area numbers are on the picture itself, so
      the readouts leave them to it here. */
-  .sd-hs.is-fullscreen { grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: max-content max-content max-content;
+  .sd-hs.is-fullscreen { grid-template-columns: minmax(0, 1fr) 450px; grid-template-rows: max-content max-content max-content;
     align-content: start; align-items: start; gap: 0.5rem 1rem; }
   .sd-hs.is-fullscreen #panel { display: contents; }
   .sd-hs.is-fullscreen #stage { grid-column: 1; grid-row: 1; justify-self: start; width: min(100%, calc((100vh - 1.5rem - var(--sd-bar, 9.5rem)) * 1.5)); }
@@ -197,7 +197,8 @@
   .sd-hs:not(.is-fullscreen) #outsHs .sim-readout > dd, .sd-hs:not(.is-fullscreen) #outs .sim-readout > dd { text-align: right; min-height: 1.3em; }
   .sd-hs.is-fullscreen #outsHs .sim-readout, .sd-hs.is-fullscreen #outs .sim-readout { flex-wrap: nowrap; }
   .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: nowrap; }
-  .sd-hs.is-fullscreen #outsHs [data-sim-readout="eld"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="els"] { flex-direction: column; align-items: stretch; }
+  @media (min-width: 1100px) { .sd-hs.is-fullscreen #outsHs [data-sim-readout="eld"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="els"] { flex-direction: column; align-items: stretch; } }
+  .sd-hs.is-fullscreen #outsBox .sim-readout { line-height: 1.02; }
   .sd-hs.is-fullscreen #outs [data-sim-readout="price"], .sd-hs.is-fullscreen #outs [data-sim-readout="qty"] { display: none; }
   .sd-hs #hsMain .sim-why, .sd-hs [data-sim-control="ctlKind"] .sim-why { display: none; }
   #hsNoteBox { display: block; }
@@ -576,7 +577,7 @@
     [[X(hd.q), Y(hd.p)], [X(hs.q), Y(hs.p)]].concat(c.kind === 'none' ? [] : [[ctlX(), Y(c.price)]]).forEach(function (pt) {
       placed.push({ l: pt[0] - HB, t: pt[1] - HB, r: pt[0] + HB, b: pt[1] + HB, res: true });
     });
-    placed.push({ l: X(e.q) - 10, t: Y(e.p) - 10, r: X(e.q) + 10, b: Y(e.p) + 10, res: true });
+    placed.push({ l: X(e.q) - 10, t: Y(e.p) - 10, r: X(e.q) + 10, b: Y(e.p) + 10, res: true, eq: true });
     if (ghosts) placed.push({ l: X(e0.q) - 10, t: Y(e0.p) - 10, r: X(e0.q) + 10, b: Y(e0.p) + 10, res: true });
     /* WH16: under a tax the wedge, its two dots and the two lines out to the axis are kept clear of the ordinary labels (E1 on the wedge)
        too; the area labels, which may sit beside them, ignore these boxes (res2) */
@@ -829,10 +830,30 @@
       }
       if (best) settle(lb, best, null, form);
     }
+    /* SNUG: a thin area (a revenue box under a small tax) takes a label on its ink alone (the box without the empty space over
+       the capitals and under the baseline), clear of every line but its own edges and of every label */
+    function trySnug(lb, form) {
+      var pl = lb.shape.poly, bx = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 }, best = null, bestD = 1e9, cen = lb.shape.cen, TOP = form.h * 0.25, BOT = form.h * 0.25;
+      pl.forEach(function (pt) { bx.l = Math.min(bx.l, pt.x); bx.r = Math.max(bx.r, pt.x); bx.t = Math.min(bx.t, pt.y); bx.b = Math.max(bx.b, pt.y); });
+      var own = ownKey(lb), ownEdges = obs.filter(function (ob) { return ob.own === own; }).map(function (ob) { return ob.s; });
+      for (var T = bx.t - TOP; T + form.h - BOT <= bx.b; T += 1) for (var L = bx.l; L + form.w <= bx.r; L += 4) {
+        var b = { l: L, t: T, r: L + form.w, b: T + form.h }, ink = { l: b.l, r: b.r, t: b.t + TOP, b: b.b - BOT };
+        if (!boxCorners(ink, 1).every(function (k) { return inPoly(k[0], k[1], pl); })) continue;
+        var pb = padded(ink, 1), bad = false, i;
+        if (!inArea(pb) || blocks(pb)) continue;
+        for (i = 0; i < obs.length; i++) if (!obs[i].soft && obs[i].own !== own && !ownEdges.some(function (es) { return alongSame(obs[i].s, es); }) && segHitsBox(obs[i].s, pb)) { bad = true; break; }
+        if (bad) continue;
+        for (i = 0; i < leaders.length; i++) if (segHitsBox(leaders[i], padded(b, 6))) { bad = true; break; }
+        if (bad) continue;
+        var d = Math.hypot(L + form.w / 2 - cen.x, T + form.h / 2 - cen.y);
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      if (best) settle(lb, best, null, form);
+    }
     /* may a leader run from (lx, ly) to the anchor? pass 1: crossing no line but its own area's; pass 2: lines allowed */
     function leaderOk(lb, L, pass) {
       var i, k, f;
-      for (i = 0; i < placed.length; i++) if (!placed[i].res2 && segHitsBox(L, padded(placed[i], 1))) return false;
+      for (i = 0; i < placed.length; i++) if (!placed[i].res2 && !(placed[i].eq && lb.key === 'wedge') && segHitsBox(L, padded(placed[i], 1))) return false;
       for (i = 0; i < leaders.length; i++) if (crossStrict(L, leaders[i]) || dSeg(L[0], L[1], leaders[i]) < 3 || dSeg(L[2], L[3], leaders[i]) < 6) return false;
       for (i = 0; i < drawn.length; i++) {
         if (drawn[i].k === lb.key.replace('area-', '')) continue;
@@ -851,6 +872,7 @@
     function ownKey(lb) { return lb.key === 'wedge' ? 'wedge' : lb.key.replace('area-', ''); }
     function tryBeside(lb, form, pass) {
       var sh = lb.shape, anchors = sh.anchors, cand = [];
+      if (!anchors.length && pass === 3) anchors = [{ x: sh.cen.x, y: sh.cen.y, d: 1 }];
       if (!anchors.length) return;
       var ymid = sh.cen.y, inv = 0;
       for (var T = AREA.t + 4; T + form.h <= AREA.b - 2; T += 6) for (var L = AREA.l + 4; L + form.w <= AREA.r - 2; L += 6) {
@@ -870,6 +892,14 @@
         cand.push({ b: b, near: near, cost: near[0].d + pen + (hitArea ? 120 : 0) });
       }
       cand.sort(function (u, v) { return u.cost - v.cost; });
+      /* third pass: a label may stand right against its own (tiny) area with no leader */
+      if (pass === 3 && lb.key !== 'wedge') {
+        for (var ti = 0; ti < cand.length; ti++) {
+          var tb = cand[ti].b;
+          if (anchors.some(function (an) { return Math.hypot(Math.max(tb.l - an.x, an.x - tb.r, 0), Math.max(tb.t - an.y, an.y - tb.b, 0)) <= 12; })) { settle(lb, tb, null, form); return; }
+        }
+        return;
+      }
       /* the wedge's own label may stand right beside the wedge with no leader (second pass) */
       if (pass === 2 && lb.key === 'wedge') {
         var wg = sh.seg;
@@ -895,18 +925,19 @@
     });
     /* inside with the long name, inside with the short, then beside with the long, then beside with the short */
     labels.forEach(function (lb) { if (lb.shape.poly) lb.forms.forEach(function (f) { if (!lb.done) tryInside(lb, f); }); });
+    labels.forEach(function (lb) { if (lb.shape.poly) lb.forms.forEach(function (f) { if (!lb.done) trySnug(lb, f); }); });
     var rest = labels.filter(function (lb) { return !lb.done; });
     rest.forEach(function (lb) {
       var own = ownKey(lb), ownEdges = obs.filter(function (ob) { return ob.own === own; }).map(function (ob) { return ob.s; });
       function mine(ob) { return ob.own === own || ownEdges.some(function (es) { return alongSame(ob.s, es); }); }
       lb.shape.anchors = anchorsOf(lb.shape).filter(function (a) {
-        return a.dot || !placed.some(function (pb) { return pb.res && !pb.res2 && a.x > pb.l - 2 && a.x < pb.r + 2 && a.y > pb.t - 2 && a.y < pb.b + 2; })
-          && !obs.some(function (ob) { return !mine(ob) && dSeg(a.x, a.y, ob.s) < (ob.ghost ? 2 : 4); });
+        return a.dot || !placed.some(function (pb) { var g = pb.eq ? -5 : 2; return pb.res && !pb.res2 && a.x > pb.l - g && a.x < pb.r + g && a.y > pb.t - g && a.y < pb.b + g; })
+          && !obs.some(function (ob) { return !mine(ob) && !ob.soft && dSeg(a.x, a.y, ob.s) < 3.5; });
       });
       lb.size = lb.shape.poly ? polyAreaPx(lb.shape.poly) : 0;
     });
     rest.sort(function (u, v) { return u.size - v.size; });
-    [1, 2].forEach(function (pass) {
+    [1, 2, 3].forEach(function (pass) {
       rest.forEach(function (lb) { lb.forms.forEach(function (f) { if (!lb.done) tryBeside(lb, f, pass); }); });
     });
     labels.forEach(function (lb) { if (!lb.done) { gLabels.removeChild(lb.t); lb.done = true; dropped.push(lb.key); if (lb.key !== 'wedge') hsDropped.push(lb.key.replace('area-', '')); } });
@@ -1002,7 +1033,7 @@
   /* the notes are one box: under the readouts in fullscreen, at the bottom of the side column (below every control) in the window,
      so a note coming or going never moves a control under the mouse */
   var noteBox = document.createElement('div'); noteBox.id = 'hsNoteBox';
-  [hsLegendEl, whyNoteEl, floorNoteEl, taxNoteEl, offNoteEl].forEach(function (n) { n.className = 'sd-hsnote'; n.hidden = true; noteBox.appendChild(n); });
+  [whyNoteEl, floorNoteEl, taxNoteEl, offNoteEl].forEach(function (n) { n.className = 'sd-hsnote'; n.hidden = true; noteBox.appendChild(n); });
   function placeNotes() {
     var fsn = $('simApp').classList.contains('is-fullscreen'), host = fsn ? $('outsHs') : $('hsNotes');
     if (noteBox.parentNode !== host) { if (fsn) host.appendChild(noteBox); else host.insertBefore(noteBox, host.firstChild); }
@@ -1089,7 +1120,6 @@
     var cut = [];
     if (ok) [['cs', 'consumer surplus'], ['ps', 'producer surplus'], ['rev', 'tax revenue'], ['dwl', 'deadweight loss']].forEach(function (k) { if (o.polys[k[0]] && o.polys[k[0]].off && S.show[k[0]]) cut.push(k[1]); });
     setNote(offNoteEl, cut.length ? 'The shading stops at the top of the chart; the dollar figure counts the whole area.' : '', 'Shading stops at the top.');
-    hsLegendEl.hidden = !hsLegend; hsLegendEl.textContent = hsLegend;
     var room = M.maxTax(S.market), by = M.maxTaxBy(S.market);
     if (room >= M.TAX.max) setNote(taxNoteEl, '');
     else if (room > 0) setNote(taxNoteEl, 'This market can carry a tax of up to ' + M.fmtD(room) + ': any more would leave ' + (by === 'sellers' ? 'sellers keeping less than $0, and this model does not allow a price below $0.' : 'fewer than ' + M.EQ_MIN + ' units sold.'),
