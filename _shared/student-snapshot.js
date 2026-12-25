@@ -598,7 +598,7 @@
     var ambiguous = liveDup || clash.length > 0;
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
     var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, onlyId = true;
-    var held = 0, edited = 0, unknown = 0;
+    var edited = 0, unknown = 0;
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (!isObj(e)) continue;
@@ -616,7 +616,7 @@
       }
       if (!proof) {
         if (!nameOk) continue;
-        if (ambiguous) { held++; continue; }
+        if (ambiguous) continue;
         if (staleDup) { unknown++; continue; }
         onlyId = false;
       }

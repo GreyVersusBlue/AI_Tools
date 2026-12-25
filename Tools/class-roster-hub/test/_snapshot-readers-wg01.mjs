@@ -891,7 +891,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: np_rosters ignored', "if (!studentsWith) consider('', false);", ""],
     ['contacts: another child\'s entry id is counted', "else { if (nameOk && !owner) unknown++; continue; }", "else { }"],
     ['contacts: this child\'s id does not prove', "proof = true;", "proof = false;"],
-    ['contacts: plain entries shown when ambiguous', "if (ambiguous) { held++; continue; }", ""],
+    ['contacts: plain entries shown when ambiguous', "if (ambiguous) continue;", ""],
     ['contacts: the student id is the first part after the date', "var i = id.lastIndexOf('-');", "var i = id.indexOf('-', 15);"],
     ['contacts: a name-keyed id proves another child', "if (sid && w.id && !nameKeyedId(sid)) {", "if (sid && w.id) {"],
     ['contacts: ambiguous says nothing about held entries', "if (total) notes.push('Only entries tied", "if (false) notes.push('Only entries tied"],
