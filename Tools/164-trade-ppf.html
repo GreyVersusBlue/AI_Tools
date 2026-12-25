@@ -621,8 +621,9 @@
   }
   /* The refusal sits where the top caption does (so the graphs keep their size); any change of step, scenario, numbers,
      rate, undo or reload takes it away. */
-  function say(msg, spoken) { var r = $('refusal'); r.textContent = msg || ''; $('topCaption').hidden = !!msg; if (msg) announce(spoken || msg); }
-  function clearRefusal() { var r = $('refusal'); r.textContent = ''; $('topCaption').hidden = false; }
+  function relayout() { if (stage && stage.isActive()) { fitLevel = 0; renderTexts(); fitStage(); } }
+  function say(msg, spoken) { var r = $('refusal'); r.textContent = msg || ''; $('topCaption').hidden = !!msg; if (msg) announce(spoken || msg); relayout(); }
+  function clearRefusal() { var r = $('refusal'); var was = !!r.textContent; r.textContent = ''; $('topCaption').hidden = false; if (was) relayout(); }
   function setRate(rate) {
     var chk = M.checkRate(spec, rate);
     if (!chk.ok) { say(chk.short || chk.words, chk.words); renderControls(); return false; }
@@ -916,14 +917,14 @@
     $('backBtn').setAttribute('aria-disabled', state.step <= 0 ? 'true' : 'false');
     $('nextBtn').setAttribute('aria-disabled', state.step >= LAST_STEP ? 'true' : 'false');
   }
-  /* On the stage the graphs must keep a readable height (200 px) whatever the names and the refusal take: give up the least
+  /* On the stage the graphs must keep a readable height (270 px) whatever the names and the refusal take: give up the least
      useful words first. */
   function fitStage() {
     var staged = stage && stage.isActive();
     if (!staged) { if (fitLevel) { fitLevel = 0; renderTexts(); } drawCharts(); return; }
     for (var lv = 0; lv <= 3; lv++) {
       fitLevel = lv; renderTexts();
-      if ($('box0').clientHeight >= 200) break;
+      if ($('box0').clientHeight >= 270) break;
     }
     drawCharts();
   }

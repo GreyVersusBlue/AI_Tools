@@ -577,7 +577,7 @@ try {
     const m = await probe(page);
     ok(m.problems.length === 0, `${w}x${h}: with a refusal showing: ${m.problems.slice(0, 3).join(' / ')}`);
     const hs = await page.$$eval('.chartbox', b => b.map(x => x.clientHeight));
-    ok(hs.every(x => x >= 190), `${w}x${h}: the graphs keep a readable height with a refusal (${hs})`);
+    ok(hs.every(x => x >= 250), `${w}x${h}: the graphs keep a readable height with a refusal (${hs})`);
     ok(await page.$eval('#worldLine', e => e.getBoundingClientRect().bottom <= window.innerHeight), `${w}x${h}: the world line is in the window`);
     await page.context().close();
   }
@@ -672,7 +672,7 @@ try {
     await stageOn(p3);
     const hs3 = await p3.$$eval('.chartbox', b => b.map(x => x.clientHeight)); eq(hs3[0], hs3[1], 'same-scale graphs are the same height even when the lines under them differ in length');
     await click(p3, '#exitBtn');
-    ok(await p3.$$eval('summary', ss => ss.every(x => x.getBoundingClientRect().height >= 43.5)), 'every summary is a 44 px target');
+    eq(await p3.$$eval('summary', ss => ss.filter(x => x.getBoundingClientRect().height > 0 && x.getBoundingClientRect().height < 43.5).map(x => x.textContent + ' ' + x.getBoundingClientRect().height)), [], 'every summary is a 44 px target');
     await p3.context().close();
     const fsx = fs.readFileSync(path.join(site, 'Tools/164-trade-ppf.html'), 'utf8') + fs.readFileSync(path.join(site, 'Tools/board-check/index-rows.json'), 'utf8') + fs.readFileSync(path.join(site, 'README.md'), 'utf8');
     ok(!/watch both end up beyond/.test(fsx), 'no card, row or README promises that both end up beyond their frontiers');
