@@ -1,0 +1,80 @@
+// An independent second copy of the 118 rows, built only from the fetched tables in src/ (no code shared with gen-data.mjs).
+import fs from 'node:fs';
+const read = f => fs.readFileSync('src/' + f, 'utf8');
+const pt = JSON.parse(read('pt-rows.json'));
+const rng = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// names + symbols: PubChem table
+const names = {}; pt.forEach(r => { names[+r.AtomicNumber] = { s: r.Symbol, n: r.Name === 'Aluminium' ? 'Aluminum' : r.Name === 'Caesium' ? 'Cesium' : r.Name }; });
+// CIAAW abridged: "Z Sym name value +- unc" or dash
+const cia = {};
+read('ciaaw-abridged.html').replace(/<[^>]*>/g, '|').replace(/&nbsp;/g, ' ').split('|').map(x => x.trim()).filter(Boolean).forEach((tok, i, a) => {
+  if (/^\d+$/.test(tok) && /^[A-Z][a-z]?$/.test(a[i + 1] || '') && +tok >= 1 && +tok <= 118 && +tok === Object.keys(cia).length + 1) {
+    // next tokens: symbol, name, value, ±, uncertainty OR —
+    const v = a[i + 3];
+    cia[+tok] = /^[0-9.]+( &plusmn; [0-9.]+)?$/.test(v) ? v.split(' ')[0] : null;
+  }
+});
+// longest-lived: CIAAW radioactive page
+const secs = { a: 365.25 * 864e2, ka: 365.25 * 864e5, Ma: 365.25 * 864e8, d: 864e2, h: 3600, min: 60, s: 1, ms: 1e-3 };
+const rad = {};
+{
+  const txt = read('ciaaw-radioactive.html').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').split('\n').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  let z = 0;
+  for (const l of txt) {
+    let m;
+    if ((m = /^(\d+) ([A-Z][a-z]?) [a-z]+ (\d+) ([\d.]+)\([\d.]+\) (a|ka|Ma|d|h|min|s|ms)$/.exec(l))) { z = +m[1]; rad[z] = [[+m[3], +m[4] * secs[m[5]]]]; }
+    else if (z && (m = /^(\d+) ([\d.]+)\([\d.]+\) (a|ka|Ma|d|h|min|s|ms)$/.exec(l))) rad[z].push([+m[1], +m[2] * secs[m[3]]]);
+  }
+}
+// Cordero radii: the periodictable.com list (96) with boron from the paper (84), cross-read against the Wikipedia table
+const cord = {};
+{
+  const byName = {}; Object.entries(names).forEach(([z, o]) => { byName[o.n.toLowerCase()] = +z; });
+  const t = read('ptcom-covalent.html').replace(/<[^>]*>/g, ' ');
+  for (const m of t.matchAll(/([A-Z][a-z]+)\s+(\d+)\s+pm/g)) if (byName[m[1].toLowerCase()]) cord[byName[m[1].toLowerCase()]] = +m[2];
+  cord[5] = 84;
+}
+// Pauling: both sources must agree
+const wikiEN = {};
+{
+  const L = read('wiki-EN.txt').split('\n'); const end = L.findIndex((l, i) => i > 5 && l.startsWith('|}'));
+  for (let i = 5; i < end; i++) { const m = /^\| (\d+) \|\| \w+ \|\|/.exec(L[i]); if (m) { const v = /^\| ([^ |]+)/.exec(L[i + 1]); wikiEN[+m[1]] = v && /^[\d.]+$/.test(v[1]) ? +v[1] : null; } }
+}
+// NIST eV
+const nist = {};
+read('nist-ie-neutral-eV.csv').split('\n').slice(1).forEach(l => { const c = l.split('","').map(x => x.replace(/^"?=?"+|"+,?$/g, '')); if (/^\d+$/.test(c[0])) nist[+c[0]] = { ev: parseFloat(c[5]), est: c[4] === '[' }; });
+const fam = {
+  alkali: [3, 11, 19, 37, 55, 87], 'alkaline-earth': [4, 12, 20, 38, 56, 88],
+  transition: [...rng(21, 30), ...rng(39, 48), ...rng(72, 80), ...rng(104, 108)], 'post-transition': [13, 31, 49, 50, 81, 82, 83, 84],
+  lanthanide: rng(57, 71), actinide: rng(89, 103), metalloid: [5, 14, 32, 33, 51, 52], nonmetal: [1, 6, 7, 8, 15, 16, 34],
+  halogen: [9, 17, 35, 53, 85], noble: [2, 10, 18, 36, 54, 86], unknown: rng(109, 118)
+};
+const metallicOf = { alkali: 'metal', 'alkaline-earth': 'metal', transition: 'metal', 'post-transition': 'metal', lanthanide: 'metal', actinide: 'metal', metalloid: 'metalloid', nonmetal: 'nonmetal', halogen: 'nonmetal', noble: 'nonmetal', unknown: null };
+const layout = `
+H . . . . . . . . . . . . . . . . He
+Li Be . . . . . . . . . . B C N O F Ne
+Na Mg . . . . . . . . . . Al Si P S Cl Ar
+K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr
+Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe
+Cs Ba * Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn
+Fr Ra ** Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og
+. . La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu .
+. . Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr .`.trim().split('\n').map(r => r.split(' '));
+const place = {}; layout.forEach((r, ri) => r.forEach((s, ci) => { if (!['.', '*', '**'].includes(s)) place[s] = [ri + 1, ci + 1]; }));
+const rows = [];
+for (let z = 1; z <= 118; z++) {
+  const { s, n } = names[z];
+  const f = Object.keys(fam).find(k => fam[k].includes(z));
+  const [row, col] = place[s];
+  let mass;
+  if (cia[z] === undefined || cia[z] === null) { if (!rad[z]) throw new Error("no mass for " + z); }
+  if (cia[z]) mass = cia[z]; else { const best = rad[z].slice().sort((a, b) => b[1] - a[1])[0][0]; mass = '[' + best + ']'; }
+  const p = pt[z - 1].Electronegativity === '' ? null : +pt[z - 1].Electronegativity, w = wikiEN[z] ?? null;
+  rows.push({ z, symbol: s, name: n, mass, family: f, metallic: metallicOf[f], row, col, period: row <= 7 ? row : row === 8 ? 6 : 7, group: row <= 7 ? col : null,
+    radius_pm: z <= 96 ? cord[z] : null, en_pauling: p === w ? p : null, ie1_kJmol: nist[z] ? Math.round(nist[z].ev * 96.48533212) : null, ie1Estimate: !!(nist[z] && nist[z].est) });
+}
+console.error(Object.entries(cia).filter(([z,v])=>v===null).map(x=>x[0]).join(","), Object.keys(cia).length, Object.keys(rad).length);
+const out = { _about: 'Independent second copy of the 118 rows of Tools/atom-builder/ab-table.js, built 2026-12-24 by script from the fetched source tables (CIAAW abridged and radioactive-elements tables; Cordero 2008 covalent radii via Wikipedia "Covalent radius" and periodictable.com; Pauling electronegativity from Wikipedia\'s data page and PubChem, kept where both agree; NIST ASD neutral-atom ionization energies in eV x 96.48533212 kJ/mol) with the family and layout choices typed again from the header of ab-table.js. The test compares every field of every row.', rows };
+fs.mkdirSync(process.argv[2], { recursive: true });
+fs.writeFileSync(process.argv[2] + '/periodic-118.json', JSON.stringify(out, null, 0).replace(/\{"z"/g, '\n{"z"') + '\n');
+console.log('rows', rows.length, 'bracket', rows.filter(r => r.mass[0] === '[').length, 'null radius', rows.filter(r => r.radius_pm === null).length, 'null en', rows.filter(r => r.en_pauling === null).length, 'null ie', rows.filter(r => r.ie1_kJmol === null).length);
