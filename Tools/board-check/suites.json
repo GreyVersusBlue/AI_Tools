@@ -840,6 +840,7 @@
     "Tools/wave-explorer/test/we-model.test.mjs",
     "Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "Tools/wave-explorer/test/smoke-we-scenes.mjs",
+    "Tools/wave-explorer/test/smoke-we-fix2.mjs",
     "Tools/density-buoyancy/test/db-model.test.mjs",
     "Tools/density-buoyancy/test/smoke-density-buoyancy.mjs",
     "Tools/plate-boundaries/test/pb-model.test.mjs",

@@ -485,8 +485,8 @@ try {
   await page.evaluate(() => window.sheet.render());
   ok(/No pulse is set/.test(await page.evaluate(() => document.getElementById('printArea').textContent)) && !/shows the pulse/.test(await page.evaluate(() => document.getElementById('printArea').textContent)), 'the wall sheet with no pulse does not say it shows the pulse');
   await preset('pt');
-  for (let i = 0; i < 4; i++) await page.click('#step');
-  ok(/Flat for an instant\. Nothing is lost\./.test(await page.textContent('#ovl')), 'Step from the start lands on the flat instant in four presses');
+  for (let i = 0; i < 2; i++) await page.click('#step');
+  ok(/Flat for an instant\. Nothing is lost\./.test(await page.textContent('#ovl')), 'Step from the opening moment (1.6 s) lands on the flat instant in two presses (0.8 s each)');
   await preset('pp');
   ok(/Waves pass through each other\./.test(await page.textContent('#passNote')), 'the line that matters is on the stage at the start of two pulses');
   const words = {};

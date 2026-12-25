@@ -386,6 +386,7 @@
     "test:wave-explorer": "node Tools/wave-explorer/test/we-model.test.mjs",
     "test:wave-explorer-smoke": "node Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "test:we-scenes": "node Tools/wave-explorer/test/smoke-we-scenes.mjs",
+    "test:we-fix2": "node Tools/wave-explorer/test/smoke-we-fix2.mjs",
     "test:density-buoyancy": "node Tools/density-buoyancy/test/db-model.test.mjs",
     "test:density-buoyancy-smoke": "node Tools/density-buoyancy/test/smoke-density-buoyancy.mjs",
     "test:plate-boundaries": "node Tools/plate-boundaries/test/pb-model.test.mjs",
