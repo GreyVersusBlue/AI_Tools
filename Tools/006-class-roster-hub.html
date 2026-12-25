@@ -289,6 +289,7 @@
   /* nothing on the sheet is under the base type (9 pt at the smallest), and a long unbroken word (a web address, a 60-letter name) breaks inside its cell */
   #snapPrintArea.snap-sheet, #snapPrintArea.snap-sheet * { overflow-wrap: anywhere; min-width: 0; }
   #snapPrintArea.snap-sheet .snap-table { table-layout: auto; max-width: 100%; }
+  #snapPrintArea.snap-sheet .snap-table th { overflow-wrap: normal; }   /* a heading (METHOD) is never broken to make room */
   #snapPrintArea.snap-sheet .snap-wrap { width: 100%; border-collapse: collapse; }
   #snapPrintArea.snap-sheet .snap-wrap > thead { display: table-header-group; }
   #snapPrintArea.snap-sheet .snap-wrap > thead > tr > td, #snapPrintArea.snap-sheet .snap-wrap > tbody > tr > td { padding: 0; border: 0; }
