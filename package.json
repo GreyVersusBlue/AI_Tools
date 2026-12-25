@@ -538,6 +538,7 @@
     "test:punnett-sets": "node Tools/punnett/test/pn-sets.test.mjs",
     "test:punnett-sets-smoke": "node Tools/punnett/test/smoke-punnett-sets.mjs",
     "test:punnett-pedigree": "node Tools/punnett/test/smoke-punnett-pedigree.mjs",
+    "test:punnett-fix2": "node Tools/punnett/test/smoke-punnett-fix2.mjs",
     "test:cell-explorer": "node Tools/cell-explorer/test/ce-data.test.mjs",
     "test:cell-explorer-smoke": "node Tools/cell-explorer/test/smoke-cell-explorer.mjs",
     "test:equation-balancer": "node Tools/equation-balancer/test/eb-model.test.mjs",

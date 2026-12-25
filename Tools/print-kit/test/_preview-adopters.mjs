@@ -443,9 +443,10 @@ export const PARTS = {
   2: ['049', '064', '092', '097', '118', '120', '121', '098', '100', '107', '108', '117', '090', '141', '146', '147', '150', '126', '143'],
   3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013', '163'],
   4: ['077', '019', '017', '046', '130', '135', '136', '123', '099', '113', '124', '151', '144', '088', '047', '048', '153', '158', '161'],
-  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162'],
+  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162', '103'],
 };
 
+const PAGES_103 = [2, 2, 2, 3];
 export const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
@@ -1883,6 +1884,25 @@ export const TOOLS = [
     states: [
       { name: 'a full Moon (preset full)', preset: 'full', pages: [1] },
       { name: 'a solar eclipse (preset solar)', preset: 'solar', pages: [1] },
+    ],
+  },
+  {
+    // 103 (AI-492, fix pass 2): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter. Nothing is stored; `after` sets the cross through the page's own setCross
+    // (the newer sets: cattle coat, ABO, X-linked) and, for the pedigree, picks the view and adds a child.
+    n: '103', file: '103-punnett-square-lab.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => {
+      if (s.cross) await page.evaluate(c => window.pn.setCross(Object.assign({ filled: false, draws: [] }, c)), s.cross);
+      if (s.pedigree) { await page.check('[data-sim-control="view"] input[value="pedigree"]'); await page.click('[data-sim-control="addKid"] button'); }
+    },
+    states: [
+      { name: 'a seed-shape cross (the older sets)', cross: { set: 'shape', p1: 'Rr', p2: 'Rr' }, pages: [PAGES_103[0]] },
+      { name: 'ABO, type A x type B (raised letters on the grid)', cross: { set: 'abo', p1: 'Ai', p2: 'Bi' }, pages: [PAGES_103[1]] },
+      { name: 'cattle coat, roan x roan', cross: { set: 'roan', p1: 'RW', p2: 'RW' }, pages: [PAGES_103[2]] },
+      { name: 'color vision, carrier mother x father with typical vision, with its pedigree', cross: { set: 'xlinked', p1: 'Bb', p2: 'BY' }, pedigree: true, pages: [PAGES_103[3]] },
     ],
   },
   {

@@ -1004,6 +1004,7 @@
     "Tools/punnett/test/pn-sets.test.mjs",
     "Tools/punnett/test/smoke-punnett-sets.mjs",
     "Tools/punnett/test/smoke-punnett-pedigree.mjs",
+    "Tools/punnett/test/smoke-punnett-fix2.mjs",
     "Tools/cell-explorer/test/ce-data.test.mjs",
     "Tools/cell-explorer/test/smoke-cell-explorer.mjs",
     "Tools/equation-balancer/test/eb-model.test.mjs",
