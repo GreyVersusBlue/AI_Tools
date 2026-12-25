@@ -265,7 +265,7 @@
     var s = SOURCES[source];
     return { source: source, tool: s.tool, label: s.label, href: s.href, matchedBy: null, ambiguous: false,
              range: rangeStr || '', note: note || '', summary: [], columns: s.columns.slice(), rows: [], total: 0,
-             teacherOnly: source === 'flags' };
+             teacherOnly: source === 'flags', noteTeacherOnly: false };
   }
   function blankResult(source, rangeStr, note) {
     var r = blankBase(source, rangeStr, note);
@@ -292,29 +292,69 @@
   /* An id that stands for a name (123's 'n:<name>', 124's 's1', or none), not for a student of 006's roster. */
   function nameKeyedId(id) { return typeof id !== 'string' || id === '' || id.slice(0, 2) === 'n:' || /^s\d{1,6}$/.test(id); }
 
-  /* Who else on this machine holds the name: the rosters (np_rosters, crh_students_v1 students and orphans) that list
-     it under another id, or without an id in another class. The same id in another roster (a moved student, a handoff
-     copy) is the same student and no clash. -> sorted roster names. A student who left may leave an orphan record. */
-  function otherHolders(ctx, key, w) {
-    var np = readDoc(ctx, 'np_rosters'), cr = readDoc(ctx, 'crh_students_v1'), out = {};
+  /* What the machine knows of its rosters, read once per reader call: np_rosters (who is on a class) and
+     crh_students_v1 (the ids; students and orphan records). When np_rosters is readable it decides which classes
+     exist (a class deleted in the Name Picker leaves its records behind in crh_students_v1 and is ignored); when it
+     is not, the records are all there is. -> { rosters: { name: { names: [normalized, with repeats], set, recs } },
+     owners: { id: { name, rosters } } } */
+  function machine(ctx) {
+    var np = readDoc(ctx, 'np_rosters'), cr = readDoc(ctx, 'crh_students_v1');
     var lists = isObj(np) ? np : {}, recs = isObj(cr) && isObj(cr.rosters) ? cr.rosters : {};
-    var names = {};
-    Object.keys(lists).forEach(function (r) { names[r] = true; });
-    Object.keys(recs).forEach(function (r) { names[r] = true; });
-    Object.keys(names).forEach(function (r) {
-      var rec = isObj(recs[r]) ? recs[r] : {}, studentsWith = 0;
+    var live = Object.keys(lists).length ? lists : recs, out = { rosters: Object.create(null), owners: Object.create(null) };
+    Object.keys(live).forEach(function (r) {
+      var rec = isObj(recs[r]) ? recs[r] : {}, students = Array.isArray(rec.students) ? rec.students : [], orphans = Array.isArray(rec.orphans) ? rec.orphans : [];
+      var names = [], set = Object.create(null), list = [];
+      function add(n) { var k = normName(n); if (k) { names.push(k); set[k] = true; } }
+      if (Array.isArray(lists[r])) lists[r].forEach(add);
+      students.forEach(function (st) {
+        if (!isObj(st)) return;
+        if (!Array.isArray(lists[r])) add(st.name);
+        else if (!set[normName(st.name)]) add(st.name);
+        list.push({ id: typeof st.id === 'string' ? st.id : '', name: normName(st.name), orphan: false });
+      });
+      orphans.forEach(function (st) { if (isObj(st)) list.push({ id: typeof st.id === 'string' ? st.id : '', name: normName(st.name), orphan: true }); });
+      out.rosters[r] = { names: names, set: set, recs: list };
+      list.forEach(function (x) {
+        if (!x.id) return;
+        var o = out.owners[x.id] || (out.owners[x.id] = { name: x.name, rosters: [] });
+        o.rosters.push(r);
+      });
+    });
+    return out;
+  }
+  /* Two classes that are copies of each other hold the same children (A/B-day copies, a duplicated class): they share at
+     least 5 names and at least 80% of the LARGER one's names. Only the two asked about, never chained. */
+  function isCopy(mach, a, b) {
+    var A = mach.rosters[a], B = mach.rosters[b];
+    if (!A || !B || a === b) return false;
+    var na = Object.keys(A.set), nb = Object.keys(B.set), inter = 0;
+    na.forEach(function (k) { if (B.set[k]) inter++; });
+    return inter >= 5 && inter * 5 >= 4 * Math.max(na.length, nb.length);
+  }
+  function machRoster(mach, r) { return mach.rosters[r] ? mach.rosters[r].names : []; }
+  function countOf(list, key) { var n = 0; list.forEach(function (k) { if (k === key) n++; }); return n; }
+
+  /* Who else on this machine holds the name: the classes that list it under another id, or without an id in another
+     class, or twice in one class. The same id in another class (a moved student, a handoff copy) is the same student;
+     a class that is a COPY of the student's own holds the same children, so the same name there is the same child
+     (unless the name stands twice in either). -> sorted class names. A student who left may leave an orphan record. */
+  function otherHolders(mach, key, w) {
+    var out = {}, own = mach.rosters[w.rosterName];
+    Object.keys(mach.rosters).forEach(function (r) {
+      var R = mach.rosters[r];
+      if (!R.set[key]) return;
+      var twice = countOf(R.names, key) > 1;
+      if (twice) { out[plain(r)] = true; return; }
+      if (r !== w.rosterName && own && isCopy(mach, r, w.rosterName) && countOf(own.names, key) < 2) return;
+      var studentsWith = 0;
       function consider(id, orphan) {
         var me = id !== '' ? id === w.id : (!orphan && r === w.rosterName);
         if (!me && w.id === '' && !orphan && r === w.rosterName) me = true;
         if (!me) out[plain(r)] = true;
       }
-      (Array.isArray(rec.students) ? rec.students : []).forEach(function (s) {
-        if (isObj(s) && normName(s.name) === key) { studentsWith++; consider(typeof s.id === 'string' ? s.id : '', false); }
-      });
-      if (!studentsWith) (Array.isArray(lists[r]) ? lists[r] : []).forEach(function (n) { if (normName(n) === key) consider('', false); });
-      (Array.isArray(rec.orphans) ? rec.orphans : []).forEach(function (s) {
-        if (isObj(s) && normName(s.name) === key) consider(typeof s.id === 'string' ? s.id : '', true);
-      });
+      R.recs.forEach(function (x) { if (!x.orphan && x.name === key) { studentsWith++; consider(x.id, false); } });
+      if (!studentsWith) consider('', false);
+      R.recs.forEach(function (x) { if (x.orphan && x.name === key) consider(x.id, true); });
     });
     return Object.keys(out).sort();
   }
@@ -335,10 +375,10 @@
     if (byId.length > 1) return { how: 'ambiguous' };
     if (byId.length === 1) return { how: 'id', sid: byId[0].id };    // an id is random per student: any section, whatever its class is called now
     if (!same.length) return { how: 'none' };
-    if (secRoster !== w.rosterName) return { how: 'found' };
+    if (secRoster !== w.rosterName) return { how: 'found', sid: same[0].id };
     if (same.length > 1) return { how: 'ambiguous' };
     if (typeof same[0].id !== 'string' || same[0].id === '') return { how: 'found' };
-    if (w.id && !nameKeyedId(same[0].id)) return { how: 'found' };
+    if (w.id && !nameKeyedId(same[0].id)) return { how: 'found', sid: same[0].id };
     return { how: 'name', sid: same[0].id };
   }
 
@@ -349,14 +389,26 @@
   function matchSections(ctx, doc, w, needs) {
     var out = { list: [], held: [], found: [], clash: [] };
     if (!isObj(doc) || !isObj(doc.sections)) return out;
-    var holders = null;
+    var mach = null, holders = null;
     Object.keys(doc.sections).forEach(function (name) {
       var s = doc.sections[name];
       if (!isObj(s) || !Array.isArray(s.students) || !needs(s)) return;
       var m = matchSection(s, w), label = cut(name, 40);
+      if (m.how === 'name' || (m.how === 'found' && m.sid && !nameKeyedId(m.sid))) {
+        if (mach === null) mach = machine(ctx);
+      }
       if (m.how === 'name') {
-        if (holders === null) holders = otherHolders(ctx, w.nameKey, w);
+        if (holders === null) holders = otherHolders(mach, w.nameKey, w);
         if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }
+      } else if (m.how === 'found' && m.sid && !nameKeyedId(m.sid)) {
+        // another real id that the machine knows as a live student of another class, same name: provably the other
+        // child (two live students of one name): nothing to say. A copy of this class holds the same child: say it.
+        var own = mach.owners[m.sid];
+        if (own && own.name === w.nameKey) {
+          var copies = own.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName); });
+          if (!own.rosters.some(function (r) { return r === w.rosterName || isCopy(mach, r, w.rosterName); })) return;
+          if (copies && countOf(machRoster(mach, w.rosterName), w.nameKey) < 2) m = { how: 'copy', sid: m.sid };   // a copy of this class: the same child (the name stands once)
+        }
       }
       if (m.how === 'ambiguous') out.held.push(label);
       else if (m.how === 'found') out.found.push(label);
@@ -364,7 +416,10 @@
     });
     return out;
   }
-  function howOf(list) { return list.every(function (m) { return m.how === 'id'; }) ? 'id' : 'name'; }
+  /* 'id' when every section is tied by id or is a copy of the student's class and one is tied by id; else 'name' */
+  function howOf(list) {
+    return list.every(function (m) { return m.how === 'id' || m.how === 'copy'; }) && list.some(function (m) { return m.how === 'id'; }) ? 'id' : 'name';
+  }
 
   /* The notes that explain what is held back or not matched. */
   function heldNote(label, m) {
@@ -378,12 +433,12 @@
   }
   /* The result for a 123/124 reader when no section can be shown. */
   function nothingShown(source, rs, m) {
-    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; return r; }
-    if (m.found.length) return blankResult(source, rs, foundNote(m));
+    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; return r; }
+    if (m.found.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; return f; }
     return noData(source, rs);
   }
   /* Of the matched sections, those that may be shown: when any section is held back only the id matches stay. */
-  function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id'; }) : m.list; }
+  function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id' || h.how === 'copy'; }) : m.list; }
 
   /* ---- flags (006's own key, by id) ---- */
   function readFlags(ctx, who) {
@@ -415,6 +470,11 @@
     // before the oldest day kept and that day is at the limit, the days before it are gone, not zero: the counts
     // start at the cutoff and the note and the range words say so.
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now()), cutoff = addDays(today, -ALC_KEEP_DAYS), keepNote = '', oldest = '';
+    if (rg.to !== null && rg.to < cutoff) {     // wholly before what 123 keeps: nothing there, which is not zero
+      var gone = blankResult('attendance', rangeText(rg), 'No attendance is kept for these dates: 123 keeps the last ' + ALC_KEEP_DAYS + ' days, from ' + cutoff + '.');
+      gone.matchedBy = howOf(list);
+      return gone;
+    }
     list.forEach(function (h) {
       Object.keys(h.section.days).forEach(function (d) { if (isIso(d) && (oldest === '' || d < oldest)) oldest = d; });
     });
@@ -447,6 +507,7 @@
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
     if (m.found.length) notes.push(foundNote(m));
+    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;
     if (keepNote) notes.push(keepNote);
     res.note = notes.join(' ');
     return res;
@@ -489,6 +550,7 @@
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Missing work', m)); }
     if (m.found.length) notes.push(foundNote(m));
+    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;
     res.note = notes.join(' ');
     return res;
   }
@@ -513,21 +575,40 @@
     if (ids && w.id && own(ids, w.id) && normName(ids[w.id])) { key = normName(ids[w.id]); how = 'id'; }
     if (!key) return noData('contacts', rs);
     // 068 keeps NAMES only, so the name must belong to this student alone on the whole machine
-    var held = [], dupIds = false;
-    if (ids) dupIds = Object.keys(ids).some(function (id) { return id !== w.id && normName(ids[id]) === key; });
-    var clash = otherHolders(ctx, key, w);
-    var ambiguous = dupIds || clash.length > 0;
+    var mach = machine(ctx), haveRosters = Object.keys(mach.rosters).length > 0;
+    var liveDup = false, staleDup = false;
+    if (ids) Object.keys(ids).forEach(function (id) {
+      if (id === w.id || normName(ids[id]) !== key) return;
+      var ow = mach.owners[id];
+      if (ow && ow.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName); }) && countOf(machRoster(mach, w.rosterName), key) < 2) return;   // a copy of this class: the same child
+      if (!haveRosters || ow) liveDup = true; else staleDup = true;    // a map entry no roster knows any more is a class made again, not a second student
+    });
+    var clash = otherHolders(mach, key, w);
+    var ambiguous = liveDup || clash.length > 0;
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
-    var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, kind, onlyId = true;
+    var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, onlyId = true;
+    var held = 0, edited = 0, unknown = 0;
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (!isObj(e)) continue;
       sid = entryStudentId(e);
-      kind = sid && w.id && !nameKeyedId(sid) ? (sid === w.id ? 'mine' : 'other') : 'plain';
-      if (kind === 'other') continue;                                   // another real id in the entry's own id: another child
-      if (kind === 'plain' && normName(e.student) !== key) continue;
-      if (kind === 'plain' && ambiguous) { held.push(i); continue; }   // the name is not this student's alone: held back
-      if (kind === 'plain') onlyId = false;
+      var nameOk = normName(e.student) === key, proof = false;
+      if (sid && w.id && !nameKeyedId(sid)) {
+        if (sid === w.id) {
+          if (!nameOk) { edited++; continue; }          // 068's Edit changed the name and kept the id: not this child's any more
+          proof = true;
+        } else {
+          var owner = mach.owners[sid];
+          if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }
+          else { if (nameOk && !owner) unknown++; continue; }   // another real id: another child (or a class made again)
+        }
+      }
+      if (!proof) {
+        if (!nameOk) continue;
+        if (ambiguous) { held++; continue; }
+        if (staleDup) { unknown++; continue; }
+        onlyId = false;
+      }
       total++;
       if (isIso(e.followUp)) { any = true; if (e.followUp <= today && e.followDone !== true) due++; }
       if (rg.from === null && rg.to === null ? true : inRange(rg, e.date)) mine.push({ i: i, e: e });
@@ -535,12 +616,14 @@
     var res = blankResult('contacts', rs), notes = [];
     if (ambiguous) {
       res.ambiguous = true;
-      if (clash.length) notes.push('Also on ' + listOf(clash) + ': the contact log keeps names only, so these entries cannot be told apart.');
+      if (clash.length) { notes.push('Also on ' + listOf(clash) + ': the contact log keeps names only, so these entries cannot be told apart.'); res.noteTeacherOnly = true; }
       else notes.push('Two students on the contact list share this name, so the entries under it cannot be told apart.');
       if (total) notes.push('Only entries tied to this student by id are shown; the rest are held back.');
     }
+    if (edited) notes.push(pl(edited, 'contact entry', 'contact entries') + ' made for this student now ' + (edited === 1 ? 'carries' : 'carry') + ' a different name, so ' + (edited === 1 ? 'it is' : 'they are') + ' held back.');
+    if (unknown && !ambiguous) notes.push('A record under this name was found in Family contacts but could not be matched to this student.');
     res.note = notes.join(' ');
-    if (!total) return ambiguous ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });
+    if (!total) return notes.length ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });
     res.followUpsDue = any ? due : null;
     res.matchedBy = how === 'id' || onlyId ? 'id' : 'name';
     res.summary.push(['Contacts', pl(mine.length, 'contact')]);

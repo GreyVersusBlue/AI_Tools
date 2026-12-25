@@ -152,7 +152,7 @@ export async function runReaders({ SITE, SOURCE }) {
     }
     {   // attendance, by id, real fixtures
       const a = R.attendance(real(), me);
-      eq([a.matchedBy, a.ambiguous, a.range, a.note], ['id', false, 'All dates', 'A record under this name was found in P3 but could not be matched to this student.'], 'attendance: id match, all dates; the other class\'s Sam Lee is told as found-not-matched, never shown');
+      eq([a.matchedBy, a.ambiguous, a.range, a.note], ['id', false, 'All dates', ''], 'attendance: id match, all dates; the other class\'s Sam Lee is provably another child (his id is a live student of P3): nothing is said, nothing shown');
       eq(a.summary, [['Absent', '6 absences'], ['Tardy', '3 tardies'], ['Excused', '2 days excused'], ['Days marked', '12']], 'attendance: counts in words, A / T / E apart, P only in the days marked');
       eq(a.rows.map(r => r[0]), ['2026-12-09', '2026-12-08', '2026-12-07', '2026-12-04', '2026-12-03', '2026-12-02', '2026-11-27', '2026-11-26', '2026-09-01', '2026-08-31'], 'attendance: the last 10 non-present days, newest first (P is not a row; the oldest, 08-20, is cut: 11 are non-present)');
       eq(a.rows[0], ['2026-12-09', 'Absent', 'P1'], 'attendance: a row is [date, word, section]');
@@ -627,7 +627,8 @@ export async function runReaders({ SITE, SOURCE }) {
       eq([c.ambiguous, c.matchedBy, c.rows.map(r => r[3]), c.summary[0]], [true, 'id', ['mine'], ['Contacts', '1 contact']], 'contacts: the same id proves this child: shown even when the name is ambiguous, the plain entry held back');
       ok(/Only entries tied to this student by id are shown; the rest are held back\./.test(c.note) && c.note.startsWith(clashNote), 'contacts: and the note says the rest is held back');
       eq(C({ pcl_entries_v1: [ent('Sam Lee', 'm', mw('x1', 'Block A-B')), ent('Sam Lee', 'o', mw('x3', 'Block A-B'))] }).rows.map(r => r[3]), ['m'], 'contacts: a class name with a hyphen does not confuse the id (the student id follows the last hyphen)');
-      eq(C({ pcl_entries_v1: [ent('Somebody Else', 'm', mw('x1'))] }).rows.map(r => r[3]), ['m'], 'contacts: an entry whose id is this student\'s is theirs whatever name it carries');
+      c = C({ pcl_entries_v1: [ent('Somebody Else', 'm', mw('x1'))] });
+      eq([c.rows, c.total, c.note], [[], 0, '1 contact entry made for this student now carries a different name, so it is held back.'], 'contacts: an entry whose id is this student\'s but whose name is not (068\'s Edit keeps the id) is not shown, not counted, and the note names no one');
       eq(C({ pcl_entries_v1: [ent('Sam Lee', 'x', 'mwt-notadate-P1-x3'), ent('Sam Lee', 'y', 'att-2026-12-01-sam-lee'), ent('Sam Lee', 'z', 5)] }).rows.length, 3, 'contacts: an id that is not 124\'s form proves nothing');
       eq(C({ pcl_entries_v1: [ent('Sam Lee', 'f')].map(e => ({ ...e, followUp: '2026-12-25' })) }).followUpsDue, 1, 'contacts: a follow-up due TODAY counts (on or before today)');
       eq(C({ pcl_entries_v1: [ent('Sam Lee', 'f', mw('x3'))].map(e => ({ ...e, followUp: '2026-12-20' })) }).followUpsDue, null, 'contacts: another child\'s follow-up is not this one\'s');
@@ -698,6 +699,103 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }, { id: 'c', title: 'C', due: '2026-10-01' }], cells: { a: { x1: 'L' }, c: { x1: 'L' } } } }), null), W('x1', 'S', 'P1')).summary[1], ['Turned in late', '2 assignments'], 'missing: with all dates, the undated late item is counted');
       eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }], cells: { a: { x1: 'M' } } } }), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1')).rows, [['A', 'No due date', 'P1']], 'missing: an undated missing item stays under any range and says no due date');
       function mwo2(secs) { return { mwt_v1: { v: 1, data: { v: 1, current: '', sections: secs } } }; }
+    }
+
+    // ===== 9c. fix pass 2 =====
+    {
+      const rec = (id, name) => ({ id, name, preferred: '', say: '' });
+      const docs = (np, cr) => ({ np_rosters: np, crh_students_v1: { version: 1, rosters: cr } });
+      const ent = (student, outcome, id, date = '2026-12-01') => ({ ...(id ? { id } : {}), student, date, method: 'Email', reason: 'Other', initials: '', outcome });
+      const C = (o, who = W('x1', 'Sam Lee')) => R.contacts(ctxOf(o), who);
+      const mw = (sid, cls = 'P1') => `mwt-2026-12-10-${cls}-${sid}`;
+      const world2 = docs({ P1: ['Sam Lee', 'Ana Ruiz'] }, { P1: { students: [rec('x1', 'Sam Lee'), rec('x2', 'Ana Ruiz')] } });
+      // 1. 068's Edit changes the student and keeps the id
+      let c = C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'talked about home', mw('x1'))] });
+      eq([c.rows, c.total, c.summary, c.note, c.ambiguous], [[], 0, [], '1 contact entry made for this student now carries a different name, so it is held back.', false], 'edit: an entry made for Sam and edited to Ana is not on Sam\'s page, not counted, and the note names no one');
+      ok(!/Ana|home/.test(c.note), 'edit: no other child\'s name or text in the note');
+      c = C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'talked about home', mw('x1'))] }, W('x2', 'Ana Ruiz'));
+      eq([c.rows.map(r => r[3]), c.matchedBy], [['talked about home'], 'name'], 'edit: on Ana\'s page it is judged by the name like any entry (the id\'s owner is named Sam, so the entry was edited)');
+      c = C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'a', mw('x1')), ent('Ana Ruiz', 'b', mw('x1'))] });
+      eq(c.note, '2 contact entries made for this student now carry a different name, so they are held back.', 'edit: plural');
+      eq(C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'a', mw('x1')), ent('Sam Lee', 'fine', mw('x1'))] }).rows.map(r => r[3]), ['fine'], 'edit: the others of the same child still show');
+      c = C({ pcl_entries_v1: [ent('Ana Ruiz', 'a', mw('x1'))] }, W('x2', 'Ana Ruiz'));
+      eq([c.rows, c.note], [[], 'A record under this name was found in Family contacts but could not be matched to this student.'], 'edit: with no roster data to say whose id it is, the name alone cannot decide: held back and said');
+      // 2. a class made again, no 068 map, 124's entry with the old id
+      c = C({ ...docs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'old', mw('xOLD'))] });
+      eq([c.matchedBy, c.ambiguous, c.rows, c.summary, c.note], [null, false, [], [], 'A record under this name was found in Family contacts but could not be matched to this student.'], 'remade: same name, another real id, nobody else of that name: the found note, not "no data"');
+      eq(C({ ...docs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'old', mw('xOLD')), ent('Sam Lee', 'typed')] }).rows.map(r => r[3]), ['typed'], 'remade: a typed entry still shows, the old-id one does not');
+      eq(C({ ...docs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'old', mw('xOLD'))] }).note.startsWith('Also on P3'), true, 'remade: another class of that name: the clash note instead');
+      // 4. the map's stale id is not a second student
+      const mapDoc = { pcl_idnames_v1: { roster: 'P1', ids: { xOLD: 'Sam Lee' } } };
+      c = C({ ...world2, ...mapDoc, pcl_entries_v1: [ent('Sam Lee', 'c')] });
+      eq([c.ambiguous, c.note], [false, 'A record under this name was found in Family contacts but could not be matched to this student.'], 'remade with a map: one child with an old id is not "two students"');
+      c = C({ ...docs({ P1: ['Sam Lee'], P2: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P2: { students: [rec('x2', 'Sam Lee')] } }), pcl_idnames_v1: { roster: 'P1', ids: { x2: 'Sam Lee' } }, pcl_entries_v1: [ent('Sam Lee', 'c')] });
+      ok(c.ambiguous, 'a second LIVE id with the name in the map is still ambiguous');
+      eq(C({ pcl_idnames_v1: { ids: { x2: 'Sam Lee' } }, pcl_entries_v1: [ent('Sam Lee', 'c')] }).note, 'Two students on the contact list share this name, so the entries under it cannot be told apart.', 'with no roster data the map\'s second id counts as a second student');
+      // 3. two live students of one name: the other Sam's record is not "could not be matched"
+      const alc3 = secs => ({ alc_v1: { v: 1, data: { v: 1, sections: secs } } });
+      const sec3 = (rosterName, students, days = {}) => ({ rosterName, students, days });
+      const two = docs({ P1: ['Sam Lee'], P5: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P5: { students: [rec('x5', 'Sam Lee')] } });
+      let a = R.attendance(ctxOf({ ...two, ...alc3({ P1: sec3('P1', [{ id: 'x1', name: 'Sam Lee' }]), P5: sec3('P5', [{ id: 'x5', name: 'Sam Lee' }], { '2026-12-01': { a: { x5: 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
+      eq([a.note, a.rows, a.noteTeacherOnly], ['', [], false], 'two live Sams: P1\'s page says nothing about P5\'s record (its id proves it is the other Sam\'s)');
+      a = R.attendance(ctxOf({ ...docs({ P1: ['Sam Lee'], P5: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P5: { students: [rec('x9', 'Sam Lee')] } }), ...alc3({ P1: sec3('P1', [{ id: 'x1', name: 'Sam Lee' }]), P5: sec3('P5', [{ id: 'xGONE', name: 'Sam Lee' }]) }) }), W('x1', 'Sam Lee', 'P1'));
+      eq(a.note, 'A record under this name was found in P5 but could not be matched to this student.', 'an id no roster knows (a class made again): still said');
+      // 5. notes that name a class are flagged for the teacher only
+      eq([C({ ...docs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'a')] }).noteTeacherOnly, C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'a', mw('x1'))] }).noteTeacherOnly, C({}).noteTeacherOnly], [true, false, false], 'a note naming another class is teacherOnly; the edited-entry note and an empty one are not');
+      a = R.attendance(ctxOf({ ...alc3({ Typed: sec3('', [{ id: 'n:sam lee', name: 'Sam Lee' }], { '2026-12-01': { a: { 'n:sam lee': 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
+      eq([a.noteTeacherOnly, R.attendance(ctxOf({}), W('x1', 'S')).noteTeacherOnly], [true, false], 'the found note names a section: teacherOnly');
+      // 6. a range that ends before what 123 keeps
+      const oldDays = alc3({ P1: sec3('P1', [{ id: 'x1', name: 'S' }], { '2026-06-10': { a: { x1: 'A' } }, '2026-12-01': { a: { x1: 'A' } } }) });
+      a = R.attendance(ctxOf(oldDays, { from: '2026-06-01', to: '2026-06-05' }), W('x1', 'S', 'P1'));
+      eq([a.summary, a.rows, a.range, a.note, a.matchedBy], [[], [], 'From 2026-06-01 to 2026-06-05', 'No attendance is kept for these dates: 123 keeps the last 200 days, from 2026-06-08.', 'id'], 'a range wholly before the cutoff: no zeros, words that are not backwards');
+      a = R.attendance(ctxOf(oldDays, { from: '2026-06-01', to: '2026-06-08' }), W('x1', 'S', 'P1'));
+      eq(a.summary.length > 0, true, 'a range that ends ON the cutoff day still reads');
+      // 7. a class deleted in the Name Picker (np_rosters) is not a clash; one that is only in the records is
+      eq(C({ ...docs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, Old9: { students: [rec('x9', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'a')] }).ambiguous, false, 'a class gone from np_rosters but still in the records is not a clash');
+      eq(C({ crh_students_v1: { version: 1, rosters: { P1: { students: [rec('x1', 'Sam Lee')] }, Old9: { students: [rec('x9', 'Sam Lee')] } } }, pcl_entries_v1: [ent('Sam Lee', 'a')] }).ambiguous, true, 'with no np_rosters to say which classes exist, the records are all there is');
+
+      // copies of a class (the Operator\'s rule: 5 shared names and 80% of the larger one)
+      const names = (p, n) => Array.from({ length: n }, (_, i) => `${p}${i}`);
+      const rost = (map) => { const np = {}, cr = {}; Object.entries(map).forEach(([r, l]) => { np[r] = l; cr[r] = { students: l.map(n => rec(`${r}:${n}`, n)) }; }); return docs(np, cr); };
+      const held = (map, r, name) => R.contacts(ctxOf({ ...rost(map), pcl_entries_v1: [ent(name, 'c')] }), W(`${r}:${name}`, name, r)).ambiguous;
+      const A100 = names('k', 100);
+      eq(held({ A: A100, B: A100 }, 'A', 'k5'), false, 'copies: two identical classes hold the same children');
+      eq(held({ A: A100, B: A100.slice(0, 80).concat(names('b', 20)) }, 'A', 'k5'), false, 'copies: 80% of the larger is a copy');
+      eq(held({ A: A100, B: A100.slice(0, 79).concat(names('b', 21)) }, 'A', 'k5'), true, 'copies: 79% is not');
+      eq(held({ A: A100, B: A100.slice(0, 80) }, 'A', 'k5'), false, 'copies: a smaller class that is all inside the larger: 80 of 100 is a copy');
+      eq(held({ A: A100, B: A100.slice(0, 79) }, 'A', 'k5'), true, 'copies: 79 of 100 is not');
+      eq(held({ A: names('k', 5), B: names('k', 5) }, 'A', 'k1'), false, 'copies: 5 shared names is enough');
+      eq(held({ A: names('k', 4), B: names('k', 4) }, 'A', 'k1'), true, 'copies: 4 shared names is not');
+      eq(held({ A: names('k', 6), B: names('k', 5) }, 'A', 'k1'), false, 'copies: 5 of 6 is 83%');
+      eq(held({ A: names('k', 7), B: names('k', 5) }, 'A', 'k1'), true, 'copies: 5 of 7 is 71%');
+      // not chained: A~B and B~C but A is not C
+      const AA = names('a', 20), BB = AA.slice(0, 16).concat(['m1', 'm2', 'm3', 'm4']), CC = BB.slice(4).concat(names('c', 4));
+      eq(held({ A: AA, B: BB }, 'A', 'a1'), false, 'chain: A~B');
+      eq(held({ A: AA, B: BB, C: CC }, 'B', 'm1'), false, 'chain: B~C, a name in B and C');
+      eq(held({ A: AA, B: BB, C: CC }, 'A', 'a10'), true, 'chain: C is a copy of B but not of A (12 of 20): the copy relation is not chained, so a name A shares with C is a clash for A');
+      eq(held({ A: AA, B: BB, C: CC.concat(['a2']) }, 'A', 'a2'), true, 'chain: a name that only C (not a copy of A) holds as well is still a clash for A');
+      // a name twice within one class stays a clash
+      eq(held({ A: A100, B: A100.concat(['k5']) }, 'A', 'k5'), true, 'copies: a name that stands twice in one of them stays a clash');
+      eq(held({ A: A100.concat(['k5']), B: A100 }, 'A', 'k5'), true, 'copies: ... also in the asking class');
+      // a copy with one new child of a name another class has
+      const D = names('d', 10).concat(['zed']);
+      eq(held({ A: A100, B: A100.concat(['zed']), D }, 'B', 'zed'), true, 'copies: the new child of a name another class (not a copy) has is a clash');
+      eq(held({ A: A100, B: A100.concat(['zed']), D }, 'B', 'k7'), false, 'copies: the others are not');
+      // an advisory drawn from several classes is not a copy
+      const adv = ['P1', 'P2', 'P3', 'P4', 'P5'].map(r => [r, names(r + 'n', 28)]);
+      const map5 = Object.fromEntries(adv); map5.Advisory = adv.flatMap(([, l]) => l.slice(0, 5));
+      eq(held(map5, 'P1', 'P1n2'), true, 'an advisory of 5 from each of 5 classes is not a copy: still held back');
+      eq(held(map5, 'P1', 'P1n20'), false, 'and a child who is in one class only is free');
+      // counting what is held back, as the teacher would see it
+      const cnt = map => { const heldKids = new Set(), kids = new Set(); Object.entries(map).forEach(([r, l]) => l.forEach(x => { kids.add(x); if (held(map, r, x)) heldKids.add(x); })); return [heldKids.size, kids.size]; };
+      const cl5 = Object.fromEntries([1, 2, 3, 4, 5].map(k => ['P' + k, names('K' + k + 'n', 28)]));
+      eq(cnt(cl5), [0, 140], 'held back: 5 different classes of 28: 0 of 140');
+      eq(cnt({ ...Object.fromEntries(Object.entries(cl5).map(([r, l]) => ['A ' + r, l])), ...Object.fromEntries(Object.entries(cl5).map(([r, l]) => ['B ' + r, l])) })[0], 0, 'held back: A/B copies of 5 classes: 0 (it was every child)');
+      eq(cnt({ ...cl5, 'P1 copy': cl5.P1 })[0], 0, 'held back: one duplicated class: 0 (it was 28)');
+      eq(cnt({ ...cl5, Advisory: Object.values(cl5).flatMap(l => l.slice(0, 5)) })[0], 25, 'held back: an advisory of 25 drawn from 5 classes: 25 (the ones in it)');
+      // a copy: the other class\'s sections of the same child are this child's
+      a = R.attendance(ctxOf({ ...rost({ A: A100, B: A100 }), ...alc3({ A: sec3('A', [{ id: 'A:k5', name: 'k5' }], { '2026-12-01': { a: { 'A:k5': 'A' } } }), B: sec3('B', [{ id: 'B:k5', name: 'k5' }], { '2026-12-02': { a: { 'B:k5': 'T' } } }) }) }), W('A:k5', 'k5', 'A'));
+      eq([a.matchedBy, a.note, a.rows.map(r => r[2] + r[1])], ['id', '', ['BTardy', 'AAbsent']], 'a copy class\'s section of the same child is shown, labelled, and says nothing');
     }
 
     // ===== 10. attention() is exactly what it was =====
