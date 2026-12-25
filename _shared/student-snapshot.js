@@ -35,43 +35,70 @@
 
      StudentSnapshot.readers.{ flags, attendance, missing, contacts }(ctx, who) -> result
      StudentSnapshot.collect(ctx, who) -> [flags, attendance, missing, contacts] results, in that order
-     StudentSnapshot.rangeFor(kind, today) -> { from, to } | null      kind '30d' | 'year' | 'all'
+     StudentSnapshot.rangeFor(kind, today) -> { from, to } | null | { error: 'range' }   kind '30d' | 'year' | 'all'
+                    'all' is null (every date). An unknown kind or a today that is not a real date is the MARKED ERROR
+                    { error: 'range', from: null, to: null }, which every reader refuses; it is never "all dates".
      StudentSnapshot.normName(s)    the same function as Roster.normKey (_shared/roster.js)
 
        ctx = { read(key), today, range }
          range   null / undefined = every date; { from, to } = 'YYYY-MM-DD' text, both ends included, either
-                 end may be null (open). A range with an end that is not a real date makes the reader give an
-                 empty result whose note says so (never "all dates" by accident).
+                 end may be null (open). A range with an end that is not a real date, or the marked error, makes
+                 the reader give an empty result whose note says so (never "all dates" by accident).
        who = { id, name, rosterName }   the roster record of one student, as Roster.getStudents gives it:
                  id (a '' or missing id is allowed: that student is found by name only), name (never the
                  preferred name), rosterName (the np_rosters name of the class they are on).
 
-       result = { source, tool, label, href, matchedBy, ambiguous, range, note, summary, rows, ...extra }
+       result = { source, tool, label, href, matchedBy, ambiguous, range, note, summary, columns, rows, total,
+                  teacherOnly, ...extra }
          source     'flags' | 'attendance' | 'missing' | 'contacts'
          tool       '006' | '123' | '124' | '068'      label  the heading        href  the tool's page file name
-         matchedBy  'id' | 'name' | null (null when nothing was found or the match was ambiguous)
-         ambiguous  true when two students could be this one: then summary and rows are empty, on purpose
+         matchedBy  'id' | 'name' | null. 'name' means the record was found by the student's NAME, not an id: part (b)
+                    prints "matched by name" beside it. null: nothing found, or nothing could be shown.
+         ambiguous  true when something that might be this student's was HELD BACK because it could be another's.
+                    summary and rows then hold only what is proved by id (often nothing), and note says what was held
          range      text saying what dates were used ('All dates', 'From 2026-11-27 to 2026-12-25'), or '' for flags
-         note       one plain sentence for the page when there is nothing to show or the match is unsafe, else ''
-         summary    [[label, value], ...] strings         rows  [[...], ...] strings (shapes below)
+         note       plain sentences for the page, or '': nothing found, something held back, a record found under the
+                    name but not matched, a range cut short. Show it whenever it is not ''.
+         summary    [[label, value], ...] strings. EMPTY, never zeros, when a record exists that could not be matched.
+         columns    the names of the cells of a row (['Date', 'Mark', 'Section'] ...), [] for flags
+         rows       [[...], ...] strings, capped (below)      total  how many rows there were before the cap
+         teacherOnly  true for flags: for the teacher's own screen, not for a sheet a family sees
          attendance rows [date, 'Absent' | 'Tardy' | 'Excused', section], the last 10 non-present days, newest first.
-                    Excused is its own count and is never called absent.
-         missing    rows [title, due date or 'No due date', section], missing items by due date; an item with no due
-                    date is kept whatever the range (it cannot be placed in one). Excused is not counted.
+                    Excused is its own count and is never called absent. 123 keeps only the last 200 days (the
+                    number is read in the suite from 123's own code): when the range starts before the oldest day
+                    kept and the store reaches back to the limit, counts start on the cutoff, and note and range say so.
+         missing    rows [title, due date or 'No due date', section], missing items by due date. A missing item with no
+                    due date stays under any range; a LATE item with no due date is counted only for all dates.
+                    Excused is not counted.
          contacts   rows [date, method, reason, outcome], the last 5 in the range, newest first, outcome cut at
                     120 characters (whole characters) plus an ellipsis. extra: followUpsDue (a number, or null
                     when no entry carries a follow-up date; not limited by the range).
 
-       MATCHING (a wrong student is the worst fault, so every doubt means "show nothing"):
-         123, 124   the section student with who.id (a section for another class, by rosterName, does not count),
-                    else the one student of the same normalized name, only in a section of the same rosterName, and
-                    only when that student's id is not another student's real id (a student who left and a new
-                    one of the same name are two people). Two same-name students in a section: ambiguous.
-         068        entries name the student as text: pcl_idnames_v1.ids[who.id] (follows a rename) else who.name,
-                    normalized. A second id in that map with the same name: ambiguous.
+       MATCHING (a wrong student is the worst fault, so every doubt means "hold it back and say so"):
+         123, 124   the section student with who.id, in ANY section whatever its class is now called (ids are random
+                    per student; a class renamed in 006 or a child moved keeps its id), each section labelled; else
+                    the one student of the same normalized name, only in a section of the same rosterName, and only
+                    when that student's id is not another student's real id, and only when no other roster (or
+                    orphan record) on the machine holds the name under another id. Two same-name students in a
+                    section: that section is ambiguous (held back, named in the note; sections matched by id stay).
+                    A name found but not accepted (another real id: a class made again or a student who left; a
+                    typed name in a section of no class; a section of another class) is said in the note, never
+                    shown, and never turned into zero counts.
+         068        entries name the student as text only: pcl_idnames_v1.ids[who.id] (follows a rename) else who.name,
+                    normalized. If ANY roster (np_rosters, crh_students_v1 students or orphans) holds that name under
+                    another id or without an id in another class, or a second id in the map has it: ambiguous, no
+                    rows ('Also on <class>: the contact log keeps names only ...'). The same id in another roster is
+                    no clash. An entry whose own id is 124's 'mwt-<date>-<class>-<student id>' with ANOTHER real
+                    student id is left out and not counted; with this student's id it is shown even when the name
+                    is ambiguous.
          flags      by id only.
          Names are compared with normName: case and runs of spaces do not matter; accents and punctuation DO (José
-         is not Jose). The preferred name is never used. */
+         is not Jose). The preferred name is never used.
+
+       KNOWN LIMITS (cannot be told from the stored data): 123 itself moves the marks of a student who left to a
+       new student of the same name (syncStudents); a typed name (123 'n:', 124 's1', 068) of a child who left, then
+       a new child of that name after the roster was made again with no trace of the old id; two children of one name
+       in different classes in 068 when neither roster holds the name any more. */
 (function (root) {
   'use strict';
 
