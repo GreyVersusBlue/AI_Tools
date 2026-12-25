@@ -586,14 +586,16 @@ try {
       /* a text against a drawn mark or a wall: the legend line items do not run into each other's swatches */
       const marks = [...document.querySelectorAll('#svg .we-key-sum, #svg .we-key-p1, #svg .we-key-p2, #svg circle.we-anti, #svg rect.we-node')].filter(e => parseFloat(e.getAttribute('cy') || e.getAttribute('y') || 0) > 340);
       marks.forEach(m => { const r = m.getBoundingClientRect(); texts.forEach(t => { const a = t.r; if (a[0] < r.right - 1 && r.left + 1 < a[2] && a[1] < r.bottom - 1 && r.top + 1 < a[3]) out.push('a swatch is on a word: ' + t.s); }); });
+      const orr = document.querySelector('.sim-readouts').getBoundingClientRect();
       const q = document.querySelector('.sim-predict'), qr = q && !q.hidden ? q.getBoundingClientRect() : null;
-      return { what, win, stage: [sv.left, sv.top, sv.right, Math.max(sv.bottom, pl.bottom)], plot: [pl.top, pl.bottom], minPx: texts.length ? Math.min(...texts.map(t => t.px)) : null, n: texts.length, problems: out,
+      return { what, win, outs: orr.bottom, stage: [sv.left, sv.top, sv.right, Math.max(sv.bottom, pl.bottom)], plot: [pl.top, pl.bottom], minPx: texts.length ? Math.min(...texts.map(t => t.px)) : null, n: texts.length, problems: out,
         q: qr ? [qr.top, qr.bottom, qr.left, qr.right] : null, app: [document.getElementById('simApp').scrollHeight, document.getElementById('simApp').clientHeight] };
     }, { what });
     const m = await measure('open');
     ok(m.stage[0] >= -0.5 && m.stage[1] >= -0.5 && m.stage[2] <= m.win.w + 0.5 && m.stage[3] <= m.win.h + 0.5, `${label} ${sceneId}: the picture and the graph are whole in the window (${m.stage.map(Math.round)} in ${m.win.w}x${m.win.h})`);
     ok(m.n > 0 && m.minPx >= 24 - 0.05, `${label} ${sceneId}: stage text is ${m.minPx && m.minPx.toFixed(1)} px, 24 or more`);
     eq(m.problems, [], `${label} ${sceneId}: every text inside the picture and no two overlapping`);
+    ok(m.outs <= m.win.h + 0.5, `${label} ${sceneId}: the readouts end at ${Math.round(m.outs)}, inside the ${m.win.h} px window (without scrolling)`);
     if (SHOTS) await fp.screenshot({ path: path.join(SHOTS, `fit-${sceneId}-${w}x${h}${DEJAVU}.png`) });
     if (withQuestion) {
       await fp.evaluate(() => window.we.ask());
@@ -615,6 +617,15 @@ try {
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
     for (const id of ['pt', 'pu', 'wp', 'h1', 'h3', 'h4']) await fit(w, h, `${w}x${h}`, id, id === 'pt' || id === 'h3' || id === 'wp');
   }
+  /* the page itself (not fullscreen) at 1280x720: stage text 24 px or more */
+  const pp2 = await prepPage(browser, BASE, { width: 1280, height: 720 });
+  await pp2.goto(URL_PAGE); await settle(pp2, 300);
+  for (const id of ['pt', 'wp', 'h3']) {
+    await pp2.selectOption('#preset', id); await settle(pp2, 80);
+    const px = await pp2.evaluate(() => { const sc = document.getElementById('svg').getBoundingClientRect().width / 900; return Math.min(...[...document.querySelectorAll('#svg text.we-s')].map(t => parseFloat(getComputedStyle(t).fontSize) * sc)); });
+    ok(px >= 24, `the page at 1280x720, ${id}: stage text is ${px.toFixed(2)} px, 24 or more`);
+  }
+  await pp2.close();
   /* 360 px: no sideways scroll, in every scene */
   const np = await prepPage(browser, BASE, { width: 360, height: 740 });
   await np.goto(URL_PAGE); await settle(np, 300);
