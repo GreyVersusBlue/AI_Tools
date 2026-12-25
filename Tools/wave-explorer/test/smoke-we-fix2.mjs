@@ -323,7 +323,8 @@ try {
       ok(r.rows.every(x => x[1] === '' && x[2] === '' && x[3] === ''), `7. harmonic ${h}: every row's three cells are blank for the student`);
       eq(r.kr[h - 1].slice(0, 4), [String(h), String(h), String(h + 1), String(h)], `7. harmonic ${h}: the key has loops, nodes and antinodes`);
       ok(r.kr.every(x => x.every(c => c !== '')), `7. harmonic ${h}: and the key's table is full`);
-      ok(/count its loops, nodes and antinodes/.test(r.cap), `7. harmonic ${h}: the caption says what to fill in`);
+      ok(/count its loops, nodes and antinodes, then do the others/.test(r.cap), `7. harmonic ${h}: the caption says what to fill in, all four rows`);
+      eq(r.kr.map(x => x.slice(4)), [1, 2, 3, 4].map(n => [(12 / n).toFixed(2), (n * 0.25).toFixed(2), '3.00']), `7. harmonic ${h}: the key's wavelengths, frequencies and speeds are right (12 / n, n / 4, 3)`);
     }
   }
 
@@ -345,6 +346,7 @@ try {
       const kt = await page.evaluate(() => document.querySelector('#printArea .we-key').textContent);
       ok(want_.test(kt), `8. pulses ${p1}, ${p2}: the key says ${want_}`);
       if (p1 === 0 || p2 === 0) ok(!/where they meet|the two pulses overlap|they overlap|each pulse has the same/.test(kt) && !/the two pulses overlap/.test(t), `8. pulses ${p1}, ${p2}: no words for a second pulse that is not there`);
+      if (p1 === 0 && p2 === 0) ok(!/one pulse|passes along/.test(kt), `8. no pulse at all: the key does not go on about one pulse`);
     }
   }
 

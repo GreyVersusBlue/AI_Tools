@@ -190,7 +190,7 @@ try {
   const outgoing = await dotsY();
   ok(near(Math.max(...outgoing), 1.5 * WU, 0.8) && Math.min(...outgoing) > -1, 'it comes back upside down, a trough of the same size (' + Math.max(...outgoing).toFixed(1) + ' px down)');
   ok(/stays|fixed/.test(await page.textContent('#sceneNote')) || /upside down/.test(await page.textContent('#sceneNote')), 'the wall words');
-  ok(/A wall turns a pulse upside down\./.test(await page.textContent('#svg')), 'the picture says what a wall does');
+  ok(/A fixed end turns a pulse upside down\./.test(await page.textContent('#svg')), 'the picture says what a wall does');
   eq(await page.evaluate(() => document.querySelectorAll('.we-wall').length), 2, 'two walls');
 
   /* ── 4. THE WALL: standing waves ── */

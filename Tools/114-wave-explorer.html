@@ -440,7 +440,7 @@
         keyLine(live, 740, 29, 'we-key-sum'); el('text', { x: 800, y: 38, 'class': 'we-s' }, live, 'sum');
       }
     } else {
-      el('text', { x: 16, y: 386, 'class': 'we-s' }, live, 'A wall turns a pulse upside down.');
+      el('text', { x: 16, y: 386, 'class': 'we-s' }, live, 'A fixed end turns a pulse upside down.');
     }
     markG.setAttribute('transform', 'translate(' + f1(mx) + ' ' + f1(my) + ')');
     sceneReadouts(c);
@@ -1248,6 +1248,7 @@
       (Math.abs(p1 + p2) < 1e-9 ? ': flat for an instant, and nothing is lost, since the pulses carry on.' : '.');
   }
   function pulsesKeyWhy(p1, p2) {
+    if (p1 === 0 && p2 === 0) return 'Set a crest or a trough on the page, then print again, to see two pulses add.';
     if (p1 === 0 || p2 === 0) return 'What happened, and why: with one pulse nothing overlaps, so the string is just the pulse. It passes along the string and keeps its shape, size and speed.';
     return 'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.';
   }
@@ -1299,7 +1300,7 @@
         ],
         prompts: [{ label: 'My prediction: how many nodes and how many antinodes will this harmonic have?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
         tables: [
-          { caption: 'λ = 2 × 6 m ÷ n,  f = n × the first (0.25 Hz),  v = f × λ. λ and f are filled in for the harmonic on screen; count its loops, nodes and antinodes.',
+          { caption: 'λ = 2 × 6 m ÷ n,  f = n × the first (0.25 Hz),  v = f × λ. λ and f are filled in for this harmonic; count its loops, nodes and antinodes, then do the others.',
             cols: ['n', 'Loops', 'Nodes', 'Antinodes', 'λ (m)', 'f (Hz)', 'f × λ (m/s)'], rows: hrows }
         ],
         vocab: sceneWordList()
