@@ -742,6 +742,18 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(a.note, 'A record under this name was found in P5 but could not be matched to this student.', 'an id no roster knows (a class made again): still said');
       const lone = R.attendance(ctxOf({ ...docs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] } }), ...alc3({ P1: sec3('P1', [{ id: 'x1', name: 'Sam Lee' }], { '2026-12-01': { a: { x1: 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
       eq([lone.note, lone.rows.length, lone.noteTeacherOnly], ['', 1, false], 'one Sam: no note, and nothing flagged for the teacher only');
+      // the third check: an entry logged from the B-day copy of the class; a same-name child who left another class
+      {
+        const many = ['Ann A', 'Ben B', 'Cal C', 'Dee D', 'Eve E', 'Fay F'], stu = p => [rec(p + 's', 'Sam Lee'), ...many.map((n, i) => rec(p + i, n))], all = ['Sam Lee', ...many];
+        const ab = docs({ A: all, B: all }, { A: { students: stu('a') }, B: { students: stu('b') } });
+        const e = [ent('Sam Lee', 'from B', mw('bs')), ent('Sam Lee', 'typed')];
+        eq(['A', 'B'].map(r => { const c = R.contacts(ctxOf({ ...ab, pcl_entries_v1: e }), W(r === 'A' ? 'as' : 'bs', 'Sam Lee', r)); return [c.total, c.note, c.ambiguous]; }), [[2, '', false], [2, '', false]], 'A/B copies: an entry logged from either copy is on the child\'s page from both');
+        const two5 = { ...ab, ...docs({ A: all, P5: ['Sam Lee', 'Zed Z'] }, { A: { students: stu('a') }, P5: { students: [rec('p5s', 'Sam Lee')] } }) };
+        eq(R.contacts(ctxOf({ ...two5, pcl_entries_v1: [e[0], ent('Sam Lee', 'of P5', mw('p5s'))] }), W('as', 'Sam Lee', 'A')).total, 0, 'the same id shortcut never takes a class that is not a copy');
+        const gone = docs({ P1: ['Sam Lee', 'Q R'], P5: ['T U'] }, { P1: { students: [rec('x1', 'Sam Lee'), rec('x2', 'Q R')] }, P5: { students: [rec('x6', 'T U')], orphans: [rec('x5', 'Sam Lee')] } });
+        const c = R.contacts(ctxOf({ ...gone, pcl_entries_v1: [ent('Sam Lee', 'about P5 Sam')] }), W('x1', 'Sam Lee', 'P1'));
+        eq([c.ambiguous, c.rows, /P5/.test(c.note)], [true, [], true], 'a same-name child who left P5 (his record is kept): the entries under the name are still held back');
+      }
       // 5. notes that name a class are flagged for the teacher only
       eq([C({ ...docs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'a')] }).noteTeacherOnly, C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'a', mw('x1'))] }).noteTeacherOnly, C({}).noteTeacherOnly], [true, false, false], 'a note naming another class is teacherOnly; the edited-entry note and an empty one are not');
       a = R.attendance(ctxOf({ ...alc3({ Typed: sec3('', [{ id: 'n:sam lee', name: 'Sam Lee' }], { '2026-12-01': { a: { 'n:sam lee': 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
@@ -890,7 +902,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: another roster\'s same name is no clash', "var ambiguous = liveDup || clash.length > 0;", "var ambiguous = liveDup;"],
     ['contacts: a moved child (same id) is a clash', "var me = id !== '' ? id === w.id : (!orphan && r === w.rosterName);", "var me = !orphan && r === w.rosterName;"],
     ['contacts: orphans ignored', "R.recs.forEach(function (x) { if (x.orphan && x.name === key) consider(x.id, true); });", ""],
-    ['contacts: np_rosters ignored', "if (!studentsWith) consider('', false);", ""],
+    ['contacts: np_rosters ignored', "if (!studentsWith && R.set[key]) consider('', false);", ""],
     ['contacts: another child\'s entry id is counted', "else { if (nameOk && !owner) unknown++; continue; }", "else { }"],
     ['contacts: this child\'s id does not prove', "proof = true;", "proof = false;"],
     ['contacts: plain entries shown when ambiguous', "if (ambiguous) continue;", ""],
@@ -917,7 +929,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: follow-up due today missed', "if (e.followUp <= today && e.followDone !== true) due++; }\n      if (rg", "if (e.followUp < today && e.followDone !== true) due++; }\n      if (rg"],
     ['edit: name need not agree with the id', "if (!nameOk) { edited++; continue; }", "if (!nameOk) { proof = true; }"],
     ['edit: no note for held edited entries', "if (edited) notes.push(", "if (false) notes.push("],
-    ['edit: the edited entry is dropped on the new name\'s page', "if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }\n          else {", "if (false) { }\n          else {"],
+    ['edit: the edited entry is dropped on the new name\'s page', "if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }\n          else if (nameOk", "if (false) { }\n          else if (nameOk"],
     ['remade: silent when the old id is unknown', "if (nameOk && !owner) unknown++; continue; }", "continue; }"],
     ['remade: the found note shown with a clash too', "if (unknown && !ambiguous) notes.push(", "if (unknown) notes.push("],
     ['map: a stale id counts as a second student', "if (!haveRosters || ow) liveDup = true; else staleDup = true;", "liveDup = true;"],
@@ -933,6 +945,8 @@ export async function runReaders({ SITE, SOURCE }) {
 
     ['copies: a copy section of the same child is not shown', "m = { how: 'copy', sid: m.sid };", ""],
     ['copies: a copy section counted as name', "return list.every(function (m) { return m.how === 'id' || m.how === 'copy'; })", "return list.every(function (m) { return m.how === 'id'; })"],
+    ['copies: an entry logged from the copy is skipped', "else if (nameOk && copyTwin(mach, owner, w, key)) proof = true;", ""],
+    ['holders: a child who left is forgotten', "if (!R.set[key] && !left) return;", "if (!R.set[key]) return;"],
     ['found: the other live Sam is not said', "{ out.other.push(label); return; }", "return;"],
     ['found: the other live Sam is called unmatched', "{ out.other.push(label); return; }", "{ out.found.push(label); return; }"],
     ['note: teacherOnly lost on a clash', "res.noteTeacherOnly = true; }\n      else notes.push('Two", "}\n      else notes.push('Two"],

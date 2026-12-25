@@ -9623,6 +9623,7 @@ five tools.
   student of the same name; a typed name (123 `n:`, 124 `s1`, 068) of a child who left, when the roster was then made
   again and nothing keeps the old id; two children of one name in 068 when no roster any longer holds the name.
   Part (a) suite: `npm run test:snapshot-readers`.
+  Known limits: a different new child of the same name added to each copy of a class counts as one child (2 of 28,960 random asks); `noteTeacherOnly` covers the whole note, so part (b) prints the 200-day sentence itself.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
   stable id by the eight tools that call `Roster.trackRenames`, and the dependency hint says which

@@ -345,6 +345,12 @@
   function machRoster(mach, r) { return mach.rosters[r] ? mach.rosters[r].names : []; }
   function countOf(list, key) { var n = 0; list.forEach(function (k) { if (k === key) n++; }); return n; }
 
+  /* An id that is only on copies of the student's class, where the name stands once: the same child under the copy's id */
+  function copyTwin(mach, owner, w, key) {
+    return !!owner && owner.name === key && owner.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName) && countOf(machRoster(mach, r), key) < 2; }) &&
+      countOf(machRoster(mach, w.rosterName), key) < 2;
+  }
+
   /* Who else on this machine holds the name: the classes that list it under another id, or without an id in another
      class, or twice in one class. The same id in another class (a moved student, a handoff copy) is the same student;
      a class that is a COPY of the student's own holds the same children, so the same name there is the same child
@@ -353,7 +359,8 @@
     var out = {}, own = mach.rosters[w.rosterName];
     Object.keys(mach.rosters).forEach(function (r) {
       var R = mach.rosters[r];
-      if (!R.set[key]) return;
+      var left = R.recs.some(function (x) { return x.orphan && x.name === key; });   // a child who left that class but whose record is kept
+      if (!R.set[key] && !left) return;
       var twice = countOf(R.names, key) > 1;
       if (twice) { out[plain(r)] = true; return; }
       if (r !== w.rosterName && own && isCopy(mach, r, w.rosterName) && countOf(own.names, key) < 2) return;
@@ -364,7 +371,7 @@
         if (!me) out[plain(r)] = true;
       }
       R.recs.forEach(function (x) { if (!x.orphan && x.name === key) { studentsWith++; consider(x.id, false); } });
-      if (!studentsWith) consider('', false);
+      if (!studentsWith && R.set[key]) consider('', false);
       R.recs.forEach(function (x) { if (x.orphan && x.name === key) consider(x.id, true); });
     });
     return Object.keys(out).sort();
@@ -615,6 +622,7 @@
         } else {
           var owner = mach.owners[sid];
           if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }
+          else if (nameOk && copyTwin(mach, owner, w, key)) proof = true;   // logged from the B-day copy of this class: this child
           else { if (nameOk && !owner) unknown++; continue; }   // another real id: another child (or a class made again)
         }
       }
