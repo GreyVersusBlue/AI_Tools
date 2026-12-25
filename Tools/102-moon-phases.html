@@ -46,7 +46,7 @@
      unchanged, and the way every old link opens) or "Tides": the same Moon to drag, seen from above with
      exaggerated water bulges (the Moon's, and the Sun's, smaller and drawn in a different line style; what
      is filled is their sum), the label Spring tides / Neap tides / In between, and under it the day's tide
-     graph for an invented harbour. THE MOON IS HELD WHERE IT IS AT NOON for the 24 hours of the graph: e is
+     graph for an invented harbor. THE MOON IS HELD WHERE IT IS AT NOON for the 24 hours of the graph: e is
      the angle at noon, and the 12.42 hours of the Moon's wave already carry the Moon's own drift of about
      12 degrees a day (Tools/moon-phases/mp-model.js, THE TIDES, says why in full). One model serves the
      picture, the graph, the readout and the words; the highs and lows are found from the curve itself.
@@ -375,7 +375,7 @@
   var TIDE_WATER = 60, TIDE_LAND = 27;           // the water's mean radius and the land's, in picture units
   var D0 = M.DAY_START;                         // the day shown runs from D0 (3 a.m.) to D0 + 24
   var TICK_NAMES = { 3: '3 am', 9: '9 am', 15: '3 pm', 21: '9 pm', 27: '3 am' };
-  var GX0 = 516, GX1 = 846, GY0 = 44, GY1 = 300, GMID = 172, GPERM = 80;   // the graph's frame, and units per metre
+  var GX0 = 516, GX1 = 846, GY0 = 44, GY1 = 300, GMID = 172, GPERM = 80;   // the graph's frame, and units per meter
   function gx(t) { return GX0 + (GX1 - GX0) * (t - D0) / 24; }
   function gy(h) { return GMID - GPERM * h; }
   /* a closed outline round Earth, r(a) = TIDE_WATER * fn(a), a in degrees from the Sun like e */

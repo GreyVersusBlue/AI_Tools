@@ -16,7 +16,7 @@
    round numbers inside the real ranges.
 
    THE TIDES (the Tides view, WS16, AI-495). An EQUILIBRIUM model with no coastline: the height of
-   the water at one invented harbour, Gull Harbor, over one day, as the sum of two waves. The
+   the water at one invented harbor, Gull Harbor, over one day, as the sum of two waves. The
    Moon's part has a period of 12.42 hours and an amplitude of 1 metre (a 2 metre range by itself);
    the Sun's part has a period of 12.00 hours and an amplitude of 0.46 metre (the Sun's pull on the
    water is about 46 percent of the Moon's). Both are on the local solar clock, noon being the Sun
