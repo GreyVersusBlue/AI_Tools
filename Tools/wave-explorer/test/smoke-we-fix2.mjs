@@ -139,6 +139,114 @@ try {
     }
     ok(looked > 60 && openAfter > 10 && closedAfter > 20, `2. ${looked} control changes looked at: ${closedAfter} closed it, ${openAfter} left it open with its answer true`);
   }
+
+  /* ── 3, 4, 10, 11. WHAT LEAVES THE PAGE WHILE A QUESTION IS OPEN; THE RED REASON; A REFUSAL PRESSED AGAIN; TRAVELING AS ON MAIN ── */
+  const REASON = 'A question is open: reveal the answer first.';
+  const spies = () => page.evaluate(() => {
+    window.__out = []; window.__calls = []; window.__acks = [];
+    window.Handoffs.open = (e, p) => { window.__out.push('handoff ' + JSON.stringify(p)); return { ok: true, message: 'Sent.' }; };
+    if (navigator.clipboard) navigator.clipboard.writeText = t => { window.__out.push('clipboard ' + t); return Promise.resolve(); };
+    window.open = (u) => { window.__out.push('open ' + u); return null; };
+    window.print = () => { window.__out.push('print'); };
+    SimKit.snapshot.save = (el, o) => { window.__out.push('snapshot ' + JSON.stringify(o.caption)); return Promise.resolve(); };
+    const o = window.live.announce;
+    window.live.announce = function (t, a) { const r = o.call(window.live, t, a); window.__calls.push(t); window.__acks.push(r); return r; };
+  });
+  const noteNow = () => page.evaluate(() => { const n = document.getElementById('shareNote'); return n.hidden ? '' : n.textContent; });
+  if (want(3)) {
+    const SECRET = { pAdd: /twice|4\.0 units|double/i, pCancel: /flat|zero|0\.00 units/i, pAfter: /same shape|carry on|keeps moving/i, wFlip: /upside|trough/i,
+      wLoops: /3 antinodes|antinodes? (is|are|:)? ?3|four nodes|4 nodes/i, wFreq: /0\.50|0\.5 ?hertz|0\.5 Hz|twice the/i };
+    const WALKED = [];
+    for (const q of Object.keys(SECRET)) {
+      await fresh(); await spies();
+      await page.evaluate(i => window.gate.show(i), q);
+      /* the hint under "Show each part" names no answer */
+      const hint = await page.evaluate(() => { const h = document.querySelector('[data-sim-control="parts"] .sim-hint'); return h ? h.textContent : null; });
+      if (hint !== null) ok(!/added|two parts/i.test(hint) && !SECRET[q].test(hint), `3. ${q}: the Show each part hint is neutral while it is open: "${hint}"`);
+      /* walk every button: the toolbar's, the menus' that open, the phone's, the sheet builder, the link */
+      const buttons = ['shot', 'print', 'preview', 'words', 'plan', 'data', 'share', 'full', 'ask'];
+      const refusedNow = {};
+      for (const id of buttons) {
+        if (id === 'full') continue;
+        await page.evaluate(() => { const n = document.getElementById('shareNote'); n.hidden = true; n.textContent = ''; });
+        await page.evaluate(id => { const b = document.getElementById(id); if (b && !b.hidden && !b.disabled) b.click(); }, id);
+        await settle(page, 30);
+        refusedNow[id] = (await noteNow()) === REASON;
+        /* any menu it opened: press every button in it */
+        await page.evaluate(() => { document.querySelectorAll('button').forEach(b => { if (!b.disabled && b.offsetParent && /^(Copy link|Show QR|Download file|Copy|Send)/.test(b.textContent.trim())) b.click(); }); });
+        await page.evaluate(() => { const c = document.querySelector('.share-sheet-close'); if (c) c.click(); });
+        await page.keyboard.press('Escape');
+        WALKED.push(q + ':' + id + (refusedNow[id] ? ':refused' : ''));
+      }
+      for (const id of ['shot', 'print', 'preview', 'words']) ok(refusedNow[id], `3. ${q}: the ${id} button is refused with the reason`);
+      const sheetText = await page.evaluate(() => { window.sheet.render(); return document.getElementById('printArea').textContent; });
+      ok(!SECRET[q].test(sheetText) && /A question is open/.test(sheetText), `3. ${q}: a sheet built now (Ctrl+P) is the notice`);
+      const out = (await page.evaluate(() => window.__out)).join(' | ') + ' ' + JSON.stringify(await page.evaluate(() => window.simState.payload())) + ' ' + JSON.stringify(await page.evaluate(() => window.phone && window.phone.state ? window.phone.state() : ''));
+      ok(!SECRET[q].test(out), `3. ${q}: nothing sent, copied, saved, shared or printed carries the answer (${out.slice(0, 200)})`);
+      ok(!/handoff|snapshot|^print|open /.test((await page.evaluate(() => window.__out)).filter(t => !/^clipboard/.test(t)).join(' ')), `3. ${q}: no hand-off, snapshot or print went out at all (${(await page.evaluate(() => window.__out)).join(' | ').slice(0, 120)})`);
+      const said = (await page.evaluate(() => window.__calls)).join(' | ');
+      ok(!SECRET[q].test(said), `3. ${q}: nothing said gives the answer (${said.slice(0, 150)})`);
+      /* the phone's Start from is the same select and closes the question (the kit refuses it on the phone itself) */
+      await page.click('.sim-predict-actions button >> text=Reveal');
+      const hint2 = await page.evaluate(() => { const h = document.querySelector('[data-sim-control="parts"] .sim-hint'); return h ? h.textContent : null; });
+      if (hint2 !== null) ok(/added/.test(hint2), `3. ${q}: after the reveal the hint is the full one again`);
+    }
+    ok(WALKED.length === 6 * 8, '3. every button was walked for every question: ' + WALKED.length);
+    console.log('  3. the list: shot, print, preview, words refused; data disabled by the kit; plan hidden in the scenes; share and the phone carry the setup only (no answer); ' + WALKED.filter(w => /refused/.test(w)).length + ' refusals seen');
+  }
+  if (want(4)) {
+    /* the red reason goes with the question: revealed, closed, a new preset */
+    for (const how of ['reveal', 'close', 'preset']) {
+      await fresh();
+      await preset('h2');
+      await page.evaluate(() => window.we.ask()); await settle(page, 40);
+      await page.click('#shot');
+      eq(await noteNow(), REASON, `4. (${how}) the reason shows while the question is open`);
+      eq(await page.evaluate(() => document.getElementById('shareNote').classList.contains('error')), true, `4. (${how}) in red`);
+      if (how === 'reveal') await page.click('.sim-predict-actions button >> text=Reveal');
+      else if (how === 'close') await page.click('.sim-predict-actions button >> text=Close');
+      else await preset('pt');
+      await settle(page, 60);
+      eq(await noteNow(), '', `4. (${how}) it is gone with the question`);
+      eq(await page.evaluate(() => document.getElementById('shareNote').classList.contains('error')), false, `4. (${how}) and no longer red`);
+    }
+    /* a different note (a share, a plan) is not wiped by a question closing */
+    await fresh();
+    await page.evaluate(() => { const n = document.getElementById('shareNote'); n.hidden = false; n.textContent = 'Link copied.'; });
+    await preset('h2'); await page.evaluate(() => window.we.ask()); await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 40);
+    eq(await noteNow(), 'Link copied.', '4. another message is left alone');
+  }
+  if (want(10)) {
+    await fresh(); await spies();
+    await preset('h2'); await page.evaluate(() => window.we.ask());
+    for (const id of ['shot', 'words', 'print']) {
+      await page.evaluate(() => { window.__calls.length = 0; window.__acks.length = 0; });
+      await page.click('#' + id); await page.click('#' + id);
+      eq(await page.evaluate(() => [window.__calls.filter(t => t === 'A question is open: reveal the answer first.').length, window.__acks.slice()]), [2, [true, true]], `10. ${id}: pressed twice, the reason is announced twice`);
+    }
+  }
+  if (want(11)) {
+    /* TRAVELING AS ON MAIN: nothing refused there while a question is open */
+    for (const q of ['energy', 'medium', 'long']) {
+      await fresh(); await spies();
+      await page.evaluate(i => window.gate.show(i), q);
+      for (const id of ['shot', 'words', 'print']) {
+        await page.evaluate(id => document.getElementById(id).click(), id); await settle(page, 30);
+      }
+      await page.click('#preview'); await settle(page, 200);
+      ok((await noteNow()) !== REASON, `11. ${q}: Snapshot, Flashcards, Print and Preview are not refused in Traveling`);
+      const out = await page.evaluate(() => window.__out.map(t => t.slice(0, 40)));
+      ok(out.some(t => /^snapshot/.test(t)) && out.some(t => /^handoff/.test(t)) && out.some(t => /^print/.test(t)), `11. ${q}: they ran (${out.join(' | ')})`);
+      ok(await page.evaluate(() => !!document.querySelector('.pk-preview-status')), `11. ${q}: the preview opened`);
+      await page.keyboard.press('Escape'); await page.evaluate(() => { const c = document.querySelector('.pk-preview-close'); if (c) c.click(); });
+      const title = await page.evaluate(() => { window.sheet.render(); return document.querySelector('#printArea .sim-sheet-title').textContent; });
+      eq(title, 'Waves: observation sheet', `11. ${q}: and the sheet is the traveling wave's own`);
+    }
+    /* in a new scene they are refused */
+    await fresh(); await spies(); await preset('pt'); await page.evaluate(() => window.we.ask());
+    await page.click('#shot');
+    eq(await noteNow(), REASON, '11. in a new scene they still are refused');
+  }
 } finally {
   await browser.close();
   server.close();

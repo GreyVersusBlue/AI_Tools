@@ -884,6 +884,7 @@
     loop: loop,
     announcer: announcer,
     onShow: function (prompt) {
+      syncAsking();
       if (prompt.id === 'energy') apply(setup({ A: 1.5, type: 'transverse', scene: 'travelling' }));
       else if (prompt.id === 'medium') apply(setup({ f: 0.5, lambda: 4, linked: true, v: 2, scene: 'travelling' }));
       else if (prompt.id === 'long') apply(setup({ type: 'longitudinal', scene: 'travelling' }));
@@ -896,6 +897,7 @@
     },
     /* a reveal that has something to show goes to that moment, paused: the meeting, after the crossing, after the bounce */
     onReveal: function (res) {
+      syncAsking();
       if (res.prompt === 'energy') apply(setup({ A: 3 }));
       else if (res.prompt === 'medium') apply(setup(W.linked('f', 1, state.v)));
       else if (res.prompt === 'pAdd' || res.prompt === 'pCancel') toMoment(W.pulsesMeetTime() / W.PULSES.run);
@@ -907,17 +909,30 @@
   });
   /* after an answer the whole picture is in the window: the kit's focus on the answer may have scrolled the fullscreen stage's top away */
   gate.el.addEventListener('click', function () { requestAnimationFrame(function () { setTimeout(function () { if (gate.revealed) $('simApp').scrollTop = 0; }, 0); }); });
-  /* While a question is open nothing that leaves the picture or the numbers is allowed: not a snapshot, not a print or a preview
-     (a sheet would print what the question asks), and Ctrl+P prints a notice instead of the sheet. */
-  ['shot', 'print', 'preview'].forEach(function (id) {
+  /* While a question is open in a new scene nothing that leaves the picture or the numbers is allowed: not a snapshot, not a print or a preview
+     (a sheet would print what the question asks), not the flashcards (a scene's words say what a wall does and what the harmonics are), and
+     Ctrl+P prints a notice instead of the sheet. Every other hand-off (the link, the plan, the recorder, the phone, the Start from menu)
+     carries no answer or is refused by the kit; smoke-we-fix2 walks them all. THE TRAVELING WAVE IS AS ON MAIN: main refuses none of these there. */
+  var REFUSAL = 'A question is open: reveal the answer first.';
+  function refusing() { return asking() && inScene(); }
+  function refuse() {
+    note.textContent = REFUSAL; note.hidden = false; note.classList.add('error');
+    announcer.announce(REFUSAL, { throttleMs: 0 });   // pressed again, it says so again
+  }
+  ['shot', 'print', 'preview', 'words'].forEach(function (id) {
     $(id).addEventListener('click', function (ev) {
-      if (!asking()) return;
+      if (!refusing()) return;
       ev.preventDefault(); ev.stopImmediatePropagation();
-      var t = 'A question is open: reveal the answer first.';
-      note.textContent = t; note.hidden = false; note.classList.add('error');
-      announcer.announce(t);
+      refuse();
     }, true);
   });
+  /* the red reason goes when the question does (revealed, closed, a new setup), and the Show each part hint stays neutral while one is open */
+  var PARTS_HINT = 'The strong line is what you would see: the two parts added at every point. The faint dashed and dotted lines are the parts.';
+  function syncAsking() {
+    if (!asking() && note.textContent === REFUSAL) { note.hidden = true; note.textContent = ''; note.classList.remove('error'); }
+    var h = panel.control('parts').querySelector('.sim-hint');
+    if (h) h.textContent = asking() ? 'Shows or hides the faint line for each part.' : PARTS_HINT;
+  }
   /* the scene's own clock to a moment (a fraction of one run), paused, graph and readouts following */
   function toMoment(frac) {
     loop.pause('user');
@@ -928,7 +943,7 @@
     showPhase();
   }
   panelEl.insertBefore(gate.el, panel.el);
-  new MutationObserver(function () { $('simApp').classList.toggle('we-asking', !gate.el.hidden); }).observe(gate.el, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { $('simApp').classList.toggle('we-asking', !gate.el.hidden); syncAsking(); }).observe(gate.el, { attributes: true, attributeFilter: ['hidden'] });
   /* The next question, from this scene's own list, round again; the teacher's own question follows the built-in ones in every
      scene. The travelling wave asks its three in the order it always has. */
   var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'] };
@@ -1318,7 +1333,7 @@
     return sheet;
   }
   function buildSheet() {
-    if (asking()) return SimKit.observationSheet({ title: 'A question is open', learningGoal: 'Reveal the answer on the board, then print the sheet.', setup: [], prompts: [], tables: [] });
+    if (refusing()) return SimKit.observationSheet({ title: 'A question is open', learningGoal: 'Reveal the answer on the board, then print the sheet.', setup: [], prompts: [], tables: [] });
     if (inScene()) return sceneSheet();
     var v = W.speed(state.f, state.lambda);
     var sheet = SimKit.observationSheet({
