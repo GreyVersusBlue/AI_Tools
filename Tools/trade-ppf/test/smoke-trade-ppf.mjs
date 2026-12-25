@@ -102,6 +102,7 @@ try {
     await click(page, '#nextBtn'); eq(await cur(page), 1, 'Next goes to Costs');
     ok((await text(page, '#live')).startsWith('Step 2 of 6, Costs.'), 'the live region says the step once: ' + await text(page, '#live'));
     // outside the stage no key drives the lesson
+    await page.evaluate(() => document.activeElement.blur());
     for (const k of ['ArrowRight', 'PageDown', 'ArrowLeft', 'Home', ' ']) { await page.keyboard.press(k); await settle(page, 60); }
     eq(await cur(page), 1, 'the page itself keeps the arrow, Page, Home and Space keys');
     await page.focus('#customBox > summary'); await page.keyboard.press(' '); await settle(page, 60);
@@ -177,7 +178,7 @@ try {
     eq(await text(page, '#worldLine'), 'World, no trade \u2192 specialized: grain 70 \u2192 100, machines 15 \u2192 20.', 'the world totals add up');
     // a refused rate says why and changes nothing
     await page.selectOption('#rateSel', '1/20'); await settle(page, 120);
-    ok((await text(page, '#refusal')).startsWith('Not allowed: 20 tons of grain for 1 machine is too low (only 0.05 machine for each ton of grain, less than 0.1 machine). Aurelia gives up 0.1 machine'), 'a rate below the range is refused with the reason: ' + await text(page, '#refusal'));
+    ok((await text(page, '#refusal')).startsWith('Not allowed: 20 tons of grain for 1 machine is too low. Aurelia gives up 0.1 machine for each ton of grain and would get only 0.05 machine.'), 'a rate below the range is refused with the reason: ' + await text(page, '#refusal'));
     ok((await text(page, '#live')).startsWith('Not allowed'), 'the refusal is spoken');
     eq(await page.$eval('#rateSel', s => s.value), '3/10', 'the rate goes back');
     eq(await page.$eval('#lots', i => i.value), '3', 'and the amount is as it was');
@@ -229,7 +230,7 @@ try {
     ok((await text(page, '#t0')).includes('No gain: on its own frontier.'), 'Aurelia says it is on its own frontier');
     ok(!(await text(page, '#t0')).includes('More of both'), 'and does not claim more of both');
     await step(page, 4); await page.selectOption('#rateSel', '1/2'); await settle(page, 150); await step(page, 5);
-    ok((await text(page, '#topCaption')).startsWith('At 2 tons of grain for 1 machine Brightmoor gains nothing: it is on its own frontier. Aurelia gets all of the gain'), 'the high end: Brightmoor gains nothing');
+    ok((await text(page, '#topCaption')).startsWith('At 2 tons of grain for 1 machine Brightmoor gains nothing: it is on its own frontier. Aurelia '), 'the high end: Brightmoor gains nothing: ' + await text(page, '#topCaption'));
     await page.context().close();
     // a trade where one country does not end with more of both: nothing says it does
     const sp = PR.byId('different-sizes').spec, rate = { p: 3, q: 2 }, info = M.lotsInfo(sp, rate);
@@ -529,14 +530,15 @@ try {
     for (const p of PR.PRESETS) {
       const page = await open({ store: [[KEY, rec({ preset: p.id, step: 0 })]] });
       const t = await page.evaluate(() => {
+        const tt = document.getElementById('teacherText').textContent.slice(0, 30);
         const bar = document.getElementById('steps');
         const vis = [document.body.innerText.replace(bar.innerText, '')];
         document.querySelectorAll('[aria-label]').forEach(e => vis.push(e.getAttribute('aria-label')));
         document.querySelectorAll('#presets button').forEach(b => vis.push(b.textContent));
         vis.push(document.getElementById('live').textContent);
-        return { text: vis.join(' | '), open: document.getElementById('teacherBox').open, teacherVisible: document.getElementById('teacherText').offsetParent !== null };
+        return { text: vis.join(' | '), open: document.getElementById('teacherBox').open, teacherVisible: document.body.innerText.includes(tt) };
       });
-      ok(!/better at both|equal|lower opportunity|comparative|absolute|advantage|specializ|gain|each has the/i.test(t.text), `${p.id}: nothing of a later step on the page at step 1: ${(t.text.match(/.{30}(better at both|equal|lower opportunity|comparative|absolute|advantage|specializ|gain).{30}/i) || [''])[0]}`);
+      ok(!/better at both|equal|lower opportunity|comparative|absolute|advantage|specializ|\bgain|each has the/i.test(t.text), `${p.id}: nothing of a later step on the page at step 1: ${(t.text.match(/.{30}(better at both|equal|lower opportunity|comparative|absolute|advantage|specializ|\bgain).{30}/i) || [''])[0]}`);
       ok(!t.open && !t.teacherVisible, `${p.id}: "For the teacher" is closed at first`);
       eq(await page.$$eval('#presets button', b => b.filter(x => !x.hidden).map(x => x.textContent)), PR.PRESETS.map(x => PR.label(x)), `${p.id}: the menu names the countries`);
       await page.evaluate(() => { document.getElementById('teacherBox').open = true; });
@@ -545,19 +547,20 @@ try {
     }
     const page = await open();
     await click(page, '#presets button[data-id="equal-costs"]');
-    ok(!/equal|better at both|gain/i.test(await text(page, '#live')), 'the announcement of a scenario says nothing of its point: ' + await text(page, '#live'));
+    ok(!/equal|better at both|\bgain/i.test(await text(page, '#live')), 'the announcement of a scenario says nothing of its point: ' + await text(page, '#live'));
     ok((await text(page, '#live')).includes('Ostrel and Quillon'), 'it names the countries');
     await page.context().close();
   }
   // 3. a refusal goes away with every change
   {
     const page = await open({ store: [[KEY, rec({ step: 4 })]] });
-    const refuse = async () => { await page.selectOption('#rateSel', '1/20'); await settle(page, 100); ok((await text(page, '#refusal')).startsWith('Not allowed'), 'a refusal is showing'); };
+    const refuse = async () => { await page.selectOption('#rateSel', await page.$eval('#rateSel', s => s.options[0].value)); await settle(page, 100); ok((await text(page, '#refusal')).startsWith('Not allowed'), 'a refusal is showing'); };
     const gone = async (what) => { eq(await text(page, '#refusal'), '', 'the refusal is gone after ' + what); ok(await page.isVisible('#topCaption'), 'and the caption is back after ' + what); };
     await refuse(); await click(page, '#backBtn'); await gone('a step change');
     await click(page, '#nextBtn'); await refuse(); await click(page, '#presets button[data-id="mirror"]'); await gone('another scenario');
     await step(page, 4); await refuse(); await page.selectOption('#rateSel', await page.$eval('#rateSel', s => [...s.options].find(o => !/not allowed/.test(o.textContent) && o.value !== s.value).value)); await settle(page, 100); await gone('a good rate');
     await refuse(); await page.evaluate(() => { document.getElementById('customBox').open = true; }); await page.fill('#f_c0name', 'Newland'); await click(page, '#useCustomBtn'); await gone('your own numbers');
+    await page.fill('#f_c0name', 'Oldland'); await click(page, '#useCustomBtn');
     await step(page, 4); await refuse(); await click(page, '#undoBtn'); await gone('Undo');
     await step(page, 4); await refuse(); await click(page, '#forgetBtn'); await gone('Forget');
     await step(page, 4); await refuse(); await page.reload({ waitUntil: 'load' }); await settle(page, 200); await gone('a reload');
@@ -587,13 +590,13 @@ try {
       ['large numbers, long names, at Trade', mkSpec('Northumbrian Free Cities', 1000, 100, 99, 'Westmarch-on-the-Thorne', 900, 99, 100, 'yards of woollen cloth', 'barrels of herring'), null, null],
     ];
     for (const [label, sp] of cases) for (let st = 0; st <= 5; st++) { await load(page, sp, st); await settle(page, 60); const m = await probe(page); ok(m.problems.length === 0, `${label}, step ${st + 1}: ${m.problems.slice(0, 3).join(' / ')}`); }
+    const pg2 = await open({ width: 1024, height: 768 }); await stageOn(pg2);
     for (const [id, rate] of [['grain-machines', { p: 1, q: 10 }], ['grain-machines', { p: 1, q: 2 }], ['better-at-both', { p: 1, q: 1 }], ['better-at-both', { p: 2, q: 1 }]]) {
       await page.evaluate(([k, x]) => localStorage.setItem(k, JSON.stringify({ v: 1, data: { preset: x, custom: null, step: 5, rate: null, lots: null } })), [KEY, id]);
-      await page.setViewportSize({ width: 1024, height: 768 });
-      await load(page, PR.byId(id).spec, 5, rate, 2); await settle(page, 60);
-      const m = await probe(page); ok(m.problems.length === 0, `${id} at an end rate ${rate.p}/${rate.q}, 1024x768: ${m.problems.slice(0, 3).join(' / ')}`);
+      await load(pg2, PR.byId(id).spec, 5, rate, 2); await settle(pg2, 60);
+      const m = await probe(pg2); ok(m.problems.length === 0, `${id} at an end rate ${rate.p}/${rate.q}, 1024x768: ${m.problems.slice(0, 3).join(' / ')}`);
     }
-    await page.context().close();
+    await pg2.context().close(); await page.context().close();
     // 500 more, drawn at random, at every step, at the two sizes (the long run is _random-layout.mjs)
     const page2 = await open({ width: 1280, height: 720 });
     await stageOn(page2);

@@ -299,7 +299,7 @@ function runAll(env, report, N) {
             else if (less) { ok(/not simply better off/.test(seg) && seg.includes('less ' + less), `key 8: less of a good is not "better off" (spec ${idx})`); seen.less++; }
             else { ok(seg.startsWith('Yes: ') && /outside its own frontier/.test(seg), `key 8: outside with no less is "Yes" (spec ${idx})`); seen.yes++; }
           });
-          ok(!/undefined|NaN|  | ,|\.\./.test(a8) && /\.$/.test(a8.trim()), `key 8 is a clean sentence (spec ${idx})`);
+          ok(!/undefined|NaN| {2}| ,|\.\./.test(a8) && /\.$/.test(a8.trim()), `key 8 is a clean sentence (spec ${idx})`);
           ok(sh.questions[q8i].text.includes('better off'), 'and it answers that question');
         });
       });

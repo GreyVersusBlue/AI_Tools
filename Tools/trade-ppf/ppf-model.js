@@ -482,7 +482,23 @@
   /* What the board says at a step (0 to 5). `res` is the trade the page has chosen (afterTrade's answer) or null.
      Nothing of a later step is in it: the Frontiers text never says cost, the Specialize text never says rate, and
      the word "gain" appears only at Gains (and in the countries' own lines of the Trade step, never). */
-  function stepText(spec, step, res) {
+  /* the shorter lines the stage falls back on when a long name or a refusal leaves too little room for the graphs: the
+     same facts with the numbers and the short names only */
+  function tradeCompact(spec, res, i) {
+    if (res.lots === 0) return 'Nothing is traded yet.';
+    var a = res.after[i], A = spec.goods.a.short, B = spec.goods.b.short;
+    return (i === res.exporter ? 'Sells ' + res.sell + ' ' + A + ', gets ' + res.buy + ' ' + B : 'Buys ' + res.sell + ' ' + A + ', pays ' + res.buy + ' ' + B) + '. Now has ' + fmt(a.a) + ' and ' + fmt(a.b) + '.';
+  }
+  function gainCompact(spec, res, i) {
+    var t = gainShort(spec, res, i);
+    return t.replace(' than with no trade.', ' than with no trade.').replace(new RegExp(escapeRe(spec.goods.a.many) + '|' + escapeRe(spec.goods.a.one), 'g'), spec.goods.a.short).replace(new RegExp(escapeRe(spec.goods.b.many) + '|' + escapeRe(spec.goods.b.one), 'g'), spec.goods.b.short);
+  }
+  function escapeRe(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function worldCompact(spec, res) {
+    var w = res.world;
+    return 'World, no trade \u2192 specialized: ' + fmt(w.before.a) + ' \u2192 ' + fmt(w.after.a) + ' and ' + fmt(w.before.b) + ' \u2192 ' + fmt(w.after.b) + '.';
+  }
+  function stepText(spec, step, res, compact) {
     var rg = tradeRange(spec), equal = !rg.exists, n = [nm(spec, 0), nm(spec, 1)], A = spec.goods.a, B = spec.goods.b;
     var out = { top: '', countries: ['', ''], world: '' };
     if (step === 0) {
@@ -505,7 +521,7 @@
       if (equal) { out.top = 'No rate helps both countries: at ' + rateWords(spec, { p: opportunityCost(spec.countries[0]).a.n, q: opportunityCost(spec.countries[0]).a.d }) + ', the one rate both would accept, each gets exactly what it gives up.'; }
       else {
         out.top = 'A trade helps both countries only if the rate is between their two costs: more than ' + phrase(B, rg.lo) + ' and less than ' + phrase(B, rg.hi) + ' for each ' + A.one + '.';
-        if (res && res.ok) { out.countries = [0, 1].map(function (i) { return tradeShort(spec, res, i); }); out.world = worldShort(spec, res); }
+        if (res && res.ok) { out.countries = [0, 1].map(function (i) { return compact ? tradeCompact(spec, res, i) : tradeShort(spec, res, i); }); out.world = compact ? worldCompact(spec, res) : worldShort(spec, res); }
       }
     } else {
       if (equal) { out.top = 'There is no gain from trade here, so no gain is drawn. ' + noGainWords(spec).split('. ').slice(0, 1).join('') + '.'; }
@@ -520,8 +536,8 @@
           out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less ' + lose[other] + ' (hatched).' : ' gets all of the gain (hatched).');
         }
         if (res.lots > 0 && largerWarning(spec)) out.top += ' ' + LARGER;
-        out.countries = [0, 1].map(function (i) { return gainShort(spec, res, i); });
-        out.world = worldShort(spec, res);
+        out.countries = [0, 1].map(function (i) { return compact ? gainCompact(spec, res, i) : gainShort(spec, res, i); });
+        out.world = compact ? worldCompact(spec, res) : worldShort(spec, res);
       }
     }
     return out;
