@@ -1237,7 +1237,7 @@
         ['x (m)', 'Pulse 1 (units)', 'Pulse 2 (units)', 'Sum (units)'],
         xsT.map(function (x) { var q = W.pulsePartsAt(x, ts, p1, p2); return [x.toFixed(1), one(q.a), one(q.b), one(q.sum)]; }),
         'The sums, each pulse\'s height added to the other\'s (a trough is negative)',
-        ['What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + ' + one(p2) + ' = ' + one(meetSum) + ' units' +
+        ['What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + (' + one(p2) + ') = ' + one(meetSum) + ' units' +
           (p1 !== 0 && p2 !== 0 && Math.abs(p1 + p2) < 1e-9 ? ': flat for an instant, and nothing is lost, since the pulses carry on.' : '.'),
          'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.']);
     } else if (isStanding()) {
