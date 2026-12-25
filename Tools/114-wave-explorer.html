@@ -275,7 +275,8 @@
   function isLong() { return state.type === 'longitudinal'; }
   /* the marked dot's displacement now, in units of amplitude (+ is up, or to the right) */
   function markDisp(c) {
-    if (inScene()) return sceneParts(markX(), c).sum;
+    /* a dot no pulse has reached is at 0, not at 1e-12 (which would rescale the graph's axis to nothing) */
+    if (inScene()) { var y = sceneParts(markX(), c).sum; return Math.abs(y) < 1e-6 ? 0 : y; }
     return W.displacementAtCycles(markX(), c, state.A, state.lambda);
   }
 

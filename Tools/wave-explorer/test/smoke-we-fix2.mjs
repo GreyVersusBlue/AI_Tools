@@ -395,6 +395,15 @@ try {
       await pp.close();
     }
   }
+
+  /* ── 13. (found by looking) the graph of a dot that nothing has reached yet is flat at 0, not at 1e-12 with a scale to match ── */
+  if (want(13)) {
+    for (const id of ['pp', 'pu', 'h2']) {
+      await fresh(); await preset(id);
+      const r = await page.evaluate(() => { const d = window.rec.data().map(x => x.vals.y); return { n: d.length, max: Math.max(...d.map(Math.abs)) }; });
+      ok(r.max === 0 || r.max > 1e-3, `13. ${id}: the graph at the opening holds ${r.n} points, none a speck of ${r.max.toExponential(1)} that rescales the axis`);
+    }
+  }
 } finally {
   await browser.close();
   server.close();
