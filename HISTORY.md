@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-492 (selector line code, in-process): WS10, 103 Punnett Square Lab gets codominance, ABO blood type, X-linked color vision and a pedigree (`CACHE_VERSION` v1064, above AI-488's v1063; no decision numbers)
+## AI-492 (selector line code, in-process): WS10, 103 Punnett Square Lab gets codominance, ABO blood type, X-linked color vision and a pedigree (`CACHE_VERSION` v1069, above AI-493's v1068; no decision numbers)
 
 **Compared with main first.** Over every parent pair of the five older sets (234 states: grid shown or not, with 121 offspring drawn), the model, the page's stage, side column, snapshot SVG, printed sheet and share payload are byte-identical to main's once the new empty elements are set aside (a scratch script, not kept). An old `?sim=` link opens the same; the 087 frame suite and `smoke-punnett.mjs` pass unchanged.
 
