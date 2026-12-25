@@ -9595,7 +9595,7 @@ five tools.
 
 #### Major Features
 
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, awaiting verification; (c) is open).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, awaiting verification; (c) is open).** The readers
   are built and tested but nothing calls them yet: `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)`
   and `collect(ctx, who)` in `_shared/student-snapshot.js` (`ctx = { read(key), today, range }`, `range` null or
   `{from, to}`; `who = { id, name, rosterName }` as `Roster.getStudents` gives it, never the preferred name;
@@ -9613,7 +9613,7 @@ five tools.
   anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
   entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
   `np_rosters` no longer lists.
-  **(b) built (AI-497, v1082; fix pass 1 v1086):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
+  **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
   hold; `smoke-snapshot.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
   prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `ctx.showHeld` (screen only) backs 'Show them anyway'. It stays out of `shareableRoster`, the
   CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
