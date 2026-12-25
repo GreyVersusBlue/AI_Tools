@@ -110,7 +110,7 @@ try {
   eq(await page.evaluate(() => document.getElementById('plan').hidden), true, 'no Plan an experiment here (its sliders are not these)');
   eq(await visibleRows().then(() => readout('v')), '1.50 m/s', 'the pulse speed');
   ok(/Pulse speed/.test(await page.textContent('[data-sim-readout="v"] dt')), 'labelled Pulse speed');
-  let flatSeen = false, kinds = [];
+  const kinds = [];
   for (const [id, p1, p2] of [['pp', 1.5, 1.5], ['pt', 1.5, -1.5], ['pu', 2, -1]]) {
     await preset(id);
     eq(await page.evaluate(() => [window.we.state.p1, window.we.state.p2]), [p1, p2], 'preset ' + id + ' sets the two pulses');
@@ -139,7 +139,6 @@ try {
   ok(/Flat for an instant\. Nothing is lost\./.test(await page.textContent('#ovl')), 'and the picture says nothing is lost');
   const parts = (await paths()).slice(1).map(ysOf);
   ok(Math.max(...parts[0].map(Math.abs)) > 25 && Math.max(...parts[1].map(Math.abs)) > 25, 'while the two parts are still drawn at full size');
-  flatSeen = true;
   await moment(0.35);
   ok(!(await page.evaluate(() => !!document.getElementById('ovl') && /Flat/.test(document.getElementById('ovl').textContent))), 'a moment later it is not flat, and the words move on');
   /* after passing: each is as before */
