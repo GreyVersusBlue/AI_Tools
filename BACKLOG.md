@@ -15100,7 +15100,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/102-moon-phases.html`, support in `Tools/moon-phases/`.*
 
 - **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. The board has no Reset, so the pad has none. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:moon-remote`.
-- Wishlist WS16 (not built): a tides view: the Moon's pull as two bulges, spring and neap tides, a day's tide-height graph.
+- **Built — the Tides view (AI-495, v1085, wishlist WS16).** A View choice, Phases or Tides: the water's two bulges, spring and neap tides, one day's graph at an invented harbor from 3 a.m. to 3 a.m., a sheet with its answer key. Suite `smoke-tides.mjs`: see HISTORY. Open: the View row makes the Phases column 60 px taller ("Rise and set" is below the window at 1024x768 fullscreen only); printing while a question is open still prints the key page. The seven tide words have flashcard definitions in `_shared/sim-vocab.js` since v1086 (they were blank in v1085; `sim-vocab.test.mjs` had not been run).
 
 
 ### 103 — Punnett Square Lab
@@ -15194,7 +15194,9 @@ list G28, v673): see HISTORY.*
 
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
-- Wishlist WS17 (not built): two-source interference and a wall, standing waves with nodes, and an electromagnetic-spectrum strip.
+- **Built — wishlist WS17 part 1 (AI-496, v1078): a Scene choice with Traveling (unchanged), Two pulses and Wall (a pulse on a string fixed at both ends, and harmonics 1 to 4 as standing waves). See HISTORY. `npm run test:we-scenes`.**
+- **Sim kit (shared, found by AI-496's check, not changed there):** after a keyboard Reveal, focus falls to the body instead of the answer or the next control; worth a look in `SimKit.predict` (every sim with a Predict panel).
+- Wishlist WS17, parts 2 and 3 (not built): two-source interference (top-down ripples, bands that add and cancel) and an electromagnetic-spectrum strip (`we-spectrum.js`; says sound is not on it). Their controls are not on the page.
 - **Built — the Data button (wishlist WS01 part b, AI-377, v917).** One dot's displacement against time (a scatter; the column is named for the marked dot), through `SimKit.mountData`. `npm run test:we-data-smoke`.
 
 

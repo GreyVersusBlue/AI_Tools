@@ -42,7 +42,14 @@
      tone never travels in a link), observationSheet and mountPrint, and table and mountData (the Data button: the marked
      dot's displacement against time, to 038 or the clipboard, WS01; nothing stored).
 
-     It always opens paused, with no sound. -->
+     THE SCENES (wishlist WS17 part 1, AI-496, 2026-12-25). A Scene choice: Traveling (this page as it was, nothing in
+     it changed), Two pulses (two pulses meet, add and pass through each other) and Wall (a pulse on a string fixed at
+     both ends, and the harmonics 1 to 4 as standing waves). The arithmetic is the same pure model (WaveModel: the
+     pulses, the wall by images, the standing wave as the SUM of its two traveling waves); a scene draws its own picture
+     (drawScene), with its own clock (`cycles` counts runs of the scene, so the phase slider and the step work as before)
+     and its own readouts, sliders, questions and sheet. The link carries `scene` only for the new scenes, so a link made
+     with Traveling is the link it always was. Two sources and the spectrum strip are the later parts of the row: no
+     control for them here. Nothing is stored. It always opens paused, with no sound. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -80,9 +87,35 @@
   #marker:focus-visible .we-ring { stroke: var(--accent); }
   #panel [data-sim-readout="pitch"] > dd { white-space: normal; }
 
+  /* The new scenes, fullscreen under 1100 px wide (a 1024 by 768 projector): the column goes under the stage, so while a question is open
+     (veiled, then answered) the graph, which is veiled and then only a second picture, makes way: the picture and the answer fit the window. */
+  @media (max-width: 1099px) { body:not([data-we-scene="travelling"]) #simApp.is-fullscreen.we-asking #plot { display: none; } }
+  /* and the scenes' readouts go two to a line there (under the stage the column is as wide as the window), so they fit under the picture */
+  @media (max-width: 1099px) {
+    body:not([data-we-scene="travelling"]) #panel .sim-readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1.5rem; }
+    body:not([data-we-scene="travelling"]) #panel .sim-readouts > [hidden] { display: none; }
+  }
+  /* the scenes (WS17): stage text 30.5 viewBox px, so 24 px or more drawn at 708 px wide or more (the page's stage at 1024 x 768 is 713 px, at 1280 x 720 it is 740) */
+  #svg text.we-s { font-size: 30.5px; }
+  .we-sum { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
+  .we-p1 { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 14 9; opacity: 0.8; }
+  .we-p2 { fill: none; stroke: #b4400d; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; opacity: 0.9; }
+  .we-ghost { fill: none; stroke: var(--muted); stroke-width: 2; opacity: 0.55; }
+  .we-wall { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  .we-hatch { stroke: var(--ink); stroke-width: 2; }
+  .we-node { fill: var(--ink); stroke: var(--card); stroke-width: 2; }
+  .we-anti { fill: none; stroke: var(--ink); stroke-width: 3.5; }
+  .we-key-sum { stroke: var(--ink); stroke-width: 4.5; }
+  .we-key-p1 { stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 14 9; }
+  .we-key-p2 { stroke: #b4400d; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; }
+  /* the stage is a paper sheet in both themes, so the same warm colour serves both (smoke-sims-dark-stage holds its contrast) */
+
   /* the sketching grid on the sheet */
   .we-grid { margin: 0 0 0.12in; break-inside: avoid; }
   .we-grid svg { display: block; width: 100%; max-width: 7.5in; height: auto; }
+  .we-key { break-before: page; page-break-before: always; font-size: 11pt; }
+  .we-key p { margin: 0.08in 0; }
+  .we-key svg { display: block; width: 100%; max-width: 7.5in; height: auto; margin: 0 0 0.08in; }
 </style>
 </head>
 <body>
@@ -103,6 +136,14 @@
       <option value="fast">Fast and short</option>
       <option value="sound">Sound-like: longitudinal</option>
       <option value="medium">Same medium: double the frequency</option>
+      <option value="pp">Two pulses: crest + crest</option>
+      <option value="pt">Two pulses: crest + equal trough</option>
+      <option value="pu">Two pulses: crest + smaller trough</option>
+      <option value="wp">Wall: one pulse</option>
+      <option value="h1">Wall: standing wave, harmonic 1</option>
+      <option value="h2">Wall: standing wave, harmonic 2</option>
+      <option value="h3">Wall: standing wave, harmonic 3</option>
+      <option value="h4">Wall: standing wave, harmonic 4</option>
     </select>
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step 1/8 cycle</button>
@@ -166,8 +207,34 @@
   function px(x) { return LEFT + x * PX_PER_M; }
 
   /* the setup (what a link carries) and the run */
-  var state = { A: 1.5, f: 0.5, lambda: 2, type: 'transverse', linked: false, v: 1, mark: 10 };
+  var state = { A: 1.5, f: 0.5, lambda: 2, type: 'transverse', linked: false, v: 1, mark: 10,
+    scene: 'travelling', p1: 2, p2: 2, wmode: 'pulse', w1: 1.5, harm: 1, parts: true };
+  var keepMark = false;   // a link brings its own marked dot
   var cycles = 0, simT = 0;
+
+  /* the scenes (WS17): the string 0 to 6 m, a dot every 0.1 m, drawn 70 to 820 px, the rest line at 190, 18 px to a unit */
+  var ST = W.STRING, SX0 = 70, SPXM = 125, SMID = 225;
+  /* One scale per scene, holding the largest sum it can show (so the picture never rescales as pulses meet), 125 px above and below the rest line:
+     two pulses (each up to 2 units, sum 4) 31 px a unit; a pulse at a wall (up to 2.5) 50; a standing wave (each wave up to 3, swing 6) 20. */
+  function spxu() { return state.scene === 'pulses' ? 31 : isStanding() ? 20 : 50; }
+  function sx(x) { return SX0 + x * SPXM; }
+  function inScene() { return state.scene !== 'travelling'; }
+  function isStanding() { return state.scene === 'wall' && state.wmode === 'standing'; }
+  /* seconds in one run of the scene (what `cycles` counts); 0 for the travelling wave */
+  function runSeconds() { return W.sceneSeconds(state.scene, state.wmode, state.harm); }
+  /* cycles per second: the frequency for the traveling wave, one run per runSeconds() for a scene */
+  function rate() { return inScene() ? 1 / runSeconds() : state.f; }
+  /* where a scene's run begins, in cycles: Two pulses opens (and Reset returns) at 1.6 s, a quarter of its run, with both pulses wholly in the
+     picture and apart, so there is something to see and the Moment slider and the graph's clock both say 1.6 s truthfully; the rest begin at 0 */
+  function startCycles() { return state.scene === 'pulses' ? W.PULSES.openAt / W.PULSES.run : 0; }
+  function sceneParts(x, c) {
+    if (state.scene === 'pulses') return W.pulsePartsAt(x, (c - Math.floor(c)) * runSeconds(), state.p1, state.p2);   // a run, then again
+    if (isStanding()) { var q = W.standingPartsAtCycles(x, c, state.harm, state.A); return { a: q.right, b: q.left, sum: q.sum }; }
+    return { a: 0, b: 0, sum: W.wallPulse(x, c * runSeconds(), state.w1) };
+  }
+  function markX() { return inScene() ? state.mark * ST.dx : (state.mark - 1) * GAP; }
+  /* a neutral announcement while a question is open and not yet answered: nothing the veil hides */
+  function asking() { return typeof gate !== 'undefined' && gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -207,7 +274,11 @@
   }
   function isLong() { return state.type === 'longitudinal'; }
   /* the marked dot's displacement now, in units of amplitude (+ is up, or to the right) */
-  function markDisp(c) { return W.displacementAtCycles((state.mark - 1) * GAP, c, state.A, state.lambda); }
+  function markDisp(c) {
+    /* a dot no pulse has reached is at 0, not at 1e-12 (which would rescale the graph's axis to nothing) */
+    if (inScene()) { var y = sceneParts(markX(), c).sum; return Math.abs(y) < 1e-6 ? 0 : y; }
+    return W.displacementAtCycles(markX(), c, state.A, state.lambda);
+  }
 
   /* ── the picture ── */
   var live = el('g', {}, waveG);
@@ -216,6 +287,7 @@
   el('circle', { cx: 0, cy: 0, r: 11, 'class': 'we-mark' }, markG);
 
   function draw(c) {
+    if (inScene()) { drawScene(c); return; }
     var A = state.A, lambda = state.lambda;
     clear(live);
     el('text', { x: 16, y: 30, id: 'kind' }, live, isLong()
@@ -283,23 +355,142 @@
     markG.setAttribute('transform', 'translate(' + f1(mx) + ' ' + f1(my) + ')');
   }
 
+
+  /* ── the new scenes (WS17): two pulses, and the wall with its standing waves ── */
+  function pathOf(fn) {
+    var pts = [];
+    for (var s2 = sceneX0; s2 <= sceneX1 + 1e-9; s2 += 0.02) pts.push(f1(sx(s2)) + ' ' + f1(SMID - fn(s2) * spxu()));
+    return 'M' + pts.join(' L');
+  }
+  var sceneX0 = 0, sceneX1 = ST.L;
+  function wallBlock(parent, edge, side) {
+    var x0 = side < 0 ? edge - 34 : edge, top = SMID - 132;
+    el('rect', { x: x0, y: top, width: 34, height: 264, 'class': 'we-wall', 'data-wall': side < 0 ? 'left' : 'right' }, parent);
+    for (var i = 0; i < 12; i++) el('line', { x1: x0, y1: top + 20 + i * 22, x2: x0 + 34, y2: top + i * 22, 'class': 'we-hatch' }, parent);
+  }
+  /* a short sample of a line style, for a legend */
+  function keyLine(parent, x, y, cls) { el('line', { x1: x, y1: y, x2: x + 50, y2: y, 'class': cls }, parent); }
+  /* do the two pulses overlap now (both more than 0.1 unit at some dot)? */
+  function overlapping(c) { return W.pulsesOverlap((c - Math.floor(c)) * runSeconds(), state.p1, state.p2); }
+  /* the caption of the two pulses, said from the two numbers: which is on the left, which is a crest or a trough, how big */
+  function pulseWord(a) { return (a > 0 ? 'crest ' : 'trough ') + Math.abs(a).toFixed(1); }
+  function pulsesCaption(p1, p2) {
+    if (p1 === 0 && p2 === 0) return 'No pulses';
+    if (p1 === 0) return 'Right ' + pulseWord(p2) + ' alone';
+    if (p2 === 0) return 'Left ' + pulseWord(p1) + ' alone';
+    return 'Left ' + pulseWord(p1) + ' + right ' + pulseWord(p2);
+  }
+  window.pulsesCaption = pulsesCaption;
+  function drawScene(c) {
+    var pulses = state.scene === 'pulses', standing = isStanding(), reduced = SimKit.motion.reduced();
+    sceneX0 = pulses ? -0.5 : 0; sceneX1 = pulses ? ST.L + 0.5 : ST.L;
+    clear(live);
+    if (!pulses) { wallBlock(live, sx(0), -1); wallBlock(live, sx(ST.L), 1); }
+    el('line', { x1: f1(sx(sceneX0)), y1: SMID, x2: f1(sx(sceneX1)), y2: SMID, 'class': 'we-rest' }, live);
+    /* reduced motion: a still picture that still teaches: the string a moment earlier and later, faint */
+    if (reduced) {
+      [-0.25, -0.125, 0.125, 0.25].forEach(function (d) {
+        el('path', { d: pathOf(function (x) { return sceneParts(x, c + d).sum; }), 'class': 'we-ghost', 'data-ghost': '1' }, live);
+      });
+    }
+    var showParts = state.parts && (pulses || standing);
+    if (showParts) {
+      el('path', { d: pathOf(function (x) { return sceneParts(x, c).a; }), 'class': 'we-p1', id: 'part1' }, live);
+      el('path', { d: pathOf(function (x) { return sceneParts(x, c).b; }), 'class': 'we-p2', id: 'part2' }, live);
+    }
+    el('path', { d: pathOf(function (x) { return sceneParts(x, c).sum; }), 'class': 'we-sum', id: 'sum' }, live);
+    var dots = el('g', { id: 'dots' }, live);
+    for (var i = 0; i <= 60; i++) {
+      var x0 = i * ST.dx;
+      el('circle', { cx: f1(sx(x0)), cy: f1(SMID - sceneParts(x0, c).sum * spxu()), r: 6, 'class': 'we-dot' }, dots);
+    }
+    var mx = sx(markX()), my = SMID - markDisp(c) * spxu();
+    /* words: 28 px in the picture, so 24 px or more on a projector */
+    var cap;
+    if (pulses) cap = pulsesCaption(state.p1, state.p2);
+    else if (standing) cap = 'Harmonic ' + state.harm;
+    else cap = state.w1 === 0 ? 'No pulse' : 'A pulse at a wall: ' + pulseWord(state.w1);
+    el('text', { x: 16, y: 38, 'class': 'we-s', id: 'cap' }, live, cap);
+    if (pulses && overlapping(c)) {
+      el('text', { x: 16, y: 82, 'class': 'we-s', id: 'ovl' }, live, W.pulsesFlatNow((c - Math.floor(c)) * runSeconds(), state.p1, state.p2)
+        ? 'Flat for an instant. Nothing is lost.' : 'Where they overlap, the heights add.');
+    } else if (reduced) {
+      el('text', { x: 16, y: 82, 'class': 'we-s', id: 'ghostNote' }, live, 'Faint lines: other moments.');
+    } else if (pulses) {
+      el('text', { x: 16, y: 82, 'class': 'we-s', id: 'passNote' }, live, 'Waves pass through each other.');
+    }
+    if (pulses) {
+      var ly = 386;
+      keyLine(live, 16, ly - 9, 'we-key-sum'); el('text', { x: 76, y: ly, 'class': 'we-s' }, live, 'sum');
+      if (state.parts) {
+        keyLine(live, 170, ly - 9, 'we-key-p1'); el('text', { x: 230, y: ly, 'class': 'we-s' }, live, 'left pulse');
+        keyLine(live, 430, ly - 9, 'we-key-p2'); el('text', { x: 490, y: ly, 'class': 'we-s' }, live, 'right pulse');
+      }
+    } else if (standing) {
+      var h = W.harmonic(state.harm);
+      h.nodes.forEach(function (x) { el('rect', { x: f1(sx(x) - 9), y: SMID - 9, width: 18, height: 18, 'class': 'we-node', 'data-mark': 'node' }, live); });
+      h.antinodes.forEach(function (x) { el('circle', { cx: f1(sx(x)), cy: SMID, r: 12, 'class': 'we-anti', 'data-mark': 'antinode' }, live); });
+      el('rect', { x: 16, y: 367, width: 18, height: 18, 'class': 'we-node' }, live);
+      el('text', { x: 44, y: 386, 'class': 'we-s', id: 'nodeKey' }, live, 'node: stays still');
+      el('circle', { cx: 392, cy: 376, r: 12, 'class': 'we-anti' }, live);
+      el('text', { x: 412, y: 386, 'class': 'we-s', id: 'antiKey' }, live, 'antinode: moves most');
+      if (state.parts) {
+        keyLine(live, 225, 29, 'we-key-p1'); el('text', { x: 285, y: 38, 'class': 'we-s' }, live, 'right wave');
+        keyLine(live, 500, 29, 'we-key-p2'); el('text', { x: 560, y: 38, 'class': 'we-s' }, live, 'left wave');
+        keyLine(live, 740, 29, 'we-key-sum'); el('text', { x: 800, y: 38, 'class': 'we-s' }, live, 'sum');
+      }
+    } else {
+      el('text', { x: 16, y: 386, 'class': 'we-s' }, live, 'A fixed end turns a pulse upside down.');
+    }
+    markG.setAttribute('transform', 'translate(' + f1(mx) + ' ' + f1(my) + ')');
+    sceneReadouts(c);
+  }
+
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
   var outs = window.outs = SimKit.readouts(panelEl, [
+    { id: 'harm', label: 'Harmonic', format: function (v) { return String(Math.round(v)); } },
     { id: 'lambda', label: 'Wavelength', format: function (v) { return two(v) + ' m'; } },
     { id: 'f', label: 'Frequency', format: function (v) { return two(v) + ' Hz'; } },
     { id: 'T', label: 'Period (time for one cycle)', format: function (v) { return two(v) + ' s'; } },
     { id: 'v', label: 'Wave speed v = f × λ', format: function (v) { return two(v) + ' m/s'; } },
     { id: 'A', label: 'Amplitude', format: function (v) { return v.toFixed(1) + ' units'; } },
     { id: 'E', label: 'Relative energy (at the same frequency)', format: function (v) { return v.toFixed(1); } },
-    { id: 'pitch', label: 'Tone pitch (scaled up to hear)', format: function (v) { return Math.round(v) + ' Hz'; } }
+    { id: 'pitch', label: 'Tone pitch (scaled up to hear)', format: function (v) { return Math.round(v) + ' Hz'; } },
+    /* the scenes' own rows (hidden for the travelling wave) */
+    { id: 'm1', label: 'Marked dot: left pulse alone', format: sgn },
+    { id: 'm2', label: 'Marked dot: right pulse alone', format: sgn },
+    { id: 'ms', label: 'Marked dot: the sum (what you see)', format: sgn },
+    { id: 'loops', label: 'Loops (bulges)', format: function (v) { return String(Math.round(v)); } },
+    { id: 'nodes', label: 'Nodes: points that stay still (the ends count)', format: function (v) { return String(Math.round(v)); } },
+    { id: 'anti', label: 'Antinodes: where it moves most', format: function (v) { return String(Math.round(v)); } },
+    { id: 'md', label: 'Marked dot: height now', format: sgn }
   ]);
+  function sgn(v) { return (v > 0.005 ? '+' : v < -0.005 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' units'; }
+  function pulseFmt(v) { return v === 0 ? 'no pulse' : (v > 0 ? 'crest ' : 'trough ') + Math.abs(v).toFixed(1) + ' units'; }
+  var sceneNote = document.createElement('p');
+  sceneNote.id = 'sceneNote';
+  sceneNote.className = 'sim-hint we-scene-note';
+  sceneNote.hidden = true;
   var panel = window.panel = SimKit.controls(panelEl, [
+    { type: 'choice', id: 'scene', label: 'Scene', value: 'travelling',
+      options: [{ value: 'travelling', label: 'Traveling' }, { value: 'pulses', label: 'Two pulses' }, { value: 'wall', label: 'Wall' }],
+      hint: 'Traveling: a wave runs along the line. Two pulses: two pulses start toward each other. Wall: a string fixed to a wall at each end.' },
+    { type: 'slider', id: 'p1', label: 'Left pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p1, format: pulseFmt },
+    { type: 'slider', id: 'p2', label: 'Right pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p2, format: pulseFmt },
+    { type: 'choice', id: 'wmode', label: 'On the string', value: 'pulse',
+      options: [{ value: 'pulse', label: 'One pulse' }, { value: 'standing', label: 'Standing wave' }] },
+    { type: 'slider', id: 'w1', label: 'Pulse (a crest is up, a trough is down)', min: W.WALL.aMin, max: W.WALL.aMax, step: W.WALL.step, value: state.w1, format: pulseFmt },
+    { type: 'choice', id: 'harm', label: 'Harmonic', value: '1',
+      options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }],
+      hint: 'Only these four are offered. A string fixed at both ends settles into a steady pattern only when a whole number of half-wavelengths fits; at any other frequency the waves coming back are out of step with the waves going out, and no big steady pattern builds up.' },
     { type: 'slider', id: 'A', label: 'Amplitude', min: R.A.min, max: R.A.max, step: R.A.step, value: state.A, unit: 'units',
       format: function (v) { return v.toFixed(1); } },
+    { type: 'toggle', id: 'parts', label: 'Show each part on its own (faint)', value: true,
+      hint: 'The strong line is what you would see: the two parts added at every point. The faint dashed and dotted lines are the parts.' },
     { type: 'slider', id: 'f', label: 'Frequency (hertz)', min: R.f.min, max: R.f.max, step: R.f.step, value: state.f, unit: 'Hz',
       format: function (v) { return v.toFixed(2); } },
-    { type: 'slider', id: 'lambda', label: 'Wavelength (metres)', min: R.lambda.min, max: R.lambda.max, step: R.lambda.step, value: state.lambda, unit: 'm',
+    { type: 'slider', id: 'lambda', label: 'Wavelength (meters)', min: R.lambda.min, max: R.lambda.max, step: R.lambda.step, value: state.lambda, unit: 'm',
       format: function (v) { return v.toFixed(1); } },
     { type: 'toggle', id: 'linked', label: 'Same medium (speed stays fixed)', value: false,
       hint: 'Holds the speed, as one medium does: frequency and wavelength then change together. Off, a new speed means a different medium.' },
@@ -310,8 +501,10 @@
     { type: 'toggle', id: 'tone', label: 'Play a tone (pitch scaled up so it is audible)', value: false,
       hint: 'Sounds only while the wave moves. Higher frequency, higher pitch; bigger amplitude, louder.' }
   ], { legend: 'The wave' });
+  panelEl.appendChild(sceneNote);
 
   function readouts() {
+    if (inScene()) { sceneNumbers(); return; }
     outs.set('lambda', state.lambda);
     outs.set('f', state.f);
     outs.set('T', W.period(state.f));
@@ -320,30 +513,124 @@
     outs.set('E', W.energyIndex(state.A));
     outs.set('pitch', W.audible(state.f));
   }
+  /* The scenes' numbers. What does not apply to a scene shows a dash (and its row is hidden on the board), so the
+     phone, which reads the six usual rows, is told the truth: a pulse has no frequency. */
+  function sceneNumbers() {
+    var dash = NaN;
+    if (state.scene === 'pulses') {
+      outs.set('lambda', dash); outs.set('f', dash); outs.set('T', dash); outs.set('A', dash); outs.set('E', dash);
+      outs.set('v', W.PULSES.v);
+    } else if (isStanding()) {
+      var h = W.harmonic(state.harm);
+      outs.set('lambda', h.lambda); outs.set('f', h.f); outs.set('T', h.T);
+      outs.set('v', W.speed(h.f, h.lambda)); outs.set('A', state.A); outs.set('E', dash);
+      outs.set('harm', h.n); outs.set('loops', h.loops); outs.set('nodes', h.nodeCount); outs.set('anti', h.antinodeCount);
+    } else {
+      outs.set('lambda', dash); outs.set('f', dash); outs.set('T', dash); outs.set('A', dash); outs.set('E', dash);
+      outs.set('v', W.WALL.v);
+    }
+    outs.set('pitch', dash);
+  }
+  /* the marked dot's own numbers, every frame */
+  function sceneReadouts(c) {
+    var q = sceneParts(markX(), c);
+    /* the sum shown is the sum of the two shown (rounded) parts, so the three numbers add up on the board */
+    if (state.scene === 'pulses') { outs.set('m1', q.a); outs.set('m2', q.b); outs.set('ms', (Math.round(q.a * 100) + Math.round(q.b * 100)) / 100); }
+    else outs.set('md', q.sum);
+  }
+  var SCENE_ROWS = {
+    travelling: ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch'],
+    pulses: ['v', 'm1', 'm2', 'ms'],
+    pulse: ['v', 'md'],
+    standing: ['harm', 'lambda', 'f', 'v', 'loops', 'nodes', 'anti']
+  };
+  var ALL_ROWS = ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch', 'm1', 'm2', 'ms', 'md', 'harm', 'loops', 'nodes', 'anti'];
+  function readoutRow(id) { return outs.el.querySelector('[data-sim-readout="' + id + '"]'); }
+  var V_LABEL = readoutRow('v').querySelector('dt').textContent, A_LABEL = readoutRow('A').querySelector('dt').textContent;
   function describe() {
-    return (isLong() ? 'Longitudinal' : 'Transverse') + ' wave. Wavelength ' + two(state.lambda) + ' metres, frequency ' + two(state.f) +
-      ' hertz, speed ' + two(W.speed(state.f, state.lambda)) + ' metres per second, amplitude ' + state.A.toFixed(1) +
+    if (inScene()) return describeScene();
+    return (isLong() ? 'Longitudinal' : 'Transverse') + ' wave. Wavelength ' + two(state.lambda) + ' meters, frequency ' + two(state.f) +
+      ' hertz, speed ' + two(W.speed(state.f, state.lambda)) + ' meters per second, amplitude ' + state.A.toFixed(1) +
       ' units, relative energy ' + W.energyIndex(state.A).toFixed(1) + ' (at the same frequency).';
   }
+  function pulseWords(a) { return a === 0 ? 'no pulse' : (a > 0 ? 'a crest of ' : 'a trough of ') + Math.abs(a).toFixed(1) + ' units'; }
+  /* the setup only, never what will happen (it is read out on Play and Pause, also while a question is open) */
+  function describeScene() {
+    if (state.scene === 'pulses') return 'Two pulses. From the left, ' + pulseWords(state.p1) + '; from the right, ' + pulseWords(state.p2) +
+      (asking() ? '.' : '. Speed ' + two(W.PULSES.v) + ' meters per second.');
+    if (isStanding()) {
+      var h = W.harmonic(state.harm);
+      /* while a question is open: the harmonic, which the question names, and nothing it asks for */
+      if (asking()) return 'A string fixed at both ends, harmonic ' + h.n + '.';
+      return 'A string fixed at both ends, harmonic ' + h.n + '. Wavelength ' + two(h.lambda) + ' meters, frequency ' + two(h.f) +
+        ' hertz, speed ' + two(h.v) + ' meters per second, each traveling wave ' + state.A.toFixed(1) + ' units.';
+    }
+    return 'A pulse on a string fixed at both ends: ' + pulseWords(state.w1) + (asking() ? '.' : '. Speed ' + two(W.WALL.v) + ' meters per second.');
+  }
+  /* which controls, readouts and buttons this scene uses; the traveling wave's are exactly as they were */
+  function applyScene() {
+    var sc = state.scene, which = sc === 'travelling' ? 'travelling' : sc === 'pulses' ? 'pulses' : (state.wmode === 'standing' ? 'standing' : 'pulse');
+    var show = {
+      travelling: ['A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'],
+      pulses: ['p1', 'p2', 'parts', 'phase'],
+      pulse: ['wmode', 'w1', 'phase'],
+      standing: ['wmode', 'harm', 'A', 'parts', 'phase']
+    }[which];
+    ['p1', 'p2', 'parts', 'wmode', 'w1', 'harm', 'A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'].forEach(function (id) {
+      panel.control(id).hidden = show.indexOf(id) < 0;
+    });
+    var rows = SCENE_ROWS[which];
+    ALL_ROWS.forEach(function (id) { readoutRow(id).hidden = rows.indexOf(id) < 0; });
+    readoutRow('v').querySelector('dt').textContent = which === 'travelling' || which === 'standing' ? V_LABEL : 'Pulse speed';
+    readoutRow('A').querySelector('dt').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : A_LABEL;
+    panel.control('A').querySelector('.sim-label').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : 'Amplitude';
+    panel.control('phase').querySelector('.sim-label').textContent = which === 'pulses' || which === 'pulse' ? 'Moment in the run' : 'Moment in the wave cycle';
+    $('step').textContent = stepLabel();
+    $('plan').hidden = sc !== 'travelling';
+    document.body.setAttribute('data-we-scene', which);
+    svg.setAttribute('aria-label', sc === 'travelling'
+      ? 'A line of 60 dots carrying a wave to the right, with rulers for one wavelength and the amplitude'
+      : sc === 'pulses' ? 'A line of dots with two pulses moving toward each other, the string shown as their sum, and each pulse faint'
+      : which === 'standing' ? 'A string fixed at both ends at a wall, a standing wave with nodes marked by squares and antinodes by circles'
+      : 'A string fixed at both ends at a wall, with a pulse bouncing back and forth');
+    sceneNote.textContent = sceneWords(which);
+    sceneNote.hidden = sc === 'travelling';
+  }
+  var SCENE_WORDS = {
+    pulses: 'Waves pass through each other and do not bounce off each other. Where two pulses overlap, add their heights (a trough counts as negative). A crest and a trough of equal size make the string flat for an instant, but nothing is lost: both pulses carry on, with the same shape, size and speed as before.',
+    pulse: 'The wall is a fixed end: the point at the wall never moves. A pulse that reaches it comes back upside down (a crest becomes a trough). The pulse is reflected: it comes back upside down, because the end of the string cannot move.',
+    standing: 'A node is a point that stays still. An antinode is where the string moves the most. The strong line is the sum of two traveling waves of equal amplitude, one going right and one going left. Harmonic n has n loops, n + 1 nodes and n antinodes; its wavelength is 2 \u00d7 6 m \u00f7 n and its frequency is n times the first.'
+  };
+  function sceneWords(which) { return SCENE_WORDS[which] || ''; }
+  /* The step the Step button makes is an eighth of the run: its label and its announcement both come from this one number, in every scene.
+     The traveling wave and the standing waves step an eighth of a cycle; Two pulses and one pulse at a wall an eighth of their run in seconds. */
+  function stepInSeconds() { return state.scene === 'travelling' || isStanding() ? 0 : runSeconds() / 8; }
+  function secs(v) { return two(v).replace(/0$/, ''); }
+  function stepLabel() { return stepInSeconds() ? 'Step ' + secs(stepInSeconds()) + ' s' : 'Step 1/8 cycle'; }
+  function stepWords() { return stepInSeconds() ? secs(stepInSeconds()) + ' seconds later.' : 'An eighth of a cycle later.'; }
 
   /* ── the graph of the marked dot ── */
   var rec = window.rec = SimKit.recorder({ max: 2400, minDt: 1 / 30 });
   var dataMenu = null;   /* SimKit.mountData, below */
-  var graph = window.graph = SimKit.plot(plotCanvas, {
-    series: [{ key: 'y', label: 'Marked dot' }], xLabel: 'Time (s)', yLabel: 'Displacement (units)', window: 8, w: 900, h: 200, font: 18
-  });
+  /* the travelling wave's graph is as it was (18 px text); the scenes' is drawn with 26 px text, so it is 22 px or more on a projector */
+  function makeGraph(big) {
+    return SimKit.plot(plotCanvas, {
+      series: [{ key: 'y', label: 'Marked dot' }], xLabel: 'Time (s)', yLabel: 'Displacement (units)', window: 8, w: 900, h: 200, font: big ? 26 : 18
+    });
+  }
+  var graph = window.graph = makeGraph(false);
   plotCanvas.setAttribute('aria-label', 'Graph of the marked dot\'s displacement against time');
   /* the last 8 seconds at the present settings: what a scrub or a new marked dot shows */
   function refill() {
     rec.clear();
     var from = Math.max(0, simT - 8);
-    for (var t = from; t < simT - 1e-9; t += 1 / 30) rec.push(t, { y: markDisp(cycles - state.f * (simT - t)) });
+    for (var t = from; t < simT - 1e-9; t += 1 / 30) rec.push(t, { y: markDisp(cycles - rate() * (simT - t)) });
     rec.push(simT, { y: markDisp(cycles) });
     /* a new marked dot or a changed setting rewrites the run's numbers: the Data button follows */
     if (dataMenu) dataMenu.update();
   }
   function render(alpha) {
-    var c = cycles + (alpha || 0) * state.f * loop.dt;
+    var c = cycles + (alpha || 0) * rate() * loop.dt;
     draw(c);
     graph.draw(rec.decimate(300), { cursor: simT });
   }
@@ -352,7 +639,7 @@
   var tone = window.tone = WaveAudio.create();
   function toneLevel() { return { hz: W.audible(state.f), gain: W.gain(state.A) }; }
   function syncTone() {
-    var on = panel.get('tone') && loop.running;
+    var on = panel.get('tone') && loop.running && !inScene();
     var l = toneLevel();
     if (on && !tone.playing) tone.start(l.hz, l.gain);
     else if (on) tone.set(l.hz, l.gain);
@@ -361,6 +648,25 @@
 
   /* ── changing the setup ── */
   function apply(next, how) {
+    /* the scenes' own settings: a missing one keeps what it was, so every caller that knows only the travelling wave
+       (the presets, the questions, a link from before) leaves them alone */
+    var prevScene = state.scene;
+    state.scene = W.SCENES.indexOf(next.scene) >= 0 ? next.scene : state.scene;
+    state.p1 = next.p1 === undefined ? state.p1 : SimKit.clamp(SimKit.roundTo(next.p1, W.PULSES.step), W.PULSES.aMin, W.PULSES.aMax);
+    state.p2 = next.p2 === undefined ? state.p2 : SimKit.clamp(SimKit.roundTo(next.p2, W.PULSES.step), W.PULSES.aMin, W.PULSES.aMax);
+    state.w1 = next.w1 === undefined ? state.w1 : SimKit.clamp(SimKit.roundTo(next.w1, W.WALL.step), W.WALL.aMin, W.WALL.aMax);
+    state.wmode = next.wmode === 'standing' ? 'standing' : next.wmode === 'pulse' ? 'pulse' : state.wmode;
+    state.harm = next.harm === undefined ? state.harm : SimKit.clamp(Math.round(next.harm), W.HARMONICS.min, W.HARMONICS.max);
+    state.parts = next.parts === undefined ? state.parts : next.parts !== false;
+    if (state.scene !== prevScene && !keepMark && (next.mark === undefined || next.mark === state.mark)) {
+      /* the marked dot starts where the two pulses meet (3 m, dot 30); it can still be moved; leaving the scene puts it back */
+      next = Object.assign({}, next, { mark: state.scene === 'pulses' ? 30 : (prevScene === 'pulses' && state.mark === 30 ? 10 : state.mark) });
+    }
+    if (state.scene !== prevScene) {
+      /* a new scene starts at the beginning of its own run, the graph with it */
+      cycles = startCycles(); simT = cycles / rate(); rec.clear(); rec.push(simT, { y: 0 });
+      graph = window.graph = makeGraph(state.scene !== 'travelling');
+    }
     state.A = SimKit.clamp(next.A, R.A.min, R.A.max);
     state.f = SimKit.clamp(next.f, R.f.min, R.f.max);
     state.lambda = SimKit.clamp(next.lambda, R.lambda.min, R.lambda.max);
@@ -368,16 +674,20 @@
     state.linked = !!next.linked;
     state.v = state.linked && next.v > 0 ? next.v : W.speed(state.f, state.lambda);
     state.mark = SimKit.clamp(Math.round(next.mark), 1, N);
-    panel.setValues({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked }, { silent: true });
+    panel.setValues({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked,
+      scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: String(state.harm), parts: state.parts }, { silent: true });
+    applyScene();
     if (!loop.running) refill();
     readouts();
     render(0);
     handle.setPosition({ x: state.mark, y: 0 });
     syncTone();
+    showPhase();
     if (how) announcer.announce(how);
   }
   function setup(changes) {
-    return Object.assign({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked, v: state.v, mark: state.mark }, changes);
+    return Object.assign({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked, v: state.v, mark: state.mark,
+      scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: state.harm, parts: state.parts }, changes);
   }
   function showPhase() { panel.set('phase', SimKit.roundTo(cycles - Math.floor(cycles), 0.05) % 1, { silent: true }); }
 
@@ -386,15 +696,23 @@
     else if (id === 'f') apply(setup(state.linked ? W.linked('f', val, state.v) : { f: val }));
     else if (id === 'lambda') apply(setup(state.linked ? W.linked('lambda', val, state.v) : { lambda: val }));
     else if (id === 'linked') apply(setup({ linked: val, v: W.speed(state.f, state.lambda) }), val
-      ? 'Same medium: the speed stays at ' + two(W.speed(state.f, state.lambda)) + ' metres per second. Frequency and wavelength now change together.'
+      ? 'Same medium: the speed stays at ' + two(W.speed(state.f, state.lambda)) + ' meters per second. Frequency and wavelength now change together.'
       : 'Frequency and wavelength now change on their own, so the speed changes too: that would mean a different medium. In one medium the speed stays the same.');
     else if (id === 'type') apply(setup({ type: val }), val === 'longitudinal'
       ? 'Longitudinal: the dots move back and forth along the line, making compressions and rarefactions.'
       : 'Transverse: the dots move up and down, across the direction the wave travels.');
+    else if (id === 'scene') changeScene(val);
+    else if (id === 'p1') apply(setup({ p1: val }), closeAsking('the left pulse changed.'));
+    else if (id === 'p2') apply(setup({ p2: val }), closeAsking('the right pulse changed.'));
+    else if (id === 'w1') apply(setup({ w1: val }), closeAsking('the pulse changed.'));
+    else if (id === 'parts') apply(setup({ parts: val }));
+    else if (id === 'wmode') apply(setup({ wmode: val }), closeAsking('what is on the string changed.') + (val === 'standing'
+      ? 'Standing wave: the string is fixed at both ends. Pick a harmonic.' : 'One pulse on a string fixed at both ends.'));
+    else if (id === 'harm') apply(setup({ harm: +val }), closeAsking('the harmonic changed.') + 'Harmonic ' + val + '.');
     else if (id === 'phase') {
       loop.pause('user');
       cycles = Math.floor(cycles) + val;
-      simT = cycles / state.f;
+      simT = cycles / rate();
       refill();
       render(0);
     } else if (id === 'tone') {
@@ -404,7 +722,24 @@
       } else syncTone();
     }
   });
+  /* A control that changes what an open question is about puts the question away, as the Scene control and the presets do (the question
+     would otherwise be revealed over another picture). What changes only the time or the view (play, step, speed, scrub, the faint parts,
+     the amplitude, the marked dot) leaves it open: its answer is still true of the picture. Returns the words to say first: one announcement. */
+  function closeAsking(why) {
+    if (!asking()) return '';
+    gate.close();
+    return 'The open question was closed: ' + why + ' ';
+  }
   if (!tone.supported) panel.disable('tone', true, 'This browser cannot make sound.');
+  /* a scene change: a question that is open would be about the old picture, so it is put away unanswered */
+  function changeScene(sc) {
+    var closed = asking();
+    if (closed) gate.close();
+    loop.pause('user');
+    apply(setup({ scene: sc }));
+    announcer.announce((closed ? 'The open question was closed: the scene changed. ' : '') + SCENE_SAYS[sc] + ' ' + describe());
+  }
+  var SCENE_SAYS = { travelling: 'Traveling wave.', pulses: 'Two pulses.', wall: 'Wall.' };
 
   /* ── the marked dot: drag it along the line; a slider of its number to the keyboard ── */
   function dotFrom(ev) {
@@ -412,6 +747,7 @@
     if (!m || !ev || ev.clientX === undefined) return null;
     var inv = m.inverse();
     var x = inv.a * ev.clientX + inv.c * ev.clientY + inv.e;
+    if (inScene()) return SimKit.clamp(Math.round((x - SX0) / SPXM / ST.dx), 1, N);
     return SimKit.clamp(Math.round((x - LEFT) / PX_PER_M / GAP) + 1, 1, N);
   }
   function markAt(n) { state.mark = n; refill(); render(0); handle.setPosition({ x: n, y: 0 }); }
@@ -435,19 +771,19 @@
       markAt(SimKit.clamp(n, 1, N));
     },
     onEnd: function () { announcer.announce('Marked dot ' + state.mark + ' of ' + N + '. The graph shows its movement.'); },
-    valueText: function () { return 'Dot ' + state.mark + ' of ' + N + ', ' + f1((state.mark - 1) * GAP) + ' metres along'; }
+    valueText: function () { return 'Dot ' + state.mark + ' of ' + N + ', ' + f1(markX()) + ' meters along'; }
   });
 
   /* ── the run ── */
   var loop = window.loop = SimKit.loop({
     dt: 1 / 60,
     step: function (dt) {
-      cycles += state.f * dt;
+      cycles += rate() * dt;
       simT += dt;
       rec.push(simT, { y: markDisp(cycles) });
     },
     draw: function (alpha) { if (loop) { render(alpha); if (loop.running) showPhase(); } },
-    onReset: function () { cycles = 0; simT = 0; rec.clear(); rec.push(0, { y: markDisp(0) }); if (loop) showPhase(); }
+    onReset: function () { cycles = startCycles(); simT = cycles / rate(); rec.clear(); rec.push(simT, { y: markDisp(cycles) }); if (loop) showPhase(); }
   });
 
   var playBtn = $('play'), speedOut = $('speed');
@@ -466,11 +802,12 @@
   function stepEighth() {
     loop.pause('user');
     cycles += 0.125;
-    simT += W.period(state.f) / 8;
+    simT += 0.125 / rate();
     rec.push(simT, { y: markDisp(cycles) });
     render(0);
     showPhase();
-    announcer.announce('An eighth of a cycle later. Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.');
+    /* while a question is open the number would give the answer away: say only that it moved */
+    announcer.announce(asking() && inScene() ? stepWords() : stepWords() + ' Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.');
   }
   $('step').addEventListener('click', stepEighth);
   $('slower').addEventListener('click', function () { loop.slower(); });
@@ -482,14 +819,30 @@
     big: { A: 3, f: 0.25, lambda: 4, type: 'transverse', linked: false, say: 'Big and slow.' },
     fast: { A: 1.5, f: 2, lambda: 0.5, type: 'transverse', linked: false, say: 'Fast and short.' },
     sound: { A: 1.5, f: 1, lambda: 1, type: 'longitudinal', linked: false, say: 'Sound-like: a longitudinal wave. Sound travels through air this way.' },
-    medium: { A: 1.5, f: 0.5, lambda: 4, type: 'transverse', linked: true, v: 2, say: 'Same medium: the speed is held at 2 metres per second. Now double the frequency to 1 hertz and watch the wavelength.' }
+    medium: { A: 1.5, f: 0.5, lambda: 4, type: 'transverse', linked: true, v: 2, say: 'Same medium: the speed is held at 2 meters per second. Now double the frequency to 1 hertz and watch the wavelength.' },
+    /* the new scenes (WS17); a setup that names no scene is the travelling wave */
+    pp: { scene: 'pulses', p1: 2, p2: 2, say: 'Two pulses: a crest from each side.' },
+    pt: { scene: 'pulses', p1: 2, p2: -2, say: 'Two pulses: a crest and a trough of equal size.' },
+    pu: { scene: 'pulses', p1: 2, p2: -1, say: 'Two pulses: a crest and a smaller trough.' },
+    wp: { scene: 'wall', wmode: 'pulse', w1: 1.5, say: 'Wall: one pulse on a string fixed at both ends.' },
+    h1: { scene: 'wall', wmode: 'standing', harm: 1, A: 2.5, say: 'Standing wave, harmonic 1.' },
+    h2: { scene: 'wall', wmode: 'standing', harm: 2, A: 2.5, say: 'Standing wave, harmonic 2.' },
+    h3: { scene: 'wall', wmode: 'standing', harm: 3, A: 2.5, say: 'Standing wave, harmonic 3.' },
+    h4: { scene: 'wall', wmode: 'standing', harm: 4, A: 2.5, say: 'Standing wave, harmonic 4.' }
   };
   function preset(id) {
     var p = PRESETS[id];
     if (!p) return;
+    /* a setup chosen (at the board or from the phone) while a question is open would leave the question up over another picture */
+    var closed = asking();
+    if (closed) gate.close();
     loop.pause('user');
-    apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v }));
-    announcer.announce(p.say + ' ' + describe());
+    if (p.scene) {
+      apply(setup({ scene: p.scene, p1: p.p1, p2: p.p2, w1: p.w1, wmode: p.wmode, harm: p.harm, A: p.A === undefined ? state.A : p.A, parts: true }));
+      /* a scene's setup starts its run from the beginning */
+      cycles = startCycles(); simT = cycles / rate(); refill(); render(0); showPhase();
+    } else apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v, scene: 'travelling' }));
+    announcer.announce((closed ? 'The open question was closed: a new setup was chosen. ' : '') + p.say + ' ' + describe());
   }
   $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
 
@@ -503,32 +856,120 @@
       { id: 'medium', question: 'In the same medium the speed is fixed. If we double the frequency, the wavelength becomes:',
         choices: [{ id: 'twice', label: 'Twice as long' }, { id: 'half', label: 'Half as long' }, { id: 'same', label: 'The same' }],
         answer: 'half',
-        explain: 'v = f × λ, and the medium holds v. At 2 metres per second, 0.5 hertz gives a 4-metre wavelength and 1 hertz gives a 2-metre one: double the frequency, half the wavelength.' },
+        explain: 'v = f × λ, and the medium holds v. At 2 meters per second, 0.5 hertz gives a 4-meter wavelength and 1 hertz gives a 2-meter one: double the frequency, half the wavelength.' },
       { id: 'long', question: 'In a longitudinal wave the dots move:',
         choices: [{ id: 'up', label: 'Up and down' }, { id: 'along', label: 'Back and forth along the wave' }, { id: 'forever', label: 'Along with the wave, forever' }],
         answer: 'along',
-        explain: 'Each dot moves back and forth along the line the wave travels, and stays near its own place. The wave (the pattern of compressions and rarefactions) moves on; the dots do not. Sound in air is a longitudinal wave.' }
+        explain: 'Each dot moves back and forth along the line the wave travels, and stays near its own place. The wave (the pattern of compressions and rarefactions) moves on; the dots do not. Sound in air is a longitudinal wave.' },
+      /* the new scenes' questions (WS17). Each is asked only in its own scene (see ask below); the picture, the graph, the
+         readouts and the scene's words are all veiled while one is open, and the set-up they show is only the question's premise. */
+      { id: 'pAdd', question: 'Two equal crests are about to meet. At the moment they overlap, the string at that spot is:',
+        choices: [{ id: 'twice', label: 'Twice as high as one crest' }, { id: 'same', label: 'As high as one crest' }, { id: 'flat', label: 'Flat' }],
+        answer: 'twice',
+        explain: 'Where two waves overlap, add their heights: 2 + 2 = 4 units, twice one crest. The pulses then pass through each other and carry on, each as before.' },
+      { id: 'pCancel', question: 'A crest and a trough of equal size meet. For an instant, the string looks:',
+        choices: [{ id: 'flat', label: 'Flat' }, { id: 'twice', label: 'Twice as high as the crest' }, { id: 'stop', label: 'Like a crest that has stopped' }],
+        answer: 'flat',
+        explain: 'Add the heights: +2 and \u22122 make 0 at every point, so the string is flat for an instant. Nothing is lost: the energy is in the motion of the string, and both pulses carry on.' },
+      { id: 'pAfter', question: 'A crest and a trough pass through each other. After they have crossed, each pulse:',
+        choices: [{ id: 'same', label: 'Has the same shape and size as before, and keeps moving the same way' }, { id: 'gone', label: 'Is gone' }, { id: 'small', label: 'Is smaller, because they canceled' }],
+        answer: 'same',
+        explain: 'Waves pass through each other and do not bounce off each other. Each comes out with the shape, size and speed it had before.' },
+      { id: 'wFlip', question: 'A crest travels along a rope toward a wall where the end is fixed. It comes back as:',
+        choices: [{ id: 'crest', label: 'A crest' }, { id: 'trough', label: 'A trough (upside down)' }, { id: 'none', label: 'It does not come back' }],
+        answer: 'trough',
+        explain: 'The wall holds the end still, so the wall point never moves. The pulse comes back upside down: a crest returns as a trough, with the same size and shape.' },
+      { id: 'wLoops', question: 'A string fixed at both ends vibrates in its third harmonic. How many places does it move the most (antinodes)?',
+        choices: [{ id: 'two', label: '2' }, { id: 'three', label: '3' }, { id: 'four', label: '4' }],
+        answer: 'three',
+        explain: 'Harmonic n has n loops and n antinodes: 3. It has n + 1 = 4 nodes, the points that stay still, counting the two ends.' },
+      { id: 'wFreq', question: 'A string fixed at both ends has a first harmonic of 0.25 hertz. Its second harmonic has the frequency:',
+        choices: [{ id: 'half', label: '0.125 Hz' }, { id: 'double', label: '0.5 Hz' }, { id: 'same', label: '0.25 Hz' }],
+        answer: 'double',
+        explain: 'Harmonic n has n times the frequency of the first: 2 \u00d7 0.25 = 0.5 hertz, and half the wavelength. The speed stays the same: 0.5 Hz \u00d7 6 m = 3 m/s.' }
     ],
-    hide: [svg, plotCanvas, outs.el],
+    hide: [svg, plotCanvas, outs.el, sceneNote],
     loop: loop,
     announcer: announcer,
     onShow: function (prompt) {
-      if (prompt.id === 'energy') apply(setup({ A: 1.5, type: 'transverse' }));
-      else if (prompt.id === 'medium') apply(setup({ f: 0.5, lambda: 4, linked: true, v: 2 }));
-      else if (prompt.id === 'long') apply(setup({ type: 'longitudinal' }));
+      syncAsking();
+      if (prompt.id === 'energy') apply(setup({ A: 1.5, type: 'transverse', scene: 'travelling' }));
+      else if (prompt.id === 'medium') apply(setup({ f: 0.5, lambda: 4, linked: true, v: 2, scene: 'travelling' }));
+      else if (prompt.id === 'long') apply(setup({ type: 'longitudinal', scene: 'travelling' }));
+      else if (prompt.id === 'pAdd') { apply(setup({ scene: 'pulses', p1: 2, p2: 2, parts: true })); toMoment(startCycles()); }
+      else if (prompt.id === 'pCancel') { apply(setup({ scene: 'pulses', p1: 2, p2: -2, parts: true })); toMoment(startCycles()); }
+      else if (prompt.id === 'pAfter') { apply(setup({ scene: 'pulses', p1: 2, p2: -2, parts: true })); toMoment(startCycles()); }
+      else if (prompt.id === 'wFlip') { apply(setup({ scene: 'wall', wmode: 'pulse', w1: 1.5 })); toMoment(0); }
+      else if (prompt.id === 'wLoops') { apply(setup({ scene: 'wall', wmode: 'standing', harm: 3, A: 2.5, parts: true, mark: 15 })); toMoment(0); }
+      else if (prompt.id === 'wFreq') { apply(setup({ scene: 'wall', wmode: 'standing', harm: 2, A: 2.5, parts: true, mark: 10 })); toMoment(0); }
     },
+    /* a reveal that has something to show goes to that moment, paused: the meeting, after the crossing, after the bounce */
     onReveal: function (res) {
+      syncAsking();
       if (res.prompt === 'energy') apply(setup({ A: 3 }));
       else if (res.prompt === 'medium') apply(setup(W.linked('f', 1, state.v)));
+      else if (res.prompt === 'pAdd' || res.prompt === 'pCancel') toMoment(W.pulsesMeetTime() / W.PULSES.run);
+      else if (res.prompt === 'pAfter') toMoment((W.pulsesMeetTime() + 1.2) / W.PULSES.run);
+      else if (res.prompt === 'wFlip') toMoment(((W.STRING.L - W.WALL.x0) / W.WALL.v + 0.5) / W.wallPeriod());
+      else if (res.prompt === 'wLoops') toMoment(0);      // full swing: the antinodes at their farthest
+      else if (res.prompt === 'wFreq') toMoment(0);
     }
   });
+  /* after an answer the whole picture is in the window: the kit's focus on the answer may have scrolled the fullscreen stage's top away */
+  gate.el.addEventListener('click', function () { requestAnimationFrame(function () { setTimeout(function () { if (gate.revealed) $('simApp').scrollTop = 0; }, 0); }); });
+  /* While a question is open in a new scene nothing that leaves the picture or the numbers is allowed: not a snapshot, not a print or a preview
+     (a sheet would print what the question asks), not the flashcards (a scene's words say what a wall does and what the harmonics are), and
+     Ctrl+P prints a notice instead of the sheet. Every other hand-off (the link, the plan, the recorder, the phone, the Start from menu)
+     carries no answer or is refused by the kit; smoke-we-fix2 walks them all. THE TRAVELING WAVE IS AS ON MAIN: main refuses none of these there. */
+  var REFUSAL = 'A question is open: reveal the answer first.';
+  function refusing() { return asking() && inScene(); }
+  function refuse() {
+    note.textContent = REFUSAL; note.hidden = false; note.classList.add('error');
+    announcer.announce(REFUSAL, { throttleMs: 0 });   // pressed again, it says so again
+  }
+  ['shot', 'print', 'preview', 'words'].forEach(function (id) {
+    $(id).addEventListener('click', function (ev) {
+      if (!refusing()) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      refuse();
+    }, true);
+  });
+  /* the red reason goes when the question does (revealed, closed, a new setup), and the Show each part hint stays neutral while one is open */
+  var PARTS_HINT = 'The strong line is what you would see: the two parts added at every point. The faint dashed and dotted lines are the parts.';
+  function syncAsking() {
+    if (!asking() && note.textContent === REFUSAL) { note.hidden = true; note.textContent = ''; note.classList.remove('error'); }
+    var h = panel.control('parts').querySelector('.sim-hint');
+    if (h) h.textContent = asking() ? 'Shows or hides the faint line for each part.' : PARTS_HINT;
+  }
+  /* the scene's own clock to a moment (a fraction of one run), paused, graph and readouts following */
+  function toMoment(frac) {
+    loop.pause('user');
+    cycles = Math.floor(cycles) + frac;
+    simT = cycles / rate();
+    refill();
+    render(0);
+    showPhase();
+  }
   panelEl.insertBefore(gate.el, panel.el);
-  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  new MutationObserver(function () { $('simApp').classList.toggle('we-asking', !gate.el.hidden); syncAsking(); }).observe(gate.el, { attributes: true, attributeFilter: ['hidden'] });
+  /* The next question, from this scene's own list, round again; the teacher's own question follows the built-in ones in every
+     scene. The travelling wave asks its three in the order it always has. */
+  var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'] };
+  var askAt = { travelling: 0, pulses: 0, wall: 0 };
+  function ask() {
+    if (!(gate.open === null || gate.revealed)) return;
+    var ids = ASK[state.scene].slice();
+    if (gate.custom()) ids.push('custom');
+    var i = askAt[state.scene] % ids.length;
+    askAt[state.scene] = i + 1;
+    gate.show(ids[i]);
+  }
   $('ask').addEventListener('click', ask);
 
   /* ── snapshot: the dots and the graph, the settings as the caption ── */
   $('shot').addEventListener('click', function () {
-    var name = 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
+    var name = state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
+      : 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
     SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: describe(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
   });
@@ -552,7 +993,9 @@
           { key: 'y', label: 'Displacement of dot ' + state.mark, units: 'units', decimals: 2 }
         ],
         chartType: 'scatter',
-        title: 'Wave explorer: ' + (isLong() ? 'longitudinal' : 'transverse') + ' wave, ' + two(state.f) + ' Hz, wavelength ' + two(state.lambda) + ' m, dot ' + state.mark,
+        title: inScene()
+          ? 'Wave explorer: ' + (state.scene === 'pulses' ? 'two pulses' : isStanding() ? 'standing wave, harmonic ' + state.harm : 'a pulse at a wall') + ', dot ' + state.mark
+          : 'Wave explorer: ' + (isLong() ? 'longitudinal' : 'transverse') + ' wave, ' + two(state.f) + ' Hz, wavelength ' + two(state.lambda) + ' m, dot ' + state.mark,
         yLabel: 'Displacement (units)'
       };
     },
@@ -565,10 +1008,25 @@
   var link = window.simState = SimKit.state({
     tool: 'wave-explorer',
     get: function () {
-      return { A: state.A, f: state.f, lambda: Math.round(state.lambda * 1000) / 1000, type: state.type, linked: state.linked,
+      var out = { A: state.A, f: state.f, lambda: Math.round(state.lambda * 1000) / 1000, type: state.type, linked: state.linked,
         v: Math.round(state.v * 1000) / 1000, mark: state.mark };
+      /* the travelling wave's link is the link it always was; only a new scene adds keys, and an older page ignores them */
+      if (state.scene === 'pulses') { out.scene = 'pulses'; out.p1 = state.p1; out.p2 = state.p2; if (!state.parts) out.parts = false; }
+      else if (state.scene === 'wall') {
+        out.scene = 'wall'; out.wmode = state.wmode;
+        if (state.wmode === 'standing') out.harm = state.harm; else out.w1 = state.w1;
+        if (!state.parts) out.parts = false;
+      }
+      return out;
     },
-    set: function (clean) { loop.pause('user'); apply(clean, 'Opened a shared setup. ' + describe()); },
+    set: function (clean) {
+      var closed = asking();
+      if (closed) gate.close();
+      loop.pause('user');
+      keepMark = true;
+      try { apply(clean); } finally { keepMark = false; }
+      announcer.announce((closed ? 'The open question was closed: a shared setup arrived. ' : '') + 'Opened a shared setup. ' + describe());
+    },
     validate: function (v) {
       function num(x, lo, hi, d) { return typeof x === 'number' && isFinite(x) ? SimKit.clamp(x, lo, hi) : d; }
       var clean = {
@@ -580,12 +1038,25 @@
         mark: Math.round(num(v.mark, 1, N, 10))
       };
       clean.v = W.speed(clean.f, clean.lambda);
+      /* the scenes' keys count only when the scene is named; a link without one (every link made before) is the travelling wave */
+      if (v.scene === 'pulses' || v.scene === 'wall') {
+        clean.scene = v.scene;
+        clean.p1 = SimKit.roundTo(num(v.p1, W.PULSES.aMin, W.PULSES.aMax, W.PULSES.left), W.PULSES.step);
+        clean.p2 = SimKit.roundTo(num(v.p2, W.PULSES.aMin, W.PULSES.aMax, W.PULSES.right), W.PULSES.step);
+        clean.w1 = SimKit.roundTo(num(v.w1, W.WALL.aMin, W.WALL.aMax, W.WALL.size), W.WALL.step);
+        clean.wmode = v.wmode === 'standing' ? 'standing' : 'pulse';
+        clean.harm = Math.round(num(v.harm, W.HARMONICS.min, W.HARMONICS.max, W.HARMONICS.value));
+        clean.parts = v.parts !== false;
+      } else clean.scene = 'travelling';
       return clean;
     },
     title: 'Share this wave',
     noun: 'this wave',
     filename: 'wave-explorer',
-    note: 'The amplitude, frequency, wavelength, wave type, the same-medium lock and the marked dot travel in the link. The tone does not: it is only ever turned on here.',
+    note: function () {
+      return inScene() ? 'The scene, its settings (the two pulses, or the pulse or harmonic on the wall), the amplitude and the marked dot travel in the link. The tone does not: it is only ever turned on here.'
+        : 'The amplitude, frequency, wavelength, wave type, the same-medium lock and the marked dot travel in the link. The tone does not: it is only ever turned on here.';
+    },
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;
@@ -596,11 +1067,20 @@
 
   /* ── words: the word box to 040 as flashcards, each word with its definition from SimVocab (WS22) ── */
   var SIM_WORDS = ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction'];
+  /* the words of the scene on show: the word box of its sheet and the Flashcards button (each list a literal, held by sim-vocab.test.mjs) */
+  var SIM_WORDS_PULSES = ['pulse', 'crest', 'trough', 'amplitude', 'medium'];
+  var SIM_WORDS_PULSE = ['pulse', 'crest', 'trough', 'fixed end', 'amplitude'];
+  var SIM_WORDS_STANDING = ['node', 'antinode', 'harmonic', 'wavelength', 'frequency'];
+  function sceneWordList() {
+    if (state.scene === 'pulses') return SIM_WORDS_PULSES;
+    if (state.scene === 'wall') return isStanding() ? SIM_WORDS_STANDING : SIM_WORDS_PULSE;
+    return SIM_WORDS;
+  }
   window.simWords = SimKit.mountWords($('words'), {
     tool: 'wave-explorer',
     title: 'Wave Explorer',
     announcer: announcer,
-    words: function () { return SIM_WORDS; },
+    words: function () { return sceneWordList(); },
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;
@@ -675,7 +1155,207 @@
     box.appendChild(g);
     return box;
   }
+  /* ── the sheet for the new scenes (WS17): a grid with the parts drawn on it, a key, a table to fill in, and the answer key on its own page ── */
+  var GX0 = 40, GXM = 110, GMID = 84, GU = 12;   // the grid: 6 m is 660 px; one unit is 12 px, 6 units up and down
+  function gx(x) { return GX0 + x * GXM; }
+  function gridSvg(opts) {
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 720 176');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', opts.alt);
+    var x, y;
+    for (x = 0; x <= 12; x++) el('line', { x1: gx(x * 0.5), y1: GMID - 6 * GU, x2: gx(x * 0.5), y2: GMID + 6 * GU, stroke: '#bbb', 'stroke-width': 1 }, g);
+    for (y = -6; y <= 6; y++) el('line', { x1: GX0, y1: GMID - y * GU, x2: gx(6), y2: GMID - y * GU, stroke: y === 0 ? '#000' : '#bbb', 'stroke-width': y === 0 ? 2 : 1 }, g);
+    [[6, '6'], [0, '0'], [-6, '-6']].forEach(function (t) { el('text', { x: 36, y: GMID - t[0] * GU + 4, 'font-size': 11, fill: '#000', 'text-anchor': 'end' }, g, t[1]); });
+    /* the axis words under the frame, not on it */
+    el('text', { x: GX0, y: GMID + 6 * GU + 17, 'font-size': 11, fill: '#000' }, g, 'meters along the string, 0 to 6; units up and down');
+    if (opts.walls) {
+      el('line', { x1: GX0, y1: GMID - 6 * GU, x2: GX0, y2: GMID + 6 * GU, stroke: '#000', 'stroke-width': 5 }, g);
+      el('line', { x1: gx(6), y1: GMID - 6 * GU, x2: gx(6), y2: GMID + 6 * GU, stroke: '#000', 'stroke-width': 5 }, g);
+    }
+    (opts.curves || []).forEach(function (c) {
+      var pts = [];
+      for (var s2 = 0; s2 <= 6 + 1e-9; s2 += 0.05) pts.push(f1(gx(s2)) + ' ' + f1(GMID - c.fn(s2) * GU));
+      var a = { d: 'M' + pts.join(' L'), fill: 'none', stroke: '#000', 'stroke-width': c.width || 2.5 };
+      if (c.dash) a['stroke-dasharray'] = c.dash;
+      if (c.round) a['stroke-linecap'] = 'round';
+      el('path', a, g);
+    });
+    (opts.marks || []).forEach(function (m) {
+      if (m.kind === 'square') el('rect', { x: gx(m.x) - 6, y: GMID - 6, width: 12, height: 12, fill: '#000' }, g);
+      else el('circle', { cx: gx(m.x), cy: GMID, r: 8, fill: 'none', stroke: '#000', 'stroke-width': 2.5 }, g);
+    });
+    return g;
+  }
+  /* a small key: what each line or mark means on this sheet */
+  function keySvg(items) {
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 720 26');
+    g.setAttribute('role', 'img');
+    var x = 4;
+    el('text', { x: x, y: 18, 'font-size': 13, 'font-weight': 700, fill: '#000' }, g, 'Key:');
+    x = 46;
+    items.forEach(function (it) {
+      if (it.kind === 'line') el('line', { x1: x, y1: 13, x2: x + 36, y2: 13, stroke: '#000', 'stroke-width': it.width || 2.5, 'stroke-dasharray': it.dash || '', 'stroke-linecap': it.round ? 'round' : 'butt' }, g);
+      else if (it.kind === 'square') el('rect', { x: x + 12, y: 5, width: 16, height: 16, fill: '#000' }, g);
+      else el('circle', { cx: x + 20, cy: 13, r: 9, fill: 'none', stroke: '#000', 'stroke-width': 2.5 }, g);
+      el('text', { x: x + 44, y: 18, 'font-size': 13, fill: '#000' }, g, it.text);
+      x += 44 + it.text.length * 7.2 + 24;
+    });
+    return g;
+  }
+  function sketchBox(heading, grid, key) {
+    var box = document.createElement('section');
+    box.className = 'we-grid';
+    var h = document.createElement('h2');
+    h.className = 'sim-sheet-h';
+    h.textContent = heading;
+    box.appendChild(h);
+    box.appendChild(grid);
+    if (key) box.appendChild(key);
+    return box;
+  }
+  function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  /* a number to a tenth, never "-0.0"; the sum of two printed parts is added in tenths, so the printed numbers add up */
+  var tenths = function (v) { return Math.round(v * 10) || 0; };
+  var fromTenths = function (n) { return ((n || 0) / 10).toFixed(1); };
+  var one = function (v) { return fromTenths(tenths(v)); };
+  var sumOne = function (a, b) { return fromTenths(tenths(a) + tenths(b)); };
+  /* the teacher's copy, its own page (the way 102's Tides sheet does it): the picture marked, the table filled, a line for each open line */
+  function keyPage(title, grid, key, cols, rows, caption, sentences) {
+    var k = document.createElement('section');
+    k.className = 'we-key';
+    var h1 = document.createElement('h1'); h1.className = 'sim-sheet-title'; h1.textContent = 'Answer key: ' + title; k.appendChild(h1);
+    var who = document.createElement('p'); who.className = 'sim-sheet-goal'; who.textContent = 'Teacher copy, for the setup on the first page.'; k.appendChild(who);
+    k.appendChild(grid);
+    k.appendChild(key);
+    var tb = document.createElement('table'); tb.className = 'sim-sheet-table sim-sheet-data';
+    var cp = document.createElement('caption'); cp.textContent = caption; tb.appendChild(cp);
+    var hd = document.createElement('tr');
+    cols.forEach(function (c) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = c; hd.appendChild(th); });
+    var thead = document.createElement('thead'); thead.appendChild(hd); tb.appendChild(thead);
+    var body = document.createElement('tbody');
+    rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }); body.appendChild(tr); });
+    tb.appendChild(body); k.appendChild(tb);
+    sentences.forEach(function (t) { var p = document.createElement('p'); p.className = 'sim-sheet-goal'; p.textContent = t; k.appendChild(p); });
+    return k;
+  }
+  /* the key's sentences name the pulses there are: two (where they meet), one (nothing to add it to) or none */
+  function pulsesKeyLine(p1, p2) {
+    if (p1 === 0 && p2 === 0) return 'No pulse is set, so the string stays flat at 0 the whole time.';
+    if (p1 === 0 || p2 === 0) return 'There is one pulse, ' + pulseWords(p1 === 0 ? p2 : p1) + ', so there is nothing to add to it: when it passes 3 m the string there is ' + one(p1 === 0 ? p2 : p1) + ' units.';
+    return 'What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + (' + one(p2) + ') = ' + sumOne(p1, p2) + ' units' +
+      (Math.abs(p1 + p2) < 1e-9 ? ': flat for an instant, and nothing is lost, since the pulses carry on.' : '.');
+  }
+  function pulsesKeyWhy(p1, p2) {
+    if (p1 === 0 && p2 === 0) return 'Set a crest or a trough on the page, then print again, to see two pulses add.';
+    if (p1 === 0 || p2 === 0) return 'What happened, and why: with one pulse nothing overlaps, so the string is just the pulse. It passes along the string and keeps its shape, size and speed.';
+    return 'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.';
+  }
+  function sceneSheet() {
+    var sheet, box, key, i;
+    if (state.scene === 'pulses') {
+      var ts = W.pulsesMeetTime() - 0.25, p1 = state.p1, p2 = state.p2, tm = W.pulsesMeetTime();
+      var part = function (k) { return function (x) { return W.pulsePartsAt(x, ts, p1, p2)[k]; }; };
+      var xsT = [2.4, 2.8, 3.2, 3.6];
+      var rows = xsT.map(function (x) { var q = W.pulsePartsAt(x, ts, p1, p2); return [x.toFixed(1), one(q.a), one(q.b), '']; });
+      sheet = SimKit.observationSheet({
+        title: 'Waves: two pulses',
+        learningGoal: 'See that waves add where they meet, then pass through each other unchanged.',
+        setup: [
+          { label: 'Pulses', value: 'From the left ' + pulseWords(p1) + '; from the right ' + pulseWords(p2) },
+          { label: 'Speed', value: two(W.PULSES.v) + ' m/s, on a string 6 m long' }
+        ],
+        prompts: [{ label: p1 !== 0 && p2 !== 0 ? 'My prediction: what will the string look like at the moment the two pulses overlap?' : p1 === 0 && p2 === 0 ? 'My prediction: what will the string look like?' : 'My prediction: what will the string look like as the pulse passes the middle?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+        tables: [
+          { caption: 'The grid shows the pulses at one moment. Add their heights at each point (a trough is negative), then draw the sum on the grid.',
+            cols: ['x (m)', 'Pulse 1: dashed (units)', 'Pulse 2: dotted (units)', 'Sum (units)'], rows: rows }
+        ],
+        vocab: sceneWordList()
+      });
+      box = sketchBox('Draw the string (the sum) at this moment.',
+        gridSvg({ alt: 'A grid with the two pulses drawn faint, one dashed and one dotted, as they begin to overlap', curves: [
+          { fn: part('a'), dash: '9 6', width: 2.5 }, { fn: part('b'), dash: '1 6', width: 3, round: true }] }),
+        keySvg([{ kind: 'line', dash: '9 6', text: 'pulse 1 (from the left)' }, { kind: 'line', dash: '1 6', round: true, width: 3, text: 'pulse 2 (from the right)' }, { kind: 'line', width: 4, text: 'the sum: draw it' }]));
+      key = keyPage('Waves: two pulses',
+        gridSvg({ alt: 'The grid with the two pulses and their sum drawn', curves: [
+          { fn: part('a'), dash: '9 6', width: 2 }, { fn: part('b'), dash: '1 6', width: 2.5, round: true }, { fn: function (x) { return W.pulsesSum(x, ts, p1, p2); }, width: 4 }] }),
+        keySvg([{ kind: 'line', dash: '9 6', text: 'pulse 1' }, { kind: 'line', dash: '1 6', round: true, width: 3, text: 'pulse 2' }, { kind: 'line', width: 4, text: 'the sum' }]),
+        ['x (m)', 'Pulse 1 (units)', 'Pulse 2 (units)', 'Sum (units)'],
+        xsT.map(function (x) { var q = W.pulsePartsAt(x, ts, p1, p2); return [x.toFixed(1), one(q.a), one(q.b), sumOne(q.a, q.b)]; }),
+        'The sums, each pulse\'s height added to the other\'s (a trough is negative)',
+        [pulsesKeyLine(p1, p2),
+         pulsesKeyWhy(p1, p2)]);
+    } else if (isStanding()) {
+      var hm = W.harmonic(state.harm);
+      var hrow = function (n) { var h = W.harmonic(n); return [String(n), String(h.loops), String(h.nodeCount), String(h.antinodeCount), two(h.lambda), two(h.f), two(h.f * h.lambda)]; };
+      /* the student's page asks how many nodes and antinodes the harmonic has: those cells (and the loops, which are the same count) are theirs to fill in; the key has them */
+      var hrows = [1, 2, 3, 4].map(function (n) { var r = hrow(n); return n === state.harm ? [r[0], '', '', '', r[4], r[5], r[6]] : [String(n), '', '', '', '', '', '']; });
+      sheet = SimKit.observationSheet({
+        title: 'Waves: standing waves',
+        learningGoal: 'Find the nodes and antinodes of a string fixed at both ends, and how wavelength and frequency change with the harmonic.',
+        setup: [
+          { label: 'Harmonic', value: state.harm + ' (a string 6 m long, fixed at both ends)' },
+          { label: 'Each traveling wave', value: state.A.toFixed(1) + ' units, speed ' + two(W.WALL.v) + ' m/s' }
+        ],
+        prompts: [{ label: 'My prediction: how many nodes and how many antinodes will this harmonic have?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+        tables: [
+          { caption: 'λ = 2 × 6 m ÷ n,  f = n × the first (0.25 Hz),  v = f × λ. λ and f are filled in for this harmonic; count its loops, nodes and antinodes, then do the others.',
+            cols: ['n', 'Loops', 'Nodes', 'Antinodes', 'λ (m)', 'f (Hz)', 'f × λ (m/s)'], rows: hrows }
+        ],
+        vocab: sceneWordList()
+      });
+      var envelope = function (sign) { return function (x) { return sign * W.standingEnvelope(x, state.harm, state.A); }; };
+      var envAlt = 'A grid between two walls, with the outline of the most the string swings in harmonic ' + state.harm;
+      box = sketchBox('Harmonic ' + state.harm + ': the dotted lines show the most the string swings. Mark each node with a square and each antinode with a circle.',
+        gridSvg({ alt: envAlt, walls: true, curves: [{ fn: envelope(1), dash: '2 5', width: 2 }, { fn: envelope(-1), dash: '2 5', width: 2 }] }),
+        keySvg([{ kind: 'line', dash: '2 5', width: 2, text: 'the most it swings' }, { kind: 'square', text: 'node: stays still' }, { kind: 'circle', text: 'antinode: moves most' }]));
+      key = keyPage('Waves: standing waves',
+        gridSvg({ alt: envAlt + ', with the nodes and antinodes marked', walls: true, curves: [{ fn: envelope(1), dash: '2 5', width: 2 }, { fn: envelope(-1), dash: '2 5', width: 2 }],
+          marks: hm.nodes.map(function (x) { return { kind: 'square', x: x }; }).concat(hm.antinodes.map(function (x) { return { kind: 'circle', x: x }; })) }),
+        keySvg([{ kind: 'line', dash: '2 5', width: 2, text: 'the most it swings' }, { kind: 'square', text: 'node: stays still' }, { kind: 'circle', text: 'antinode: moves most' }]),
+        ['n', 'Loops', 'Nodes', 'Antinodes', 'λ (m)', 'f (Hz)', 'f × λ (m/s)'], [1, 2, 3, 4].map(hrow),
+        'All four harmonics (every f × λ is the wave speed, 3 m/s)',
+        ['Harmonic ' + hm.n + ' has ' + hm.loops + ' loop' + (hm.loops === 1 ? '' : 's') + ': ' + hm.nodeCount + ' nodes (the two ends are nodes) and ' + hm.antinodeCount + ' antinode' + (hm.antinodeCount === 1 ? '' : 's') + ', halfway between the nodes.',
+         'What happened, and why: the strong line is two traveling waves added, one going right and one going left. Only whole numbers of half-wavelengths fit between two fixed ends, so wavelength is 2 × 6 m ÷ n and frequency is n times the first, 0.25 Hz.']);
+    } else {
+      var tb = (W.STRING.L - W.WALL.x0) / W.WALL.v, w1 = state.w1;
+      var before = function (x) { return W.wallPulse(x, tb - 0.4, w1); };
+      var afterFn = function (x) { return W.wallPulse(x, tb + 0.4, w1); };
+      sheet = SimKit.observationSheet({
+        title: 'Waves: a pulse at a wall',
+        learningGoal: 'See what a fixed end does to a pulse.',
+        setup: [
+          { label: 'Pulse', value: (w1 === 0 ? 'No pulse is set' : cap1(pulseWords(w1))) + ', speed ' + two(W.WALL.v) + ' m/s, on a string 6 m long fixed at both ends' }
+        ],
+        prompts: [{ label: 'My prediction: what will the pulse look like after it hits the wall on the right?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+        tables: [
+          { caption: 'Compare the pulse before and after it reaches the wall on the right',
+            cols: ['', 'Before the wall', 'After the wall'],
+            rows: [['Crest or trough?', '', ''], ['Size (units)', '', ''], ['Which way is it moving?', '', ''], ['Does the wall point move?', '', '']] }
+        ],
+        vocab: sceneWordList()
+      });
+      box = sketchBox(w1 === 0 ? 'No pulse is set: choose a crest or a trough on the page, then print again.' : 'The grid shows the pulse as it nears the wall. Draw the string a moment after it has bounced back.',
+        gridSvg({ alt: 'A grid between two walls with a pulse on its way to the wall on the right', walls: true, curves: w1 === 0 ? [] : [{ fn: before, width: 3 }] }),
+        keySvg([{ kind: 'line', width: 3, text: 'the pulse before it reaches the wall' }, { kind: 'line', dash: '2 5', width: 2, text: 'draw the pulse after the wall' }]));
+      var before1 = w1 > 0 ? 'Crest' : 'Trough', after1 = w1 > 0 ? 'Trough' : 'Crest';
+      key = keyPage('Waves: a pulse at a wall',
+        gridSvg({ alt: 'The grid with the pulse before the wall and its upside-down return after it', walls: true, curves: w1 === 0 ? [] : [{ fn: before, width: 3 }, { fn: afterFn, dash: '2 5', width: 3 }] }),
+        keySvg([{ kind: 'line', width: 3, text: 'before the wall' }, { kind: 'line', dash: '2 5', width: 3, text: 'after the wall: upside down' }]),
+        ['', 'Before the wall', 'After the wall'],
+        w1 === 0 ? [['No pulse is set', '', '']] : [['Crest or trough?', before1, after1], ['Size (units)', one(Math.abs(w1)), one(Math.abs(w1))], ['Which way is it moving?', 'Toward the wall (right)', 'Away from the wall (left)'], ['Does the wall point move?', 'No', 'No']],
+        'What the wall does to the pulse',
+        [w1 === 0 ? 'No pulse is set, so nothing travels to the wall and the string stays flat at 0. Set a crest or a trough on the page to see what the wall does to it. The point at the wall stays at 0 the whole time.'
+          : 'The pulse is reflected: it comes back upside down (a ' + before1.toLowerCase() + ' returns as a ' + after1.toLowerCase() + '), the same size and shape, because the end of the string cannot move. The point at the wall stays at 0 the whole time.']);
+    }
+    sheet.insertBefore(box, sheet.querySelector('.sim-sheet-prompt'));
+    sheet.appendChild(key);
+    return sheet;
+  }
   function buildSheet() {
+    if (refusing()) return SimKit.observationSheet({ title: 'A question is open', learningGoal: 'Reveal the answer on the board, then print the sheet.', setup: [], prompts: [], tables: [] });
+    if (inScene()) return sceneSheet();
     var v = W.speed(state.f, state.lambda);
     var sheet = SimKit.observationSheet({
       title: 'Waves: observation sheet',
@@ -714,7 +1394,7 @@
   });
 
   /* for the suite */
-  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; } };
+  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
 
   loop.reset();
   apply(state);

@@ -1946,6 +1946,7 @@ export const TOOLS = [
     states: [
       { name: 'a full Moon (preset full)', preset: 'full', pages: [1] },
       { name: 'a solar eclipse (preset solar)', preset: 'solar', pages: [1] },
+      { name: 'the Tides sheet and its key (preset spring, AI-495)', preset: 'spring', pages: 2 },
     ],
   },
   {

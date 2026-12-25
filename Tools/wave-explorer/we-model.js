@@ -2,13 +2,13 @@
    `window.WaveModel`. Pure: no DOM, no storage, no clock. Held by
    Tools/wave-explorer/test/we-model.test.mjs (npm run test:wave-explorer).
 
-   A travelling wave moving right along a line of dots (the medium):
+   A traveling wave moving right along a line of dots (the medium):
 
        y(x, t) = A sin(2 pi (x / lambda - f t))      transverse: each dot moves up and down
        x'(x0, t) = x0 + D sin(2 pi (x0 / lambda - f t))   longitudinal: each dot moves back
                                                      and forth along the line
 
-       v = f lambda      the wave speed, metres per second
+       v = f lambda      the wave speed, meters per second
        T = 1 / f         the period, seconds
 
    The page keeps the wave's phase as cycles elapsed (`cycles`, f t summed step by step), not
@@ -16,7 +16,7 @@
    `*AtCycles` functions take that, and `displacement(x, t, A, f, lambda)` is the textbook
    form (it is `displacementAtCycles(x, f t, ...)`).
 
-   The longitudinal display shift D: 0.05 A metres (exaggerated so it shows), the same at every
+   The longitudinal display shift D: 0.05 A meters (exaggerated so it shows), the same at every
    wavelength, so changing the frequency or the wavelength never seems to change the swing;
    only at a short wavelength with a big amplitude is it held to 0.15 lambda. The gap between
    neighbours shrinks to no less than 1 - 2 pi D / lambda of its rest size (0.06 at D = 0.15
@@ -30,7 +30,28 @@
 
    The tone: audible(f) = 220 (f / 0.25) Hz, so 0.25 Hz is 220 Hz and 2 Hz is 1760 Hz (the
    wave's own frequency is far too low to hear; the pitch is scaled up and the page says so).
-   Gain 0.04 + 0.2 (A / 3), never over 0.25. */
+   Gain 0.04 + 0.2 (A / 3), never over 0.25.
+
+   THE SCENES (wishlist WS17 part 1, AI-496, 2026-12-25). Two more pictures on the same line of dots, each with its
+   own clock (`cycles` there is time / the scene's own period, so the phase slider and the eighth-step work as they do
+   for the traveling wave). All of them are the string 0 to L = 6 m, a dot every 0.1 m.
+
+     TWO PULSES. Two Gaussian pulses a(x, t) = A1 exp(-((x - 1.2 - v t) / w)^2) going right and
+         b(x, t) = A2 exp(-((x - 7.8 + v t) / w)^2) going left, v = 1.5 m/s, w = 0.45 m, A1 and A2 signed (a negative
+         one is a trough). They start outside the picture (-1.8 m and 7.8 m), meet at t = 3.2 s (half of the 6.4 s run)
+         at x = 3 m and have left it again at the end, so a run wraps with nothing jumping. The page opens (and Reset returns) at 1.6 s,
+         a quarter of the run: the pulses are at 0.6 m and 5.4 m, both wholly in the picture and apart. THE SHOWN CURVE IS a + b AT
+         EVERY POINT AND TIME; neither pulse is changed by meeting the other, so after they pass each is again its own shape,
+         size and speed.
+     WALL. One pulse on a string fixed at BOTH ends (x = 0 and x = L): the exact solution by images,
+         y(x, t) = sum over k of [ phi(x - v t + 2kL) - phi(-x - v t + 2kL) ], phi(u) = A exp(-((u - 1.2) / w)^2) (time taken modulo the period),
+         v = 3 m/s. y(0, t) = y(L, t) = 0 always; at the right wall the pulse comes back upside down; at the left wall
+         upside down again, so after 2L / v = 4 s it is as it began.
+     STANDING WAVES on the same string: harmonic n has k = n pi / L, wavelength 2L / n, f = n v / (2L) = n f1 with
+         f1 = v / 2L = 0.25 Hz, so f x wavelength = v = 3 m/s for every n. It is the SUM OF TWO TRAVELING WAVES of
+         amplitude A, one going right and one going left: A sin(k x - w t) + A sin(k x + w t) (= 2 A sin(k x) cos(w t),
+         which the tests check but the page does not use: the page draws the sum). n + 1 nodes (counting both ends),
+         n antinodes, n loops. Only n = 1 to 4 are offered: between them no steady pattern fits the string. */
 (function (global) {
   'use strict';
 
@@ -41,7 +62,7 @@
     f: { min: 0.25, max: 2, step: 0.05, value: 0.5 },
     lambda: { min: 0.5, max: 4, step: 0.1, value: 2 }
   };
-  var D_PER_A = 0.05;        // longitudinal shift per unit of amplitude, in metres
+  var D_PER_A = 0.05;        // longitudinal shift per unit of amplitude, in meters
   var D_MAX = 0.15;          // the ceiling, in wavelengths
   var GAIN_MAX = 0.25;
 
@@ -56,7 +77,7 @@
   function displacementAtCycles(x, cycles, A, lambda) { return A * Math.sin(phaseAt(x, cycles, lambda)); }
   function displacement(x, t, A, f, lambda) { return displacementAtCycles(x, f * t, A, lambda); }
 
-  /* The longitudinal display shift, metres: 0.05 A, never over 0.15 lambda. */
+  /* The longitudinal display shift, meters: 0.05 A, never over 0.15 lambda. */
   function longShift(A, lambda) { return Math.min(D_PER_A * A, D_MAX * lambda); }
   function longPositionAtCycles(x0, cycles, A, lambda) {
     return x0 + longShift(A, lambda) * Math.sin(phaseAt(x0, cycles, lambda));
@@ -118,7 +139,93 @@
   function audible(f) { return 220 * (f / 0.25); }
   function gain(A) { return Math.min(GAIN_MAX, 0.04 + 0.2 * (A / 3)); }
 
+  /* ── the scenes ── */
+  var SCENES = ['travelling', 'pulses', 'wall'];
+  var STRING = { L: 6, dx: 0.1 };
+  var PULSES = { v: 1.5, w: 0.45, xL: -1.8, xR: 7.8, run: 6.4, openAt: 1.6, aMin: -2, aMax: 2, step: 0.5, left: 2, right: 2 };
+  var WALL = { v: 3, w: 0.45, x0: 1.2, aMin: -2.5, aMax: 2.5, step: 0.5, size: 1.5, images: 3 };
+  var HARMONICS = { min: 1, max: 4, value: 1 };
+
+  function gauss(u, w) { var q = u / w; return Math.exp(-q * q); }
+
+  /* The right-going and the left-going pulse alone, and what is seen: their sum. */
+  function pulsePartsAt(x, t, a1, a2) {
+    var a = a1 * gauss(x - PULSES.xL - PULSES.v * t, PULSES.w);
+    var b = a2 * gauss(x - PULSES.xR + PULSES.v * t, PULSES.w);
+    return { a: a, b: b, sum: a + b };
+  }
+  function pulsesSum(x, t, a1, a2) { return pulsePartsAt(x, t, a1, a2).sum; }
+  /* when they are on top of each other: the centres are the same point */
+  function pulsesMeetTime() { return (PULSES.xR - PULSES.xL) / (2 * PULSES.v); }
+  function pulsesMeetX() { return (PULSES.xL + PULSES.xR) / 2; }
+  /* what kind of meeting this is, in words the page can use */
+  function pulsesKind(a1, a2) {
+    if (a1 === 0 && a2 === 0) return 'none';
+    if (a1 === 0 || a2 === 0) return 'one';
+    if (a1 > 0 && a2 > 0) return a1 === a2 ? 'crest-crest-equal' : 'crest-crest';
+    if (a1 < 0 && a2 < 0) return a1 === a2 ? 'trough-trough-equal' : 'trough-trough';
+    return Math.abs(a1) === Math.abs(a2) ? 'crest-trough-equal' : 'crest-trough';
+  }
+  /* the biggest the string is away from rest, over the whole line (sampled every 0.02 m) */
+  function peakOf(fn) {
+    var m = 0;
+    for (var x = 0; x <= STRING.L + 1e-9; x += 0.02) { var y = Math.abs(fn(x)); if (y > m) m = y; }
+    return m;
+  }
+  /* are the two on top of each other (both more than a tenth of their size at some point)? */
+  function pulsesOverlap(t, a1, a2) {
+    if (a1 === 0 || a2 === 0) return false;
+    var lim = 0.1 * Math.min(Math.abs(a1), Math.abs(a2));
+    return peakOf(function (x) { var q = pulsePartsAt(x, t, a1, a2); return Math.min(Math.abs(q.a), Math.abs(q.b)) > lim ? 1 : 0; }) > 0;
+  }
+  function pulsesFlatNow(t, a1, a2) {
+    if (pulsesKind(a1, a2) !== 'crest-trough-equal' || !pulsesOverlap(t, a1, a2)) return false;
+    return peakOf(function (x) { return pulsesSum(x, t, a1, a2); }) < 0.05 * Math.max(Math.abs(a1), Math.abs(a2));
+  }
+
+  function wallPulse(x, t, amp) {
+    var y = 0, K = WALL.images, L = STRING.L, v = WALL.v;
+    /* the string is as it was after one period 2L / v: take the time modulo it, so any number of runs gives the same picture
+       (the images below, k = -3 to 3, only reach three runs) */
+    var per = 2 * L / v;
+    t = t - per * Math.floor(t / per);
+    for (var k = -K; k <= K; k++) {
+      y += gauss(x - v * t + 2 * k * L - WALL.x0, WALL.w) - gauss(-x - v * t + 2 * k * L - WALL.x0, WALL.w);
+    }
+    return amp * y;
+  }
+  function wallPeriod() { return 2 * STRING.L / WALL.v; }
+
+  function harmonic(n) {
+    var L = STRING.L, v = WALL.v, nodes = [], anti = [], i;
+    for (i = 0; i <= n; i++) nodes.push(i * L / n);
+    for (i = 0; i < n; i++) anti.push((i + 0.5) * L / n);
+    var f = n * v / (2 * L);
+    return { n: n, lambda: 2 * L / n, f: f, T: 1 / f, v: v, loops: n, nodeCount: n + 1, antinodeCount: n, nodes: nodes, antinodes: anti };
+  }
+  function standingPartsAtCycles(x, cycles, n, A) {
+    var k = n * Math.PI / STRING.L, wt = TAU * cycles;
+    var right = A * Math.sin(k * x - wt), left = A * Math.sin(k * x + wt);
+    return { right: right, left: left, sum: right + left };
+  }
+  function standingAtCycles(x, cycles, n, A) { return standingPartsAtCycles(x, cycles, n, A).sum; }
+  /* how far from rest the string goes at x (the most): 2 A |sin(n pi x / L)| */
+  function standingEnvelope(x, n, A) { return 2 * A * Math.abs(Math.sin(n * Math.PI * x / STRING.L)); }
+
+  /* One run of a scene, in seconds: what `cycles` counts. */
+  function sceneSeconds(scene, wmode, n) {
+    if (scene === 'pulses') return PULSES.run;
+    if (scene === 'wall') return wmode === 'standing' ? harmonic(n).T : wallPeriod();
+    return 0;
+  }
+
   global.WaveModel = {
+    SCENES: SCENES, STRING: STRING, PULSES: PULSES, WALL: WALL, HARMONICS: HARMONICS,
+    pulsePartsAt: pulsePartsAt, pulsesSum: pulsesSum, pulsesMeetTime: pulsesMeetTime, pulsesMeetX: pulsesMeetX,
+    pulsesKind: pulsesKind, pulsesFlatNow: pulsesFlatNow, pulsesOverlap: pulsesOverlap,
+    wallPulse: wallPulse, wallPeriod: wallPeriod,
+    harmonic: harmonic, standingPartsAtCycles: standingPartsAtCycles, standingAtCycles: standingAtCycles,
+    standingEnvelope: standingEnvelope, sceneSeconds: sceneSeconds,
     A0: A0, RANGES: RANGES, D_MAX: D_MAX, GAIN_MAX: GAIN_MAX,
     speed: speed, period: period,
     displacement: displacement, displacementAtCycles: displacementAtCycles,

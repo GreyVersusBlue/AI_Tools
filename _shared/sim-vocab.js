@@ -39,7 +39,14 @@
       row('third quarter', 'Half of the Moon\u2019s face we see is lit, three fourths of the way around its orbit after new moon.'),
       row('orbit', 'The curved path one object takes around another, such as the Moon around Earth.'),
       row('node', 'A point where the Moon’s tilted orbit crosses the flat plane of Earth’s path around the Sun.'),
-      row('eclipse', 'When one space object moves into the shadow of another, or blocks the light from it.')
+      row('eclipse', 'When one space object moves into the shadow of another, or blocks the light from it.'),
+      row('tide', 'The daily rise and fall of the ocean, caused mostly by the pull of the Moon.'),
+      row('high tide', 'When the water at a shore reaches its greatest height, before it starts to fall.'),
+      row('low tide', 'When the water at a shore reaches its smallest height, before it starts to rise.'),
+      row('range', 'The difference in height between the highest water and the lowest water in a day.'),
+      row('bulge', 'Where the ocean is stretched outward: one on the side facing the Moon, one on the far side of Earth.'),
+      row('spring tide', 'Near new moon and full moon: the Sun and Moon stretch the ocean along one line, so the range is big.'),
+      row('neap tide', 'Near the quarter moons: the Sun and Moon stretch the ocean at right angles, so the range is small.')
     ],
     'punnett-square': [
       row('genotype', 'The pair of gene versions an organism has for a trait, such as Bb.'),
@@ -56,7 +63,14 @@
       row('wavelength', 'The distance from one crest to the next crest (or from one compression to the next).'),
       row('frequency', 'How many waves pass one spot each second, measured in hertz (Hz).'),
       row('compression', 'A part of a longitudinal wave, such as sound, where the particles are squeezed close together.'),
-      row('rarefaction', 'A part of a longitudinal wave, such as sound, where the particles are spread farther apart.')
+      row('rarefaction', 'A part of a longitudinal wave, such as sound, where the particles are spread farther apart.'),
+      row('pulse', 'A single bump or dip that travels along a rope or string, instead of a steady train of waves.'),
+      row('crest', 'The highest point of a wave, where the medium is farthest above its rest spot.'),
+      row('trough', 'The lowest point of a wave, where the medium is farthest below its rest spot.'),
+      row('node', 'A point on a standing wave that stays still all the time.'),
+      row('antinode', 'A point on a standing wave where the medium moves the most.'),
+      row('harmonic', 'One of the steady standing-wave patterns a string can make; the second pattern has twice the frequency of the first.'),
+      row('fixed end', 'An end of a rope or string that is held still, so a pulse that reaches it comes back upside down.')
     ],
     'density-buoyancy': [
       row('density', 'How much mass is packed into each unit of volume, such as grams per cubic centimeter.'),
