@@ -734,6 +734,21 @@ export async function runReaders({ SITE, SOURCE }) {
       a = R.attendance(ctxOf({ ...alcDoc2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S Quin' }], days: { '2026-12-01': { a: { x1: 'A' } } } }, P2: { rosterName: 'P2', students: [{ id: 'y9', name: 'S Quin' }], days: { '2026-12-01': { a: { y9: 'A' } } } } }), ...nm }), W('x1', 'S Quin', 'P1'));
       eq([a.heldCount, a.summary[0]], [1, ['Absent', '1 absence']], 'attendance: tied by id, a namesake in another class is held (no guessing whose): its mark is not counted and the line is raised');
       eq(a.keptNote, '1 mark for a S Quin is kept under P2 and is not counted here.', 'attendance: the teacher is told where the held mark is kept');
+      // an id section shown and a section held back as AMBIGUOUS (two of the name there), nothing 'found': attendance still counts it
+      a = R.attendance(ctxOf(alcDoc2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'Q Lee' }], days: { '2026-12-01': { a: { x1: 'A' } } } }, P2: { rosterName: 'P2', students: [{ id: 'y1', name: 'Q Lee' }, { id: 'y2', name: 'Q Lee' }], days: { '2026-12-02': { a: { y1: 'A', y2: 'T' } } } } })), W('x1', 'Q Lee', 'P1'));
+      eq([a.heldCount, a.sectionCount, a.summary[0]], [1, 1, ['Absent', '1 absence']], 'attendance: an id section is shown and a held-back ambiguous section is counted without any section being "found"');
+      eq(a.keptNote, '2 marks for a Q Lee are kept under P2 and are not counted here.', 'attendance: both held marks are said');
+      // two held sections are two; one outside the dates is none; an undated missing item is held under any range
+      const two2 = (dA, dB) => alcDoc2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'Q Lee' }], days: { '2026-12-01': { a: { x1: 'A' } } } }, P2: { rosterName: 'P2', students: [{ id: 'y1', name: 'Q Lee' }], days: { [dA]: { a: { y1: 'A' } } } }, P3: { rosterName: 'P3', students: [{ id: 'y2', name: 'Q Lee' }], days: { [dB]: { a: { y2: 'A' } } } } });
+      eq(R.attendance(ctxOf(two2('2026-12-02', '2026-12-03'), SS.rangeFor('30d', TODAY)), W('x1', 'Q Lee', 'P1')).heldCount, 2, 'attendance: two sections that hold his name under other ids are two held');
+      eq(R.attendance(ctxOf(two2('2026-12-02', '2026-03-03'), SS.rangeFor('30d', TODAY)), W('x1', 'Q Lee', 'P1')).heldCount, 1, 'attendance: a held mark outside the dates holds nothing');
+      eq(R.attendance(ctxOf(two2('2026-03-02', '2026-03-03'), SS.rangeFor('30d', TODAY)), W('x1', 'Q Lee', 'P1')).heldCount, 0, 'attendance: both outside the dates: quiet');
+      const mq = (due) => mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'Q Lee' }], assignments: [{ id: 'a', title: 'A', due: '2026-12-02' }], cells: { a: { x1: 'M' } } }, P2: { rosterName: 'P2', students: [{ id: 'y1', name: 'Q Lee' }], assignments: [{ id: 'b', title: 'B', due }], cells: { b: { y1: 'M' } } } });
+      eq(['', '2026-03-01', '2026-12-05'].map(d => R.missing(ctxOf(mq(d), SS.rangeFor('30d', TODAY)), W('x1', 'Q Lee', 'P1')).heldCount), [1, 0, 1], 'missing: a held item with no due date counts under any range, one due outside the dates does not, one inside does');
+      // contacts under a shared name: one in the dates is held, one outside is not
+      const pcq = (d) => ({ pcl_entries_v1: [ent('Q Lee', 'said x', '', d)], np_rosters: { P1: ['Q Lee'], P2: ['Q Lee'] }, crh_students_v1: { version: 1, rosters: { P1: { students: [{ id: 'x1', name: 'Q Lee' }], orphans: [] }, P2: { students: [{ id: 'y9', name: 'Q Lee' }], orphans: [] } } } });
+      eq(['2026-12-01', '2026-03-01'].map(d => R.contacts(ctxOf(pcq(d), SS.rangeFor('30d', TODAY)), W('x1', 'Q Lee', 'P1')).heldCount), [1, 0], 'contacts: a held entry in the dates counts, one outside does not');
+      eq(R.contacts(ctxOf({ ...pcq('2026-12-01'), pcl_entries_v1: [] }, SS.rangeFor('30d', TODAY)), W('x1', 'Q Lee', 'P1')).noteTeacherOnly, true, 'contacts: the clash note names a class: teacher only');
       // contacts: entries under the name only, name shared: held back and counted; with none, nothing is held
       const pc = (rows) => ({ pcl_entries_v1: rows, np_rosters: { P1: ['S Quin'], P2: ['S Quin'] }, crh_students_v1: nm.crh_students_v1 });
       c = R.contacts(ctxOf(pc([ent('S Quin', 'said x', '', '2026-12-01')])), W('x1', 'S Quin', 'P1'));
@@ -984,7 +999,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['attendance: excused is absent', "else if (mark === 'E') { e++;", "else if (mark === 'E') { a++;"],
     ['attendance: tardy counts as absent', "else if (mark === 'T') { t++;", "else if (mark === 'T') { a++;"],
     ['attendance: present is a row', "if (mark === 'A') { a++;", "if (mark === 'A' || mark === 'P') { a++;"],
-    ['attendance: 11 rows', "res.rows = rows.slice(0, 10);", "res.rows = rows.slice(0, 11);"],
+    ['attendance: 11 rows', "res.rows = rows.slice(0, rowCap(ctx, 'attendance', 10));", "res.rows = rows.slice(0, rowCap(ctx, 'attendance', 11));"],
     ['attendance: oldest first', "return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 :", "return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 :"],
     ['attendance: sections added together', "var pre = multi ? hit.name + ': ' : '';\n      res.summary.push([pre + 'Absent'", "var pre = '';\n      res.summary.push([pre + 'Absent'"],
     ['attendance: plural of one', "pl(a, 'absence')", "a + ' absences'"],
@@ -993,8 +1008,8 @@ export async function runReaders({ SITE, SOURCE }) {
     ['missing: range ignored', "if (due && !inRange(rg, due)) return;", ''],
     ['missing: undated cut by a range', "if (due && !inRange(rg, due)) return;", "if (!inRange(rg, due)) return;"],
     ['missing: undated first', "x[1] === 'No due date' ? '9999-99-99' : x[1]", "x[1] === 'No due date' ? '0000-00-00' : x[1]"],
-    ['contacts: 6 rows', "mine.slice(0, 5)", "mine.slice(0, 6)"],
-    ['contacts: 4 rows', "mine.slice(0, 5)", "mine.slice(0, 4)"],
+    ['contacts: 6 rows', "mine.slice(0, rowCap(ctx, 'contacts', 5))", "mine.slice(0, rowCap(ctx, 'contacts', 6))"],
+    ['contacts: 4 rows', "mine.slice(0, rowCap(ctx, 'contacts', 5))", "mine.slice(0, rowCap(ctx, 'contacts', 4))"],
     ['contacts: oldest first', "return dx < dy ? 1 : dx > dy ? -1 : y.i - x.i;", "return dx < dy ? -1 : dx > dy ? 1 : x.i - y.i;"],
     ['contacts: cut at 119', "cut(x.e.outcome, MAX_TEXT)", "cut(x.e.outcome, 119)"],
     ['contacts: cut at 121', "cut(x.e.outcome, MAX_TEXT)", "cut(x.e.outcome, 121)"],
@@ -1024,6 +1039,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['held: a held section dropped from the count', "if (count) { out.n++;", "if (count && !out.n) { out.n++;"],
     ['missing: a class with no assignment reads 0', "if (!here) res.summary.push([pre + 'Missing', 'No assignments entered']);\n      else res.summary.push(", "res.summary.push("],
     ['missing: the gap is not said', "if (!entered) notes.unshift(NO_ASSIGNMENTS);", ""],
+    ['held: attendance heldCount lost beside a shown section', "res.heldCount = hc.n;\n    res.sectionCount = list.length;\n    if (keepNote)", "res.heldCount = 0;\n    res.sectionCount = list.length;\n    if (keepNote)"],
     ['held: heldCount ignores held sections (attendance)', "res.heldCount = hc.n;\n    res.sectionCount = list.length;\n    if (keepNote)", "res.heldCount = m.held.length;\n    res.sectionCount = list.length;\n    if (keepNote)"],
     ['sectionCount dropped', "res.sectionCount = list.length;\n    if (keepNote)", "if (keepNote)"],
     ['contacts: showHeld ignored', "ctx.showHeld === true;", "false;"],
@@ -1047,7 +1063,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['missing: undated late counted under a range', "if (due ? !inRange(rg, due) : !open) return;", "if (due && !inRange(rg, due)) return;"],
     ['missing: undated missing dropped under a range', "if (due && !inRange(rg, due)) return;           // a missing", "if (!inRange(rg, due)) return;           // a missing"],
     ['result: teacherOnly lost', "teacherOnly: source === 'flags'", "teacherOnly: false"],
-    ['result: total is the capped length', "res.total = rows.length;\n    res.rows = rows.slice(0, 10);", "res.rows = rows.slice(0, 10);\n    res.total = res.rows.length;"],
+    ['result: total is the capped length', "res.total = rows.length;\n    res.rows = rows.slice(0, rowCap(ctx, 'attendance', 10));", "res.rows = rows.slice(0, rowCap(ctx, 'attendance', 10));\n    res.total = res.rows.length;"],
     ['contacts: follow-up due today missed', "if (e.followUp <= today && e.followDone !== true) due++; }\n      if (rg", "if (e.followUp < today && e.followDone !== true) due++; }\n      if (rg"],
     ['edit: name need not agree with the id', "if (!nameOk) { edited++; continue; }", "if (!nameOk) { proof = true; }"],
     ['edit: no note for held edited entries', "if (edited) notes.push(", "if (false) notes.push("],

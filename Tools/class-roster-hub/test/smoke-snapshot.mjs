@@ -497,6 +497,17 @@ try {   // fix pass 2 items 3, 4, 8: one page at the smallest type; nothing unde
     await page.close();
   }
 } catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // fix pass 2 item 6: the Dates box is read at every draw: the rows, not only the status line
+  const { page } = await open();
+  watch(page); await stubPrint(page);
+  await pick(page, 'Zheng He');
+  ok(/0 absences/.test(await body(page)) || /No/.test(await body(page)), 'dates: Zheng He\'s only absence is 80 days old: not in the last 30 days');
+  await page.evaluate(() => { document.getElementById('snapRange').value = 'all'; });   // as the browser does when it brings the box back after Back: no change event
+  await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'alc_v1' }))); await settle(page, 200);
+  ok(/all dates/.test(await page.innerText('#snapStatus')), 'dates: the status line follows the box');
+  ok(/1 absence/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'dates: the rows follow the box too (the old absence is there)');
+  await page.close();
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
 try {   // fix pass 2 item 5: long unbroken text breaks inside its cell
   const extra = `
     const long = 'https://example.org/' + 'a'.repeat(150);
