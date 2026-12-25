@@ -241,7 +241,7 @@
   /* the setup (what a link carries) */
   var state = { e: 90, nu: 90, tilted: true, south: false, view: 'phases' };
   /* the Tides view moves Earth and shrinks the orbit, to leave the right of the picture for the day's graph */
-  var PHASE_GEOM = { x: 330, y: 285, r: 170 }, TIDE_GEOM = { x: 248, y: 205, r: 100 };
+  var PHASE_GEOM = { x: 330, y: 285, r: 170 }, TIDE_GEOM = { x: 248, y: 200, r: 100 };
   function setGeom(tides) { var g = tides ? TIDE_GEOM : PHASE_GEOM; EARTH.x = g.x; EARTH.y = g.y; ORBIT_R = g.r; }
 
   function el(name, attrs, parent, text) {
@@ -404,9 +404,9 @@
     var e = state.e, day = M.tideDay(e), t;
     clear(tideLiveG); clear(tideLabelLive);
     /* the Sun, far off to the left, and the Moon's orbit */
-    el('circle', { cx: -30, cy: 205, r: 64, 'class': 'mp-sunball' }, tideLiveG);
-    el('text', { x: 8, y: 130, 'class': 'tt' }, tideLiveG, 'Sun');
-    el('text', { x: 8, y: 34, 'class': 'tt' }, tideLiveG, M.phaseName(e));
+    el('circle', { cx: -30, cy: 200, r: 64, 'class': 'mp-sunball' }, tideLiveG);
+    el('text', { x: 8, y: 126, 'class': 'tt' }, tideLiveG, 'Sun');
+    el('text', { x: 8, y: 30, 'class': 'tt' }, tideLiveG, M.phaseName(e));
     el('circle', { cx: EARTH.x, cy: EARTH.y, r: ORBIT_R, 'class': 'mp-tide-orbit' }, tideLiveG);
     /* the water: the sum, then each pull's own bulge, told apart by line style as well as colour */
     el('path', { d: bulgePath(function (a) { return M.bulgeFactor(a, e); }), 'class': 'mp-water', id: 'tideWater' }, tideLiveG);
@@ -417,7 +417,7 @@
     var mp = onOrbit(e, ORBIT_R);
     moonG.setAttribute('transform', 'translate(' + f(mp.x) + ' ' + f(mp.y) + ')');
     var ux = -Math.cos(e * RAD), uy = Math.sin(e * RAD);
-    el('text', { x: f(mp.x + ux * 66), y: f(mp.y + uy * 43), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'tideMoonName', 'class': 'tt mp-halo' }, tideLiveG, 'Moon');
+    el('text', { x: f(mp.x + ux * 66), y: f(mp.y + uy * 40), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'tideMoonName', 'class': 'tt mp-halo' }, tideLiveG, 'Moon');
 
     /* the graph: height of the water at Gull Harbor over the 24 hours, the Moon's part, the Sun's part and the sum */
     el('text', { x: 450, y: 34, 'class': 'tt' }, tideLiveG, 'Gull Harbor, height in m');
@@ -430,7 +430,7 @@
       el('text', { x: GX0 - 10, y: f(gy(p[0]) + 10), 'class': 'tt tt-r tt-ynum' }, tideLiveG, p[1]);
     });
     el('path', { d: 'M' + GX0 + ' ' + GY0 + ' L' + GX0 + ' ' + GY1 + ' L' + GX1 + ' ' + GY1, 'class': 'mp-tide-axis' }, tideLiveG);
-    el('text', { x: f((GX0 + GX1) / 2), y: GY1 + 60, 'text-anchor': 'middle', 'class': 'tt' }, tideLiveG, 'hours after midnight');
+    el('text', { x: f((GX0 + GX1) / 2), y: GY1 + 65, 'text-anchor': 'middle', 'class': 'tt' }, tideLiveG, 'hours after midnight');
     el('path', { d: curvePath(function (h) { return M.tideSun(h); }), 'class': 'mp-tide-sun', id: 'tideSunCurve' }, tideLiveG);
     el('path', { d: curvePath(function (h) { return M.tideMoon(h, e); }), 'class': 'mp-tide-moon', id: 'tideMoonCurve' }, tideLiveG);
     el('path', { d: curvePath(function (h) { return M.tideHeight(h, e); }), 'class': 'mp-tide-total', id: 'tideCurve' }, tideLiveG);

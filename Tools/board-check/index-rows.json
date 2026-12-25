@@ -2201,7 +2201,7 @@
      "href": "Tools/102-moon-phases.html",
      "tool": "moon-phases",
      "added": "2026-12-04",
-     "tags": "science moon phases eclipse solar lunar orbit tilt node waxing waning crescent gibbous quarter full new moonrise astronomy earth sun simulation projector printable",
+     "tags": "science moon phases eclipse solar lunar orbit tilt node waxing waning crescent gibbous quarter full new moonrise astronomy earth sun tides tide spring neap bulge simulation projector printable",
      "filterTags": "projector printable science",
      "per": "102",
      "name": "Moon Phases & Eclipses",
@@ -2215,7 +2215,7 @@
      "grade": "A",
      "gradeTitle": "Comment: always half lit, never fully understood.",
      "icon": "t059",
-     "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. On the simulation kit; opens paused; nothing is stored."
+     "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. A View choice switches to Tides: Earth's water bulging toward the Moon and, smaller, the Sun, the label Spring tides, Neap tides or In between, and the day's tide graph for an invented harbor (the Moon's part, the Sun's part and their sum, with the day's highs and lows listed); two predict questions that veil the label, two presets and a Tides sheet with the graph to read and its key on a page of its own. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/114-wave-explorer.html",

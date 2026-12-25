@@ -837,6 +837,7 @@
     "Tools/cycle-stepper/test/smoke-cycle-stepper.mjs",
     "Tools/moon-phases/test/mp-model.test.mjs",
     "Tools/moon-phases/test/smoke-moon-phases.mjs",
+    "Tools/moon-phases/test/smoke-tides.mjs",
     "Tools/wave-explorer/test/we-model.test.mjs",
     "Tools/wave-explorer/test/smoke-wave-explorer.mjs",
     "Tools/density-buoyancy/test/db-model.test.mjs",
