@@ -1,4 +1,5 @@
-// snapshot-readers.test.mjs — _shared/student-snapshot.js (StudentSnapshot.attention), WG04 part a.
+// snapshot-readers.test.mjs — _shared/student-snapshot.js: StudentSnapshot.attention (WG04 part a) and the
+// one-student readers flags / attendance / missing / contacts (WG01 part a, second half of this file).
 // Pure Node: the module and _shared/student-flags.js are loaded into a vm context.
 //
 //   node Tools/class-roster-hub/test/snapshot-readers.test.mjs   (npm run test:snapshot-readers)
@@ -120,4 +121,9 @@ for (const [name, from, to] of MUTANTS) {
   if (r.failed) killed++; else { failed++; console.log(`  FAIL mutant "${name}" survived: the suite does not test it`); }
 }
 console.log(`snapshot-readers.test: ${killed}/${MUTANTS.length} mutants killed`);
+
+// ---- WG01 part a: the readers (second half). It lives in its own file so this one stays readable. ----
+const { runReaders } = await import('./snapshot-readers-wg01.mjs');
+const rd = await runReaders({ SITE, SOURCE });
+failed += rd.failed;
 process.exit(failed ? 1 : 0);
