@@ -152,7 +152,7 @@ export async function runReaders({ SITE, SOURCE }) {
     }
     {   // attendance, by id, real fixtures
       const a = R.attendance(real(), me);
-      eq([a.matchedBy, a.ambiguous, a.range, a.note], ['id', false, 'All dates', ''], 'attendance: id match, all dates; the other class\'s Sam Lee is provably another child (his id is a live student of P3): nothing is said, nothing shown');
+      eq([a.matchedBy, a.ambiguous, a.range, a.note], ['id', false, 'All dates', 'Another student entry with this name is in P3; it is not counted here.'], 'attendance: id match, all dates; the other class\'s Sam Lee (his id is a live student of P3) is called another student entry, and nothing of his is shown');
       eq(a.summary, [['Absent', '6 absences'], ['Tardy', '3 tardies'], ['Excused', '2 days excused'], ['Days marked', '12']], 'attendance: counts in words, A / T / E apart, P only in the days marked');
       eq(a.rows.map(r => r[0]), ['2026-12-09', '2026-12-08', '2026-12-07', '2026-12-04', '2026-12-03', '2026-12-02', '2026-11-27', '2026-11-26', '2026-09-01', '2026-08-31'], 'attendance: the last 10 non-present days, newest first (P is not a row; the oldest, 08-20, is cut: 11 are non-present)');
       eq(a.rows[0], ['2026-12-09', 'Absent', 'P1'], 'attendance: a row is [date, word, section]');
@@ -737,9 +737,11 @@ export async function runReaders({ SITE, SOURCE }) {
       const sec3 = (rosterName, students, days = {}) => ({ rosterName, students, days });
       const two = docs({ P1: ['Sam Lee'], P5: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P5: { students: [rec('x5', 'Sam Lee')] } });
       let a = R.attendance(ctxOf({ ...two, ...alc3({ P1: sec3('P1', [{ id: 'x1', name: 'Sam Lee' }]), P5: sec3('P5', [{ id: 'x5', name: 'Sam Lee' }], { '2026-12-01': { a: { x5: 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
-      eq([a.note, a.rows, a.noteTeacherOnly], ['', [], false], 'two live Sams: P1\'s page says nothing about P5\'s record (its id proves it is the other Sam\'s)');
+      eq([a.note, a.rows, a.noteTeacherOnly], ['Another student entry with this name is in P5; it is not counted here.', [], true], 'two live Sams: P1\'s page calls P5\'s record another student\'s, for the teacher only');
       a = R.attendance(ctxOf({ ...docs({ P1: ['Sam Lee'], P5: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P5: { students: [rec('x9', 'Sam Lee')] } }), ...alc3({ P1: sec3('P1', [{ id: 'x1', name: 'Sam Lee' }]), P5: sec3('P5', [{ id: 'xGONE', name: 'Sam Lee' }]) }) }), W('x1', 'Sam Lee', 'P1'));
       eq(a.note, 'A record under this name was found in P5 but could not be matched to this student.', 'an id no roster knows (a class made again): still said');
+      const lone = R.attendance(ctxOf({ ...docs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] } }), ...alc3({ P1: sec3('P1', [{ id: 'x1', name: 'Sam Lee' }], { '2026-12-01': { a: { x1: 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
+      eq([lone.note, lone.rows.length, lone.noteTeacherOnly], ['', 1, false], 'one Sam: no note, and nothing flagged for the teacher only');
       // 5. notes that name a class are flagged for the teacher only
       eq([C({ ...docs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }), pcl_entries_v1: [ent('Sam Lee', 'a')] }).noteTeacherOnly, C({ ...world2, pcl_entries_v1: [ent('Ana Ruiz', 'a', mw('x1'))] }).noteTeacherOnly, C({}).noteTeacherOnly], [true, false, false], 'a note naming another class is teacherOnly; the edited-entry note and an empty one are not');
       a = R.attendance(ctxOf({ ...alc3({ Typed: sec3('', [{ id: 'n:sam lee', name: 'Sam Lee' }], { '2026-12-01': { a: { 'n:sam lee': 'A' } } }) }) }), W('x1', 'Sam Lee', 'P1'));
@@ -896,9 +898,9 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: a name-keyed id proves another child', "if (sid && w.id && !nameKeyedId(sid)) {", "if (sid && w.id) {"],
     ['contacts: ambiguous says nothing about held entries', "if (total) notes.push('Only entries tied", "if (false) notes.push('Only entries tied"],
     ['match: id match needs the same class', "if (byId.length === 1) return { how: 'id', sid: byId[0].id };", "if (byId.length === 1) return secRoster === w.rosterName ? { how: 'id', sid: byId[0].id } : { how: 'none' };"],
-    ['match: found is silent', "return 'A record under this name was found in '", "return ''; var unused = 'A record under this name was found in '"],
+    ['match: found is silent', "t.push('A record under this name was found in '", "[].push('A record under this name was found in '"],
     ['match: a foreign id is ambiguous in words', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'found', sid: same[0].id };", "if (w.id && !nameKeyedId(same[0].id)) return { how: 'ambiguous' };"],
-    ['match: found note only when nothing matched', "if (m.found.length) notes.push(foundNote(m));\n    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;\n    if (keepNote)", "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;\n    if (keepNote)"],
+    ['match: found note only when nothing matched', "if (m.found.length || m.other.length) notes.push(foundNote(m));\n    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    if (keepNote)", "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    if (keepNote)"],
     ['match: held back sections keep name matches', "function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id' || h.how === 'copy'; }) : m.list; }", "function shown(m) { return m.list; }"],
     ['match: the held note does not name sections', "var t = 'More than one student could be this one in ' + listOf(m.held) + ', so '", "var t = 'More than one student could be this one in ' + 'a section' + ', so '"],
     ['match: name-only marks shown despite an orphan', "if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }", ""],
@@ -931,10 +933,11 @@ export async function runReaders({ SITE, SOURCE }) {
 
     ['copies: a copy section of the same child is not shown', "m = { how: 'copy', sid: m.sid };", ""],
     ['copies: a copy section counted as name', "return list.every(function (m) { return m.how === 'id' || m.how === 'copy'; })", "return list.every(function (m) { return m.how === 'id'; })"],
-    ['found: the other live Sam is said', "if (!own.rosters.some(function (r) { return r === w.rosterName || isCopy(mach, r, w.rosterName); })) return;", ""],
+    ['found: the other live Sam is not said', "{ out.other.push(label); return; }", "return;"],
+    ['found: the other live Sam is called unmatched', "{ out.other.push(label); return; }", "{ out.found.push(label); return; }"],
     ['note: teacherOnly lost on a clash', "res.noteTeacherOnly = true; }\n      else notes.push('Two", "}\n      else notes.push('Two"],
     ['note: teacherOnly lost on found', "var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; return f;", "var f = blankResult(source, rs, foundNote(m)); return f;"],
-    ['note: teacherOnly always', "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;\n    if (keepNote)", "res.noteTeacherOnly = true;\n    if (keepNote)"],
+    ['note: teacherOnly always', "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    if (keepNote)", "res.noteTeacherOnly = true;\n    if (keepNote)"],
     ['range: before the cutoff reads zeros', "if (rg.to !== null && rg.to < cutoff) {", "if (false) {"],
     ['range: ends on the cutoff is gone', "if (rg.to !== null && rg.to < cutoff) {", "if (rg.to !== null && rg.to <= cutoff) {"],
     ['store: deleted classes still count', "var live = Object.keys(lists).length ? lists : recs,", "var live = Object.assign({}, recs, lists),"],

@@ -395,10 +395,11 @@
 
   /* The sections of a doc that hold this student:
        { list: [{ name, section, sid, how }], held: [section names held back as ambiguous],
-         found: [section names], clash: [other rosters holding the name] }
+         found: [section names], other: [sections where another live student has this name],
+         clash: [other rosters holding the name] }
      A name-only match is also held back when another roster (or an orphan) holds the name under another id. */
   function matchSections(ctx, doc, w, needs) {
-    var out = { list: [], held: [], found: [], clash: [] };
+    var out = { list: [], held: [], found: [], other: [], clash: [] };
     if (!isObj(doc) || !isObj(doc.sections)) return out;
     var mach = null, holders = null;
     Object.keys(doc.sections).forEach(function (name) {
@@ -412,12 +413,12 @@
         if (holders === null) holders = otherHolders(mach, w.nameKey, w);
         if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }
       } else if (m.how === 'found' && m.sid && !nameKeyedId(m.sid)) {
-        // another real id that the machine knows as a live student of another class, same name: provably the other
-        // child (two live students of one name): nothing to say. A copy of this class holds the same child: say it.
+        // another real id that the machine knows as a live student of another class, same name: in all
+        // likelihood the other child. It is said, as another student's (a small class kept twice looks just the same). A copy of this class holds the same child: say it.
         var own = mach.owners[m.sid];
         if (own && own.name === w.nameKey) {
           var copies = own.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName); });
-          if (!own.rosters.some(function (r) { return r === w.rosterName || isCopy(mach, r, w.rosterName); })) return;
+          if (!own.rosters.some(function (r) { return r === w.rosterName || isCopy(mach, r, w.rosterName); })) { out.other.push(label); return; }
           if (copies && countOf(machRoster(mach, w.rosterName), w.nameKey) < 2) m = { how: 'copy', sid: m.sid };   // a copy of this class: the same child (the name stands once)
         }
       }
@@ -440,12 +441,15 @@
     return t;
   }
   function foundNote(m) {
-    return 'A record under this name was found in ' + listOf(m.found) + ' but could not be matched to this student.';
+    var t = [];
+    if (m.found.length) t.push('A record under this name was found in ' + listOf(m.found) + ' but could not be matched to this student.');
+    if (m.other.length) t.push('Another student entry with this name is in ' + listOf(m.other) + '; it is not counted here.');
+    return t.join(' ');
   }
   /* The result for a 123/124 reader when no section can be shown. */
   function nothingShown(source, rs, m) {
     if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; return r; }
-    if (m.found.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; return f; }
+    if (m.found.length || m.other.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; return f; }
     return noData(source, rs);
   }
   /* Of the matched sections, those that may be shown: when any section is held back only the id matches stay. */
@@ -517,8 +521,8 @@
     res.rows = rows.slice(0, 10);
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
-    if (m.found.length) notes.push(foundNote(m));
-    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;
+    if (m.found.length || m.other.length) notes.push(foundNote(m));
+    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;
     if (keepNote) notes.push(keepNote);
     res.note = notes.join(' ');
     return res;
@@ -560,8 +564,8 @@
     res.rows = rows; res.total = rows.length;
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Missing work', m)); }
-    if (m.found.length) notes.push(foundNote(m));
-    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0;
+    if (m.found.length || m.other.length) notes.push(foundNote(m));
+    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;
     res.note = notes.join(' ');
     return res;
   }
