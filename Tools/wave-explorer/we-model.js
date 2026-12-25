@@ -140,7 +140,7 @@
   function gain(A) { return Math.min(GAIN_MAX, 0.04 + 0.2 * (A / 3)); }
 
   /* ── the scenes ── */
-  var SCENES = ['travelling', 'pulses', 'wall'];
+  var SCENES = ['travelling', 'pulses', 'wall', 'sources'];
   var STRING = { L: 6, dx: 0.1 };
   var PULSES = { v: 1.5, w: 0.45, xL: -1.8, xR: 7.8, run: 6.4, openAt: 1.6, aMin: -2, aMax: 2, step: 0.5, left: 2, right: 2 };
   var WALL = { v: 3, w: 0.45, x0: 1.2, aMin: -2.5, aMax: 2.5, step: 0.5, size: 1.5, images: 3 };
@@ -212,9 +212,77 @@
   /* how far from rest the string goes at x (the most): 2 A |sin(n pi x / L)| */
   function standingEnvelope(x, n, A) { return 2 * A * Math.abs(Math.sin(n * Math.PI * x / STRING.L)); }
 
+  /* ── two sources, seen from above ── */
+  var SOURCES = {
+    W: 6, H: 4, cx: 3, cy: 2, v: 0.5,
+    d: { min: 0.5, max: 3, step: 0.1, value: 2 },
+    lambda: { min: 0.5, max: 1.6, step: 0.1, value: 0.8 },
+    q: { x: 4.2, y: 0.8, step: 0.05 },      // the marked point opens here
+    window: 5,                              // hundredths of a wavelength within which a point 'adds' or 'cancels'
+    nx: 300, ny: 200                        // the most cells a frame draws
+  };
+  function sourceAt(i, d) { return { x: SOURCES.cx + (i === 0 ? -d / 2 : d / 2), y: SOURCES.cy }; }
+  function dist(x, y, s) { return Math.sqrt((x - s.x) * (x - s.x) + (y - s.y) * (y - s.y)); }
+  function sourceDistances(x, y, d) { return { r1: dist(x, y, sourceAt(0, d)), r2: dist(x, y, sourceAt(1, d)) }; }
+  /* the two ripples alone and what is seen: their sum (each ripple is 1 unit at every distance) */
+  function twoSourceParts(x, y, c, d, lambda) {
+    var r = sourceDistances(x, y, d);
+    var a = Math.cos(TAU * (r.r1 / lambda - c)), b = Math.cos(TAU * (r.r2 / lambda - c));
+    return { a: a, b: b, sum: a + b };
+  }
+  function twoSourceSum(x, y, c, d, lambda) { return twoSourceParts(x, y, c, d, lambda).sum; }
+  function pathDifference(x, y, d) { var r = sourceDistances(x, y, d); return r.r1 - r.r2; }
+  /* the most the water at (x, y) ever moves from rest: 2 |cos(pi delta / lambda)| (0 where the ripples cancel, 2 where they add) */
+  function swing(x, y, d, lambda) { return 2 * Math.abs(Math.cos(Math.PI * pathDifference(x, y, d) / lambda)); }
+  /* its average of h squared over a cycle: 1 + cos(2 pi delta / lambda) (what a still picture of the pool can show) */
+  function meanSquare(x, y, d, lambda) { return 1 + Math.cos(TAU * pathDifference(x, y, d) / lambda); }
+  /* whole hundredths of a meter: the counts and the verdicts are made in integers, so no float decides a line */
+  function cents(v) { return Math.round(v * 100); }
+  /* the lines that can exist, as multiples of half a wavelength: adds at even j = 2m, cancels at odd j, each for j * lambda / 2 <= d */
+  function bandCounts(d, lambda) {
+    var dC = cents(d), lC = cents(lambda);
+    var jMax = Math.floor(2 * dC / lC), m = Math.floor(jMax / 2), oddMax = jMax % 2 === 1 ? jMax : jMax - 1;
+    var oddN = oddMax >= 1 ? (oddMax + 1) / 2 : 0;
+    return { addsMax: m, adds: 2 * m + 1, cancelsMax: oddN, cancels: 2 * oddN, jMax: jMax };
+  }
+  /* each line: { kind: 'adds'|'cancels', j: signed half-wavelengths (delta = j lambda / 2), delta (m), ray: |delta| = d }, left to right */
+  function bandList(d, lambda) {
+    var dC = cents(d), lC = cents(lambda), jMax = Math.floor(2 * dC / lC), out = [];
+    for (var j = -jMax; j <= jMax; j++) {
+      out.push({ kind: j % 2 === 0 ? 'adds' : 'cancels', j: j, delta: j * lambda / 2, ray: Math.abs(j) * lC === 2 * dC });
+    }
+    return out;
+  }
+  /* A line as points (x, y) over the pool (0 to W, 0 to H), step 0.02 m: the hyperbola |r1 - r2| = |delta|, foci the sources */
+  function bandPoints(band, d, step) {
+    var st = step > 0 ? step : 0.02, pts = [], delta = band.delta, a = Math.abs(delta) / 2, sg = delta < 0 ? -1 : 1, y;
+    var S = SOURCES, xMin = 0, xMax = S.W;
+    if (band.ray) {
+      var x0 = S.cx + sg * d / 2, x1 = sg < 0 ? 0 : S.W;
+      for (var x = x0; sg < 0 ? x >= x1 - 1e-9 : x <= x1 + 1e-9; x += sg * st) pts.push({ x: x, y: S.cy });
+      return pts;
+    }
+    if (a === 0) { for (y = 0; y <= S.H + 1e-9; y += st) pts.push({ x: S.cx, y: y }); return pts; }
+    var b = Math.sqrt(d * d / 4 - a * a);
+    for (y = 0; y <= S.H + 1e-9; y += st) {
+      var px = S.cx + sg * a * Math.sqrt(1 + (y - S.cy) * (y - S.cy) / (b * b));
+      if (px >= xMin - 1e-9 && px <= xMax + 1e-9) pts.push({ x: px, y: y });
+    }
+    return pts;
+  }
+  /* The numbers the page shows for a marked point, made from the SHOWN (rounded to a centimeter) distances, so a student who
+     subtracts them and divides gets exactly what is shown. kind: 'adds' / 'cancels' within `window` hundredths of a wavelength. */
+  function readPoint(x, y, d, lambda) {
+    var r = sourceDistances(x, y, d), r1c = cents(r.r1), r2c = cents(r.r2), lC = cents(lambda);
+    var drc = Math.abs(r1c - r2c), dwc = Math.round(100 * drc / lC);
+    var f = dwc % 100, kind = (f <= SOURCES.window || f >= 100 - SOURCES.window) ? 'adds' : (Math.abs(f - 50) <= SOURCES.window ? 'cancels' : 'between');
+    return { r1c: r1c, r2c: r2c, drc: drc, dwc: dwc, kind: kind, r1: r1c / 100, r2: r2c / 100, dr: drc / 100, dw: dwc / 100 };
+  }
+
   /* One run of a scene, in seconds: what `cycles` counts. */
   function sceneSeconds(scene, wmode, n) {
     if (scene === 'pulses') return PULSES.run;
+    if (scene === 'sources') return 1 / (SOURCES.v / (n > 0 ? n : SOURCES.lambda.value));
     if (scene === 'wall') return wmode === 'standing' ? harmonic(n).T : wallPeriod();
     return 0;
   }
@@ -224,6 +292,8 @@
     pulsePartsAt: pulsePartsAt, pulsesSum: pulsesSum, pulsesMeetTime: pulsesMeetTime, pulsesMeetX: pulsesMeetX,
     pulsesKind: pulsesKind, pulsesFlatNow: pulsesFlatNow, pulsesOverlap: pulsesOverlap,
     wallPulse: wallPulse, wallPeriod: wallPeriod,
+    SOURCES: SOURCES, sourceAt: sourceAt, sourceDistances: sourceDistances, twoSourceParts: twoSourceParts, twoSourceSum: twoSourceSum,
+    pathDifference: pathDifference, swing: swing, meanSquare: meanSquare, bandCounts: bandCounts, bandList: bandList, bandPoints: bandPoints, readPoint: readPoint,
     harmonic: harmonic, standingPartsAtCycles: standingPartsAtCycles, standingAtCycles: standingAtCycles,
     standingEnvelope: standingEnvelope, sceneSeconds: sceneSeconds,
     A0: A0, RANGES: RANGES, D_MAX: D_MAX, GAIN_MAX: GAIN_MAX,
