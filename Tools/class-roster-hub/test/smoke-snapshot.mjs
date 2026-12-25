@@ -407,6 +407,29 @@ try {   // A, B, C, E: the notes, matched by name, the type, the screen says wha
   ok(/No attendance was marked for these dates\./.test(await body(page)) && !/0 absences/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'E: the screen says what the sheet says when no day is marked');
   await page.close();
 } catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // fix pass 2 item 2: the tick is for ONE print
+  const { page } = await open();
+  await stubPrint(page);
+  await pick(page, 'Marco Polo');
+  await page.check('#snapOutcomes'); await settle(page, 100);
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  ok(/monsoon map/.test(await sheetText(page)), 'tick: the first print has what was said');
+  await page.click('#snapPrintBtn'); await settle(page, 150);      // the print was stubbed and never reported back
+  ok(!/monsoon map|Outcome/.test(await sheetText(page)), 'tick: print, print again: the second sheet has no notes');
+  eq(await page.isChecked('#snapOutcomes'), false, 'tick: it is off after a print that never reported back');
+  ok(/switched off after printing/.test(await page.innerText('#snapStatus')), 'tick: the status line says it was switched off');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await settle(page, 100);
+  await page.check('#snapOutcomes'); await settle(page, 100);
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await settle(page, 150);
+  eq(await page.isChecked('#snapOutcomes'), false, 'tick: off after afterprint');
+  ok(/switched off after printing/.test(await page.innerText('#snapStatus')), 'tick: afterprint: the status line says so');
+  await page.check('#snapOutcomes'); await settle(page, 100);
+  await previewCount(page); await closePreview(page);
+  eq(await page.isChecked('#snapOutcomes'), true, 'tick: a Preview closed without a print leaves the tick as the teacher left it');
+  await page.click('#rosterSwitch'); await page.keyboard.press('Escape');
+  await page.close();
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
 try {   // F, 9: a child in three classes; section column only then; one page, with and without the notes, one line per class
   const extra = `
     const al = JSON.parse(localStorage.getItem('alc_v1')), mw = JSON.parse(localStorage.getItem('mwt_v1'));

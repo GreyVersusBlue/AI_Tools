@@ -2922,7 +2922,7 @@
      sources are decided in Tools/class-roster-hub/snapshot-view.js (the printed sheet never carries a flag, a note
      that names a class, or an entry held back as maybe another student's). */
   var SETTINGS_KEY = 'gvb-command-center:settings';   // 010's: projector true hides the body (decision A2)
-  var SNAP = { picked: null, kind: '30d', showHeld: false, override: false, sig: '#', previewing: null, key: '' };
+  var SNAP = { picked: null, kind: '30d', showHeld: false, override: false, sig: '#', previewing: null, key: '', tickSpent: false, tickOffNote: false };
   var snapEls = {};
   ['snapshotCard', 'snapControls', 'snapStudent', 'snapRange', 'snapBody', 'snapStatus', 'snapOutcomes', 'snapOutcomesNote', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
     .forEach(function (id) { snapEls[id] = document.getElementById(id); });
@@ -2968,6 +2968,7 @@
     snapEls.snapBody.textContent = '';
     snapEls.snapStatus.textContent = '';
     snapEls.snapOutcomes.checked = false; snapEls.snapOutcomes.disabled = true; snapEls.snapOutcomesNote.hidden = true;
+    SNAP.tickSpent = false; SNAP.tickOffNote = false;
     snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = true;
     SNAP.key = '';
   }
@@ -3001,7 +3002,7 @@
       if (!p) snapClearSheet(); else snapClosePreviewAndSheet();
     } else {
       var r = snapResults(SNAP.showHeld);
-      var status = 'Snapshot of ' + p.name + ', ' + snapRangeWords();
+      var status = 'Snapshot of ' + p.name + ', ' + snapRangeWords() + (SNAP.tickOffNote ? '. "Print what was said in family contacts" was switched off after printing.' : '');
       var m = SnapshotView.model(r.res, { audience: 'screen', today: r.today, showHeld: SNAP.showHeld });
       var key = status + '\u0001' + JSON.stringify(m);
       if (key !== SNAP.key || !snapEls.snapBody.firstChild) {   // nothing is redrawn (or announced) unless this child's page changed
@@ -3045,17 +3046,19 @@
     snapClosePreview(); snapClearSheet();
     SNAP.showHeld = false;
     snapEls.snapOutcomes.checked = false;   // what was said in family contacts never carries over to the next child
+    SNAP.tickSpent = false; SNAP.tickOffNote = false;
     SNAP.key = '';
     SNAP.picked = found ? { id: found.id, name: found.name, rosterName: currentName } : null;
     snapDraw();
   });
   snapEls.snapRange.addEventListener('change', function () {
-    SNAP.kind = snapKind();
+    SNAP.kind = snapKind(); SNAP.tickOffNote = false;
     SNAP.showHeld = false;
     snapClosePreview(); snapClearSheet();
     snapDraw();
   });
   snapEls.snapOutcomes.addEventListener('change', function () {
+    SNAP.tickOffNote = false; SNAP.tickSpent = false;
     snapClosePreview(); snapClearSheet();   // the sheet is built again with the tick as it is now
     snapDraw();
   });
@@ -3069,7 +3072,26 @@
   snapEls.snapShowHereBtn.addEventListener('click', function () { SNAP.override = true; snapDraw(); snapEls.snapStudent.focus(); });
 
   /* The sheet: a letter page through PrintKit into #snapPrintArea (a child of <body>, apart from the roster's #printArea). */
+  /* The tick for what was said in family contacts is for ONE print: after it the tick is off and the status line says so.
+     afterprint does it; where the print is stubbed or never reports back, the next build does. */
+  function snapTickSpend() {
+    if (!snapEls.snapOutcomes.checked) { SNAP.tickSpent = false; return; }
+    snapEls.snapOutcomes.checked = false;
+    snapEls.snapOutcomesNote.hidden = true;
+    SNAP.tickSpent = false; SNAP.tickOffNote = true;
+    snapDraw();
+  }
+  function snapPrintNow() {
+    if (!snapBuildSheet()) return;
+    SNAP.tickSpent = snapEls.snapOutcomes.checked;
+    window.print();
+  }
+  function snapAfterPrint() {
+    snapClearSheet();
+    if (SNAP.tickSpent) snapTickSpend();   // only a print of the snapshot spends it, not the roster's own
+  }
   function snapBuildSheet() {
+    if (SNAP.tickSpent) snapTickSpend();   // the last print used the tick and never reported back: it is spent
     snapSync();
     if (!SNAP.picked || snapHidden()) return false;
     var r = snapResults(false);   // never with 'Show them anyway': what was held back never reaches paper
@@ -3105,16 +3127,16 @@
     st.setProperty('font-size', chosen + 'pt');
     return chosen;
   }
-  snapEls.snapPrintBtn.addEventListener('click', function () { if (snapBuildSheet()) window.print(); });
+  snapEls.snapPrintBtn.addEventListener('click', snapPrintNow);
   snapEls.snapPreviewBtn.addEventListener('click', function () {
     if (!snapBuildSheet()) return;
     SNAP.previewing = PrintKit.preview({
       area: snapEls.snapPrintArea, trigger: snapEls.snapPreviewBtn, title: 'Student snapshot: pages',
-      onPrint: function () { if (snapBuildSheet()) window.print(); },
+      onPrint: snapPrintNow,
       onClose: snapClearSheet
     });
   });
-  window.addEventListener('afterprint', snapClearSheet);
+  window.addEventListener('afterprint', snapAfterPrint);
   window.addEventListener('pagehide', function () { snapReset(); });
   /* Back/forward: the browser may bring back the student and the dates it remembered. The card starts over, from the page cache or not. */
   function snapStart() {
