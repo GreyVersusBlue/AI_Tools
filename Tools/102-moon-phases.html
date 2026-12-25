@@ -166,6 +166,7 @@
       <option value="flat">If the orbit were flat</option>
       <option value="spring">Spring tides (full moon)</option>
       <option value="neap">Neap tides (first quarter)</option>
+      <option value="phasesview">Back to Phases (first quarter)</option>
     </select>
     <label for="view">View</label>
     <select id="view">
@@ -686,14 +687,15 @@
     tilt: { e: 0, nu: 90, tilted: true, say: 'New moon, with the node line at right angles to the Sun’s line.' },
     spring: { e: 180, nu: 90, tilted: true, view: 'tides', say: 'Tides: the Moon is full.' },
     neap: { e: 90, nu: 90, tilted: true, view: 'tides', say: 'Tides: the Moon is at first quarter.' },
+    phasesview: { e: 90, nu: 90, tilted: true, view: 'phases', say: 'Phases view. First quarter.' },
     flat: { e: 0, nu: 90, tilted: false, say: 'If the orbit were flat, every new moon and full moon would be an eclipse. The real orbit is tilted, so this does not happen every month: eclipses come only a few times a year.' }
   };
   function preset(id) {
     var p = PRESETS[id];
     if (!p) return;
     loop.pause('user');
-    /* the eclipse setups are Phases; the two tides setups open Tides; the four phases keep the view chosen */
-    var view = p.view || (/^(solar|lunar|tilt|flat)$/.test(id) ? 'phases' : state.view);
+    /* the eclipse setups are Phases; the two tides setups open Tides, Back to Phases closes it; the four phases keep the view chosen */
+    var view = p.view || (/^(solar|lunar|tilt|flat)$/.test(id) ? 'phases' : state.view);   // the two Tides presets and Back to Phases say their own
     apply(setup({ e: p.e, nu: p.nu, tilted: p.tilted, view: view }));
     live.announce(p.say + ' ' + (id === 'flat' ? '' : describe()));
   }
@@ -945,10 +947,9 @@
     buttons: { play: $('play'), step: $('step'), ask: $('ask') },
     preset: $('preset'),
     outs: outs, show: ['phase', 'lit', 'deg', 'day', 'up', 'eclipse'],
-    reset: false,  // the board has no Reset: a setup is the way back
-    /* the View choice on the phone, one line: the board's own View control does the change (WS16) */
-    extra: [{ id: 'view', label: 'View', group: 'Start from', arg: { kind: 'choice', choices: ['Phases', 'Tides'] },
-      run: function (arg) { if (arg !== 'Phases' && arg !== 'Tides') return false; setView(arg === 'Tides' ? 'tides' : 'phases'); return true; } }]
+    reset: false   // the board has no Reset: a setup is the way back
+    /* The View reaches the phone through "Start from": the two Tides presets open Tides and "Phases view" goes back, so the
+       pad keeps the five commands every sim's remote has (a View command of its own made the shared suite red). */
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

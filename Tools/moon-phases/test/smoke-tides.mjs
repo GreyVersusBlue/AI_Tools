@@ -13,7 +13,7 @@
 // the Moon and the Sun, at every fifth degree of the Moon's orbit; the stage is inside the window; at 360 px
 // the page does not scroll sideways (Phases and Tides). The label is the answer to the two Tides questions,
 // so while one is open it is veiled on the stage and in the readouts, no announcement says it, and the phone's
-// View command is refused; the reveal brings it back. The two Tides presets, the ?sim= link (a Tides link
+// Start from is refused; the reveal brings it back. The Tides presets and the way back, the ?sim= link (a Tides link
 // carries the view; an old link, and one with a junk view, open Phases), the Tides sheet (the graph, the
 // table, the key on a page of its own; two pages in the preview and in Chromium's PDF) and axe in both
 // themes. Exits 1 on any failure.
@@ -248,7 +248,7 @@ try {
   const said = await page.evaluate(() => window.__said.join(' | '));
   ok(said.length > 0 && !LABEL_WORDS.test(said.replace(/Prediction: [^|]*/g, '')), 'no announcement says the label while the question is open: ' + said.slice(0, 200));
   ok(!LABEL_WORDS.test(await page.evaluate(() => window.__live)), 'nor the live region');
-  eq(await page.evaluate(() => window.phone.spec.onCommand('view', 'Phases')), false, 'the phone\'s View command is refused while the question is open');
+  eq(await page.evaluate(() => window.phone.spec.onCommand('preset', 'Back to Phases (first quarter)')), false, 'the phone\'s Start from is refused while the question is open');
   eq(await st(), { e: 180, view: 'tides' }, 'and nothing moved');
   await page.click('.sim-predict-choice >> text=Spring tides');
   await page.click('.sim-predict-actions button >> text=Reveal');
@@ -274,9 +274,10 @@ try {
   eq((await st()).view, 'phases', 'an eclipse preset goes back to Phases');
   await page.selectOption('#view', 'tides'); await page.selectOption('#preset', 'full');
   eq(await st(), { e: 180, view: 'tides' }, 'a phase preset keeps the view chosen');
-  eq([await page.evaluate(() => window.phone.spec.onCommand('view', 'Phases')), (await st()).view, await page.evaluate(() => window.phone.spec.onCommand('view', 'Tides')), (await st()).view],
-    [true, 'phases', true, 'tides'], 'the phone\'s View command is the board\'s View choice');
-  eq(await page.evaluate(() => window.phone.spec.commands.filter(c => c.id === 'view').map(c => c.arg.choices)), [['Phases', 'Tides']], 'and it offers Phases and Tides');
+  await page.selectOption('#preset', 'phasesview');
+  eq(await st(), { e: 90, view: 'phases' }, 'Back to Phases (first quarter) closes Tides');
+  eq(await page.evaluate(() => window.phone.spec.commands.map(c => c.id)), ['play', 'step', 'preset', 'ask', 'reveal'], 'the phone\'s pad is the five commands every sim has: it reaches the view through Start from');
+  eq(await page.evaluate(() => window.phone.spec.groups[0].items.map(i => i.label).slice(-3)), ['Spring tides (full moon)', 'Neap tides (first quarter)', 'Back to Phases (first quarter)'], 'and Start from offers the two Tides presets and the way back');
 
   /* ── a link ── */
   const pl = await page.evaluate(() => JSON.stringify(window.simState.payload()));
