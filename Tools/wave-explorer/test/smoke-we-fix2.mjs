@@ -31,7 +31,6 @@ try {
   const page = await prepPage(browser, BASE, { width: 1920, height: 1080 });
   await page.goto(URL_PAGE);
   await settle(page, 300);
-  const live = () => page.evaluate(() => document.querySelector('[role=status]').textContent);
   const preset = async id => { await page.selectOption('#preset', id); await settle(page, 60); };
   const fresh = async () => { await page.goto(URL_PAGE); await settle(page, 250); };
 
@@ -260,7 +259,7 @@ try {
       const dc = r.dc - c0;
       const m = /^Step ([\d.]+) s$/.exec(label);
       if (m) {
-        const run = await page.evaluate(() => WaveModel.sceneSeconds(window.we.state.scene, window.we.state.wmode, window.we.state.harm));
+        const run = await page.evaluate(() => window.WaveModel.sceneSeconds(window.we.state.scene, window.we.state.wmode, window.we.state.harm));
         ok(Math.abs(dc * run - +m[1]) < 1e-9, `5. ${id}: the button says ${label}, and a press moves the clock ${(dc * run).toFixed(3)} s`);
         ok(r.say.startsWith(m[1] + ' seconds later.'), `5. ${id}: the announcement says the same number: "${r.say}"`);
       } else {
@@ -273,15 +272,15 @@ try {
   /* ── 6. TWO PULSES OPENS WITH SOMETHING TO SEE ── */
   if (want(6)) {
     const inPicture = () => page.evaluate(() => {
-      const s = window.we.state, t = (window.we.cycles() % 1) * WaveModel.PULSES.run;
+      const s = window.we.state, t = (window.we.cycles() % 1) * window.WaveModel.PULSES.run;
       let outside = 0, apart = Infinity, seen = 0;
       for (let x = -3; x <= 9.0001; x += 0.05) {
-        const q = WaveModel.pulsePartsAt(x, t, s.p1, s.p2);
+        const q = window.WaveModel.pulsePartsAt(x, t, s.p1, s.p2);
         if (x < -0.5 || x > 6.5) outside = Math.max(outside, Math.abs(q.a), Math.abs(q.b)); else seen = Math.max(seen, Math.abs(q.a), Math.abs(q.b));
         if (x >= -0.5 && x <= 6.5) apart = Math.min(apart, Math.min(Math.abs(q.a), Math.abs(q.b)) / 2 > 0 ? 0 : 1);
       }
       let both = 0;
-      for (let x = -0.5; x <= 6.5; x += 0.05) { const q = WaveModel.pulsePartsAt(x, t, s.p1, s.p2); both = Math.max(both, Math.min(Math.abs(q.a), Math.abs(q.b))); }
+      for (let x = -0.5; x <= 6.5; x += 0.05) { const q = window.WaveModel.pulsePartsAt(x, t, s.p1, s.p2); both = Math.max(both, Math.min(Math.abs(q.a), Math.abs(q.b))); }
       return { t, outside, seen, both, running: window.loop.running, phase: document.querySelector('[data-sim-control="phase"] input').value, simT: window.rec.data().slice(-1)[0].t };
     });
     const opened = async label => {
