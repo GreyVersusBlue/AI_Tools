@@ -247,6 +247,63 @@ try {
     await page.click('#shot');
     eq(await noteNow(), REASON, '11. in a new scene they still are refused');
   }
+
+  /* ── 5. THE STEP, FROM ONE NUMBER ── */
+  if (want(5)) {
+    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
+      await fresh(); await spies(); await preset(id);
+      const label = await page.textContent('#step');
+      const c0 = await page.evaluate(() => window.we.cycles());
+      await page.evaluate(() => { window.__calls.length = 0; });
+      await page.click('#step');
+      const r = await page.evaluate(() => ({ dc: window.we.cycles(), say: window.__calls.join(' | '), run: window.sceneRun ? 0 : 0 }));
+      const dc = r.dc - c0;
+      const m = /^Step ([\d.]+) s$/.exec(label);
+      if (m) {
+        const run = await page.evaluate(() => WaveModel.sceneSeconds(window.we.state.scene, window.we.state.wmode, window.we.state.harm));
+        ok(Math.abs(dc * run - +m[1]) < 1e-9, `5. ${id}: the button says ${label}, and a press moves the clock ${(dc * run).toFixed(3)} s`);
+        ok(r.say.startsWith(m[1] + ' seconds later.'), `5. ${id}: the announcement says the same number: "${r.say}"`);
+      } else {
+        eq(label, 'Step 1/8 cycle', `5. ${id}: the label`);
+        ok(Math.abs(dc - 0.125) < 1e-9 && r.say.startsWith('An eighth of a cycle later.'), `5. ${id}: an eighth of a cycle, said so: "${r.say}"`);
+      }
+    }
+  }
+
+  /* ── 6. TWO PULSES OPENS WITH SOMETHING TO SEE ── */
+  if (want(6)) {
+    const inPicture = () => page.evaluate(() => {
+      const s = window.we.state, t = (window.we.cycles() % 1) * WaveModel.PULSES.run;
+      let outside = 0, apart = Infinity, seen = 0;
+      for (let x = -3; x <= 9.0001; x += 0.05) {
+        const q = WaveModel.pulsePartsAt(x, t, s.p1, s.p2);
+        if (x < -0.5 || x > 6.5) outside = Math.max(outside, Math.abs(q.a), Math.abs(q.b)); else seen = Math.max(seen, Math.abs(q.a), Math.abs(q.b));
+        if (x >= -0.5 && x <= 6.5) apart = Math.min(apart, Math.min(Math.abs(q.a), Math.abs(q.b)) / 2 > 0 ? 0 : 1);
+      }
+      let both = 0;
+      for (let x = -0.5; x <= 6.5; x += 0.05) { const q = WaveModel.pulsePartsAt(x, t, s.p1, s.p2); both = Math.max(both, Math.min(Math.abs(q.a), Math.abs(q.b))); }
+      return { t, outside, seen, both, running: window.loop.running, phase: document.querySelector('[data-sim-control="phase"] input').value, simT: window.rec.data().slice(-1)[0].t };
+    });
+    const opened = async label => {
+      const r = await inPicture();
+      ok(r.outside < 0.03 * 2, `6. ${label}: both pulses are wholly in the picture (${r.outside.toFixed(3)} outside)`);
+      ok(r.seen > 1.9, `6. ${label}: they are there to see (largest ${r.seen.toFixed(2)})`);
+      ok(r.both < 0.02, `6. ${label}: and apart (the two overlap by ${r.both.toFixed(3)})`);
+      eq([r.running, +r.phase, Math.round(r.t * 1000) / 1000, Math.round(r.simT * 1000) / 1000], [false, 0.25, 1.6, 1.6], `6. ${label}: paused, the Moment slider, the moment and the graph's clock all say 1.6 s (a quarter of the 6.4 s run)`);
+    };
+    for (const id of ['pp', 'pt', 'pu']) { await fresh(); await preset(id); await opened('preset ' + id); }
+    await fresh(); await page.check('[data-sim-control="scene"] input[value="pulses"]'); await settle(page, 60); await opened('the Scene choice');
+    await page.evaluate(() => window.we.setCycles(0.8)); await page.click('#reset'); await settle(page, 60); await opened('Reset');
+    await page.goto(URL_PAGE + '?sim=' + await page.evaluate(() => StateLink.encodeState({ schema: 1, values: { scene: 'pulses', p1: 2, p2: -1, mark: 30 } }))); await settle(page, 300);
+    await opened('an arriving link');
+    /* played through the end the run goes round with no jump: both pulses are outside the picture at the wrap */
+    await page.evaluate(() => window.we.setCycles(0.99999)); const a = await page.evaluate(() => [...document.querySelectorAll('#dots circle')].map(c => +c.getAttribute('cy')));
+    await page.evaluate(() => window.we.setCycles(1.00001)); const b = await page.evaluate(() => [...document.querySelectorAll('#dots circle')].map(c => +c.getAttribute('cy')));
+    ok(a.every((y, i) => Math.abs(y - b[i]) < 0.5), '6. no jump at the end of the run');
+    /* the questions show the opening picture under the veil, not an empty string */
+    await fresh(); await page.evaluate(() => window.gate.show('pAdd'));
+    eq(Math.round((await page.evaluate(() => window.we.cycles())) * 1000) / 1000, 0.25, '6. the first question sets the string at the opening moment');
+  }
 } finally {
   await browser.close();
   server.close();

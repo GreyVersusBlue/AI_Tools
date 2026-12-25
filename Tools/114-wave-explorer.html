@@ -224,6 +224,9 @@
   function runSeconds() { return W.sceneSeconds(state.scene, state.wmode, state.harm); }
   /* cycles per second: the frequency for the traveling wave, one run per runSeconds() for a scene */
   function rate() { return inScene() ? 1 / runSeconds() : state.f; }
+  /* where a scene's run begins, in cycles: Two pulses opens (and Reset returns) at 1.6 s, a quarter of its run, with both pulses wholly in the
+     picture and apart, so there is something to see and the Moment slider and the graph's clock both say 1.6 s truthfully; the rest begin at 0 */
+  function startCycles() { return state.scene === 'pulses' ? W.PULSES.openAt / W.PULSES.run : 0; }
   function sceneParts(x, c) {
     if (state.scene === 'pulses') return W.pulsePartsAt(x, (c - Math.floor(c)) * runSeconds(), state.p1, state.p2);   // a run, then again
     if (isStanding()) { var q = W.standingPartsAtCycles(x, c, state.harm, state.A); return { a: q.right, b: q.left, sum: q.sum }; }
@@ -581,7 +584,7 @@
     readoutRow('A').querySelector('dt').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : A_LABEL;
     panel.control('A').querySelector('.sim-label').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : 'Amplitude';
     panel.control('phase').querySelector('.sim-label').textContent = which === 'pulses' || which === 'pulse' ? 'Moment in the run' : 'Moment in the wave cycle';
-    $('step').textContent = which === 'pulses' || which === 'pulse' ? 'Step ' + two(runSeconds() / 8).replace(/0$/, '') + ' s' : 'Step 1/8 cycle';
+    $('step').textContent = stepLabel();
     $('plan').hidden = sc !== 'travelling';
     document.body.setAttribute('data-we-scene', which);
     svg.setAttribute('aria-label', sc === 'travelling'
@@ -598,9 +601,12 @@
     standing: 'A node is a point that stays still. An antinode is where the string moves the most. The strong line is the sum of two traveling waves of equal amplitude, one going right and one going left. Harmonic n has n loops, n + 1 nodes and n antinodes; its wavelength is 2 \u00d7 6 m \u00f7 n and its frequency is n times the first.'
   };
   function sceneWords(which) { return SCENE_WORDS[which] || ''; }
-  function stepWords() {
-    return state.scene === 'travelling' || isStanding() ? 'An eighth of a cycle later.' : 'Half a second later.';
-  }
+  /* The step the Step button makes is an eighth of the run: its label and its announcement both come from this one number, in every scene.
+     The traveling wave and the standing waves step an eighth of a cycle; Two pulses and one pulse at a wall an eighth of their run in seconds. */
+  function stepInSeconds() { return state.scene === 'travelling' || isStanding() ? 0 : runSeconds() / 8; }
+  function secs(v) { return two(v).replace(/0$/, ''); }
+  function stepLabel() { return stepInSeconds() ? 'Step ' + secs(stepInSeconds()) + ' s' : 'Step 1/8 cycle'; }
+  function stepWords() { return stepInSeconds() ? secs(stepInSeconds()) + ' seconds later.' : 'An eighth of a cycle later.'; }
 
   /* ── the graph of the marked dot ── */
   var rec = window.rec = SimKit.recorder({ max: 2400, minDt: 1 / 30 });
@@ -657,7 +663,7 @@
     }
     if (state.scene !== prevScene) {
       /* a new scene starts at the beginning of its own run, the graph with it */
-      cycles = 0; simT = 0; rec.clear(); rec.push(0, { y: 0 });
+      cycles = startCycles(); simT = cycles / rate(); rec.clear(); rec.push(simT, { y: 0 });
       graph = window.graph = makeGraph(state.scene !== 'travelling');
     }
     state.A = SimKit.clamp(next.A, R.A.min, R.A.max);
@@ -675,6 +681,7 @@
     render(0);
     handle.setPosition({ x: state.mark, y: 0 });
     syncTone();
+    showPhase();
     if (how) announcer.announce(how);
   }
   function setup(changes) {
@@ -775,7 +782,7 @@
       rec.push(simT, { y: markDisp(cycles) });
     },
     draw: function (alpha) { if (loop) { render(alpha); if (loop.running) showPhase(); } },
-    onReset: function () { cycles = 0; simT = 0; rec.clear(); rec.push(0, { y: markDisp(0) }); if (loop) showPhase(); }
+    onReset: function () { cycles = startCycles(); simT = cycles / rate(); rec.clear(); rec.push(simT, { y: markDisp(cycles) }); if (loop) showPhase(); }
   });
 
   var playBtn = $('play'), speedOut = $('speed');
@@ -832,7 +839,7 @@
     if (p.scene) {
       apply(setup({ scene: p.scene, p1: p.p1, p2: p.p2, w1: p.w1, wmode: p.wmode, harm: p.harm, A: p.A === undefined ? state.A : p.A, parts: true }));
       /* a scene's setup starts its run from the beginning */
-      cycles = 0; simT = 0; refill(); render(0); showPhase();
+      cycles = startCycles(); simT = cycles / rate(); refill(); render(0); showPhase();
     } else apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v, scene: 'travelling' }));
     announcer.announce((closed ? 'The open question was closed: a new setup was chosen. ' : '') + p.say + ' ' + describe());
   }
@@ -888,9 +895,9 @@
       if (prompt.id === 'energy') apply(setup({ A: 1.5, type: 'transverse', scene: 'travelling' }));
       else if (prompt.id === 'medium') apply(setup({ f: 0.5, lambda: 4, linked: true, v: 2, scene: 'travelling' }));
       else if (prompt.id === 'long') apply(setup({ type: 'longitudinal', scene: 'travelling' }));
-      else if (prompt.id === 'pAdd') { apply(setup({ scene: 'pulses', p1: 2, p2: 2, parts: true })); toMoment(0); }
-      else if (prompt.id === 'pCancel') { apply(setup({ scene: 'pulses', p1: 2, p2: -2, parts: true })); toMoment(0); }
-      else if (prompt.id === 'pAfter') { apply(setup({ scene: 'pulses', p1: 2, p2: -2, parts: true })); toMoment(0); }
+      else if (prompt.id === 'pAdd') { apply(setup({ scene: 'pulses', p1: 2, p2: 2, parts: true })); toMoment(startCycles()); }
+      else if (prompt.id === 'pCancel') { apply(setup({ scene: 'pulses', p1: 2, p2: -2, parts: true })); toMoment(startCycles()); }
+      else if (prompt.id === 'pAfter') { apply(setup({ scene: 'pulses', p1: 2, p2: -2, parts: true })); toMoment(startCycles()); }
       else if (prompt.id === 'wFlip') { apply(setup({ scene: 'wall', wmode: 'pulse', w1: 1.5 })); toMoment(0); }
       else if (prompt.id === 'wLoops') { apply(setup({ scene: 'wall', wmode: 'standing', harm: 3, A: 2.5, parts: true, mark: 15 })); toMoment(0); }
       else if (prompt.id === 'wFreq') { apply(setup({ scene: 'wall', wmode: 'standing', harm: 2, A: 2.5, parts: true, mark: 10 })); toMoment(0); }

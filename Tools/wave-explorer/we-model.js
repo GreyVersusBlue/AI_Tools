@@ -39,7 +39,8 @@
      TWO PULSES. Two Gaussian pulses a(x, t) = A1 exp(-((x - 1.2 - v t) / w)^2) going right and
          b(x, t) = A2 exp(-((x - 7.8 + v t) / w)^2) going left, v = 1.5 m/s, w = 0.45 m, A1 and A2 signed (a negative
          one is a trough). They start outside the picture (-1.8 m and 7.8 m), meet at t = 3.2 s (half of the 6.4 s run)
-         at x = 3 m and have left it again at the end, so a run wraps with nothing jumping. THE SHOWN CURVE IS a + b AT
+         at x = 3 m and have left it again at the end, so a run wraps with nothing jumping. The page opens (and Reset returns) at 1.6 s,
+         a quarter of the run: the pulses are at 0.6 m and 5.4 m, both wholly in the picture and apart. THE SHOWN CURVE IS a + b AT
          EVERY POINT AND TIME; neither pulse is changed by meeting the other, so after they pass each is again its own shape,
          size and speed.
      WALL. One pulse on a string fixed at BOTH ends (x = 0 and x = L): the exact solution by images,
@@ -141,7 +142,7 @@
   /* ── the scenes ── */
   var SCENES = ['travelling', 'pulses', 'wall'];
   var STRING = { L: 6, dx: 0.1 };
-  var PULSES = { v: 1.5, w: 0.45, xL: -1.8, xR: 7.8, run: 6.4, aMin: -2, aMax: 2, step: 0.5, left: 2, right: 2 };
+  var PULSES = { v: 1.5, w: 0.45, xL: -1.8, xR: 7.8, run: 6.4, openAt: 1.6, aMin: -2, aMax: 2, step: 0.5, left: 2, right: 2 };
   var WALL = { v: 3, w: 0.45, x0: 1.2, aMin: -2.5, aMax: 2.5, step: 0.5, size: 1.5, images: 3 };
   var HARMONICS = { min: 1, max: 4, value: 1 };
 
