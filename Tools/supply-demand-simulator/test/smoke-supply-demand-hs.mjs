@@ -392,7 +392,7 @@ try {
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
     await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
     const ev = await page.evaluate(() => {
-      const sd = window.sd, M = SupplyDemandModel, miss = []; let n = 0;
+      const sd = window.sd, miss = []; let n = 0;
       window.gate.close(); sd.reset(); if (!sd.state.hs) sd.setHs(true);
       const setups = [[], [['shiftBy', 'demand', 1]], [['shiftBy', 'demand', -1]], [['shiftBy', 'supply', 1]], [['shiftBy', 'supply', -1]], [['shiftBy', 'demand', 1], ['shiftBy', 'demand', 1]], [['shiftBy', 'supply', -1], ['shiftBy', 'supply', -1]],
         [['shiftBy', 'demand', 1], ['shiftBy', 'supply', 1]], ...['demand', 'supply'].flatMap(cv => ['steeper', 'flatter', 'unit'].map(id => [['applyPreset', cv, id]]))];
@@ -509,7 +509,7 @@ try {
             handles.forEach(hr => { const cx = (hr.left + hr.right) / 2, cy = (hr.top + hr.bottom) / 2, dx = ld[2] - ld[0], dy = ld[3] - ld[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((cx - ld[0]) * dx + (cy - ld[1]) * dy) / L2)) : 0; if (Math.hypot(ld[0] + t * dx - cx, ld[1] + t * dy - cy) < (hr.right - hr.left) / 2 + 3) bad.push(tag + ': the leader of ' + key + ' runs over a handle'); });
           }
           if (area) {
-            const pts = polys[area], c = [[x.r.left, x.r.top], [x.r.right, x.r.top], [x.r.left, x.r.bottom], [x.r.right, x.r.bottom]];
+            const pts = polys[area];
             const tr = (x.r.bottom - x.r.top) * 0.25, ci = [[x.r.left, x.r.top + tr], [x.r.right, x.r.top + tr], [x.r.left, x.r.bottom - tr], [x.r.right, x.r.bottom - tr]];
             const inAll = pts && ci.every(q => polyHas(pts, q[0], q[1]));
             if (!pts) bad.push(tag + ': a label with no shape: ' + x.s);
