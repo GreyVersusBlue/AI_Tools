@@ -490,7 +490,7 @@ try {
   await preset('pp');
   ok(/Waves pass through each other\./.test(await page.textContent('#passNote')), 'the line that matters is on the stage at the start of two pulses');
   const words = {};
-  for (const id of ['pp', 'wp', 'h2', 'gentle']) { await preset(id); words[id] = await page.evaluate(() => window.simWords.words()); }
+  for (const id of ['pp', 'wp', 'h2', 'gentle']) { await preset(id); words[id] = await page.evaluate(() => window.simWords.words().map(w => w.term || w)); }
   ok(words.pp.includes('pulse') && words.wp.includes('fixed end') && words.h2.includes('antinode') && words.gentle.includes('compression'), 'Flashcards sends the words of the scene on show: ' + JSON.stringify(words));
   /* E. one spelling everywhere on the page: American (the site's pages use "meters" and "traveling" most) */
   const seen = [];

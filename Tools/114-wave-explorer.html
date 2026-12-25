@@ -416,7 +416,7 @@
       el('text', { x: 16, y: 80, 'class': 'we-s', id: 'passNote' }, live, 'Waves pass through each other.');
     }
     if (pulses) {
-      var ly = 392;
+      var ly = 386;
       keyLine(live, 16, ly - 9, 'we-key-sum'); el('text', { x: 76, y: ly, 'class': 'we-s' }, live, 'sum');
       if (state.parts) {
         keyLine(live, 170, ly - 9, 'we-key-p1'); el('text', { x: 230, y: ly, 'class': 'we-s' }, live, 'left pulse');
@@ -426,17 +426,17 @@
       var h = W.harmonic(state.harm);
       h.nodes.forEach(function (x) { el('rect', { x: f1(sx(x) - 9), y: SMID - 9, width: 18, height: 18, 'class': 'we-node', 'data-mark': 'node' }, live); });
       h.antinodes.forEach(function (x) { el('circle', { cx: f1(sx(x)), cy: SMID, r: 12, 'class': 'we-anti', 'data-mark': 'antinode' }, live); });
-      el('rect', { x: 16, y: 373, width: 18, height: 18, 'class': 'we-node' }, live);
-      el('text', { x: 44, y: 392, 'class': 'we-s', id: 'nodeKey' }, live, 'node: stays still');
-      el('circle', { cx: 392, cy: 382, r: 12, 'class': 'we-anti' }, live);
-      el('text', { x: 412, y: 392, 'class': 'we-s', id: 'antiKey' }, live, 'antinode: moves most');
+      el('rect', { x: 16, y: 367, width: 18, height: 18, 'class': 'we-node' }, live);
+      el('text', { x: 44, y: 386, 'class': 'we-s', id: 'nodeKey' }, live, 'node: stays still');
+      el('circle', { cx: 392, cy: 376, r: 12, 'class': 'we-anti' }, live);
+      el('text', { x: 412, y: 386, 'class': 'we-s', id: 'antiKey' }, live, 'antinode: moves most');
       if (state.parts) {
         keyLine(live, 225, 29, 'we-key-p1'); el('text', { x: 285, y: 38, 'class': 'we-s' }, live, 'right wave');
         keyLine(live, 500, 29, 'we-key-p2'); el('text', { x: 560, y: 38, 'class': 'we-s' }, live, 'left wave');
         keyLine(live, 740, 29, 'we-key-sum'); el('text', { x: 800, y: 38, 'class': 'we-s' }, live, 'sum');
       }
     } else {
-      el('text', { x: 16, y: 392, 'class': 'we-s' }, live, 'A wall turns a pulse upside down.');
+      el('text', { x: 16, y: 386, 'class': 'we-s' }, live, 'A wall turns a pulse upside down.');
     }
     markG.setAttribute('transform', 'translate(' + f1(mx) + ' ' + f1(my) + ')');
     sceneReadouts(c);
@@ -1227,7 +1227,7 @@
           { fn: part('a'), dash: '9 6', width: 2.5 }, { fn: part('b'), dash: '1 6', width: 3, round: true }] }),
         keySvg([{ kind: 'line', dash: '9 6', text: 'pulse 1 (from the left)' }, { kind: 'line', dash: '1 6', round: true, width: 3, text: 'pulse 2 (from the right)' }, { kind: 'line', width: 4, text: 'the sum: draw it' }]));
       var meetSum = W.pulsesSum(3, tm, p1, p2);
-      key = keyPage('two pulses',
+      key = keyPage('Waves: two pulses',
         gridSvg({ alt: 'The grid with the two pulses and their sum drawn', curves: [
           { fn: part('a'), dash: '9 6', width: 2 }, { fn: part('b'), dash: '1 6', width: 2.5, round: true }, { fn: function (x) { return W.pulsesSum(x, ts, p1, p2); }, width: 4 }] }),
         keySvg([{ kind: 'line', dash: '9 6', text: 'pulse 1' }, { kind: 'line', dash: '1 6', round: true, width: 3, text: 'pulse 2' }, { kind: 'line', width: 4, text: 'the sum' }]),
@@ -1260,7 +1260,7 @@
       box = sketchBox('Harmonic ' + state.harm + ': the dotted lines show the most the string swings. Mark each node with a square and each antinode with a circle.',
         gridSvg({ alt: envAlt, walls: true, curves: [{ fn: envelope(1), dash: '2 5', width: 2 }, { fn: envelope(-1), dash: '2 5', width: 2 }] }),
         keySvg([{ kind: 'line', dash: '2 5', width: 2, text: 'the most it swings' }, { kind: 'square', text: 'node: stays still' }, { kind: 'circle', text: 'antinode: moves most' }]));
-      key = keyPage('standing waves',
+      key = keyPage('Waves: standing waves',
         gridSvg({ alt: envAlt + ', with the nodes and antinodes marked', walls: true, curves: [{ fn: envelope(1), dash: '2 5', width: 2 }, { fn: envelope(-1), dash: '2 5', width: 2 }],
           marks: hm.nodes.map(function (x) { return { kind: 'square', x: x }; }).concat(hm.antinodes.map(function (x) { return { kind: 'circle', x: x }; })) }),
         keySvg([{ kind: 'line', dash: '2 5', width: 2, text: 'the most it swings' }, { kind: 'square', text: 'node: stays still' }, { kind: 'circle', text: 'antinode: moves most' }]),
@@ -1290,7 +1290,7 @@
         gridSvg({ alt: 'A grid between two walls with a pulse on its way to the wall on the right', walls: true, curves: w1 === 0 ? [] : [{ fn: before, width: 3 }] }),
         keySvg([{ kind: 'line', width: 3, text: 'the pulse before it reaches the wall' }, { kind: 'line', dash: '2 5', width: 2, text: 'draw the pulse after the wall' }]));
       var before1 = w1 > 0 ? 'Crest' : 'Trough', after1 = w1 > 0 ? 'Trough' : 'Crest';
-      key = keyPage('a pulse at a wall',
+      key = keyPage('Waves: a pulse at a wall',
         gridSvg({ alt: 'The grid with the pulse before the wall and its upside-down return after it', walls: true, curves: w1 === 0 ? [] : [{ fn: before, width: 3 }, { fn: afterFn, dash: '2 5', width: 3 }] }),
         keySvg([{ kind: 'line', width: 3, text: 'before the wall' }, { kind: 'line', dash: '2 5', width: 3, text: 'after the wall: upside down' }]),
         ['', 'Before the wall', 'After the wall'],
