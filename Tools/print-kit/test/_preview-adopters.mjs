@@ -441,13 +441,58 @@ const CL_154 = s => {
 export const PARTS = {
   1: ['063', '023', '040', '016', '094', '132', '134', '101', '105', '112', '110', '111', '157', '116', '084', '148', '114', '140', '142'],
   2: ['049', '064', '092', '097', '118', '120', '121', '098', '100', '107', '108', '117', '090', '141', '146', '147', '150', '126', '143'],
-  3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013', '163'],
+  3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013', '163', '006'],
   4: ['077', '019', '017', '046', '130', '135', '136', '123', '099', '113', '124', '151', '144', '088', '047', '048', '153', '158', '161'],
   5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162', '164', '103'],
 };
 
 const PAGES_103 = [2, 2, 2, 3];
 export const TOOLS = [
+  {
+    // 006 (AI-497, WG01 b): the Student snapshot card's sheet. One portrait Letter page for one child (attendance, missing work, family
+    // contacts; never a flag), built into #snapPrintArea (a child of <body>, apart from the roster's #printArea) when Preview or Print is
+    // pressed, with the type sized to fit the page. Closing empties it and takes the @page rule and the --pk-* variables off again
+    // (`clears`, `clearsPage`), so what Ctrl+P prints at rest is the class list (`rest`). Preview and Print are off until a student is
+    // chosen. Every name and mark here is made up; the ids are fixed so the other tools' keys can be written beside the roster.
+    n: '006', file: '006-class-roster-hub.html', printBlock: true, clears: true, clearsPage: true, areaId: 'snapPrintArea', piece: '.snap-sec', paper: LETTER,
+    view: { width: 1280, height: 900 },
+    buttons: [{ preview: 'snapPreviewBtn', print: 'snapPrintBtn', what: ' student snapshot', label: 'Preview pages', rest: true }],
+    tagRe: b => new RegExp(`<button class="secondary small" id="${b.preview}" type="button" disabled>([^<]+)</button>\\s*<button [^>]*id="${b.print}"`),
+    wiring: [/PrintKit\.preview\(\{\s*area: snapEls\.snapPrintArea, trigger: snapEls\.snapPreviewBtn, title: 'Student snapshot: pages',\s*onPrint: function \(\) \{ if \(snapBuildSheet\(\)\) window\.print\(\); \},\s*onClose: snapClearSheet\s*\}\)/],
+    store: () => {
+      const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const P2 = 'Period 2 Geography', P4 = 'Period 4 Civics';
+      const kids = [['cid-marco', 'Marco Polo'], ['cid-ida', 'Ida B Wells'], ['cid-sam', 'Sam Lee']];
+      const days = {};
+      for (let n = 1; n <= 14; n++) days[day(n)] = { a: { 'cid-marco': n % 3 === 0 ? 'T' : n % 5 === 0 ? 'E' : 'A' }, l: {} };
+      const assignments = [], cells = {};
+      for (let n = 0; n < 12; n++) { assignments.push({ id: 'm' + n, title: 'Worksheet ' + (n + 1), due: day(25 - n * 2) }); cells['m' + n] = n < 11 ? { 'cid-marco': 'M' } : {}; }
+      const entries = [];
+      for (let n = 1; n <= 7; n++) entries.push({ id: 'e' + n, student: 'Marco Polo', date: day(n * 3), method: n % 2 ? 'Phone call' : 'Email', reason: 'Check-in', initials: 'TM', outcome: 'Reached a guardian; a made-up plan for the weeks ahead.' });
+      entries.push({ id: 'es1', student: 'Sam Lee', date: day(6), method: 'Email', reason: 'Check-in', initials: 'TM', outcome: 'Left a message' });
+      return [
+        ['np_rosters', JSON.stringify({ [P2]: kids.map(k => k[1]), [P4]: ['Sam Lee', 'Hypatia Alexandria'] })],
+        ['crh_students_v1', JSON.stringify({ version: 1, rosters: { [P2]: { meta: {}, students: kids.map(([id, name]) => ({ id, name })), orphans: [] }, [P4]: { meta: {}, students: [{ id: 'cid-sam4', name: 'Sam Lee' }, { id: 'cid-hyp', name: 'Hypatia Alexandria' }], orphans: [] } } })],
+        ['alc_v1', JSON.stringify({ v: 1, data: { v: 1, current: P2, sections: { [P2]: { rosterName: P2, students: kids.map(([id, name]) => ({ id, name })), days } } } })],
+        ['mwt_v1', JSON.stringify({ v: 1, data: { v: 1, current: P2, sections: { [P2]: { rosterName: P2, students: [{ id: 'cid-marco', name: 'Marco Polo' }], assignments, cells } } } })],
+        ['pcl_entries_v1', JSON.stringify(entries)],
+        ['crh_flags_v1', JSON.stringify({ version: 1, flags: { 'cid-marco': { noCall: true } } })],
+      ];
+    },
+    after: async (page, s) => {
+      await page.selectOption('#rosterSwitch', 'Period 2 Geography');
+      await page.waitForFunction(() => document.querySelectorAll('#snapStudent option').length > 2);
+      await page.selectOption('#snapStudent', { label: s.who });
+      if (s.notes) await page.check('#snapOutcomes');
+    },
+    rest: () => document.getElementById('snapPrintArea').children.length + '|' + document.getElementById('snapPrintArea').classList.contains('active'),
+    states: [
+      { name: 'a full child: eight absences, eleven missing, seven contacts, a flag that stays on the screen', who: 'Marco Polo', pages: 1 },
+      { name: 'the same child with what was said in family contacts ticked', who: 'Marco Polo', notes: true, pages: 1 },
+      { name: 'a child with no record in any of them', who: 'Ida B Wells', pages: 1 },
+      { name: 'a child whose name another class shares: contacts held back', who: 'Sam Lee', pages: 1 },
+    ],
+  },
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
     n: '063', file: '063-grammar-mad-libs-generator.html', printBlock: true, piece: '#printStory .blank, #printKey tbody tr', paper: LETTER, several: true,
@@ -2374,7 +2419,9 @@ export async function runPart(part) {
           if (b.rest) eq(shut.rest, before.rest, `${what}: and what Ctrl+P prints is what it was before the preview`);
           // 023's reteach list borrows #printArea and hands it back, so its sheet is not "as it was while open"
           // 046 empties its sheet on closing (`clears`), which `rest` holds instead
-          const same = x => ({ ...x, dialogs: 0, kids: 0, rest: '', area: (T === '023' || tool.clears) && b.rest ? '' : x.area, body: tool.clears ? '' : x.body });
+          const same = x => ({ ...x, dialogs: 0, kids: 0, rest: '', area: (T === '023' || tool.clears) && b.rest ? '' : x.area, body: tool.clears ? '' : x.body,
+            // 006 takes the @page rule PrintKit.setPage() wrote and the --pk-* variables off again, so the roster's own print is as it was
+            sheets: tool.clearsPage ? '' : x.sheets, html: tool.clearsPage ? '' : x.html });
           eq(same(shut), same(open1), `${what}: the sheet, the style sheets and <html> are as they were while it was open`);
           // The paper: open it again and press the preview's own Print, which is
           // how the sheet that was looked at is printed. print() is stubbed, so
