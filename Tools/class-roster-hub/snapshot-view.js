@@ -9,9 +9,11 @@
                            cold call), and a 'Show them anyway' button on contacts that were held back.
         audience 'print'   only attendance, missing work and family contacts. NEVER: the flags (teacherOnly), a
                            note that names a class (noteTeacherOnly), the text of any note but the 200-day one,
-                           a held-back entry. A source with anything held back, found-but-not-matched or edited
-                           away prints ONLY the neutral line 'Not complete: ask the teacher', with none of its
+                           a held-back entry. A source with anything that may be this child's held back (heldCount) prints ONLY the neutral line
+                           'Some records are not shown here. We can go over them together.', with none of its
                            numbers (a count that leaves out what was held back would read as a clean record).
+                           'Matched by name', the 'Follow-ups due now' count and (unless opts.printOutcomes) what was said in a
+                           family contact are the teacher's: screen only.
                            A source with no record says 'No record found.'; a child with nothing at all gets one
                            kind sentence instead of three empty tables.
 
@@ -25,7 +27,9 @@
   'use strict';
 
   var KEEP_DAYS = 200;
-  var NOT_COMPLETE = 'Not complete: ask the teacher';
+  var NOT_COMPLETE = 'Some records are not shown here. We can go over them together.';
+  var NO_ASSIGNMENTS = 'No assignments are entered for this class.';
+  var NO_MARKS = 'No attendance was marked for these dates.';
   var NO_RECORD = 'No record found.';
   var HELD_WARNING = 'These may be about another student of the same name';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -83,6 +87,44 @@
   }
   function hasRecord(res) { return (Array.isArray(res.summary) && res.summary.length > 0) || (Array.isArray(res.rows) && res.rows.length > 0); }
 
+  function noDayMarked(res) {
+    if (res.source !== 'attendance' || !Array.isArray(res.summary)) return false;
+    var marked = res.summary.filter(function (p) { return /Days marked$/.test(str(p[0])); });
+    return marked.length > 0 && marked.every(function (p) { return str(p[1]) === '0'; });
+  }
+  /* Is anything of this child's possibly held back? heldCount says so when the reader gives it; without it, any
+     held-back flag or leftover note counts (in doubt: held back). */
+  function heldBack(res, rest) {
+    if (typeof res.heldCount === 'number') return res.heldCount > 0;
+    return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';
+  }
+  var SUFFIX = ['Days marked', 'Turned in late', 'Absent', 'Tardy', 'Excused', 'Missing'];
+  function suffixOf(label) {
+    for (var i = 0; i < SUFFIX.length; i++) {
+      var k = SUFFIX[i], at = label.length - k.length;
+      if (at >= 0 && label.slice(at) === k && (at === 0 || label.slice(at - 2, at) === ': ')) return k;
+    }
+    return '';
+  }
+  /* A child in several classes: one line per class instead of four rows each, so the sheet stays on one page. */
+  function condense(source, summary) {
+    var groups = [], idx = {};
+    summary.forEach(function (p) {
+      var label = str(p[0]), k = suffixOf(label), name = k && label.length > k.length ? label.slice(0, label.length - k.length - 2) : '';
+      if (!(name in idx)) { idx[name] = groups.length; groups.push({ name: name, v: {} }); }
+      groups[idx[name]].v[k] = str(p[1]);
+    });
+    return groups.map(function (g) {
+      var v = g.v, parts;
+      if (source === 'attendance') {
+        var n = v['Days marked'];
+        parts = [v.Absent, v.Tardy, v.Excused, n + (n === '1' ? ' day marked' : ' days marked')];
+      } else if (v.Missing && !v['Turned in late']) parts = [v.Missing];
+      else parts = [v.Missing + ' missing', v['Turned in late'] + ' turned in late'];
+      return [g.name, parts.join(', ')];
+    });
+  }
+
   function screenSection(res, o) {
     var s = section(res), rows = fmtRows(res.source, res.rows, o.today);
     if (str(res.note)) s.notes.push(str(res.note));
@@ -92,34 +134,41 @@
     s.rows = rows;
     if (res.source === 'contacts' && res.ambiguous) {
       if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;
-      else if (!o.showHeld) s.canShowHeld = true;
+      else if (!o.showHeld && !(typeof res.heldCount === 'number' && res.heldCount === 0)) s.canShowHeld = true;   // only when there is an entry to show
     }
     var total = typeof res.total === 'number' ? res.total : rows.length;
     if (total > rows.length) s.more = '+' + (total - rows.length) + ' more';
     if (!hasRecord(res) && !s.notes.length) s.none = 'No data in ' + str(res.label) + ' for this student.';
+    if (noDayMarked(res)) { s.summary = []; s.none = NO_MARKS; }   // the screen says what the sheet says
     return s;
   }
 
   function printSection(res, o) {
     var s = section(res), src = res.source, rest = restOfNote(res);
+    s.byName = false;       // 'Matched by name' is for the teacher's screen only
     s.keepNote = src === 'attendance' ? keepSentence(res, o) : '';
-    if (res.ambiguous === true || res.noteTeacherOnly === true || rest !== '') {
-      s.notComplete = true;     // something is held back: the line, and none of this source's numbers or words
-      s.byName = false;
+    if (heldBack(res, rest)) {
+      s.notComplete = true;     // something that may be this child's is held back: the line, and none of this source's numbers or words
       return s;
     }
     if (src === 'attendance' && !hasRecord(res) && /^No attendance is kept for these dates/.test(str(res.note))) return s;   // the keep sentence says it
+    if (src === 'missing' && str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 && !(Array.isArray(res.summary) && res.summary.length)) { s.none = NO_ASSIGNMENTS; return s; }
     if (!hasRecord(res)) { s.none = NO_RECORD; return s; }
-    if (src === 'attendance' && res.summary.every(function (p) { return !/Days marked$/.test(str(p[0])) || str(p[1]) === '0'; }) && res.summary.some(function (p) { return /Days marked$/.test(str(p[0])); })) {
-      s.none = 'No attendance was marked for these dates.';   // a record with no marked day is a gap, not a clean record
-      return s;
-    }
+    if (noDayMarked(res)) { s.none = NO_MARKS; return s; }   // a record with no marked day is a gap, not a clean record
     var rows = fmtRows(src, res.rows, o.today), cap = PRINT_CAPS[src] || 8, total = typeof res.total === 'number' ? res.total : rows.length;
-    var multi = PER_SECTION[src] > 0 && Array.isArray(res.summary) && res.summary.length > PER_SECTION[src];
+    var sections = typeof res.sectionCount === 'number' ? res.sectionCount : (PER_SECTION[src] > 0 && Array.isArray(res.summary) && res.summary.length > PER_SECTION[src] ? 2 : 1);
     var cols = Array.isArray(res.columns) ? res.columns.map(str) : [];
-    s.summary = res.summary.map(function (p) { return [str(p[0]), str(p[1])]; });
+    var sum = res.summary.map(function (p) { return [str(p[0]), str(p[1])]; });
+    if (src === 'contacts') {
+      sum = sum.filter(function (p) { return p[0] !== 'Follow-ups due now'; });   // a to-do of the teacher's: never on paper
+      if (o.printOutcomes !== true && cols.length === 4) {                        // what was said is the teacher's own note: only when she asks
+        cols = cols.slice(0, 3);
+        rows = rows.map(function (r) { return r.slice(0, 3); });
+      }
+    }
+    s.summary = sections > 1 && PER_SECTION[src] > 0 ? condense(src, sum) : sum;
     // the class a row came from is named only when the child has marks in more than one section; with one, the sheet's header says the class
-    if ((src === 'attendance' || src === 'missing') && !multi && cols.length === 3) {
+    if ((src === 'attendance' || src === 'missing') && sections < 2 && cols.length === 3) {
       cols = cols.slice(0, 2);
       rows = rows.map(function (r) { return r.slice(0, 2); });
     }
@@ -143,7 +192,7 @@
       } else out.sections.push(screenSection(res, o));
     });
     if (print) {
-      out.nothing = out.sections.length > 0 && out.sections.every(function (s) { return !s.notComplete && !s.summary.length && !s.rows.length && !s.keepNote; });
+      out.nothing = out.sections.length > 0 && out.sections.every(function (s) { return s.none === NO_RECORD && !s.keepNote; });   // a gap ('no day marked', 'no assignments entered') is said as that, never as an empty record
       if (out.nothing) out.nothingText = 'Nothing is recorded for ' + (str(o.name) || 'this student') + ' in attendance, missing work or family contacts for these dates.';
     }
     return out;
@@ -196,5 +245,5 @@
     });
   }
 
-  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_RECORD: NO_RECORD, HELD_WARNING: HELD_WARNING, PRINT_CAPS: PRINT_CAPS };
+  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, HELD_WARNING: HELD_WARNING, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

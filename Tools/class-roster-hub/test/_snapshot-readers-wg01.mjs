@@ -530,17 +530,18 @@ export async function runReaders({ SITE, SOURCE }) {
           ok(got.m.ambiguous === mamb, `oracle #${n}: missing ambiguous flag with something shown`);
           const want = [], sums = [];
           mh.forEach(([k, d]) => {
-            let miss = 0, late = 0;
+            let miss = 0, late = 0, here = 0;
             secsM[k].assignments.forEach(a => {
+              if (a.due === '' || inR(a.due)) here++;
               const mk = secsM[k].cells[a.id][d[1]];
               if (mk === 'M' && (a.due === '' || inR(a.due))) { miss++; want.push([a.title, a.due || 'No due date', k]); }
               else if (mk === 'L' && (a.due === '' ? !range : inR(a.due))) late++;
             });
-            sums.push([miss, late]);
+            sums.push([miss, late, here]);
           });
           want.sort((x, y) => { const dx = x[1] === 'No due date' ? '9999' : x[1], dy = y[1] === 'No due date' ? '9999' : y[1]; return dx < dy ? -1 : dx > dy ? 1 : x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0; });
           ok(JSON.stringify(got.m.rows) === JSON.stringify(want), `oracle #${n}: missing rows`);
-          const w0 = mh.length === 1 ? [['Missing', `${sums[0][0]} ${sums[0][0] === 1 ? 'assignment' : 'assignments'}`], ['Turned in late', `${sums[0][1]} ${sums[0][1] === 1 ? 'assignment' : 'assignments'}`]] : null;
+          const w0 = mh.length === 1 && sums[0][2] === 0 ? [] : mh.length === 1 ? [['Missing', `${sums[0][0]} ${sums[0][0] === 1 ? 'assignment' : 'assignments'}`], ['Turned in late', `${sums[0][1]} ${sums[0][1] === 1 ? 'assignment' : 'assignments'}`]] : null;
           ok(!w0 || JSON.stringify(got.m.summary) === JSON.stringify(w0), `oracle #${n}: missing summary`);
         }
       }
@@ -711,6 +712,35 @@ export async function runReaders({ SITE, SOURCE }) {
       eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }, { id: 'b', title: 'B', due: '2026-12-02' }, { id: 'c', title: 'C', due: '2026-10-01' }], cells: { a: { x1: 'L' }, b: { x1: 'M' }, c: { x1: 'L' } } } }), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1')).summary, [['Missing', '1 assignment'], ['Turned in late', '0 assignments']], 'missing: an undated late item is not counted under a range (the dated late one is out of it too)');
       eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }, { id: 'c', title: 'C', due: '2026-10-01' }], cells: { a: { x1: 'L' }, c: { x1: 'L' } } } }), null), W('x1', 'S', 'P1')).summary[1], ['Turned in late', '2 assignments'], 'missing: with all dates, the undated late item is counted');
       eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }], cells: { a: { x1: 'M' } } } }), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1')).rows, [['A', 'No due date', 'P1']], 'missing: an undated missing item stays under any range and says no due date');
+      // 5. fix pass 1: a class with no assignment in the dates is a gap, not '0 assignments'; heldCount; sectionCount
+      const NOA = 'No assignments are entered for this class.';
+      const sx = (assign, cells) => ({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: assign, cells } });
+      a = R.missing(ctxOf(mwo2(sx([], {})), null), W('x1', 'S', 'P1'));
+      eq([a.summary, a.note, a.heldCount, a.sectionCount], [[], NOA, 0, 1], 'missing: a class with no assignment at all says so, no "0 assignments"');
+      a = R.missing(ctxOf(mwo2(sx([{ id: 'c', title: 'C', due: '2026-10-01' }], { c: { x1: 'M' } })), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1'));
+      eq([a.summary, a.note], [[], NOA], 'missing: none of its assignments falls in the dates: the same gap');
+      a = R.missing(ctxOf(mwo2(sx([{ id: 'c', title: 'C', due: '2026-12-10' }], {})), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1'));
+      eq([a.summary, a.note], [[['Missing', '0 assignments'], ['Turned in late', '0 assignments']], ''], 'missing: one assignment in the dates and nothing missing is a real zero');
+      a = R.missing(ctxOf(mwo2({ P1: sx([{ id: 'c', title: 'C', due: '2026-12-10' }], { c: { x1: 'M' } }).P1, P2: { rosterName: 'P2', students: [{ id: 'x1', name: 'S' }], assignments: [], cells: {} } }), null), W('x1', 'S', 'P1'));
+      eq([a.summary, a.sectionCount, a.note], [[['P1: Missing', '1 assignment'], ['P1: Turned in late', '0 assignments'], ['P2: Missing', 'No assignments entered']], 2, ''], 'missing: of two classes the empty one says so, the other is counted');
+      a = R.missing(ctxOf(mwo2({ P1: sx([{ id: 'c', title: 'C', due: '2026-12-10' }], { c: { x1: 'M' } }).P1 }), null), W('x1', 'S', 'P1'));
+      eq(a.heldCount, 0, 'missing: nothing held back is heldCount 0');
+      const two = { P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], days: {} }, P2: { rosterName: 'P2', students: [{ id: 'x1', name: 'S' }], days: {} } };
+      two.P1.days['2026-12-01'] = { a: { x1: 'A' } }; two.P2.days['2026-12-02'] = { a: { x1: 'T' } };
+      a = R.attendance(ctxOf(alcDoc2(two), null), W('x1', 'S', 'P1'));
+      eq([a.sectionCount, a.heldCount], [2, 0], 'attendance: two sections by id: sectionCount 2, nothing held back');
+      // an id match with every mark shown, and another student of the same name in another class: nothing of this child's is held back
+      const nm = { np_rosters: { P1: ['S Quin'], P2: ['S Quin'] }, crh_students_v1: { version: 1, rosters: { P1: { students: [{ id: 'x1', name: 'S Quin' }], orphans: [] }, P2: { students: [{ id: 'y9', name: 'S Quin' }], orphans: [] } } } };
+      a = R.attendance(ctxOf({ ...alcDoc2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S Quin' }], days: { '2026-12-01': { a: { x1: 'A' } } } }, P2: { rosterName: 'P2', students: [{ id: 'y9', name: 'S Quin' }], days: { '2026-12-01': { a: { y9: 'A' } } } } }), ...nm }), W('x1', 'S Quin', 'P1'));
+      eq([a.heldCount, a.summary[0]], [0, ['Absent', '1 absence']], 'attendance: tied by id, a namesake in another class holds nothing of this child back');
+      // contacts: entries under the name only, name shared: held back and counted; with none, nothing is held
+      const pc = (rows) => ({ pcl_entries_v1: rows, np_rosters: { P1: ['S Quin'], P2: ['S Quin'] }, crh_students_v1: nm.crh_students_v1 });
+      c = R.contacts(ctxOf(pc([ent('S Quin', 'said x', '', '2026-12-01')])), W('x1', 'S Quin', 'P1'));
+      eq([c.ambiguous, c.heldCount], [true, 1], 'contacts: an entry under a shared name is held back and counted');
+      c = R.contacts(ctxOf(pc([ent('Other Kid', 'x', '', '2026-12-01')])), W('x1', 'S Quin', 'P1'));
+      eq([c.ambiguous, c.heldCount, c.rows.length], [true, 0, 0], 'contacts: a shared name with no entry holds nothing back');
+      c = R.contacts(ctxOf(pc([ent('S Quin', 'said x', '', '2026-12-01')]), null, { showHeld: true }), W('x1', 'S Quin', 'P1'));
+      eq([c.heldShown, c.heldCount, c.rows.length], [true, 0, 1], 'contacts: shown anyway, nothing is left held back');
       function mwo2(secs) { return { mwt_v1: { v: 1, data: { v: 1, current: '', sections: secs } } }; }
     }
 
@@ -876,7 +906,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['name: case matters', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.replace(/\\s+/g, ' ').trim() : '';"],
     ['name: spaces matter', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.toLowerCase() : '';"],
     ['ambiguous: one section does not hide the rest', "if (m.how === 'ambiguous') out.held.push(label);", "if (m.how === 'ambiguous') { }"],
-    ['ambiguous: nothing said when all is held back', "if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; return r; }", ''],
+    ['ambiguous: nothing said when all is held back', "if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = m.held.length + m.found.length; return r; }", ''],
     ['range: from excluded', "(rg.from === null || d >= rg.from)", "(rg.from === null || d > rg.from)"],
     ['range: to excluded', "(rg.to === null || d <= rg.to)", "(rg.to === null || d < rg.to)"],
     ['range: junk means everything', "if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: false };", "if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: true, from: null, to: null };"],
@@ -918,7 +948,12 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: np_rosters ignored', "if (!studentsWith && R.set[key]) consider('', false);", ""],
     ['contacts: another child\'s entry id is counted', "else { if (nameOk && !owner) unknown++; continue; }", "else { }"],
     ['contacts: this child\'s id does not prove', "proof = true;", "proof = false;"],
-    ['contacts: plain entries shown when ambiguous', "if (ambiguous && !showHeld) continue;", ""],
+    ['contacts: plain entries shown when ambiguous', "if (ambiguous && !showHeld) { heldBack++; continue; }", ""],
+    ['contacts: held entries not counted', "{ heldBack++; continue; }", "{ continue; }"],
+    ['missing: a class with no assignment reads 0', "if (!here) res.summary.push([pre + 'Missing', 'No assignments entered']);\n      else res.summary.push(", "res.summary.push("],
+    ['missing: the gap is not said', "if (!entered) notes.unshift(NO_ASSIGNMENTS);", ""],
+    ['held: a known namesake counted as held', "res.heldCount = m.held.length + m.found.length;\n    res.sectionCount = list.length;\n    if (keepNote)", "res.heldCount = m.held.length + m.found.length + m.other.length;\n    res.sectionCount = list.length;\n    if (keepNote)"],
+    ['sectionCount dropped', "res.sectionCount = list.length;\n    if (keepNote)", "if (keepNote)"],
     ['contacts: showHeld ignored', "ctx.showHeld === true;", "false;"],
     ['contacts: showHeld shown as matched by id', "&& !(ambiguous && showHeld) ? 'id'", "&& !(false) ? 'id'"],
     ['contacts: the student id is the first part after the date', "var i = id.lastIndexOf('-');", "var i = id.indexOf('-', 15);"],
@@ -927,7 +962,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['match: id match needs the same class', "if (byId.length === 1) return { how: 'id', sid: byId[0].id };", "if (byId.length === 1) return secRoster === w.rosterName ? { how: 'id', sid: byId[0].id } : { how: 'none' };"],
     ['match: found is silent', "t.push('A record under this name was found in '", "[].push('A record under this name was found in '"],
     ['match: a foreign id is ambiguous in words', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'found', sid: same[0].id };", "if (w.id && !nameKeyedId(same[0].id)) return { how: 'ambiguous' };"],
-    ['match: found note only when nothing matched', "if (m.found.length || m.other.length) notes.push(foundNote(m));\n    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    if (keepNote)", "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    if (keepNote)"],
+    ['match: found note only when nothing matched', "if (m.found.length || m.other.length) notes.push(foundNote(m));\n    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    res.heldCount", "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    res.heldCount"],
     ['match: held back sections keep name matches', "function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id' || h.how === 'copy'; }) : m.list; }", "function shown(m) { return m.list; }"],
     ['match: the held note does not name sections', "var t = 'More than one student could be this one in ' + listOf(m.held) + ', so '", "var t = 'More than one student could be this one in ' + 'a section' + ', so '"],
     ['match: name-only marks shown despite an orphan', "if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }", ""],
@@ -965,8 +1000,8 @@ export async function runReaders({ SITE, SOURCE }) {
     ['found: the other live Sam is not said', "{ out.other.push(label); return; }", "return;"],
     ['found: the other live Sam is called unmatched', "{ out.other.push(label); return; }", "{ out.found.push(label); return; }"],
     ['note: teacherOnly lost on a clash', "res.noteTeacherOnly = true; }\n      else notes.push('Two", "}\n      else notes.push('Two"],
-    ['note: teacherOnly lost on found', "var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; return f;", "var f = blankResult(source, rs, foundNote(m)); return f;"],
-    ['note: teacherOnly always', "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    if (keepNote)", "res.noteTeacherOnly = true;\n    if (keepNote)"],
+    ['note: teacherOnly lost on found', "f.noteTeacherOnly = true; f.heldCount", "f.heldCount"],
+    ['note: teacherOnly always', "res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;\n    res.heldCount", "res.noteTeacherOnly = true;\n    res.heldCount"],
     ['range: before the cutoff reads zeros', "if (rg.to !== null && rg.to < cutoff) {", "if (false) {"],
     ['range: ends on the cutoff is gone', "if (rg.to !== null && rg.to < cutoff) {", "if (rg.to !== null && rg.to <= cutoff) {"],
     ['store: deleted classes still count', "var live = Object.keys(lists).length ? lists : recs,", "var live = Object.assign({}, recs, lists),"],

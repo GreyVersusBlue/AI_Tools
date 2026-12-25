@@ -65,6 +65,12 @@
          teacherOnly  true for flags: for the teacher's own screen, not for a sheet a family sees
          noteTeacherOnly  true when `note` names a class or section (held back, found, 'Also on P3'): keep it off a
                     family's sheet. Notes that name nobody (an edited entry, the 200 days) are false.
+         heldCount  (123, 124, 068) how many sections or entries that MAY be this student's were held back and are not in
+                    the numbers: 0 means nothing was held back (a namesake known to be another student, an entry tied to
+                    another id, no record at all). Absent (an old result or an error result): treat it as held back.
+         sectionCount  (123, 124) how many sections the numbers come from; summary labels carry '<section>: ' when it is more than one.
+                    124 with no assignment at all in the dates says 'No assignments are entered for this class.' in
+                    its note and has an empty summary (a gap, never '0 assignments').
          attendance rows [date, 'Absent' | 'Tardy' | 'Excused', section], the last 10 non-present days, newest first.
                     Excused is its own count and is never called absent. 123 keeps only the last 200 days (the
                     number is read in the suite from 123's own code): when the range starts before the oldest day
@@ -268,6 +274,7 @@
   /* 123 prunes any day older than today - 200 days when its page opens (alc-core prune(), KEEP_DAYS in 123's page);
      the suite pins this number to those two. */
   var ALC_KEEP_DAYS = 200;
+  var NO_ASSIGNMENTS = 'No assignments are entered for this class.';
 
   var SOURCES = {
     flags:      { tool: '006', label: 'Flags',               href: '006-class-roster-hub.html',     columns: [] },
@@ -458,8 +465,8 @@
   }
   /* The result for a 123/124 reader when no section can be shown. */
   function nothingShown(source, rs, m) {
-    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; return r; }
-    if (m.found.length || m.other.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; return f; }
+    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = m.held.length + m.found.length; return r; }
+    if (m.found.length || m.other.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; f.heldCount = m.found.length; return f; }
     return noData(source, rs);
   }
   /* Of the matched sections, those that may be shown: when any section is held back only the id matches stay. */
@@ -533,6 +540,8 @@
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
     if (m.found.length || m.other.length) notes.push(foundNote(m));
     res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;
+    res.heldCount = m.held.length + m.found.length;
+    res.sectionCount = list.length;
     if (keepNote) notes.push(keepNote);
     res.note = notes.join(' ');
     return res;
@@ -550,9 +559,11 @@
     if (!list.length) return nothingShown('missing', rs, m);
     var res = blankResult('missing', rs), rows = [], multi = list.length > 1;
     res.matchedBy = howOf(list);
+    var entered = 0;
     list.forEach(function (hit) {
-      var miss = 0, late = 0, cells = hit.section.cells;
+      var miss = 0, late = 0, cells = hit.section.cells, here = 0;
       hit.section.assignments.forEach(function (a) {
+        if (isObj(a) && typeof a.id === 'string' && (!isIso(a.due) || inRange(rg, a.due))) here++;
         if (!isObj(a) || typeof a.id !== 'string' || !own(cells, a.id) || !isObj(cells[a.id]) || !own(cells[a.id], hit.sid)) return;
         var due = isIso(a.due) ? a.due : '';
         var mark = cells[a.id][hit.sid];
@@ -565,8 +576,12 @@
         }
       });
       var pre = multi ? hit.name + ': ' : '';
-      res.summary.push([pre + 'Missing', pl(miss, 'assignment')], [pre + 'Turned in late', pl(late, 'assignment')]);
+      entered += here;
+      // a class with no assignment in these dates has nothing to be missing from: that is a gap, never "0 assignments"
+      if (!here) res.summary.push([pre + 'Missing', 'No assignments entered']);
+      else res.summary.push([pre + 'Missing', pl(miss, 'assignment')], [pre + 'Turned in late', pl(late, 'assignment')]);
     });
+    if (!entered) res.summary = [];
     rows.sort(function (x, y) {
       var dx = x[1] === 'No due date' ? '9999-99-99' : x[1], dy = y[1] === 'No due date' ? '9999-99-99' : y[1];
       return dx < dy ? -1 : dx > dy ? 1 : (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
@@ -576,6 +591,9 @@
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Missing work', m)); }
     if (m.found.length || m.other.length) notes.push(foundNote(m));
     res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0;
+    res.heldCount = m.held.length + m.found.length;
+    res.sectionCount = list.length;
+    if (!entered) notes.unshift(NO_ASSIGNMENTS);
     res.note = notes.join(' ');
     return res;
   }
@@ -612,7 +630,7 @@
     var ambiguous = liveDup || clash.length > 0;
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
     var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, onlyId = true;
-    var edited = 0, unknown = 0;
+    var edited = 0, unknown = 0, heldBack = 0;
     var showHeld = isObj(ctx) && ctx.showHeld === true;   // 006's 'Show them anyway' (screen only): entries under the name are shown although another student may share it
     for (i = 0; i < list.length; i++) {
       e = list[i];
@@ -632,7 +650,7 @@
       }
       if (!proof) {
         if (!nameOk) continue;
-        if (ambiguous && !showHeld) continue;
+        if (ambiguous && !showHeld) { heldBack++; continue; }
         if (staleDup) { unknown++; continue; }
         onlyId = false;
       }
@@ -651,6 +669,7 @@
     if (edited) notes.push(pl(edited, 'contact entry', 'contact entries') + ' made for this student now ' + (edited === 1 ? 'carries' : 'carry') + ' a different name, so ' + (edited === 1 ? 'it is' : 'they are') + ' held back.');
     if (unknown && !ambiguous) notes.push('A record under this name was found in Family contacts but could not be matched to this student.');
     res.note = notes.join(' ');
+    res.heldCount = heldBack + edited + unknown;   // entries that may be this child's and are not shown; 0 means nothing was held back
     if (!total) return notes.length ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });
     res.followUpsDue = any ? due : null;
     res.matchedBy = (how === 'id' || onlyId) && !(ambiguous && showHeld) ? 'id' : 'name';

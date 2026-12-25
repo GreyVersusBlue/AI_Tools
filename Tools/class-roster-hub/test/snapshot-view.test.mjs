@@ -4,8 +4,8 @@
 //   node Tools/class-roster-hub/test/snapshot-view.test.mjs   (npm run test:snapshot-view)
 //
 // Pins: the print model never holds a flag, a teacherOnly result, a note that names a class, the text of any
-// note but the 200-day sentence, or a number of a source with something held back ('Not complete: ask the
-// teacher' instead); a source with no record says so and a child with nothing gets one kind sentence; zero
+// note but the 200-day sentence, or a number of a source with something held back ('Some records are not shown here' (the
+// line to a family) instead); a source with no record says so and a child with nothing gets one kind sentence; zero
 // marked days is a gap, not zero absences; caps and '+N more'; the class column only for several sections;
 // 'Matched by name'; the screen holds every note, the flags and the 'Show them anyway' offer. Then 3,000 random
 // results with random notes: a held-back source never prints a row. Every rule again against a broken copy.
@@ -64,7 +64,7 @@ function suite(src) {
   eq(by(P([att({ ambiguous: true }), mis(), con()]), 'attendance').notComplete, true, 'print: ambiguous alone (no note) is not complete');
   eq(by(P([att({ noteTeacherOnly: true }), mis(), con()]), 'attendance').notComplete, true, 'print: noteTeacherOnly alone (no note) is not complete');
   eq(by(S([con({ ambiguous: true })], { showHeld: true }), 'contacts').canShowHeld, false, 'screen: no second offer once shown');
-  const r = V.NOT_COMPLETE; eq(r, 'Not complete: ask the teacher', 'the neutral line');
+  const r = V.NOT_COMPLETE; eq(r, 'Some records are not shown here. We can go over them together.', 'the neutral line, in the teacher\'s hand to a family');
 
   // render: the words reach the DOM through textContent
   const nodes = [];
@@ -72,7 +72,7 @@ function suite(src) {
   const box = doc.createElement('div');
   V.render(doc, box, P([att({ ambiguous: true, noteTeacherOnly: true, note: 'x' }), mis(), con()]), 'print');
   const texts = []; const walk = n => { if (n._t) texts.push(n._t); (n.children || []).forEach(walk); }; walk(box);
-  ok(texts.includes('Not complete: ask the teacher'), 'render: the neutral line is on the sheet');
+  ok(texts.includes('Some records are not shown here. We can go over them together.'), 'render: the neutral line is on the sheet');
 
   // 200 days
   m = P([att({ note: 'Attendance is kept for the last 200 days: counts start on 2026-06-08.' }), mis(), con()]);
@@ -112,9 +112,40 @@ function suite(src) {
   eq(by(P([two, mis(), con()]), 'attendance').columns, ['Date', 'Mark', 'Section'], 'print: several sections keep the column');
 
   // matched by name
-  eq(by(P([att({ matchedBy: 'name' }), mis(), con()]), 'attendance').byName, true, 'print: matched by name is said');
+  eq(by(P([att({ matchedBy: 'name' }), mis(), con()]), 'attendance').byName, false, 'print: matched by name is the teacher\'s, never on paper');
   eq(by(P([att(), mis(), con()]), 'attendance').byName, false, 'print: matched by id says nothing');
   eq(by(S([flg(), att({ matchedBy: 'name' })]), 'attendance').byName, true, 'screen: matched by name is said');
+
+  // contacts: what was said, the follow-ups, held counts
+  const said = con({ summary: [['Contacts', '1 contact'], ['Follow-ups due now', '2']], rows: [['2026-12-02', 'Email', 'Check-in', 'mom asked that dad not be told']] });
+  m = P([att(), mis(), said]);
+  eq([by(m, 'contacts').columns, by(m, 'contacts').rows], [['Date', 'Method', 'Reason'], [['Dec 2', 'Email', 'Check-in']]], 'print: by default only date, method and reason of a contact');
+  ok(!/dad|Follow-ups/.test(all(m)), 'print: no outcome text and no follow-ups count by default');
+  m = P([att(), mis(), said], { printOutcomes: true });
+  eq(by(m, 'contacts').columns.length, 4, 'print: with the tick on the outcome column is there');
+  ok(/dad not be told/.test(all(m)) && !/Follow-ups/.test(all(m)), 'print: with the tick on the words print, the follow-ups count still never');
+  ok(/dad not be told/.test(all(S([said]))), 'screen: outcomes always show');
+  // heldCount: only what may truly be this child's is "not complete"
+  eq(by(P([att({ heldCount: 0, noteTeacherOnly: true, note: 'Another student entry with this name is in P5; it is not counted here.' }), mis(), con()]), 'attendance').notComplete, false, 'print: a namesake known to be another student holds nothing back');
+  eq(by(P([att({ heldCount: 1, noteTeacherOnly: true, ambiguous: true, note: 'x' }), mis(), con()]), 'attendance').notComplete, true, 'print: heldCount 1 is not complete');
+  m = P([att(), mis(), con({ heldCount: 0, ambiguous: true, noteTeacherOnly: true, note: 'Also on P4: the contact log keeps names only.', summary: [], rows: [], total: 0 })]);
+  eq([by(m, 'contacts').notComplete, by(m, 'contacts').none], [false, 'No record found.'], 'print: contacts with no entry under the name are no record, whatever the rosters hold');
+  m = P([att(), mis(), con({ heldCount: 2, ambiguous: true, note: 'x', summary: [], rows: [], total: 0 })]);
+  eq(by(m, 'contacts').notComplete, true, 'print: entries held back are not complete');
+  eq(by(P([att({ heldCount: 0, note: 'The date range was not understood, so nothing is shown from Attendance.', summary: [], rows: [] }), mis(), con()]), 'attendance').notComplete, false, 'print: (a reader that says heldCount 0 is believed)');
+  eq(by(S([con({ ambiguous: true, heldCount: 0, note: 'x', summary: [], rows: [] })]), 'contacts').canShowHeld, false, 'screen: no "Show them anyway" when there is no entry to show');
+  eq(by(S([con({ ambiguous: true, heldCount: 3, note: 'x', summary: [], rows: [] })]), 'contacts').canShowHeld, true, 'screen: "Show them anyway" when there is');
+  // several classes: one line each, the section column, no '0 assignments' for a class with none
+  const sumTwo = [['P2: Absent', '1 absence'], ['P2: Tardy', '2 tardies'], ['P2: Excused', '0 days excused'], ['P2: Days marked', '3'], ['P5: Absent', '0 absences'], ['P5: Tardy', '0 tardies'], ['P5: Excused', '1 day excused'], ['P5: Days marked', '1']];
+  m = P([att({ summary: sumTwo, sectionCount: 2 }), mis(), con()]);
+  eq(by(m, 'attendance').summary, [['P2', '1 absence, 2 tardies, 0 days excused, 3 days marked'], ['P5', '0 absences, 0 tardies, 1 day excused, 1 day marked']], 'print: a child in two classes: one line per class');
+  eq(by(m, 'attendance').columns, ['Date', 'Mark', 'Section'], 'print: sectionCount 2 keeps the section column');
+  eq(by(P([att({ sectionCount: 1 }), mis(), con()]), 'attendance').columns, ['Date', 'Mark'], 'print: sectionCount 1 drops the section column');
+  m = P([att(), mis({ summary: [], rows: [], total: 0, note: 'No assignments are entered for this class.', heldCount: 0, sectionCount: 1 }), con()]);
+  eq([by(m, 'missing').none, by(m, 'missing').summary, by(m, 'missing').notComplete, m.nothing], ['No assignments are entered for this class.', [], false, false], 'print: a class with no assignment says so (a gap, never 0 assignments)');
+  eq(by(S([mis({ summary: [], rows: [], total: 0, note: 'No assignments are entered for this class.' })]), 'missing').notes, ['No assignments are entered for this class.'], 'screen: the same sentence');
+  m = S([att({ summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '0']], rows: [], total: 0 })]);
+  eq([by(m, 'attendance').none, by(m, 'attendance').summary], ['No attendance was marked for these dates.', []], 'screen: no day marked says what the sheet says');
 
   // screen
   m = S([flg(), att({ ambiguous: true, noteTeacherOnly: true, note: 'Held in Period 3.' }), mis(), con({ ambiguous: true, noteTeacherOnly: true, note: 'Also on P4.', rows: [], summary: [] })]);
@@ -157,17 +188,24 @@ let failed = real.bad;
 const MUTANTS = [
   ['flags printed', "if (res.teacherOnly === true || !PRINTED[res.source]) return;", ""],
   ['teacherOnly not checked', "res.teacherOnly === true || ", ""],
-  ['ambiguous prints', "if (res.ambiguous === true || res.noteTeacherOnly === true || rest !== '')", "if (res.noteTeacherOnly === true || rest !== '')"],
-  ['class note prints', "res.ambiguous === true || res.noteTeacherOnly === true || rest !== ''", "res.ambiguous === true || rest !== ''"],
-  ['unknown note prints', "|| rest !== '') {", ") {"],
-  ['numbers kept when held', "s.byName = false;\n      return s;", "s.byName = false;\n      s.summary = res.summary;\n      return s;"],
-  ['zero marked days read as clean', "s.none = 'No attendance was marked for these dates.';", "s.none = '';"],
+  ['ambiguous prints', "return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';", "return res.noteTeacherOnly === true || rest !== '';"],
+  ['class note prints', "return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';", "return res.ambiguous === true || rest !== '';"],
+  ['unknown note prints', "|| rest !== '';", ";"],
+  ['numbers kept when held', "s.notComplete = true;", "s.notComplete = true; s.summary = res.summary;"],
+  ['heldCount ignored', "if (typeof res.heldCount === 'number') return res.heldCount > 0;", ""],
+  ['zero marked days read as clean', "if (noDayMarked(res)) { s.none = NO_MARKS; return s; }", ""],
+  ['screen zero marked days', "if (noDayMarked(res)) { s.summary = []; s.none = NO_MARKS; }", ""],
+  ['outcome always printed', "o.printOutcomes !== true && cols.length === 4", "false"],
+  ['follow-ups printed', "p[0] !== 'Follow-ups due now'", "true"],
+  ['matched by name printed', "s.byName = false;       // 'Matched", "// 'Matched"],
+  ['no assignments read as zero', "str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 &&", "false &&"],
+  ['one line per class dropped', "sections > 1 && PER_SECTION[src] > 0 ? condense(src, sum) : sum", "sum"],
   ['no cap on missing', "attendance: 10, missing: 8, contacts: 5", "attendance: 10, missing: 800, contacts: 5"],
-  ['class column always', "if ((src === 'attendance' || src === 'missing') && !multi && cols.length === 3) {", "if (false) {"],
+  ['class column always', "sections < 2 && cols.length === 3", "false"],
   ['matched by name hidden', "byName: res.matchedBy === 'name'", "byName: false"],
   ['200 days never said', "return open ? 'Attendance is kept for the last '", "return false ? 'Attendance is kept for the last '"],
   ['held warning dropped', "if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;", ""],
-  ['show anyway always offered', "else if (!o.showHeld) s.canShowHeld = true;", "else s.canShowHeld = true;"],
+  ['show anyway always offered', "else if (!o.showHeld && ", "else if ("],
   ['nothing sentence blames', "' in attendance, missing work or family contacts for these dates.'", "' has no problems in attendance.'"],
 ];
 let killed = 0;
