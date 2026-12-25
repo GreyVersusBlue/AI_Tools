@@ -391,6 +391,14 @@
     var p = F(-d.n, d.d);
     return fmt(p) + ' fewer ' + (cmp(p, F(1)) <= 0 ? good.one : good.many);
   }
+  /* Both goods against no trade, in good English: "the same ... as", "... more than". */
+  function vsNoTrade(spec, da, db) {
+    var a = diffWords(spec.goods.a, da), b = diffWords(spec.goods.b, db);
+    if (da.n === 0 && db.n === 0) return a + ' and ' + b + ' as with no trade';
+    if (da.n === 0) return a + ' as with no trade, and ' + b;
+    if (db.n === 0) return b + ' as with no trade, and ' + a;
+    return a + ' and ' + b + ' than with no trade';
+  }
   /* One country's result against its start, with no claim that is not true. */
   /* the goods a country has less of than with no trade, as "cloth" or "grain and machines" */
   function lessOf(spec, res, i) {
@@ -400,8 +408,8 @@
     return l.join(' and ');
   }
   function gainWordsFor(spec, res, i) {
-    var A = spec.goods.a, B = spec.goods.b, g = res.gain[i], name = nm(spec, i), t = [], less = lessOf(spec, res, i);
-    t.push(name + ' has ' + diffWords(A, g.a) + ' and ' + diffWords(B, g.b) + ' than with no trade.');
+    var g = res.gain[i], name = nm(spec, i), t = [], less = lessOf(spec, res, i);
+    t.push(name + ' has ' + vsNoTrade(spec, g.a, g.b) + '.');
     if (res.lots > 0 && res.moreOfBoth[i]) t.push('That is more of both goods.');
     if (res.lots > 0) {
       if (res.outside[i] && !less) t.push('Its point is outside its own frontier: it could not make this on its own.');
@@ -417,12 +425,7 @@
   }
   function worldWords(spec, res) {
     var A = spec.goods.a, B = spec.goods.b, w = res.world;
-    function one(G, b, a) {
-      var d = sub(a, b);
-      if (d.n === 0) return 'the same ' + G.short;
-      return diffWords(G, d);
-    }
-    return 'With each country specializing, the world (both countries together) makes ' + one(A, w.before.a, w.after.a) + ' and ' + one(B, w.before.b, w.after.b) + ' than with no trade. The trade itself only moves goods between the countries: what ' + nm(spec, res.exporter) + ' sells, ' + nm(spec, res.importer) + ' buys (' + ph(A, res.sell) + '), and the other way (' + ph(B, res.buy) + ').';
+    return 'With each country specializing, the world (both countries together) makes ' + vsNoTrade(spec, sub(w.after.a, w.before.a), sub(w.after.b, w.before.b)) + '. The trade itself only moves goods between the countries: what ' + nm(spec, res.exporter) + ' sells, ' + nm(spec, res.importer) + ' buys (' + ph(A, res.sell) + '), and the other way (' + ph(B, res.buy) + ').';
   }
   function limitsWords() {
     return 'This model leaves out the cost of moving goods between countries, and who inside a country gains or loses. The straight frontier is a simplification: it assumes the cost of one good in terms of the other stays the same.';
@@ -458,14 +461,15 @@
     return 'Buys ' + ph(A, res.sell) + ' and pays ' + ph(B, res.buy) + '. Now has ' + phrase(A, a.a) + ' and ' + phrase(B, a.b) + '.';
   }
   function gainShort(spec, res, i) {
-    var g = res.gain[i], t = diffWords(spec.goods.a, g.a) + ' and ' + diffWords(spec.goods.b, g.b) + ' than with no trade.', less = lessOf(spec, res, i);
+    var g = res.gain[i], t = vsNoTrade(spec, g.a, g.b) + '.', less = lessOf(spec, res, i);
     t = t.charAt(0).toUpperCase() + t.slice(1);
     if (res.lots > 0 && res.moreOfBoth[i]) t += ' More of both.';
     else if (res.lots > 0 && res.side[i] === 'on') t += ' No gain: on its own frontier.';
     else if (res.lots > 0 && res.outside[i] && less) t += ' Outside its own frontier, but with less of one good (' + less + ').';
     return t;
   }
-  var LARGER = 'A much larger country would not really specialize fully: its partner is too small to supply it.';
+  /* True whatever the sizes of the countries: with one good short, some mix in ONE country gives the world no less of either. */
+  var SOME_OF_BOTH = 'in practice one country would go on making some of both.';
   /* The goods of which full specialization leaves the world less than with no trade ('' when none). */
   function worldLoses(spec) {
     var rg = tradeRange(spec);
@@ -476,8 +480,8 @@
     if (cmp(F(m[rg.importer].b), add(F(m[0].b, 2), F(m[1].b, 2))) < 0) l.push(spec.goods.b.short);
     return l.join(' and ');
   }
-  function largerWarning(spec) { return worldLoses(spec) ? LARGER : ''; }
-  function worldLossWords(spec) { var l = worldLoses(spec); return l ? 'With full specialization the world makes less of one good (' + l + ') than with no trade. ' + LARGER : ''; }
+  function lossWarning(spec) { var l = worldLoses(spec); return l ? 'Here the world ends up making less of one good (' + l + '), so ' + SOME_OF_BOTH : ''; }
+  function worldLossWords(spec) { var l = worldLoses(spec); return l ? 'With full specialization the world makes less of one good (' + l + ') than with no trade, so ' + SOME_OF_BOTH : ''; }
 
   /* What the board says at a step (0 to 5). `res` is the trade the page has chosen (afterTrade's answer) or null.
      Nothing of a later step is in it: the Frontiers text never says cost, the Specialize text never says rate, and
@@ -489,14 +493,10 @@
     var a = res.after[i], A = spec.goods.a.short, B = spec.goods.b.short;
     return (i === res.exporter ? 'Sells ' + res.sell + ' ' + A + ', gets ' + res.buy + ' ' + B : 'Buys ' + res.sell + ' ' + A + ', pays ' + res.buy + ' ' + B) + '. Now has ' + fmt(a.a) + ' and ' + fmt(a.b) + '.';
   }
+  /* the same line with the goods' short names (the goods are replaced, never pieces of words: "pot" is in "pottery") */
   function gainCompact(spec, res, i) {
-    var t = gainShort(spec, res, i);
-    return t.replace(' than with no trade.', ' than with no trade.').replace(new RegExp(escapeRe(spec.goods.a.many) + '|' + escapeRe(spec.goods.a.one), 'g'), spec.goods.a.short).replace(new RegExp(escapeRe(spec.goods.b.many) + '|' + escapeRe(spec.goods.b.one), 'g'), spec.goods.b.short);
-  }
-  function escapeRe(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-  function worldCompact(spec, res) {
-    var w = res.world;
-    return 'World, no trade \u2192 specialized: ' + fmt(w.before.a) + ' \u2192 ' + fmt(w.after.a) + ' and ' + fmt(w.before.b) + ' \u2192 ' + fmt(w.after.b) + '.';
+    function brief(g) { return { one: g.short, many: g.short, short: g.short }; }
+    return gainShort({ countries: spec.countries, goods: { a: brief(spec.goods.a), b: brief(spec.goods.b) } }, res, i);
   }
   function stepText(spec, step, res, compact) {
     var rg = tradeRange(spec), equal = !rg.exists, n = [nm(spec, 0), nm(spec, 1)], A = spec.goods.a, B = spec.goods.b;
@@ -515,13 +515,13 @@
       else {
         out.top = 'Each country makes only the good it makes at a lower opportunity cost than the other country, and none of the other.';
         out.countries = [0, 1].map(function (i) { return specializeShort(spec, i, rg); });
-        if (largerWarning(spec)) out.top += ' ' + LARGER;
+        if (lossWarning(spec)) out.top += ' ' + lossWarning(spec);
       }
     } else if (step === 4) {
       if (equal) { out.top = 'No rate helps both countries: at ' + rateWords(spec, { p: opportunityCost(spec.countries[0]).a.n, q: opportunityCost(spec.countries[0]).a.d }) + ', the one rate both would accept, each gets exactly what it gives up.'; }
       else {
         out.top = 'A trade helps both countries only if the rate is between their two costs: more than ' + phrase(B, rg.lo) + ' and less than ' + phrase(B, rg.hi) + ' for each ' + A.one + '.';
-        if (res && res.ok) { out.countries = [0, 1].map(function (i) { return compact ? tradeCompact(spec, res, i) : tradeShort(spec, res, i); }); out.world = compact ? worldCompact(spec, res) : worldShort(spec, res); }
+        if (res && res.ok) { out.countries = [0, 1].map(function (i) { return compact ? tradeCompact(spec, res, i) : tradeShort(spec, res, i); }); out.world = worldShort(spec, res); }
       }
     } else {
       if (equal) { out.top = 'There is no gain from trade here, so no gain is drawn. ' + noGainWords(spec).split('. ').slice(0, 1).join('') + '.'; }
@@ -533,11 +533,11 @@
         else if (both) out.top = 'Each country ends outside its own frontier, but ' + [0, 1].filter(function (k) { return lose[k]; }).map(function (k) { return nm(spec, k) + ' has less of one good (' + lose[k] + ')'; }).join(' and ') + ' than with no trade. The hatched shape is what trade adds beyond the frontier.';
         else {
           var no = res.outside[0] ? 1 : 0, other = 1 - no;
-          out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less of one good (' + lose[other] + ').' : ' gets all of the gain (hatched).');
+          out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less of one good (' + lose[other] + '). The hatched shape is what trade adds beyond the frontier.' : ' gets all of the gain (hatched).');
         }
-        if (res.lots > 0 && largerWarning(spec)) out.top += ' ' + LARGER;
+        if (res.lots > 0 && lossWarning(spec)) out.top += ' ' + lossWarning(spec);
         out.countries = [0, 1].map(function (i) { return compact ? gainCompact(spec, res, i) : gainShort(spec, res, i); });
-        out.world = compact ? worldCompact(spec, res) : worldShort(spec, res);
+        out.world = worldShort(spec, res);
       }
     }
     return out;
@@ -621,7 +621,7 @@
     noGainWords: noGainWords, rangeWords: rangeWords, specializeWords: specializeWords, tradeWords: tradeWords,
     gainWords: gainWords, gainWordsFor: gainWordsFor, worldWords: worldWords, limitsWords: limitsWords, diffWords: diffWords,
     axisFor: axisFor, extents: extents, chartScales: chartScales,
-    STEPS: STEPS, LARGER: LARGER, worldLoses: worldLoses, largerWarning: largerWarning, worldLossWords: worldLossWords, lessOf: lessOf, stepText: stepText, detailLines: detailLines, costShort: costShort, advLines: advLines, worldShort: worldShort, tradeShort: tradeShort, gainShort: gainShort
+    STEPS: STEPS, worldLoses: worldLoses, lossWarning: lossWarning, vsNoTrade: vsNoTrade, worldLossWords: worldLossWords, lessOf: lessOf, stepText: stepText, detailLines: detailLines, costShort: costShort, advLines: advLines, worldShort: worldShort, tradeShort: tradeShort, gainShort: gainShort
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PpfModel;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

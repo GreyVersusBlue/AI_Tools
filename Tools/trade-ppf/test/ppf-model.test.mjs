@@ -252,7 +252,7 @@ function runAll(env, report, N) {
     ok(M.detailLines(spec, 2, res).every(x => !/\bgain\b|sells|buys/i.test(x)), `the words list up to Advantage says nothing later (spec ${idx})`);
   });
 
-  // ---- fix pass 1: key question 8 is true at every rate and amount, the decision about a much larger country, the wording
+  // ---- fix pass 1: key question 8 is true at every rate and amount, what full specialization costs the world, the wording
   {
     let seen = { yes: 0, no: 0, less: 0, larger: 0 };
     const specs = P.PRESETS.map(p => p.spec);
@@ -260,17 +260,18 @@ function runAll(env, report, N) {
     specs.forEach((spec, idx) => {
       if (M.validate(spec).length) return;
       const rg = M.tradeRange(spec);
-      // the sentence about a much larger country: said exactly when full specialization leaves the world with less
+      // the sentence about the world making less: said exactly when full specialization leaves the world with less
       const mo = spec.countries.map(M.maxOutput);
       let loses = false;
       if (rg.exists) {
         const sa = mo[rg.exporter].a, sb = mo[rg.importer].b;
         loses = 2 * sa < mo[0].a + mo[1].a || 2 * sb < mo[0].b + mo[1].b;
       }
-      ok((M.largerWarning(spec) !== '') === loses, `the much-larger sentence exactly when the world makes less (spec ${idx})`);
+      ok((M.lossWarning(spec) !== '') === loses, `the world-makes-less sentence exactly when the world makes less (spec ${idx})`);
       if (!rg.exists) return;
       if (loses) seen.larger++;
-      ok(M.stepText(spec, 3, null).top.includes(M.LARGER) === loses, `Specialize says it exactly then (spec ${idx})`);
+      ok(!loses || M.lossWarning(spec).includes('(' + M.worldLoses(spec) + ')'), 'and it names the good');
+      ok(/world ends up making less/.test(M.stepText(spec, 3, null).top) === loses, `Specialize says it exactly then (spec ${idx})`);
       const opts = M.rateOptions(spec).filter(o => o.kind !== 'outside-low' && o.kind !== 'outside-high');
       opts.forEach(o => {
         const info = M.lotsInfo(spec, o);
@@ -278,7 +279,7 @@ function runAll(env, report, N) {
           if (lots < 1 || lots > info.max) return;
           const res = M.afterTrade(spec, o, lots);
           const top = M.stepText(spec, 5, res).top;
-          ok(top.includes(M.LARGER) === loses, `Gains says the larger-country sentence exactly then (spec ${idx})`);
+          ok(/world ends up making less/.test(top) === loses, `Gains says the world-makes-less sentence exactly then (spec ${idx})`);
           [0, 1].forEach(k => {
             const less = M.lessOf(spec, res, k);
             const line = M.stepText(spec, 5, res).countries[k];
@@ -286,6 +287,8 @@ function runAll(env, report, N) {
             ok(/Outside its own frontier, but with less/.test(line) === (res.outside[k] && !!less), `"but with less" exactly then (spec ${idx})`);
             ok(!/the gain/.test(line), 'no "the gain" in a country line');
           });
+          // whenever a country ends outside its frontier (a shape is hatched) the caption names the shape
+          ok(/hatched/.test(top) === (res.outside[0] || res.outside[1]), `a hatched shape is named in the caption (spec ${idx}): ${top}`);
           // the hatched shape is called the gain only when every country in it has no less of either good
           const noLoss = [0, 1].every(k => !M.lessOf(spec, res, k));
           if (res.outside[0] && res.outside[1]) ok(/is the gain\./.test(top) === noLoss, `"the gain" only if both keep at least as much of both goods (spec ${idx}): ${top}`);
@@ -309,6 +312,32 @@ function runAll(env, report, N) {
     ok(!/effort/.test(M.detailLines(P.PRESETS[0].spec, 5, M.afterTrade(P.PRESETS[0].spec, { p: 3, q: 10 }, 3)).join(' ')), 'half the workers’ time, not effort');
     ok(!/\bat that rate\b/i.test(M.noGainWords(P.PRESETS[4].spec)) && M.noGainWords(P.PRESETS[4].spec).includes('2 loaves of bread for 1 scarf'), 'the equal-costs sentence names the rate');
     P.PRESETS.forEach(p => ok(!/better at both|equal|lower opportunity|comparative|absolute|gain|advantage/i.test(p.blurb + ' ' + PRL(p)), `${p.id}: the blurb and the label say nothing of the point`));
+  }
+  // ---- fix pass 2: a sentence that is true for countries of equal size, "the same ... as", whole words only
+  {
+    const two = (c0, c1, a, b) => { const s = JSON.parse(JSON.stringify(P.PRESETS[0].spec)); s.countries[0].workers = c0[0]; s.countries[0].perWorker = { a: c0[1], b: c0[2] }; s.countries[1].workers = c1[0]; s.countries[1].perWorker = { a: c1[1], b: c1[2] }; if (a) Object.assign(s.goods.a, a); if (b) Object.assign(s.goods.b, b); return s; };
+    const even = two([10, 2, 4], [10, 4, 5]);
+    ok(M.lossWarning(even) !== '', 'countries of equal size can lose world output too');
+    const said = [3, 5].map(st => M.stepText(even, st, M.afterTrade(even, M.rateOptions(even).find(o => o.kind === 'inside'), 1)).top).join(' ') + M.detailLines(even, 3, null).join(' ');
+    ok(!/larger country|too small to supply/i.test(said) && /one country would go on making some of both/.test(said), 'and nobody is called much larger: ' + said);
+    // the claim itself: with ONE country making some of both, the world has no less of either good
+    let tried = 0;
+    for (let t = 0; t < 400; t++) {
+      const sp = randomSpec(R); if (M.validate(sp).length || !M.worldLoses(sp)) continue; tried++;
+      const m = sp.countries.map(M.maxOutput), wa = (m[0].a + m[1].a) / 2, wb = (m[0].b + m[1].b) / 2, rg = M.tradeRange(sp), e = m[rg.exporter], i = m[rg.importer];
+      const mixE = e.b * (1 - Math.min(1, wa / e.a)) + i.b, mixI = e.a + i.a * (1 - Math.min(1, wb / i.b));
+      ok((e.a >= wa && mixE >= wb - 1e-9) || (i.b >= wb && mixI >= wa - 1e-9), 'one country making some of both is enough: ' + JSON.stringify(sp.countries));
+    }
+    ok(tried > 10, 'on enough scenarios (' + tried + ')');
+    const Z = M.F(0), g0 = P.PRESETS[0].spec, sa = g0.goods.a.short, sb = g0.goods.b.short;
+    eq(M.vsNoTrade(g0, Z, Z), 'the same ' + sa + ' and the same ' + sb + ' as with no trade', 'both the same');
+    eq(M.vsNoTrade(g0, Z, M.F(8)), 'the same ' + sa + ' as with no trade, and 8 more ' + g0.goods.b.many, 'one the same');
+    eq(M.vsNoTrade(g0, M.F(-3), Z), 'the same ' + sb + ' as with no trade, and 3 fewer ' + g0.goods.a.many, 'the other the same');
+    P.PRESETS.forEach(p => { if (!M.tradeRange(p.spec).exists) return; M.rateOptions(p.spec).filter(o => !/^outside/.test(o.kind)).forEach(o => { const mx = M.lotsInfo(p.spec, o).max; for (let l = 1; l <= mx; l++) { const r = M.afterTrade(p.spec, o, l), w = M.detailLines(p.spec, 5, r).concat(M.stepText(p.spec, 5, r).countries, S.build(p.spec, o, l).key.answers.map(x => x.text)).join(' | '); ok(!/the same [^.|]* than with/.test(w.replace(/as with no trade, and/g, '.')), p.id + ': never "the same ... than": ' + w); } }); });
+    const pots = two([10, 6, 2], [10, 3, 6], { one: 'pot', many: 'pots', short: 'pottery' }, { one: 'loaf', many: 'loaves', short: 'bread' });
+    const rp = M.afterTrade(pots, M.rateOptions(pots).find(o => o.kind === 'inside'), 1), line = M.stepText(pots, 5, rp, true).countries.join(' ');
+    ok(/pottery/.test(line) && !/potteryt|\bpots?\b/.test(line), 'the short line has whole words: ' + line);
+    ok(M.stepText(pots, 5, rp, true).world.includes('pottery') && M.stepText(pots, 5, rp, true).world.includes('bread'), 'the world line names its goods, short or not');
   }
   // ---- the presets
   const ids = P.PRESETS.map(p => p.id);

@@ -889,7 +889,7 @@
     var t = 'Graph for ' + M.cleanName(c.name) + ': ' + spec.goods.a.axis + ' across, ' + spec.goods.b.axis + ' up. Its frontier is a straight line from ' + mo.a + ' on the bottom axis to ' + mo.b + ' on the side axis. The no-trade point is (' + fmt(s.a) + ', ' + fmt(s.b) + ').';
     if (st >= 3 && rg.exists && res && res.ok) t += ' Specialized point (' + fmt(res.special[i].a) + ', ' + fmt(res.special[i].b) + ').';
     if (st >= 4 && rg.exists && res && res.ok && res.lots > 0) t += ' After trade (' + fmt(res.after[i].a) + ', ' + fmt(res.after[i].b) + ').';
-    if (st >= 5 && rg.exists && res && res.ok && res.lots > 0 && res.side[i] === 'outside') t += ' The gain is the hatched triangle.';
+    if (st >= 5 && rg.exists && res && res.ok && res.lots > 0 && res.side[i] === 'outside') t += M.lessOf(spec, res, i) ? ' The hatched shape is what trade adds beyond the frontier.' : ' The hatched shape is the gain.';
     return t;
   }
   var lastScaleKey = '';

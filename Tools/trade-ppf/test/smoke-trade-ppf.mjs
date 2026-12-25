@@ -635,14 +635,14 @@ try {
     const live = await text(c, '#live'); ok(live.includes('Aurelia: ') && live.includes('Brightmoor: '), 'each line of an announcement names its country: ' + live);
     await c.context().close();
   }
-  // 9 (the model side of key question 8 is in ppf-model.test.mjs); the decision about a much larger country
+  // 9 (the model side of key question 8 is in ppf-model.test.mjs); what full specialization costs the world
   {
     const sp = mkSpec('Smallville', 2, 3, 6, 'Largeton', 1000, 10, 5, 'cloth', 'herring');
-    ok(M.largerWarning(sp) !== '', 'the model sees that full specialization leaves the world with less');
+    ok(M.lossWarning(sp) !== '', 'the model sees that full specialization leaves the world with less');
     const page = await open();
-    await load(page, sp, 3); ok((await text(page, '#topCaption')).includes(M.LARGER), 'Specialize says it: ' + await text(page, '#topCaption'));
-    await load(page, sp, 5); ok((await text(page, '#topCaption')).includes(M.LARGER), 'Gains says it');
-    await load(page, PR.byId('grain-machines').spec, 5); ok(!(await text(page, '#topCaption')).includes('much larger'), 'and an ordinary pair does not hear it');
+    await load(page, sp, 3); ok((await text(page, '#topCaption')).includes(M.lossWarning(sp)), 'Specialize says it: ' + await text(page, '#topCaption'));
+    await load(page, sp, 5); ok((await text(page, '#topCaption')).includes(M.lossWarning(sp)), 'Gains says it');
+    await load(page, PR.byId('grain-machines').spec, 5); ok(!(await text(page, '#topCaption')).includes('world ends up making less'), 'and an ordinary pair does not hear it');
     await page.context().close();
   }
   // notes: wording, widths, shapes
