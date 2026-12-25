@@ -25,6 +25,7 @@
 //   Tools/102-moon-phases.html
 //   Tools/139-states-of-matter.html
 //   Tools/013-lab-safety-contract-tracker.html
+//   Tools/163-redistricting-grid.html
 
 import { runPart } from './_preview-adopters.mjs';
 

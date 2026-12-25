@@ -2411,11 +2411,11 @@
      "href": "Tools/143-atom-builder.html",
      "tool": "atom-builder",
      "added": "2026-12-07",
-     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons element families alkali metals halogens noble gases worksheet simulation projector",
+     "tags": "science chemistry physical science atom atoms atomic structure protons neutrons electrons nucleus electron shells bohr model element elements periodic table atomic number mass number isotope isotopes ion ions charge valence electrons element families alkali metals halogens noble gases periodic table of the elements all 118 elements trends atomic radius electronegativity ionization energy metals metalloids nonmetals lewis dot diagram lewis dots valence worksheet simulation projector",
      "filterTags": "projector science",
      "per": "143",
      "name": "Atom Builder",
-     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom, or click an element on the table of the first 36, and watch the element, its mass number, its charge and its electron shells change.",
+     "pitch": "Add protons, neutrons and electrons to a Bohr-style atom, or click an element on the table of the first 36, and watch the element, its mass number, its charge and its electron shells change. A Table view shows all 118 elements by family or heat-mapped by radius, electronegativity or ionization energy, and a Valence view draws the Lewis dots of the first 20.",
      "comment": "One proton makes all the difference.",
      "chips": [
       "projector",
@@ -2423,7 +2423,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: one proton makes all the difference.",
-     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals and for an ion), family and whether it is the common isotope. Under it the first 36 elements in their real places (periods 1-4), each tile a button with its atomic number, symbol and atomic mass, coloured and hatched by family: click one (or Tab to it and press Enter) to build its common isotope, and highlight any of eight families, or the current element's. Presets (hydrogen-1, carbon-12 and carbon-14, sodium and the sodium ion, chlorine and the chloride ion, neon, iron), Make it neutral, Common isotope, Reset, three predict questions, a PNG snapshot and a one-page worksheet: three blank Bohr diagrams, a counting table with the board's atom worked as the example, and the 36 blank for colouring the families. Atomic weights from IUPAC 2021. On the simulation kit; nothing is stored."
+     "readme": "Steppers add or take away protons, neutrons and electrons (buttons, or Left/Right and +/- on the keyboard), for the first 36 elements. The picture is a Bohr-style atom: the nucleus packed with plus-signed protons and dotted neutrons, rings of electrons, and the notes that it is not to scale and that rings are a simple model; a switch shows just the counts instead. Beside it the element written with its mass number, atomic number and charge, and readouts for the element, atomic number, mass number, charge, isotope name (carbon-14), electrons per shell (2-8-1), valence electrons (outer shell for the transition metals and for an ion), family and whether it is the common isotope. Under it the first 36 elements in their real places (periods 1-4), each tile a button with its atomic number, symbol and atomic mass, colored and hatched by family: click one (or Tab to it and press Enter) to build its common isotope, and highlight any of eight families, or the current element's. Presets (hydrogen-1, carbon-12 and carbon-14, sodium and the sodium ion, chlorine and the chloride ion, neon, iron), Make it neutral, Common isotope, Reset, three predict questions, a PNG snapshot and a one-page worksheet: three blank Bohr diagrams, a counting table with the board's atom worked as the example, and the 36 blank for coloring the families. Atomic weights from IUPAC 2021. A Table view (T) shows all 118 elements in their places with the lanthanides and actinides below, colored and patterned by family, or heat-mapped by covalent radius, Pauling electronegativity or first ionization energy (with a numeric key, \"no value\" in its own pattern, and the chosen element's value in the heading), or by metal, metalloid and nonmetal; arrow keys move over it, and Build it opens an element from 1 to 36 in the Builder. A Valence view (V) draws the Lewis dots of hydrogen to calcium in their group columns. The view, coloring and chosen element ride in the share link. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/144-energy-skate-ramp.html",
@@ -2941,6 +2941,25 @@
      "grade": "A",
      "gradeTitle": "Comment: the price is where the lines agree.",
      "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Twenty scenario cards (\"A frost destroys much of the orange crop\"): Show card puts the market back at the start and shows the card, the class predicts which line shifts and what happens to price and quantity, and Reveal moves the lines and gives the answer with a one-sentence reason; two cards shift both lines and say which change depends on the sizes, and two are a rent ceiling and a milk price floor. Print a blank graph sheet, the cards to cut apart and an answer key, with a preview. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
+    },
+    {
+     "href": "Tools/163-redistricting-grid.html",
+     "tool": "redistricting-grid",
+     "added": "2026-12-24",
+     "tags": "social studies civics government redistricting districts gerrymandering packing cracking voters seats election grid paint projector predict hide result equal population contiguous print blank grid key",
+     "filterTags": "projector printable social-studies",
+     "per": "163",
+     "name": "Redistricting Grid",
+     "pitch": "Paint districts on a grid of Purple and Orange voters. The page checks that each district is equal and in one piece, then counts the seats: the same voters give different results on different maps. Hide the result so the class predicts first.",
+     "comment": "Same voters, different maps.",
+     "chips": [
+      "projector",
+      "printable",
+      "social-studies"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: same voters, different maps.",
+     "readme": "A made-up grid of voters, each Purple (P) or Orange (O), from 5 by 5 to 10 by 10, for the projector. Pick a district and click or drag to paint it (mouse, pen or touch), or use the keyboard: arrows move, a number key paints that district, Delete erases, Shift with an arrow paints as you move. One drag is one Undo step, and a fast drag leaves no gaps. The page checks the plan as you paint: every voter in a district, every district the same size (exactly equal by default, or within 1 or 2 voters) and in one piece (cells touching only at a corner are not joined). An unfinished or invalid plan shows no seats; it says what is missing and where (\"District 3 is in two pieces\", \"District 2 has 22 voters, needs 20\"). A finished plan shows the votes and the seats side by side (\"60% of voters, 2 of 5 seats\"), a table for each district, and any tie apart, since a tie is nobody's seat. Hide result keeps every seat and winner out of the page so the class can predict first. Three example plans (A, B and C) on one set of 100 voters, 60 Purple and 40 Orange, give Purple 3 seats and Orange 2, Purple 5 and Orange 0 (cracking), and Purple 2 and Orange 3 (packing); Swap Purple and Orange shows the same lesson the other way round. Packing and cracking are explained once each, and the page says that people disagree about which goals matter (equal size, compact shapes, competitive districts, communities, proportional results). Made-up voters, no real place, party or person. Save named plans on this device; a full or blocked browser says so and nothing unread is overwritten. Print a blank grid with the rules and room for the counts, and the three outcomes with a key on a page of its own, with a preview. Fullscreen fits the grid and the readout at 1280 by 720."
     }
    ]
   },
@@ -3471,7 +3490,8 @@
   "text-dependent-questions",
   "debate-round-runner",
   "angle-relationships",
-  "growing-patterns"
+  "growing-patterns",
+  "redistricting-grid"
  ],
  "popular": [
   "classroom-timer",
