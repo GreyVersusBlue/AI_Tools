@@ -275,9 +275,9 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
 
 /* ── 10. fix pass 1 ─────────────────────────────────────────────────────── */
 const errors = [];
-const watch = page => page.on('pageerror', e => errors.push(e.message));
+const watch = page => { page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(4000); };
 const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('snapPrintArea')).fontSize) * 0.75);
-{   // A, B, C, E: the notes, matched by name, the type, the screen says what the sheet says
+try {   // A, B, C, E: the notes, matched by name, the type, the screen says what the sheet says
   const { page } = await open();
   watch(page); await stubPrint(page);
   await pick(page, 'Marco Polo');
@@ -311,8 +311,8 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   ok(/No attendance was marked for these dates\./.test(await body(page)) && !/0 absences/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'E: the screen says what the sheet says when no day is marked');
   await page.close();
-}
-{   // F, 9: a child in three classes; section column only then; one page, with and without the notes, one line per class
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // F, 9: a child in three classes; section column only then; one page, with and without the notes, one line per class
   const extra = `
     const al = JSON.parse(localStorage.getItem('alc_v1')), mw = JSON.parse(localStorage.getItem('mwt_v1'));
     ['Period 5 Art', 'Period 6 Music'].forEach((cls, k) => {
@@ -342,8 +342,8 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   const one = await open(); await stubPrint(one.page); await pick(one.page, 'Marco Polo'); await one.page.click('#snapPrintBtn'); await settle(one.page, 150);
   eq(await one.page.$$eval('#snapPrintArea section[data-source="attendance"] th', t => t.length), 2, 'F: one class: no Section column');
   await one.page.close();
-}
-{   // G and 6: a class with no assignment; no entry under a shared name
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // G and 6: a class with no assignment; no entry under a shared name
   const extra = `
     const mw = JSON.parse(localStorage.getItem('mwt_v1'));
     mw.data.sections['Period 9 Lab'] = { rosterName: P2, students: [{ id: ids.ida, name: 'Ida B Wells' }], assignments: [], cells: {} };
@@ -364,8 +364,8 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   ok(/No record found/.test(sheet) && !/Some records are not shown here/.test(await page.evaluate(() => document.querySelector('#snapPrintArea section[data-source="contacts"]').innerText)), '6: contacts with no entry under the name are "No record found", whatever the rosters hold');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await page.close();
-}
-{   // 2: Back
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // 2: Back
   const { page } = await open();
   watch(page);
   await pick(page, 'Marco Polo');
@@ -384,8 +384,8 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   await page.evaluate(() => document.querySelector('.stu-row:nth-child(2) input.nm').dispatchEvent(new Event('input', { bubbles: true }))); await settle(page, 100);
   eq(await page.innerText('#snapStatus'), 'Snapshot of Marco Polo, all dates', '2: the card reads the box each time it draws');
   await page.close();
-}
-{   // 3: delete the class; 4: the two prints; 5: rename
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // 3: delete the class; 4: the two prints; 5: rename
   const { page } = await open();
   watch(page);
   await page.evaluate(() => { window.__log = []; window.print = () => { window.__log.push([document.getElementById('snapPrintArea').classList.contains('active'), document.getElementById('printArea').classList.contains('active'), document.getElementById('snapPrintArea').textContent.length > 0]); }; });
@@ -405,8 +405,8 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   eq([await body(page), await page.inputValue('#snapStudent'), await page.innerText('#snapStatus'), await sheetText(page)], ['', '', '', ''], '3: deleting a class takes the child off the screen and the sheet');
   eq(await page.$$eval('#snapStudent option', o => o.map(x => x.textContent)), ['Choose a student…', 'Sam Lee', 'Hypatia Alexandria'], '3: the picker holds the roster that is open now');
   await page.close();
-}
-{   // 7, 8 and the other-tab roster edit
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // 7, 8 and the other-tab roster edit
   const { page } = await open();
   watch(page);
   await pick(page, 'Marco Polo');
@@ -430,8 +430,8 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   await settle(page, 300);
   eq([await body(page), await page.inputValue('#snapStudent'), await sheetText(page)], ['', '', ''], 'the roster edited in another tab: the old child is gone at once');
   await other.close(); await page.close();
-}
-{   // 8: Show here
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // 8: Show here
   const { page } = await open({ projector: true });
   watch(page);
   await pick(page, 'Marco Polo');
@@ -439,7 +439,7 @@ const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document
   await page.click('#snapShowHereBtn'); await settle(page, 150);
   eq(await page.evaluate(() => document.activeElement.id), 'snapStudent', "8: after 'Show here' the focus is on the picker, in sight");
   await page.close();
-}
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
 eq(errors, [], 'no page error in any of these');
 
 /* ── 9. fits: no sideways scroll and every text inside its box ─────────── */
