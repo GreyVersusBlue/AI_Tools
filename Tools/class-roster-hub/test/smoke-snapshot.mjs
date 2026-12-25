@@ -342,7 +342,7 @@ try {   // F, 9: a child in three classes; section column only then; one page, w
   await pick(page, 'Marco Polo');
   eq(await previewCount(page), 1, '9: a child in three classes: Preview pages = 1');
   eq(await sheetWithin(page), [], '9: three classes: nothing on the sheet reaches past the paper\'s right edge');
-  let sheet = await sheetText(page);
+  // (the sheet text is read below by the checks that need it)
   eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] th', t => t.length), 3, 'F: several classes: the Section column is there');
   eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] dt', t => t.length), 3, '9: one summary line per class');
   ok((await typeNow(page)) >= 9, '9: never under 9 pt');
