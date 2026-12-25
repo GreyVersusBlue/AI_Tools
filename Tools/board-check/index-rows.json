@@ -2181,11 +2181,11 @@
      "href": "Tools/103-punnett-square-lab.html",
      "tool": "punnett-square",
      "added": "2026-12-04",
-     "tags": "science genetics heredity punnett square genotype phenotype allele dominant recessive incomplete dominance snapdragon pea plant mendel probability ratio dihybrid offspring projector printable",
+     "tags": "science genetics heredity punnett square genotype phenotype allele dominant recessive incomplete dominance codominance roan cattle blood type ABO x-linked color vision pedigree snapdragon pea plant mendel probability ratio dihybrid offspring projector printable",
      "filterTags": "projector printable science",
      "per": "103",
      "name": "Punnett Square Lab",
-     "pitch": "Pick each parent's genotype for one trait or two, have the class predict, then fill the Punnett square and make 1, 20 or 100 random offspring to set beside the expected ratio. Pea plants and snapdragons; prints a blank grid with a coin-flip tally.",
+     "pitch": "Pick each parent's genotype for one trait or two, have the class predict, then fill the Punnett square and make 1, 20 or 100 random offspring to set beside the expected ratio. Pea plants, snapdragons, roan cattle, blood types and X-linked color vision, with a pedigree for the last three; prints a blank grid with a coin-flip tally.",
      "comment": "Three to one, give or take a pea.",
      "chips": [
       "projector",
@@ -2195,7 +2195,7 @@
      "grade": "A",
      "gradeTitle": "Comment: three to one, give or take a pea.",
      "icon": "t057",
-     "readme": "Crosses for one trait (pea seed shape, seed color or flower color, complete dominance; snapdragon flower color, incomplete dominance) or two (shape and color): pick each parent's genes, predict (three questions, the class's choice tapped in), then the Punnett square fills as a real table with a drawing in each box, the trait never shown by color alone. Make 1, 20 or 100 offspring, each press a new seeded draw, with a tally of expected and observed counts, a stacked bar of the two and the line \"small samples vary\" under 40. Seven presets (Rr x Rr, test cross, pure parents, dihybrid 9:3:3:1, dihybrid test cross, snapdragon red x white and pink x pink). PNG snapshot, a share link that makes the same offspring, and a printed sheet: a blank grid with the gametes on its edges, a prediction, a 20-row coin-flip tally and a ratio table. On the simulation kit; nothing is stored."
+     "readme": "Crosses for one trait (pea seed shape, seed color or flower color, complete dominance; snapdragon flower color, incomplete dominance) or two (shape and color): pick each parent's genes, predict (three questions, the class's choice tapped in), then the Punnett square fills as a real table with a drawing in each box, the trait never shown by color alone. Make 1, 20 or 100 offspring, each press a new seeded draw, with a tally of expected and observed counts, a stacked bar of the two and the line \"small samples vary\" under 40. Seven presets (Rr x Rr, test cross, pure parents, dihybrid 9:3:3:1, dihybrid test cross, snapdragon red x white and pink x pink). Three more sets on a bigger 24 px stage with real superscripts: roan cattle (codominance, red and white hairs together, not a blend), ABO blood type (three alleles, six genotypes, four types; Rh left out) and X-linked color vision (mother X X, father X Y; ratios for daughters, for sons and for all children; a son is never a carrier), each with its own presets and predict question, and a pedigree view (circles and squares, marriage and sibship lines, generations I to III, one shading convention in the legend; children only what the cross can give, the partner for generation III the teacher's choice, Undo) that prints with the sheet. PNG snapshot, a share link that makes the same offspring, and a printed sheet: a blank grid with the gametes on its edges, a prediction, a 20-row coin-flip tally and a ratio table. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/102-moon-phases.html",

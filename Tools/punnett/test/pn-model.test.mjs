@@ -112,7 +112,7 @@ function check({ M, G }) {
   /* orders */
   eq(M.genotypeOrder('shape'), ['RR', 'Rr', 'rr'], 'genotype order');
   eq(M.phenotypeOrder('snap'), ['red', 'pink', 'white'], 'snapdragon phenotype order');
-  eq(M.SETS.map(x => x.id), ['shape', 'colour', 'flower', 'snap', 'two'], 'the five trait sets');
+  eq(M.SETS.map(x => x.id).slice(0, 5), ['shape', 'colour', 'flower', 'snap', 'two'], 'the five older trait sets come first, unchanged (the newer sets are held by pn-sets.test.mjs)');
   return bad;
 }
 
