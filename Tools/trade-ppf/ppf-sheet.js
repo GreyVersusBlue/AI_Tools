@@ -38,7 +38,7 @@
     var name = nm(spec, i), less = M.lessOf(spec, res, i), g = res.gain[i];
     var diff = M.diffWords(spec.goods.a, g.a) + ' and ' + M.diffWords(spec.goods.b, g.b);
     if (res.side[i] === 'on') return 'No: ' + name + ' has ' + diff + ' than with no trade, and its point is on its own frontier, so it gains nothing from trade at ' + M.rateWords(spec, res.rate) + '.';
-    if (less) return name + ' is outside its own frontier, but has ' + diff + ' than with no trade. With less ' + less + ' it is not simply better off: the comparison with the no-trade point alone cannot say.';
+    if (less) return name + ' is outside its own frontier, but has ' + diff + ' than with no trade. With less of one good (' + less + ') it is not simply better off: the comparison with the no-trade point alone cannot say.';
     return 'Yes: ' + name + ' has ' + diff + ' than with no trade' + (res.moreOfBoth[i] ? ', more of both goods' : '') + ', and its point is outside its own frontier.';
   }
   function build(spec, rate, lots) {

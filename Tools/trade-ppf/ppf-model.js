@@ -405,7 +405,7 @@
     if (res.lots > 0 && res.moreOfBoth[i]) t.push('That is more of both goods.');
     if (res.lots > 0) {
       if (res.outside[i] && !less) t.push('Its point is outside its own frontier: it could not make this on its own.');
-      else if (res.outside[i]) t.push('Its point is outside its own frontier, but with less ' + less + ', so it is not simply better off.');
+      else if (res.outside[i]) t.push('Its point is outside its own frontier, but with less of one good (' + less + '), so it is not simply better off.');
       else if (res.side[i] === 'on') t.push('Its point is on its own frontier: it gains nothing from trade at ' + rateWords(spec, res.rate) + ', because it could make this on its own.');
     }
     return t.join(' ');
@@ -462,7 +462,7 @@
     t = t.charAt(0).toUpperCase() + t.slice(1);
     if (res.lots > 0 && res.moreOfBoth[i]) t += ' More of both.';
     else if (res.lots > 0 && res.side[i] === 'on') t += ' No gain: on its own frontier.';
-    else if (res.lots > 0 && res.outside[i] && less) t += ' Outside its own frontier, but with less ' + less + '.';
+    else if (res.lots > 0 && res.outside[i] && less) t += ' Outside its own frontier, but with less of one good (' + less + ').';
     return t;
   }
   var LARGER = 'A much larger country would not really specialize fully: its partner is too small to supply it.';
@@ -477,7 +477,7 @@
     return l.join(' and ');
   }
   function largerWarning(spec) { return worldLoses(spec) ? LARGER : ''; }
-  function worldLossWords(spec) { var l = worldLoses(spec); return l ? 'With full specialization the world makes less ' + l + ' than with no trade. ' + LARGER : ''; }
+  function worldLossWords(spec) { var l = worldLoses(spec); return l ? 'With full specialization the world makes less of one good (' + l + ') than with no trade. ' + LARGER : ''; }
 
   /* What the board says at a step (0 to 5). `res` is the trade the page has chosen (afterTrade's answer) or null.
      Nothing of a later step is in it: the Frontiers text never says cost, the Specialize text never says rate, and
@@ -530,10 +530,10 @@
         if (res.lots === 0) out.top = 'Nothing is traded yet, so there is no gain to show. Go back and choose how much to trade.';
         else if (both && res.bothBetter) out.top = 'Each country ends outside its own frontier with more of both goods. The hatched shape is the gain.';
         else if (both && !lose[0] && !lose[1]) out.top = 'Each country ends outside its own frontier with no less of either good. The hatched shape is the gain.';
-        else if (both) out.top = 'Each country ends outside its own frontier, but ' + [0, 1].filter(function (k) { return lose[k]; }).map(function (k) { return nm(spec, k) + ' has less ' + lose[k]; }).join(' and ') + ' than with no trade. The hatched shape is what trade adds beyond the frontier.';
+        else if (both) out.top = 'Each country ends outside its own frontier, but ' + [0, 1].filter(function (k) { return lose[k]; }).map(function (k) { return nm(spec, k) + ' has less of one good (' + lose[k] + ')'; }).join(' and ') + ' than with no trade. The hatched shape is what trade adds beyond the frontier.';
         else {
           var no = res.outside[0] ? 1 : 0, other = 1 - no;
-          out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less ' + lose[other] + ' (hatched).' : ' gets all of the gain (hatched).');
+          out.top = 'At ' + rw + ' ' + nm(spec, no) + ' gains nothing: it is on its own frontier. ' + nm(spec, other) + (lose[other] ? ' ends outside its own frontier, but with less of one good (' + lose[other] + ').' : ' gets all of the gain (hatched).');
         }
         if (res.lots > 0 && largerWarning(spec)) out.top += ' ' + LARGER;
         out.countries = [0, 1].map(function (i) { return compact ? gainCompact(spec, res, i) : gainShort(spec, res, i); });

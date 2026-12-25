@@ -296,7 +296,7 @@ function runAll(env, report, N) {
             ok(!!seg, `key 8 has a sentence for ${name} (spec ${idx}): ${a8.slice(0, 200)}`);
             if (!seg) return;
             if (res.side[k] === 'on') { ok(seg.startsWith('No: ') && /gains nothing/.test(seg), `key 8: on the frontier is "No ... gains nothing" (spec ${idx})`); seen.no++; }
-            else if (less) { ok(/not simply better off/.test(seg) && seg.includes('less ' + less), `key 8: less of a good is not "better off" (spec ${idx})`); seen.less++; }
+            else if (less) { ok(/not simply better off/.test(seg) && seg.includes('less of one good (' + less + ')'), `key 8: less of a good is not "better off" (spec ${idx})`); seen.less++; }
             else { ok(seg.startsWith('Yes: ') && /outside its own frontier/.test(seg), `key 8: outside with no less is "Yes" (spec ${idx})`); seen.yes++; }
           });
           ok(!/undefined|NaN| {2}| ,|\.\./.test(a8) && /\.$/.test(a8.trim()), `key 8 is a clean sentence (spec ${idx})`);
