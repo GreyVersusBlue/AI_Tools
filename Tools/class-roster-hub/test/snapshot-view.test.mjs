@@ -104,6 +104,11 @@ function suite(src) {
   const many = n => Array.from({ length: n }, (_, i) => ['Work ' + i, '2026-12-0' + (1 + i % 9), 'P2']);
   m = P([att(), mis({ rows: many(20), total: 20 }), con({ rows: many(5).map(r => ['2026-12-01', 'Email', 'a', 'b']), total: 9 })]);
   eq([by(m, 'missing').rows.length, by(m, 'missing').more, by(m, 'contacts').rows.length, by(m, 'contacts').more], [8, '+12 more', 5, '+4 more'], 'print: capped, +N more from the total');
+  m = P([att(), mis({ rows: many(20), total: 20 }), con()], { caps: { attendance: 3, missing: 14, contacts: 1 } });
+  eq([by(m, 'missing').rows.length, by(m, 'missing').more, by(m, 'contacts').rows.length], [14, '+6 more', 1], 'print: the sheet\'s own caps (opts.caps) raise or lower the rows, +N more from the total');
+  // the screen's own words for where held records are kept (res.keptNote), never on the sheet
+  eq(by(S([att({ heldCount: 1, noteTeacherOnly: true, keptNote: '3 marks for a Tom Ek are kept under A day (copy) and are not counted here.' }), mis(), con()]), 'attendance').notes, ['3 marks for a Tom Ek are kept under A day (copy) and are not counted here.'], 'screen: the held records say where they are kept');
+  ok(!/A day|Tom Ek|kept under/.test(JSON.stringify(P([att({ heldCount: 1, noteTeacherOnly: true, keptNote: '3 marks for a Tom Ek are kept under A day (copy) and are not counted here.' }), mis(), con()]))), 'print: where they are kept is never on the sheet');
   eq(by(S([att(), mis({ rows: many(20), total: 20 }), con()]), 'missing').more, '+0 more'.replace('+0 more', ''), 'screen: nothing cut by the page (the reader has cut none)');
 
   // class column
@@ -196,6 +201,8 @@ const MUTANTS = [
   ['class note prints', "return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';", "return res.ambiguous === true || rest !== '';"],
   ['unknown note prints', "|| rest !== '';", ";"],
   ['numbers kept when held', "s.notComplete = true;", "s.notComplete = true; s.summary = res.summary;"],
+  ['sheet caps ignored', "typeof o.caps[src] === 'number' ? o.caps[src] : PRINT_CAPS[src]", "PRINT_CAPS[src]"],
+  ['kept note not on screen', "if (str(res.keptNote)) s.notes.push(str(res.keptNote));", ""],
   ['heldCount ignored', "if (typeof res.heldCount === 'number') return res.heldCount > 0;", ""],
   ['zero marked days read as clean', "if (noDayMarked(res)) { s.none = NO_MARKS; return s; }", ""],
   ['screen zero marked days', "if (noDayMarked(res)) { s.summary = []; s.none = NO_MARKS; }", ""],
