@@ -431,7 +431,7 @@ try {
       await settle(fp, 100);
       const mr = await measure('revealed');
       ok(mr.q && mr.q[0] >= -0.5 && mr.q[1] <= mr.win.h + 0.5, `${label} ${sceneId}: the answer and its explanation are inside the window (${mr.q && mr.q.map(Math.round)})`);
-      ok(mr.stage[3] <= mr.win.h + 0.5, `${label} ${sceneId}: and the picture still is`);
+      ok(mr.stage[1] >= -0.5 && mr.stage[3] <= mr.win.h + 0.5, `${label} ${sceneId}: and the whole picture still is (${mr.stage.map(Math.round)})`);
       eq(mr.problems, [], `${label} ${sceneId}: after the reveal, every text inside the picture and none overlapping`);
       if (SHOTS) await fp.screenshot({ path: path.join(SHOTS, `fit-${sceneId}-${w}x${h}-revealed${DEJAVU}.png`) });
     }
