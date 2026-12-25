@@ -511,7 +511,6 @@
       if (clash.length) notes.push('Also on ' + listOf(clash) + ': the contact log keeps names only, so these entries cannot be told apart.');
       else notes.push('Two students on the contact list share this name, so the entries under it cannot be told apart.');
       if (total) notes.push('Only entries tied to this student by id are shown; the rest are held back.');
-      else if (held.length) notes.push('Nothing is shown from Family contacts.');
     }
     res.note = notes.join(' ');
     if (!total) return ambiguous ? res : Object.assign(noData('contacts', rs), { followUpsDue: null });

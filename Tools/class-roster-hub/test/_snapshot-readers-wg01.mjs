@@ -586,6 +586,120 @@ export async function runReaders({ SITE, SOURCE }) {
       ok(worlds > 1500 && shown > 500 && hidden > 50, `the worlds cover both showing and hiding (${worlds} worlds, ${shown} shown, ${hidden} hidden)`);
     }
 
+    // ===== 9b. fix pass 1: contacts are never another child's; a record that exists is never "no data"; 123's 200 days =====
+    {
+      const rosterDocs = (np, cr) => ({ np_rosters: np, crh_students_v1: { version: 1, rosters: cr } });
+      const rec = (id, name) => ({ id, name, preferred: '', say: '' });
+      const ent = (student, outcome, id, date = '2026-12-01') => ({ ...(id ? { id } : {}), student, date, method: 'Email', reason: 'Other', initials: '', outcome });
+      const C = (o, who = W('x1', 'Sam Lee'), range = null) => R.contacts(ctxOf(o, range), who);
+      const clashNote = 'Also on P3: the contact log keeps names only, so these entries cannot be told apart.';
+      // 1. another roster holds the name under another id
+      let o = { pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }) };
+      let c = C(o);
+      eq([c.ambiguous, c.matchedBy, c.rows, c.summary, c.note], [true, null, [], [], clashNote], 'contacts: the name is also on another class under another id: ambiguous, no rows, the note names the class only');
+      ok(!/x3|x1|Sam/.test(c.note), 'contacts: the note holds no other child\'s data');
+      eq(C(o, W('x3', 'Sam Lee', 'P3')).note, 'Also on P1: the contact log keeps names only, so these entries cannot be told apart.', 'contacts: and from the other Sam\'s side');
+      // the same id in two rosters (moved, handoff copy) is no clash
+      o = { pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'], 'P1 (2)': ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, 'P1 (2)': { students: [rec('x1', 'Sam Lee')] } }) };
+      eq([C(o).ambiguous, C(o).rows.length], [false, 1], 'contacts: the same id in another roster is the same student, no clash');
+      // no id in another roster (np_rosters only): a clash; in his own roster: not
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], np_rosters: { P1: ['Sam Lee'], P3: ['Sam Lee'] } }).ambiguous, true, 'contacts: a roster with the name and no id is a clash');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], np_rosters: { P1: ['Sam Lee'] } }).ambiguous, false, 'contacts: his own roster with no id record is not');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], np_rosters: { P1: ['Sam Lee'] } }, W('', 'Sam Lee')).rows.length, 1, 'contacts: no id asked, his own roster is not a clash');
+      // an orphan record (a student who left) with the name and another id
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')], orphans: [rec('xOLD', 'Sam Lee')] } }) }).ambiguous, true, 'contacts: a student who left (an orphan record under another id) is a clash');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')], orphans: [rec('x1', 'Sam Lee')] } }) }).ambiguous, false, 'contacts: an orphan with his own id is not');
+      // one child in two rosters under two ids cannot be told from two children
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'], Adv: ['sam  LEE'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, Adv: { students: [rec('x9', 'sam  LEE')] } }) }).note, 'Also on Adv: the contact log keeps names only, so these entries cannot be told apart.', 'contacts: one child on two rosters under two ids is ambiguous too');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'], P2: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P2: { students: [rec('x2', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }) }).note, 'Also on P2 and P3: the contact log keeps names only, so these entries cannot be told apart.', 'contacts: two other classes are both named');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'], P3: ['Sam Lee', 'Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }) }).ambiguous, true, 'contacts: still ambiguous with a double entry');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'a')], ...rosterDocs({ P1: ['Sam Lee'], P3: ['Mia Chen'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Mia Chen')] } }) }).ambiguous, false, 'contacts: another class with other names is no clash');
+      // the renamed student: the mapped name is the key, and the clash is checked on it
+      eq(C({ pcl_entries_v1: [ent('Samuel Lee', 'a')], pcl_idnames_v1: { roster: 'P1', ids: { x1: 'Samuel Lee' } }, ...rosterDocs({ P1: ['Sam Lee'], P3: ['Samuel Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Samuel Lee')] } }) }).note, 'Also on P3: the contact log keeps names only, so these entries cannot be told apart.', 'contacts: the clash is checked on the mapped (old) name');
+      // 124's own entry ids carry a student id: 'mwt-<date>-<class>-<sid>'
+      const mw = (sid, cls = 'P1') => `mwt-2026-12-10-${cls}-${sid}`;
+      o = { pcl_entries_v1: [ent('Sam Lee', 'mine', mw('x1')), ent('Sam Lee', 'other', mw('x3')), ent('Sam Lee', 'plain'), ent('Sam Lee', 'name-keyed id', mw('s1'))] };
+      c = C(o);
+      eq([c.summary[0], c.rows.map(r => r[3]).sort()], [['Contacts', '3 contacts'], ['mine', 'name-keyed id', 'plain']], 'contacts: an entry whose own id carries ANOTHER real student id is left out and not counted; a name-keyed id (s1) proves nothing');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'other', mw('x3'))] }).matchedBy, null, 'contacts: with only another child\'s entry there is nothing for this student');
+      o = { pcl_entries_v1: [ent('Sam Lee', 'mine', mw('x1')), ent('Sam Lee', 'plain'), ent('Sam Lee', 'other', mw('x3'))], ...rosterDocs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }) };
+      c = C(o);
+      eq([c.ambiguous, c.matchedBy, c.rows.map(r => r[3]), c.summary[0]], [true, 'id', ['mine'], ['Contacts', '1 contact']], 'contacts: the same id proves this child: shown even when the name is ambiguous, the plain entry held back');
+      ok(/Only entries tied to this student by id are shown; the rest are held back\./.test(c.note) && c.note.startsWith(clashNote), 'contacts: and the note says the rest is held back');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'm', mw('x1', 'Block A-B')), ent('Sam Lee', 'o', mw('x3', 'Block A-B'))] }).rows.map(r => r[3]), ['m'], 'contacts: a class name with a hyphen does not confuse the id (the student id follows the last hyphen)');
+      eq(C({ pcl_entries_v1: [ent('Somebody Else', 'm', mw('x1'))] }).rows.map(r => r[3]), ['m'], 'contacts: an entry whose id is this student\'s is theirs whatever name it carries');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'x', 'mwt-notadate-P1-x3'), ent('Sam Lee', 'y', 'att-2026-12-01-sam-lee'), ent('Sam Lee', 'z', 5)] }).rows.length, 3, 'contacts: an id that is not 124\'s form proves nothing');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'f')].map(e => ({ ...e, followUp: '2026-12-25' })) }).followUpsDue, 1, 'contacts: a follow-up due TODAY counts (on or before today)');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'f', mw('x3'))].map(e => ({ ...e, followUp: '2026-12-20' })) }).followUpsDue, null, 'contacts: another child\'s follow-up is not this one\'s');
+      eq(C({ pcl_entries_v1: [ent('Sam Lee', 'f'), ent('Sam Lee', 'g')], pcl_idnames_v1: { ids: { x1: 'Sam Lee', x2: 'Sam Lee' } } }).note, 'Two students on the contact list share this name, so the entries under it cannot be told apart.', 'contacts: two ids with one name in the map say so, without a class');
+
+      // 2. a record that exists is never "no data"
+      const alcDoc2 = secs => ({ alc_v1: { v: 1, data: { v: 1, current: '', sections: secs } } });
+      const sec2 = (rosterName, students, days = {}) => ({ rosterName, students, days });
+      const d1 = (id, mark = 'A', d = '2026-12-02') => ({ [d]: { a: { [id]: mark }, l: {} } });
+      let a = R.attendance(ctxOf(alcDoc2({ Old: sec2('Old name', [{ id: 'x1', name: 'Sam Lee' }], d1('x1')) })), W('x1', 'Sam Lee', 'New name'));
+      eq([a.matchedBy, a.summary[0], a.rows], ['id', ['Absent', '1 absence'], [['2026-12-02', 'Absent', 'Old']]], 'a roster renamed in 006: the id still finds the section, labelled by its own name');
+      a = R.attendance(ctxOf(alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'Sam Lee' }], d1('x1')), P2: sec2('P2', [{ id: 'x1', name: 'Sam Lee' }], d1('x1', 'T', '2026-12-03')) })), W('x1', 'Sam Lee', 'P2'));
+      eq([a.summary[0][0], a.summary[4][0], a.rows.map(r => r[2])], ['P1: Absent', 'P2: Absent', ['P2', 'P1']], 'a child moved with the id kept: both sections, each labelled');
+      // found but not accepted: the roster made again with new ids
+      a = R.attendance(ctxOf(alcDoc2({ P1: sec2('P1', [{ id: 'xOLD', name: 'Sam Lee' }], d1('xOLD')) })), W('xNEW', 'Sam Lee', 'P1'));
+      eq([a.matchedBy, a.ambiguous, a.summary, a.rows, a.note], [null, false, [], [], 'A record under this name was found in P1 but could not be matched to this student.'], 'a roster made again (an old id for the name): no rows, no zero counts, a note; not "two with the same name"');
+      a = R.attendance(ctxOf(alcDoc2({ Typed: sec2('', [{ id: 'n:sam lee', name: 'Sam Lee' }], d1('n:sam lee')) })), W('x1', 'Sam Lee', 'P1'));
+      eq([a.summary, a.note], [[], 'A record under this name was found in Typed but could not be matched to this student.'], 'a typed name in a section with no class: found, not matched, said');
+      a = R.attendance(ctxOf(alcDoc2({ P3: sec2('P3', [{ id: 'x3', name: 'Sam Lee' }], d1('x3')), P3b: sec2('P3', [{ id: 'x3', name: 'Sam Lee' }]) })), W('x1', 'Sam Lee', 'P1'));
+      eq(a.note, 'A record under this name was found in P3 and P3b but could not be matched to this student.', 'a section of another class: found, named, listed');
+      const m1 = R.missing(ctxOf({ mwt_v1: { v: 1, data: { sections: { P1: { rosterName: 'P1', students: [{ id: 'xOLD', name: 'Sam Lee' }], assignments: [{ id: 'a1', title: 'Q', due: '2026-12-01' }], cells: { a1: { xOLD: 'M' } } } } } } }), W('xNEW', 'Sam Lee', 'P1'));
+      eq([m1.summary, m1.rows, m1.note], [[], [], 'A record under this name was found in P1 but could not be matched to this student.'], 'missing: the same');
+      a = R.attendance(ctxOf(alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'Sam Lee' }], d1('x1')), P3: sec2('P3', [{ id: 'x3', name: 'Sam Lee' }], d1('x3')) })), W('x1', 'Sam Lee', 'P1'));
+      eq([a.summary[0], a.note], [['Absent', '1 absence'], 'A record under this name was found in P3 but could not be matched to this student.'], 'a match and a found-elsewhere: shown, and the other is said');
+      // ambiguous: names the section; the id matches of other sections still shown
+      const sections3 = alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'Sam Lee' }], d1('x1')), Lunch: sec2('P1', [{ id: 'n:sam lee', name: 'Sam Lee' }, { id: 'n:sam lee ', name: 'sam lee' }], d1('n:sam lee')), Fri: sec2('P1', [{ id: 'n:sam lee', name: 'Sam Lee' }], d1('n:sam lee', 'T')) });
+      a = R.attendance(ctxOf(sections3), W('x1', 'Sam Lee', 'P1'));
+      eq([a.ambiguous, a.matchedBy, a.summary[0], a.rows.map(r => r[2])], [true, 'id', ['Absent', '1 absence'], ['P1']], 'one section ambiguous: the id-matched section is still shown, the name-only one is held back');
+      eq(a.note, 'More than one student could be this one in Lunch, so that section is held back from Attendance.', 'the note names the section that is held back');
+      a = R.attendance(ctxOf(alcDoc2({ A: sec2('P1', [{ id: 'n:a', name: 'Sam Lee' }, { id: 'n:b', name: 'Sam Lee' }]), B: sec2('P1', [{ id: 'n:a', name: 'Sam Lee' }, { id: 'n:b', name: 'Sam Lee' }]) })), W('', 'Sam Lee', 'P1'));
+      eq([a.ambiguous, a.summary, a.note], [true, [], 'More than one student could be this one in A and B, so those sections are held back from Attendance.'], 'two sections held back: both named');
+      // a name-only match is held back when another roster or an orphan holds the name under another id
+      const nameOnly = { ...alcDoc2({ P1: sec2('P1', [{ id: 'n:sam lee', name: 'Sam Lee' }], d1('n:sam lee')) }) };
+      a = R.attendance(ctxOf({ ...nameOnly, ...rosterDocs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')], orphans: [rec('xOLD', 'Sam Lee')] } }) }), W('x1', 'Sam Lee', 'P1'));
+      eq([a.ambiguous, a.rows, a.note], [true, [], 'Another student with this name is on P1, so records kept under the name alone in P1 are held back from Attendance.'], 'a student who left and was replaced by one of the same name: name-only marks are not shown');
+      eq(R.attendance(ctxOf({ ...nameOnly, ...rosterDocs({ P1: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] } }) }), W('x1', 'Sam Lee', 'P1')).matchedBy, 'name', 'name-only marks are still shown when no one else holds the name');
+      eq(R.attendance(ctxOf({ ...nameOnly, ...rosterDocs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }) }), W('x1', 'Sam Lee', 'P1')).ambiguous, true, 'name-only marks are held back when another class has a Sam Lee');
+      const idHit = { ...alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'Sam Lee' }], d1('x1')) }), ...rosterDocs({ P1: ['Sam Lee'], P3: ['Sam Lee'] }, { P1: { students: [rec('x1', 'Sam Lee')] }, P3: { students: [rec('x3', 'Sam Lee')] } }) };
+      eq(R.attendance(ctxOf(idHit), W('x1', 'Sam Lee', 'P1')).matchedBy, 'id', 'marks tied by id are shown whoever else holds the name');
+
+      // 3. 123 keeps 200 days
+      const key = fs.readFileSync(path.join(SITE, 'Tools', '123-attendance-lunch-count.html'), 'utf8').match(/var KEEP_DAYS = (\d+);/);
+      const pr = read('Tools/attendance-lunch-count/alc-core.js').match(/keepDays === undefined \? (\d+) : keepDays/);
+      const mine = src.match(/var ALC_KEEP_DAYS = (\d+);/);
+      ok(key && pr && mine && key[1] === mine[1] && pr[1] === mine[1], `the 200 days are 123's own number (page ${key && key[1]}, alc-core ${pr && pr[1]}, module ${mine && mine[1]})`);
+      const keep = +mine[1], cutoff = isoAdd(TODAY, -keep);
+      const old = { ...alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'Sam Lee' }], { ...d1('x1', 'A', cutoff), ...d1('x1', 'A', isoAdd(cutoff, -3)), ...d1('x1', 'T', isoAdd(cutoff, 5)) }) }) };
+      a = R.attendance(ctxOf(old), W('x1', 'Sam Lee', 'P1'));
+      eq([a.summary[0], a.summary[1], a.range, a.note], [['Absent', '1 absence'], ['Tardy', '1 tardy'], `From ${cutoff} on`, `Attendance is kept for the last ${keep} days: counts start on ${cutoff}.`], 'a full store and a range from before the oldest day kept: counts start on the cutoff, said in the note and in the range words');
+      a = R.attendance(ctxOf(old, { from: '2026-01-01', to: '2027-07-31' }), W('x1', 'Sam Lee', 'P1'));
+      eq([a.range, a.note.startsWith('Attendance is kept')], [`From ${cutoff} to 2027-07-31`, true], 'a range that starts before the cutoff: the range words agree with the note');
+      eq(R.attendance(ctxOf(old, SS.rangeFor('year', TODAY)), W('x1', 'Sam Lee', 'P1')).note, '', 'this school year starts after the cutoff: no note');
+      a = R.attendance(ctxOf(old, { from: isoAdd(cutoff, 1), to: null }), W('x1', 'Sam Lee', 'P1'));
+      eq([a.note, a.range], ['', `From ${isoAdd(cutoff, 1)} on`], 'a range that starts after the cutoff has no note');
+      a = R.attendance(ctxOf(alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'Sam Lee' }], d1('x1', 'A', '2026-12-01')) })), W('x1', 'Sam Lee', 'P1'));
+      eq([a.note, a.range], ['', 'All dates'], 'a store that does not reach back to the limit has no note and says all dates');
+
+      // 4. for part (b)
+      const f = R.flags(ctxOf({}), W('x1', 'S'));
+      eq([f.teacherOnly, R.attendance(ctxOf({}), W('x1', 'S')).teacherOnly, R.contacts(ctxOf({}), W('x1', 'S')).teacherOnly], [true, false, false], 'flags are marked for the teacher only (not for a family\'s sheet)');
+      eq([R.attendance(ctxOf({}), me).columns, R.missing(ctxOf({}), me).columns, R.contacts(ctxOf({}), me).columns, f.columns], [['Date', 'Mark', 'Section'], ['Assignment', 'Due', 'Section'], ['Date', 'Method', 'Reason', 'Outcome'], []], 'columns name the rows\' cells');
+      const big = alcDoc2({ P1: sec2('P1', [{ id: 'x1', name: 'S' }], Object.fromEntries(Array.from({ length: 15 }, (_, i) => [isoAdd('2026-12-01', i), { a: { x1: 'A' } }]))) });
+      a = R.attendance(ctxOf(big), W('x1', 'S', 'P1'));
+      eq([a.rows.length, a.total], [10, 15], 'attendance: a total beside the capped rows');
+      c = R.contacts(ctxOf({ pcl_entries_v1: Array.from({ length: 8 }, (_, i) => ent('S', 'o' + i, '', isoAdd('2026-12-01', i))) }), W('', 'S'));
+      eq([c.rows.length, c.total], [5, 8], 'contacts: a total beside the capped rows');
+      eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }, { id: 'b', title: 'B', due: '2026-12-02' }, { id: 'c', title: 'C', due: '2026-10-01' }], cells: { a: { x1: 'L' }, b: { x1: 'M' }, c: { x1: 'L' } } } }), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1')).summary, [['Missing', '1 assignment'], ['Turned in late', '0 assignments']], 'missing: an undated late item is not counted under a range (the dated late one is out of it too)');
+      eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }, { id: 'c', title: 'C', due: '2026-10-01' }], cells: { a: { x1: 'L' }, c: { x1: 'L' } } } }), null), W('x1', 'S', 'P1')).summary[1], ['Turned in late', '2 assignments'], 'missing: with all dates, the undated late item is counted');
+      eq(R.missing(ctxOf(mwo2({ P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'S' }], assignments: [{ id: 'a', title: 'A', due: '' }], cells: { a: { x1: 'M' } } } }), SS.rangeFor('30d', TODAY)), W('x1', 'S', 'P1')).rows, [['A', 'No due date', 'P1']], 'missing: an undated missing item stays under any range and says no due date');
+      function mwo2(secs) { return { mwt_v1: { v: 1, data: { v: 1, current: '', sections: secs } } }; }
+    }
+
     // ===== 10. attention() is exactly what it was =====
     {
       const oc = {}; oc.globalThis = oc; vm.createContext(oc);
@@ -628,17 +742,16 @@ export async function runReaders({ SITE, SOURCE }) {
 
   // ---------- mutants: each rule again against a broken copy ----------
   const MUTANTS = [
-    ['id: a name wins over the id', "if (byId.length === 1) {", "if (false) {"],
-    ['id: the section of another class counts', "if (secRoster !== '' && secRoster !== w.rosterName) return { how: 'none' };", ''],
-    ['name: any class counts', "if (secRoster !== w.rosterName || !same.length) return { how: 'none' };", "if (!same.length) return { how: 'none' };"],
+    ['id: a name wins over the id', "if (byId.length === 1) return { how: 'id', sid: byId[0].id };", ""],
+    ['name: any class counts', "if (secRoster !== w.rosterName) return { how: 'found' };", ""],
     ['name: two same-name students pick the first', "if (same.length > 1) return { how: 'ambiguous' };", ''],
-    ['name: another real id is the same student', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'none' };", ''],
+    ['name: another real id is the same student', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'found' };", ''],
     ['name: one id on two students is not ambiguous', "if (byId.length > 1) return { how: 'ambiguous' };", ''],
     ['name: accents folded', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.replace(/\\s+/g, ' ').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : '';"],
     ['name: case matters', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.replace(/\\s+/g, ' ').trim() : '';"],
     ['name: spaces matter', "s.replace(/\\s+/g, ' ').trim().toLowerCase() : '';", "s.toLowerCase() : '';"],
-    ['ambiguous: one section does not hide the rest', "if (m.how === 'ambiguous') out.ambiguous = true;", "if (m.how === 'ambiguous') { }"],
-    ['ambiguous: still shows the rows', "if (m.ambiguous) return ambiguousResult('attendance', rs, 'two with the same name in a class');", ''],
+    ['ambiguous: one section does not hide the rest', "if (m.how === 'ambiguous') out.held.push(label);", "if (m.how === 'ambiguous') { }"],
+    ['ambiguous: nothing said when all is held back', "if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; return r; }", ''],
     ['range: from excluded', "(rg.from === null || d >= rg.from)", "(rg.from === null || d > rg.from)"],
     ['range: to excluded', "(rg.to === null || d <= rg.to)", "(rg.to === null || d < rg.to)"],
     ['range: junk means everything', "if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: false };", "if ((f !== null && !isIso(f)) || (t !== null && !isIso(t))) return { ok: true, from: null, to: null };"],
@@ -653,8 +766,8 @@ export async function runReaders({ SITE, SOURCE }) {
     ['attendance: oldest first', "return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 :", "return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 :"],
     ['attendance: sections added together', "var pre = multi ? hit.name + ': ' : '';\n      res.summary.push([pre + 'Absent'", "var pre = '';\n      res.summary.push([pre + 'Absent'"],
     ['attendance: plural of one', "pl(a, 'absence')", "a + ' absences'"],
-    ['missing: late counts as missing', "if (mark === 'L') late++;\n        else if (mark === 'M')", "if (mark === 'L') { late++; miss++; }\n        else if (mark === 'M')"],
-    ['missing: excused counts as missing', "else if (mark === 'M') { miss++;", "else if (mark === 'M' || mark === 'E') { miss++;"],
+    ['missing: late counts as missing', "if (mark === 'M') {\n          if (due && !inRange", "if (mark === 'M' || mark === 'L') {\n          if (due && !inRange"],
+    ['missing: excused counts as missing', "if (mark === 'M') {\n          if (due && !inRange", "if (mark === 'M' || mark === 'E') {\n          if (due && !inRange"],
     ['missing: range ignored', "if (due && !inRange(rg, due)) return;", ''],
     ['missing: undated cut by a range', "if (due && !inRange(rg, due)) return;", "if (!inRange(rg, due)) return;"],
     ['missing: undated first', "x[1] === 'No due date' ? '9999-99-99' : x[1]", "x[1] === 'No due date' ? '0000-00-00' : x[1]"],
@@ -666,7 +779,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: no ellipsis', "parts.slice(0, max).join('') + '\\u2026'", "parts.slice(0, max).join('')"],
     ['contacts: cut by code points only', "typeof Intl !== 'undefined' && Intl.Segmenter", "false"],
     ['contacts: the old name is not followed', "if (ids && w.id && own(ids, w.id) && normName(ids[w.id]))", "if (false)"],
-    ['contacts: a second id with the name is fine', "var dup = Object.keys(ids).some(", "var dup = false && Object.keys(ids).some("],
+    ['contacts: a second id with the name is fine', "dupIds = Object.keys(ids).some(", "dupIds = false && Object.keys(ids).some("],
     ['contacts: follow-ups cut by the range', "if (isIso(e.followUp)) { any = true;", "if (isIso(e.followUp) && (rg.from === null || e.followUp >= rg.from)) { any = true;"],
     ['contacts: done follow-ups due', "e.followDone !== true) due++;", "true) due++;"],
     ['contacts: initials carried', "cut(x.e.reason, MAX_TEXT), cut(x.e.outcome, MAX_TEXT)];", "cut(x.e.reason, MAX_TEXT), cut(x.e.outcome, MAX_TEXT), x.e.initials];"],
@@ -674,6 +787,34 @@ export async function runReaders({ SITE, SOURCE }) {
     ['flags: absent any day', "absent = e.absent === today;", "absent = typeof e.absent === 'string';"],
     ['unwrap: envelope not unwrapped', "return isObj(raw) && typeof raw.v === 'number' && own(raw, 'data') ? raw.data : raw;", "return raw;"],
     ['guard: throws escape', "try { return READERS[source](ctx, who); } catch (e) { return noData(source, ''); }", "return READERS[source](ctx, who);"],
+    ['contacts: another roster\'s same name is no clash', "var ambiguous = dupIds || clash.length > 0;", "var ambiguous = dupIds;"],
+    ['contacts: a moved child (same id) is a clash', "var me = id !== '' ? id === w.id : (!orphan && r === w.rosterName);", "var me = !orphan && r === w.rosterName;"],
+    ['contacts: orphans ignored', "(Array.isArray(rec.orphans) ? rec.orphans : []).forEach(function (s) {", "([]).forEach(function (s) {"],
+    ['contacts: np_rosters ignored', "if (!studentsWith) (Array.isArray(lists[r]) ? lists[r] : [])", "if (!studentsWith) ([])"],
+    ['contacts: another child\'s entry id is counted', "if (kind === 'other') continue;", ""],
+    ['contacts: this child\'s id does not prove', "kind = sid && w.id && !nameKeyedId(sid) ? (sid === w.id ? 'mine' : 'other') : 'plain';", "kind = sid && w.id && !nameKeyedId(sid) ? (sid === w.id ? 'plain' : 'other') : 'plain';"],
+    ['contacts: plain entries shown when ambiguous', "if (kind === 'plain' && ambiguous) { held.push(i); continue; }", ""],
+    ['contacts: the student id is the first part after the date', "var i = id.lastIndexOf('-');", "var i = id.indexOf('-', 15);"],
+    ['contacts: a name-keyed id proves another child', "kind = sid && w.id && !nameKeyedId(sid) ?", "kind = sid && w.id ?"],
+    ['contacts: ambiguous says nothing about held entries', "if (total) notes.push('Only entries tied", "if (false) notes.push('Only entries tied"],
+    ['match: id match needs the same class', "if (byId.length === 1) return { how: 'id', sid: byId[0].id };", "if (byId.length === 1) return secRoster === w.rosterName ? { how: 'id', sid: byId[0].id } : { how: 'none' };"],
+    ['match: found is silent', "return 'A record under this name was found in '", "return ''; var unused = 'A record under this name was found in '"],
+    ['match: a foreign id is ambiguous in words', "if (w.id && !nameKeyedId(same[0].id)) return { how: 'found' };", "if (w.id && !nameKeyedId(same[0].id)) return { how: 'ambiguous' };"],
+    ['match: found note only when nothing matched', "if (m.found.length) notes.push(foundNote(m));\n    if (keepNote)", "if (keepNote)"],
+    ['match: held back sections keep name matches', "function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id'; }) : m.list; }", "function shown(m) { return m.list; }"],
+    ['match: the held note does not name sections', "var t = 'More than one student could be this one in ' + listOf(m.held) + ', so '", "var t = 'More than one student could be this one in ' + 'a section' + ', so '"],
+    ['match: name-only marks shown despite an orphan', "if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }", ""],
+    ['range: 200 days not applied', "if (oldest !== '' && oldest <= addDays(cutoff, 14) && (rg.from === null || rg.from < cutoff)) {", "if (false) {"],
+    ['range: 199 days', "var ALC_KEEP_DAYS = 200;", "var ALC_KEEP_DAYS = 199;"],
+    ['range: note without the date', "counts start on ' + cutoff + '.';", "counts start earlier.';"],
+    ['range: the words keep the old start', "rg = { ok: true, from: cutoff, to: rg.to };\n      keepNote", "keepNote"],
+    ['range: bad kind is all dates', "if (kind !== '30d' && kind !== 'year' && kind !== 'all') return bad;", ""],
+    ['range: error object read as all dates', "if (!isObj(r) || own(r, 'error')) return { ok: false };", "if (!isObj(r)) return { ok: false };"],
+    ['missing: undated late counted under a range', "if (due ? !inRange(rg, due) : !open) return;", "if (due && !inRange(rg, due)) return;"],
+    ['missing: undated missing dropped under a range', "if (due && !inRange(rg, due)) return;           // a missing", "if (!inRange(rg, due)) return;           // a missing"],
+    ['result: teacherOnly lost', "teacherOnly: source === 'flags'", "teacherOnly: false"],
+    ['result: total is the capped length', "res.total = rows.length;\n    res.rows = rows.slice(0, 10);", "res.rows = rows.slice(0, 10);\n    res.total = res.rows.length;"],
+    ['contacts: follow-up due today missed', "if (e.followUp <= today && e.followDone !== true) due++; }\n      if (rg", "if (e.followUp < today && e.followDone !== true) due++; }\n      if (rg"],
     ['no-id roster: empty id matches', "if (w.id && st.id === w.id) byId.push(st);", "if (st.id === w.id) byId.push(st);"]
   ];
   let killed = 0;
