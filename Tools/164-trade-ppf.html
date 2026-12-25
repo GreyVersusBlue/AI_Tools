@@ -710,8 +710,8 @@
     svg.appendChild(sv('line', { x1: x0, y1: y1, x2: x1, y2: y1, class: 'ppf-axis' }));
     svg.appendChild(sv('line', { x1: x0, y1: y0, x2: x0, y2: y1, class: 'ppf-axis' }));
     var every = function (spacing, need) { var k = Math.ceil(need / Math.max(spacing, 1)); return k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : 10; };
-    var ex = every((x1 - x0) * sc.x.step / sc.x.max, String(sc.x.max).length * fs * 0.6 + 10), ey = every((y1 - y0) * sc.y.step / sc.y.max, fs * 1.3);
-    for (v = 0, gx = 0; v <= sc.x.max + 1e-9; v += sc.x.step, gx++) { if (gx % ex === 0 || Math.abs(v - sc.x.max) < 1e-9 && ex <= 2) svg.appendChild(sv('text', { x: X(v), y: y1 + fs * 1.05 + Math.max(0, pr - 4), 'text-anchor': 'middle', 'font-size': fs, class: 'ppf-tick' }, String(v))); }
+    var ex = every((x1 - x0) * sc.x.step / sc.x.max, String(sc.x.max).length * fs * 0.7 + 14), ey = every((y1 - y0) * sc.y.step / sc.y.max, fs * 1.3);
+    for (v = 0, gx = 0; v <= sc.x.max + 1e-9; v += sc.x.step, gx++) { if (gx % ex === 0) svg.appendChild(sv('text', { x: X(v), y: y1 + fs * 1.05 + Math.max(0, pr - 4), 'text-anchor': 'middle', 'font-size': fs, class: 'ppf-tick' }, String(v))); }
     for (v = sc.y.step, gy = 1; v <= sc.y.max + 1e-9; v += sc.y.step, gy++) { if (gy % ey === 0) svg.appendChild(sv('text', { x: x0 - 6 - Math.round(pr * 0.7), y: Y(v) + fs * 0.35, 'text-anchor': 'end', 'font-size': fs, class: 'ppf-tick' }, String(v))); }
     xl.forEach(function (ln, k) {
       var t = clip(ln, fs, x1 - x0, svg, est);
@@ -781,7 +781,7 @@
     }
     var fAnch = [0.5, 0.3, 0.7, 0.18, 0.82].map(function (u) { return { x: fx1 + (fx2 - fx1) * u, y: fy1 + (fy2 - fy1) * u }; });
     want.push({ t: 'Frontier', p: fAnch[0], anchors: fAnch, cls: 'ppf-lab-f' + i, kind: 'frontier', optional: true });
-    var leaders = [];
+    var leaders = [], padPx = 3, nodesAdded = [];
     function labelEl(lines, x, y, cls) {
       var t = sv('text', { x: x, y: y, 'font-size': fs, class: cls });
       lines.forEach(function (l, k) { t.appendChild(sv('tspan', { x: x, dy: k ? Math.round(fs * 1.15) : 0 }, l)); });
@@ -797,14 +797,14 @@
       for (var yy = plot.y; yy + H <= plot.y + plot.h + 0.5; yy += step) {
         for (var xx = plot.x; xx + W <= plot.x + plot.w + 0.5; xx += step) {
           var r = { x: xx, y: yy, w: W, h: H };
-          var pad = { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 };
+          var pad = { x: r.x - padPx, y: r.y - padPx, w: r.w + 2 * padPx, h: r.h + 2 * padPx };
           if (rects.some(function (q) { return rectsHit(pad, q); })) continue;
           if (segs.some(function (sg) { return segHitsRect(sg, pad); })) continue;
           var nx = Math.min(Math.max(L.p.x, r.x), r.x + r.w), ny = Math.min(Math.max(L.p.y, r.y), r.y + r.h);
           var dd = Math.sqrt((nx - L.p.x) * (nx - L.p.x) + (ny - L.p.y) * (ny - L.p.y));
           if (dd > 14) {
             var lead = [L.p.x, L.p.y, nx, ny];
-            if (rects.some(function (q) { return leaderHitsRect(lead, q) && !(L.p.x >= q.x - 1 && L.p.x <= q.x + q.w + 1 && L.p.y >= q.y - 1 && L.p.y <= q.y + q.h + 1); })) continue;
+            if (rects.some(function (q) { return leaderHitsRect(lead, q) && !(L.p.x >= q.x - 5 && L.p.x <= q.x + q.w + 5 && L.p.y >= q.y - 5 && L.p.y <= q.y + q.h + 5); })) continue;
             if (leaders.some(function (sg) { return segsCross(lead, sg); })) continue;
           }
           var score = dd + (r.x + r.w / 2 < L.p.x ? 3 : 0) + (r.y > L.p.y ? 2 : 0);
@@ -819,7 +819,10 @@
       var d1 = o(a[0], a[1], a[2], a[3], b[0], b[1]), d2 = o(a[0], a[1], a[2], a[3], b[2], b[3]), d3 = o(b[0], b[1], b[2], b[3], a[0], a[1]), d4 = o(b[0], b[1], b[2], b[3], a[2], a[3]);
       return d1 * d2 < 0 && d3 * d4 < 0;
     }
-    want.forEach(function (L) {
+    function placeAll(list, shortFirst) {
+    var crowded = false;
+    list.forEach(function (L) {
+      L.p0 = L.p0 || L.p; L.p = L.p0;
       var one = [L.t], cut = L.t.lastIndexOf(' ('); if (cut < 0 && L.kind === 'gain') cut = L.t.indexOf(' ');
       var two = cut > 0 ? [L.t.slice(0, cut), L.t.slice(cut + 1)] : null;
       var m1 = measureLines(one, 'ppf-lab ' + L.cls), b1 = null, lines = one, m = m1, best = null;
@@ -832,6 +835,10 @@
         var m2 = measureLines(two, 'ppf-lab ' + L.cls), b2 = search(L, m2);
         if (b2 && (!b1 || b2.score + 8 < b1.score)) { lines = two; m = m2; best = b2; }
       }
+      if (shortFirst && cut > 0) {
+        var sl = [L.t.slice(0, cut)], mq = measureLines(sl, 'ppf-lab ' + L.cls), bq = search(L, mq);
+        if (bq && (!best || best.score > 40)) { lines = sl; m = mq; best = bq; }
+      }
       if (cut > 0 && (!best || best.score > 90)) {   // still nowhere good: the name alone (the numbers are in the line under the graph)
         var shortL = [L.t.slice(0, cut)], ms = measureLines(shortL, 'ppf-lab ' + L.cls), bs = search(L, ms);
         if (bs && (!best || bs.score + 8 < best.score)) { lines = shortL; m = ms; best = bs; }
@@ -840,20 +847,32 @@
       if (!best) {
         var Wf = Math.ceil(m.w) + 4, Hf = Math.ceil(m.h) + 2;
         var cand = { x: Math.min(Math.max(L.p.x + 12, plot.x), plot.x + plot.w - Wf), y: Math.min(Math.max(L.p.y - Hf - 8, plot.y), plot.y + plot.h - Hf) };
-        best = { r: { x: cand.x, y: cand.y, w: Wf, h: Hf }, d: 99, nx: cand.x, ny: cand.y, crowded: true };
+        best = { r: { x: cand.x, y: cand.y, w: Wf, h: Hf }, d: 99, nx: cand.x, ny: cand.y, crowded: true }; crowded = true;
       }
       var r2 = best.r;
       var t = labelEl(lines, r2.x + 2 - m.x, r2.y + 1 - m.y, 'ppf-lab ' + L.cls);
       t.setAttribute('data-kind', L.kind); if (best.crowded) t.setAttribute('data-crowded', '1');
-      svg.appendChild(t);
+      svg.appendChild(t); nodesAdded.push(t);
       rects.push(r2);
       if (best.d > 14) {
         var ln = sv('line', { x1: L.p.x, y1: L.p.y, x2: best.nx, y2: best.ny, class: 'ppf-leader' });
-        svg.insertBefore(ln, t);
+        svg.insertBefore(ln, t); nodesAdded.push(ln);
         leaders.push([L.p.x, L.p.y, best.nx, best.ny]);
         segs.push([L.p.x, L.p.y, best.nx, best.ny]);
       }
     });
+    return crowded;
+    }
+    /* try the labels in an order and with room; when a label that must be there has no clear place, undo and try another way */
+    var swapped = want.length > 1 && want[0].kind === 'after' ? [want[1], want[0]].concat(want.slice(2)) : want;
+    var configs = [[want, 3, false], [swapped, 3, false], [want, 1, true], [swapped, 1, true], [swapped, 0, true]];
+    for (var ci = 0; ci < configs.length; ci++) {
+      var nr = rects.length, ns = segs.length, nl = leaders.length;
+      padPx = configs[ci][1]; nodesAdded = [];
+      if (!placeAll(configs[ci][0], configs[ci][2]) || ci === configs.length - 1) break;
+      nodesAdded.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+      rects.length = nr; segs.length = ns; leaders.length = nl;
+    }
     return { x0: x0, x1: x1, y0: y0, y1: y1 };
   }
   window.__ppfDraw = drawChart;
