@@ -254,10 +254,35 @@
   .snap-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin: .2rem 0; }
   .snap-table th, .snap-table td { border-top: 1px solid var(--line); padding: .2rem .35rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
   .snap-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: none; }
+  .snap-tick { margin: 0 0 .3rem; font-size: .85rem; }
+  .snap-tick label { display: inline; margin: 0; font-weight: 400; }
+  .snap-tick input { margin-right: .35rem; }
+  .snap-tick-note { margin: 0 0 .6rem; padding: .35rem .5rem; font-size: .8rem; font-weight: 600; color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; }
+  .snap-tick-note[hidden] { display: none; }
+  .snap-status { margin: 0 0 .4rem; font-size: .8rem; color: var(--muted); }
+  .snap-status:empty { display: none; }
+  #snapBody:focus { outline: none; }
   #snapProjector { padding: .6rem .7rem; margin-bottom: .8rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card-2); }
   #snapProjector p { margin: 0 0 .5rem; font-weight: 600; }
   #snapProjector[hidden] { display: none; }
   .print-only { display: none; }
+  /* The student snapshot sheet (WG01 b): one letter page, black on white. Sized in em from the base type snapFit() picks
+     (12 pt down to 9 pt, the largest that still fits one page); written outside @media print so snapFit can measure it. */
+  #snapPrintArea.snap-sheet { font-size: 10pt; line-height: 1.3; color: #000; }
+  #snapPrintArea.snap-sheet h2 { font-size: 1.5em; margin: 0 0 .1rem; }
+  #snapPrintArea.snap-sheet .p-sub { font-size: 1em; color: #333; margin: 0 0 .5rem; }
+  #snapPrintArea.snap-sheet .snap-sec { padding: .3rem 0 .2rem; border-top: 1px solid #999; break-inside: avoid; }
+  #snapPrintArea.snap-sheet .snap-h { font-size: 1.1em; margin: 0 0 .15rem; }
+  #snapPrintArea.snap-sheet .snap-note, #snapPrintArea.snap-sheet .snap-none, #snapPrintArea.snap-sheet .snap-more, #snapPrintArea.snap-sheet .snap-keep { color: #000; font-size: 1em; margin: .1rem 0; }
+  #snapPrintArea.snap-sheet .snap-notcomplete { font-size: 1em; margin: .1rem 0; }
+  #snapPrintArea.snap-sheet .snap-sum { margin: .1rem 0 .2rem; grid-template-columns: max-content max-content max-content max-content; gap: 0 .9rem; justify-content: start; }
+  #snapPrintArea.snap-sheet .snap-sum dt { color: #000; }
+  #snapPrintArea.snap-sheet .snap-sum dd { text-align: left; }
+  #snapPrintArea.snap-sheet .snap-table { font-size: 1em; margin: .1rem 0; }
+  #snapPrintArea.snap-sheet .snap-table th, #snapPrintArea.snap-sheet .snap-table td { border: 1px solid #666; padding: .05rem .3rem; color: #000; }
+  #snapPrintArea.snap-sheet .snap-table th { font-size: .9em; }
+  #snapPrintArea.snap-sheet .snap-nothing { font-size: 1.1em; margin: .6rem 0; }
+  #snapPrintArea.snap-sheet .snap-foot { font-size: .8em; margin: .4rem 0 0; color: #000; }
   @media print {
     body { background: #fff; color: #000; padding: 0; }
     .wrap > *:not(.print-only) { display: none !important; }
@@ -265,23 +290,6 @@
     .print-only.active { display: block; }
     .print-only h2 { font-size: 1.2rem; margin-bottom: .2rem; }
     .print-only .p-sub { color: #555; font-size: .85rem; margin-bottom: .9rem; }
-    /* The student snapshot sheet (WG01 b): one letter page, black on white. */
-    .snap-sheet { font-size: 10pt; line-height: 1.3; }
-    .snap-sheet h2 { font-size: 15pt; margin: 0 0 .1rem; }
-    .snap-sheet .p-sub { margin-bottom: .5rem; }
-    .snap-sheet .snap-sec { padding: .3rem 0 .2rem; border-top: 1px solid #999; break-inside: avoid; }
-    .snap-sheet .snap-h { font-size: 11pt; margin: 0 0 .15rem; }
-    .snap-sheet .snap-by { color: #000; background: none; border: 1px solid #000; font-size: 8pt; }
-    .snap-sheet .snap-note, .snap-sheet .snap-none, .snap-sheet .snap-more, .snap-sheet .snap-keep { color: #000; font-size: 9pt; margin: .1rem 0; }
-    .snap-sheet .snap-notcomplete { font-size: 10pt; margin: .1rem 0; }
-    .snap-sheet .snap-sum { margin: .1rem 0 .2rem; grid-template-columns: max-content max-content max-content max-content; gap: 0 .9rem; justify-content: start; }
-    .snap-sheet .snap-sum dt { color: #000; }
-    .snap-sheet .snap-sum dd { text-align: left; }
-    .snap-sheet .snap-table { font-size: 9pt; margin: .1rem 0; }
-    .snap-sheet .snap-table th, .snap-sheet .snap-table td { border: 1px solid #666; padding: .05rem .3rem; color: #000; }
-    .snap-sheet .snap-table th { font-size: 8pt; }
-    .snap-sheet .snap-nothing { font-size: 11pt; margin: .6rem 0; }
-    .snap-sheet .snap-foot { font-size: 8pt; margin: .4rem 0 0; color: #000; }
     .print-only ol { font-size: 1rem; line-height: 1.9; padding-left: 1.4rem; }
     .p-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
     .p-table th, .p-table td { border: 1px solid #666; padding: .35rem .4rem; }
@@ -582,29 +590,6 @@
     </div>
 
     <div class="viewer">
-      <div class="card" id="snapshotCard">
-        <div class="card-title">Student snapshot</div>
-        <p class="hint">One student's attendance, missing work and family contacts on one page, for a conference. It only reads what the other tools already hold: nothing is typed, saved or sent, and no student is kept when you leave.</p>
-        <label for="snapStudent">Student</label>
-        <select id="snapStudent"><option value="">Choose a student&hellip;</option></select>
-        <label for="snapRange">Dates</label>
-        <select id="snapRange">
-          <option value="30d">Last 30 days</option>
-          <option value="year">This school year</option>
-          <option value="all">All dates</option>
-        </select>
-        <div class="btn-row" style="margin-bottom:.7rem;">
-          <button class="small" id="snapPrintBtn" type="button" disabled>Print snapshot</button>
-          <button class="secondary small" id="snapPreviewBtn" type="button" disabled>Preview pages</button>
-        </div>
-        <div id="snapProjector" hidden>
-          <p>Hidden while Command Center is in projector mode.</p>
-          <button class="secondary small" id="snapShowHereBtn" type="button">Show here</button>
-        </div>
-        <div id="snapBody" aria-live="polite"></div>
-        <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and anything that could belong to another student, and says so where something is missing.</p>
-      </div>
-
       <div class="card">
         <div class="card-title">This roster</div>
         <div class="stat-grid" id="statGrid"></div>
@@ -617,6 +602,32 @@
         <div class="card-title">All saved rosters</div>
         <ul class="roster-list" id="allRosters"></ul>
         <p class="empty-hint" id="emptyHint" style="display:none;">No rosters saved yet &mdash; add one on the left.</p>
+      </div>
+
+      <div class="card" id="snapshotCard">
+        <div class="card-title">Student snapshot</div>
+        <p class="hint">One student's attendance, missing work and family contacts on one page, for a conference. It only reads what the other tools already hold: nothing is typed, saved or sent, and no student is kept when you leave.</p>
+        <label for="snapStudent">Student</label>
+        <select id="snapStudent" autocomplete="off"><option value="">Choose a student&hellip;</option></select>
+        <label for="snapRange">Dates</label>
+        <select id="snapRange" autocomplete="off">
+          <option value="30d">Last 30 days</option>
+          <option value="year">This school year</option>
+          <option value="all">All dates</option>
+        </select>
+        <div class="btn-row" style="margin-bottom:.7rem;">
+          <button class="small" id="snapPrintBtn" type="button" disabled>Print snapshot</button>
+          <button class="secondary small" id="snapPreviewBtn" type="button" disabled>Preview pages</button>
+        </div>
+        <p class="snap-tick"><label><input type="checkbox" id="snapOutcomes" autocomplete="off" disabled> Print what was said in family contacts</label></p>
+        <p class="snap-tick-note" id="snapOutcomesNote" hidden>These notes print word for word. Read them first.</p>
+        <div id="snapProjector" hidden>
+          <p>Hidden while Command Center is in projector mode.</p>
+          <button class="secondary small" id="snapShowHereBtn" type="button">Show here</button>
+        </div>
+        <p class="snap-status" id="snapStatus" role="status" aria-live="polite"></p>
+        <div id="snapBody" tabindex="-1"></div>
+        <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and anything that could belong to another student, and says so where something is missing.</p>
       </div>
 
       <div class="card">
@@ -2028,7 +2039,7 @@
         delete archive[name];
         saveArchive(archive);
         dropRecordRoster(name);
-        var remaining = Object.keys(all);
+        var remaining = Object.keys(loadAll());
         currentName = null;
         if (remaining.length) loadRosterByName(remaining[0]); else clearEditor();
         showMsg('Deleted "' + name + '".', true);
@@ -2053,6 +2064,8 @@
     currentName = newName;
     renderArchivedList();
     refreshSwitcher();
+    if (SNAP.picked && SNAP.picked.rosterName === from) SNAP.picked.rosterName = newName;   // the same class under a new name: the same child
+    if (typeof snapSync === 'function') snapSync();   // the child's page follows the new class name, or says why it is empty
     showMsg('Renamed to "' + newName + '". Tools that already loaded this roster keep their own copy under the old name until you re-load it there.', true);
   });
 
@@ -2393,6 +2406,7 @@
   }
 
   els.printBtn.addEventListener('click', function () {
+    if (typeof snapClosePreviewAndSheet === 'function') snapClosePreviewAndSheet();   // a child's page never rides along on the class list, even if afterprint never fires
     if (activeTab === 'text') { adoptNames(parseNames(els.namesInput.value).names); renderStudents(); }
     var names = currentNames();
     if (!names.length) { showMsg('Nothing to print yet — add some names first.'); return; }
@@ -2903,9 +2917,9 @@
      sources are decided in Tools/class-roster-hub/snapshot-view.js (the printed sheet never carries a flag, a note
      that names a class, or an entry held back as maybe another student's). */
   var SETTINGS_KEY = 'gvb-command-center:settings';   // 010's: projector true hides the body (decision A2)
-  var SNAP = { picked: null, kind: '30d', showHeld: false, override: false, sig: '#', previewing: null };
+  var SNAP = { picked: null, kind: '30d', showHeld: false, override: false, sig: '#', previewing: null, key: '' };
   var snapEls = {};
-  ['snapStudent', 'snapRange', 'snapBody', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
+  ['snapshotCard', 'snapStudent', 'snapRange', 'snapBody', 'snapStatus', 'snapOutcomes', 'snapOutcomesNote', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
     .forEach(function (id) { snapEls[id] = document.getElementById(id); });
 
   function snapRead(key) {
@@ -2930,6 +2944,7 @@
     var area = snapEls.snapPrintArea;
     area.textContent = '';
     area.classList.remove('active');
+    area.style.removeProperty('font-size');
     var pk = document.getElementById('pk-page-style');   // the @page rule setPage() wrote: the roster's own print goes back to what it was
     if (pk && pk.parentNode) pk.parentNode.removeChild(pk);
     var rs = document.documentElement.style;
@@ -2946,9 +2961,18 @@
     snapClearSheet();
     snapEls.snapStudent.value = '';
     snapEls.snapBody.textContent = '';
+    snapEls.snapStatus.textContent = '';
+    snapEls.snapOutcomes.checked = false; snapEls.snapOutcomes.disabled = true; snapEls.snapOutcomesNote.hidden = true;
+    snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = true;
+    SNAP.key = '';
   }
+  /* The dates box is read each time something is drawn: the browser may restore it after Back, so SNAP.kind is never trusted. */
+  function snapKind() { return ({ '30d': '30d', year: 'year', all: 'all' })[snapEls.snapRange.value] || '30d'; }
+  function snapRangeWords() { return ({ '30d': 'last 30 days', year: 'this school year', all: 'all dates' })[snapKind()]; }
+  function snapVisible(el) { return !!el && el.isConnected && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
   function snapResults(showHeld) {
     var p = SNAP.picked, today = StudentFlags.dayKey();
+    SNAP.kind = snapKind();
     var rg = StudentSnapshot.rangeFor(SNAP.kind, today);
     var ctx = { read: snapRead, today: today, range: rg };
     var who = { id: p.id, name: p.name, rosterName: p.rosterName };
@@ -2960,13 +2984,32 @@
     return { res: res, today: today, range: rg };
   }
   function snapDraw() {
+    var had = snapEls.snapshotCard.contains(document.activeElement);
     var hide = snapHidden(), p = SNAP.picked;
     snapEls.snapProjector.hidden = !hide;
     var show = !!p && !hide;
-    snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = !show;
-    if (!show) { snapEls.snapBody.textContent = ''; if (!p) snapClearSheet(); else snapClosePreviewAndSheet(); return; }
-    var r = snapResults(SNAP.showHeld);
-    SnapshotView.render(document, snapEls.snapBody, SnapshotView.model(r.res, { audience: 'screen', today: r.today, showHeld: SNAP.showHeld }), 'screen');
+    snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = snapEls.snapOutcomes.disabled = !show;
+    snapEls.snapOutcomesNote.hidden = !(show && snapEls.snapOutcomes.checked);
+    if (!show) {
+      snapEls.snapBody.textContent = ''; snapEls.snapStatus.textContent = ''; SNAP.key = '';
+      if (!p) snapClearSheet(); else snapClosePreviewAndSheet();
+    } else {
+      var r = snapResults(SNAP.showHeld);
+      var status = 'Snapshot of ' + p.name + ', ' + snapRangeWords();
+      var m = SnapshotView.model(r.res, { audience: 'screen', today: r.today, showHeld: SNAP.showHeld });
+      var key = status + '\u0001' + JSON.stringify(m);
+      if (key !== SNAP.key || !snapEls.snapBody.firstChild) {   // nothing is redrawn (or announced) unless this child's page changed
+        if (SNAP.key !== '') snapClosePreviewAndSheet();       // the child's data changed under an open preview: it is stale
+        SnapshotView.render(document, snapEls.snapBody, m, 'screen');
+        SNAP.key = key;
+      }
+      if (snapEls.snapStatus.textContent !== status) snapEls.snapStatus.textContent = status;
+    }
+    // focus stays on something in sight: what held it was redrawn away or hidden
+    if (had && !(snapEls.snapshotCard.contains(document.activeElement) && snapVisible(document.activeElement))) {
+      var to = show ? snapEls.snapBody : (hide ? snapEls.snapShowHereBtn : snapEls.snapStudent);
+      try { to.focus({ preventScroll: true }); } catch (e) { to.focus(); }
+    }
   }
   function snapClosePreviewAndSheet() { snapClosePreview(); snapClearSheet(); }
   function snapSync() {
@@ -2995,13 +3038,19 @@
     snapCandidates().forEach(function (c) { if (c.id === id) found = c; });
     snapClosePreview(); snapClearSheet();
     SNAP.showHeld = false;
+    snapEls.snapOutcomes.checked = false;   // what was said in family contacts never carries over to the next child
+    SNAP.key = '';
     SNAP.picked = found ? { id: found.id, name: found.name, rosterName: currentName } : null;
     snapDraw();
   });
   snapEls.snapRange.addEventListener('change', function () {
-    SNAP.kind = ({ '30d': '30d', year: 'year', all: 'all' })[snapEls.snapRange.value] || '30d';
+    SNAP.kind = snapKind();
     SNAP.showHeld = false;
     snapClosePreview(); snapClearSheet();
+    snapDraw();
+  });
+  snapEls.snapOutcomes.addEventListener('change', function () {
+    snapClosePreview(); snapClearSheet();   // the sheet is built again with the tick as it is now
     snapDraw();
   });
   snapEls.snapBody.addEventListener('click', function (e) {
@@ -3011,7 +3060,7 @@
     var w = snapEls.snapBody.querySelector('[data-snap="held-warning"]');
     if (w) { w.setAttribute('tabindex', '-1'); w.focus(); }
   });
-  snapEls.snapShowHereBtn.addEventListener('click', function () { SNAP.override = true; snapDraw(); });
+  snapEls.snapShowHereBtn.addEventListener('click', function () { SNAP.override = true; snapDraw(); snapEls.snapStudent.focus(); });
 
   /* The sheet: a letter page through PrintKit into #snapPrintArea (a child of <body>, apart from the roster's #printArea). */
   function snapBuildSheet() {
@@ -3021,7 +3070,7 @@
     var p = SNAP.picked, full = function (iso) { return SnapshotView.formatDate(iso, '1900-01-01'); };
     var rangeWords = SNAP.kind === 'all' ? 'All dates' : (SNAP.kind === 'year' ? 'This school year' : 'Last 30 days') +
       (r.range && r.range.from ? ' (' + full(r.range.from) + ' to ' + full(r.range.to) + ')' : '');
-    var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, name: p.name });
+    var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, name: p.name, printOutcomes: snapEls.snapOutcomes.checked });
     var area = snapEls.snapPrintArea;
     document.getElementById('printArea').classList.remove('active');   // a roster printed earlier leaves its class list switched on: it must not ride along on a child's page
     area.textContent = '';
@@ -3033,8 +3082,22 @@
     SnapshotView.render(document, box, m, 'print');
     area.appendChild(box);
     PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
+    snapFit(area);
     area.classList.add('active');
     return true;
+  }
+  /* The type of the sheet: the largest of 12, 11.5 ... 9 pt at which the page still fits one letter page (10 in of height, 6% spare), never under 9. */
+  function snapFit(area) {
+    var st = area.style, sizes = [12, 11.5, 11, 10.5, 10, 9.5, 9], limit = 0.94 * 10 * 96, chosen = 9, i;
+    var tmp = { display: 'block', position: 'absolute', visibility: 'hidden', left: '0', top: '0', width: '7.5in' };
+    Object.keys(tmp).forEach(function (k) { st.setProperty(k, tmp[k]); });
+    for (i = 0; i < sizes.length; i++) {
+      st.setProperty('font-size', sizes[i] + 'pt');
+      if (area.offsetHeight <= limit) { chosen = sizes[i]; break; }
+    }
+    Object.keys(tmp).forEach(function (k) { st.removeProperty(k); });
+    st.setProperty('font-size', chosen + 'pt');
+    return chosen;
   }
   snapEls.snapPrintBtn.addEventListener('click', function () { if (snapBuildSheet()) window.print(); });
   snapEls.snapPreviewBtn.addEventListener('click', function () {
@@ -3047,6 +3110,13 @@
   });
   window.addEventListener('afterprint', snapClearSheet);
   window.addEventListener('pagehide', function () { snapReset(); });
+  /* Back/forward: the browser may bring back the student and the dates it remembered. The card starts over, from the page cache or not. */
+  function snapStart() {
+    snapEls.snapRange.value = '30d'; SNAP.kind = '30d'; SNAP.override = false;
+    snapReset();
+    snapSync();
+  }
+  window.addEventListener('pageshow', function () { snapStart(); setTimeout(snapStart, 0); });
   els.stuList.addEventListener('input', function (e) { if (e.target && e.target.classList && e.target.classList.contains('nm')) snapSync(); });
   /* Another tab: Command Center's projector switch, or a tool this page reads. */
   var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY];

@@ -10,7 +10,7 @@
 //   - the full student: every source, the flags (screen only), the caps and "+N more", links to the tools;
 //   - a name two children share: contacts held back on screen with 'Show them anyway', the warning above the
 //     entries, 'Matched by name', closed by the next student, the range, a reload; never on the sheet;
-//   - the sheet: no flag, no class name, no note, 'Not complete: ask the teacher' for what is held back, the
+//   - the sheet: no flag, no class name, no note, 'Some records are not shown here. We can go over them together.' for what is held back, the
 //     200-day sentence, a kind page for a child with nothing, ONE page for the full student (Preview pages and
 //     Chromium's own PDF agree), the same with Print, the roster's own print unchanged;
 //   - privacy: no key written, not in the share link, the CSV, document.title; wiped at once when the roster, the
@@ -54,11 +54,12 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
 /* ── 1. nobody chosen ─────────────────────────────────────────────────── */
 {
   const { page } = await open();
-  const card = await page.evaluate(() => { const c = document.getElementById('snapshotCard').getBoundingClientRect(), r = document.querySelector('.editor .card').getBoundingClientRect(); return { cTop: c.top, rTop: r.top, rBottom: r.bottom }; });
+  const cards = await page.evaluate(() => [...document.querySelectorAll('.viewer > .card')].map(c => [c.querySelector('.card-title').textContent, Math.round(c.getBoundingClientRect().top)]));
   eq(await body(page), '', 'nobody chosen: nothing shown');
   eq(await page.inputValue('#snapStudent'), '', 'nobody chosen: the picker is on its first line');
   eq([await page.isDisabled('#snapPrintBtn'), await page.isDisabled('#snapPreviewBtn')], [true, true], 'nobody chosen: Print and Preview are off');
-  ok(card.rTop < 400 && card.cTop < 400, `the roster stays on the first screen beside the card (roster top ${card.rTop}, card top ${card.cTop})`);
+  eq(cards.map(c => c[0]).slice(0, 3), ['This roster', 'All saved rosters', 'Student snapshot'], 'the card is below "This roster" and "All saved rosters": the page looks as it did');
+  ok(cards[0][1] < 300 && cards[1][1] < 700, `the first screen is as on main (This roster top ${cards[0][1]}, All saved rosters top ${cards[1][1]})`);
   const opts = await page.$$eval('#snapStudent option', o => o.map(x => x.textContent));
   eq(opts, ['Choose a student…', 'Marco Polo', 'Ada Lovelace', 'Mansa Musa', 'Sam Lee', 'Ida B Wells', 'Zheng He'], 'the picker holds this roster only');
   const keysBefore = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort()));
@@ -110,7 +111,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   ok(/Marco Polo/.test(sheet) && /Period 2 Geography/.test(sheet) && /Printed/.test(sheet) && /Last 30 days/.test(sheet), 'sheet: header has the name, class, range and printed date');
   ok(!/Do not cold call|Absent today|Only on your screen/.test(sheet), 'sheet: no flag');
   ok(/\+2 more/.test(sheet) && /\+4 more|\+3 more/.test(sheet), 'sheet: +N more from the totals');
-  ok(/Matched by name/.test(sheet), 'sheet: matched by name stands beside contacts');
+  ok(!/Matched by name/.test(sheet), "sheet: 'Matched by name' is the teacher's, never on paper");
   eq(await page.title(), titleBefore, 'document.title is not the child\'s name while the preview is open');
   await closePreview(page);
   eq(await page.evaluate(() => document.getElementById('snapPrintArea').textContent), '', 'wiped after Preview is closed');
@@ -161,7 +162,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   // the sheet
   await page.click('#snapPreviewBtn'); await settle(page, 600);
   let sheet = await sheetText(page);
-  ok(/Not complete: ask the teacher/.test(sheet), "sheet: 'Not complete: ask the teacher' for the held back source");
+  ok(/Some records are not shown here\. We can go over them together\./.test(sheet) && !/Not complete|ask the teacher/.test(sheet), "sheet: the teacher's own words for the held back source");
   ok(!/Period 4|Civics|Left a message|Sent a reminder|names only/.test(sheet), 'sheet: no other class and no entry');
   await closePreview(page);
   // show anyway
@@ -175,7 +176,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   // still never on the sheet
   await page.click('#snapPrintBtn'); await settle(page, 150);
   sheet = await sheetText(page);
-  ok(/Not complete/.test(sheet) && !/Left a message|Sent a reminder|another student of the same name/.test(sheet), 'sheet: shown on the screen, still not on the paper');
+  ok(/Some records are not shown here/.test(sheet) && !/Left a message|Sent a reminder|another student of the same name/.test(sheet), 'sheet: shown on the screen, still not on the paper');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   // closes with the range
   await page.selectOption('#snapRange', 'all'); await settle(page, 150);
@@ -196,12 +197,19 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
 {
   const { page } = await open();
   await stubPrint(page);
-  await pick(page, 'Ida B Wells');
+  await page.selectOption('#rosterSwitch', 'Period 4 Civics'); await settle(page, 300);
+  await pick(page, 'Hypatia Alexandria');
   await page.click('#snapPrintBtn'); await settle(page, 150);
   let sheet = await sheetText(page);
-  ok(/Nothing is recorded for Ida B Wells/.test(sheet) && !/Absent today|Yes/.test(sheet), 'sheet: a child with nothing gets one kind sentence, and no flag');
+  ok(/Nothing is recorded for Hypatia Alexandria/.test(sheet) && !/Absent today|Yes/.test(sheet), 'sheet: a child with nothing gets one kind sentence, and no flag');
   eq(await page.$$eval('#snapPrintArea table', t => t.length), 0, 'sheet: no empty tables');
   eq(pdfPages(await page.pdf({ preferCSSPageSize: true })), 1, 'sheet: the child with nothing is one page');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await page.selectOption('#rosterSwitch', 'Period 2 Geography'); await settle(page, 300);
+  await pick(page, 'Ida B Wells');
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  sheet = await sheetText(page);
+  ok(/No attendance was marked for these dates/.test(sheet) && !/Nothing is recorded|0 absences/.test(sheet), 'sheet: a child in 123 with no day marked is a gap, not an empty record');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await pick(page, 'Mansa Musa');
   await page.click('#snapPrintBtn'); await settle(page, 150);
@@ -264,6 +272,175 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   eq([await body(page), await page.evaluate(() => document.getElementById('snapPrintArea').textContent), await page.isDisabled('#snapPrintBtn'), await page.isVisible('#snapProjector')], ['', '', true, true], 'projector switched on in another tab: hidden at once, sheet wiped, Print off');
   await other.close(); await page.close();
 }
+
+/* ── 10. fix pass 1 ─────────────────────────────────────────────────────── */
+const errors = [];
+const watch = page => page.on('pageerror', e => errors.push(e.message));
+const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('snapPrintArea')).fontSize) * 0.75);
+{   // A, B, C, E: the notes, matched by name, the type, the screen says what the sheet says
+  const { page } = await open();
+  watch(page); await stubPrint(page);
+  await pick(page, 'Marco Polo');
+  eq([await page.isChecked('#snapOutcomes'), await page.isVisible('#snapOutcomesNote')], [false, false], 'A: the tick starts off, and no warning line');
+  ok(/monsoon map/.test(await body(page)), 'A: the screen shows what was said, as before');
+  ok(/Check-in|Missing work/.test(await body(page)), 'A: ... and the reasons');
+  eq(await previewCount(page), 1, 'A: Preview pages = 1');
+  let sheet = await sheetText(page);
+  ok(!/monsoon|Reached|Outcome|Follow-ups/i.test(sheet) && /Check-in/.test(sheet) && /Phone call|Email/.test(sheet), 'A: by default only date, method and reason of a contact; never the follow-ups');
+  ok((await typeNow(page)) >= 9, 'C: the full child is never under 9 pt');
+  await closePreview(page);
+  await page.check('#snapOutcomes'); await settle(page, 100);
+  eq(await page.innerText('#snapOutcomesNote'), 'These notes print word for word. Read them first.', 'A: the tick shows the warning line beside it');
+  eq(await previewCount(page), 1, 'A: with the tick on the full child still fits one page');
+  sheet = await sheetText(page);
+  ok(/monsoon map/.test(sheet) && /Outcome/.test(sheet) && !/Follow-ups/.test(sheet), 'A: the Preview shows exactly what will print: the outcome column, still no follow-ups');
+  await page.check('#snapOutcomes').catch(() => {});
+  await closePreview(page);
+  await pick(page, 'Ada Lovelace');
+  eq([await page.isChecked('#snapOutcomes'), await page.isVisible('#snapOutcomesNote')], [false, false], 'A: the tick is off each time a student is chosen');
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  sheet = await sheetText(page);
+  ok(!/Shared a kind note/.test(sheet) && /Good news/.test(sheet), 'A: the next child prints without the notes');
+  ok(!/Matched by name/.test(sheet), "B: 'Matched by name' is not on paper");
+  ok(/Matched by name/.test(await body(page)), 'B: ... and is on the screen');
+  ok((await typeNow(page)) >= 10.5, 'C: a half empty page prints at 10.5 pt or more');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await pick(page, 'Ida B Wells');
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  ok((await typeNow(page)) >= 11.5, 'C: a nearly empty page prints large');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  ok(/No attendance was marked for these dates\./.test(await body(page)) && !/0 absences/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'E: the screen says what the sheet says when no day is marked');
+  await page.close();
+}
+{   // F, 9: a child in three classes; section column only then; one page, with and without the notes, one line per class
+  const extra = `
+    const al = JSON.parse(localStorage.getItem('alc_v1')), mw = JSON.parse(localStorage.getItem('mwt_v1'));
+    ['Period 5 Art', 'Period 6 Music'].forEach((cls, k) => {
+      const days = {};
+      for (let n = 1; n <= 9; n++) days[iso(n * 2 + k)] = { a: { [ids.marco]: n % 2 ? 'A' : 'T' }, l: {} };
+      al.data.sections[cls] = { rosterName: cls, students: [{ id: ids.marco, name: 'Marco Polo' }], days };
+      const assignments = [], cells = {};
+      for (let n = 0; n < 7; n++) { assignments.push({ id: 'k' + k + n, title: 'Project ' + cls + ' ' + n, due: iso(n * 3 + 1) }); cells['k' + k + n] = { [ids.marco]: 'M' }; }
+      mw.data.sections[cls] = { rosterName: cls, students: [{ id: ids.marco, name: 'Marco Polo' }], assignments, cells };
+    });
+    localStorage.setItem('alc_v1', JSON.stringify(al)); localStorage.setItem('mwt_v1', JSON.stringify(mw));`;
+  const { page } = await open({ extra });
+  watch(page); await stubPrint(page);
+  await pick(page, 'Marco Polo');
+  eq(await previewCount(page), 1, '9: a child in three classes: Preview pages = 1');
+  let sheet = await sheetText(page);
+  eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] th', t => t.length), 3, 'F: several classes: the Section column is there');
+  eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] dt', t => t.length), 3, '9: one summary line per class');
+  ok((await typeNow(page)) >= 9, '9: never under 9 pt');
+  await closePreview(page);
+  await page.check('#snapOutcomes');
+  eq(await previewCount(page), 1, '9: ... with the notes on too');
+  await closePreview(page);
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  eq(pdfPages(await page.pdf({ preferCSSPageSize: true })), 1, "9: Chromium's PDF of three classes with the notes is 1 page");
+  await page.close();
+  const one = await open(); await stubPrint(one.page); await pick(one.page, 'Marco Polo'); await one.page.click('#snapPrintBtn'); await settle(one.page, 150);
+  eq(await one.page.$$eval('#snapPrintArea section[data-source="attendance"] th', t => t.length), 2, 'F: one class: no Section column');
+  await one.page.close();
+}
+{   // G and 6: a class with no assignment; no entry under a shared name
+  const extra = `
+    const mw = JSON.parse(localStorage.getItem('mwt_v1'));
+    mw.data.sections['Period 9 Lab'] = { rosterName: P2, students: [{ id: ids.ida, name: 'Ida B Wells' }], assignments: [], cells: {} };
+    localStorage.setItem('mwt_v1', JSON.stringify(mw));
+    localStorage.setItem('pcl_entries_v1', JSON.stringify(JSON.parse(localStorage.getItem('pcl_entries_v1')).filter(e => e.student !== 'Sam Lee')));`;
+  const { page } = await open({ extra });
+  watch(page); await stubPrint(page);
+  await pick(page, 'Ida B Wells');
+  ok(/No assignments are entered for this class/.test(await page.innerText('#snapBody section[data-source="missing"]')) && !/0 assignments/.test(await page.innerText('#snapBody section[data-source="missing"]')), 'G: the screen says no assignments are entered');
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  let sheet = await sheetText(page);
+  ok(/No assignments are entered for this class/.test(sheet) && !/0 assignments|Nothing is recorded/.test(sheet), 'G: the sheet says it too, and does not call the child empty');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await pick(page, 'Sam Lee');
+  eq(await page.isVisible('#snapShowHeldBtn'), false, "6: no 'Show them anyway' when there is no entry to show");
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  sheet = await sheetText(page);
+  ok(/No record found/.test(sheet) && !/Some records are not shown here/.test(await page.evaluate(() => document.querySelector('#snapPrintArea section[data-source="contacts"]').innerText)), '6: contacts with no entry under the name are "No record found", whatever the rosters hold');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await page.close();
+}
+{   // 2: Back
+  const { page } = await open();
+  watch(page);
+  await pick(page, 'Marco Polo');
+  await page.selectOption('#snapRange', 'all'); await settle(page, 100);
+  await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goBack({ waitUntil: 'domcontentloaded' }); await settle(page, 700);
+  eq([await page.inputValue('#snapRange'), await page.inputValue('#snapStudent'), await body(page)], ['30d', '', ''], '2: after Back the card starts over: nobody, 30 days');
+  await pick(page, 'Marco Polo');
+  eq(await page.innerText('#snapStatus'), 'Snapshot of Marco Polo, last 30 days', '2: the status line says what the card reads');
+  await stubPrint(page);
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  ok(/Last 30 days/.test(await sheetText(page)) && (await page.inputValue('#snapRange')) === '30d', '2: the box and the sheet agree');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  // the box set from outside the card (what a restore does): the card reads it each time it draws
+  await page.evaluate(() => { document.getElementById('snapRange').value = 'all'; });
+  await page.evaluate(() => document.querySelector('.stu-row:nth-child(2) input.nm').dispatchEvent(new Event('input', { bubbles: true }))); await settle(page, 100);
+  eq(await page.innerText('#snapStatus'), 'Snapshot of Marco Polo, all dates', '2: the card reads the box each time it draws');
+  await page.close();
+}
+{   // 3: delete the class; 4: the two prints; 5: rename
+  const { page } = await open();
+  watch(page);
+  await page.evaluate(() => { window.__log = []; window.print = () => { window.__log.push([document.getElementById('snapPrintArea').classList.contains('active'), document.getElementById('printArea').classList.contains('active'), document.getElementById('snapPrintArea').textContent.length > 0]); }; });
+  await pick(page, 'Marco Polo');
+  await page.click('#snapPrintBtn'); await settle(page, 100);          // no afterprint, ever
+  await page.click('#printBtn'); await settle(page, 100);
+  await page.click('#snapPrintBtn'); await settle(page, 100);
+  eq(await page.evaluate(() => window.__log), [[true, false, true], [false, true, false], [true, false, true]], "4: the roster's Print clears the child's page first, and the child's page the roster's (no afterprint)");
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await page.fill('#rosterName', 'Period 2 Geo'); await page.click('#renameBtn'); await settle(page, 200);
+  eq(await page.innerText('#snapStatus'), 'Snapshot of Marco Polo, last 30 days', '5: after a rename the card still shows the child');
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  ok(/Period 2 Geo\b/.test(await sheetText(page)) && !/Period 2 Geography/.test(await sheetText(page)), '5: the first Print after the rename works, under the new name');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await page.click('#deleteRosterBtn'); await page.click('#confirmOkBtn'); await settle(page, 300);
+  eq(errors, [], '3: deleting a class throws nothing');
+  eq([await body(page), await page.inputValue('#snapStudent'), await page.innerText('#snapStatus'), await sheetText(page)], ['', '', '', ''], '3: deleting a class takes the child off the screen and the sheet');
+  eq(await page.$$eval('#snapStudent option', o => o.map(x => x.textContent)), ['Choose a student…', 'Sam Lee', 'Hypatia Alexandria'], '3: the picker holds the roster that is open now');
+  await page.close();
+}
+{   // 7, 8 and the other-tab roster edit
+  const { page } = await open();
+  watch(page);
+  await pick(page, 'Marco Polo');
+  eq([await page.getAttribute('#snapBody', 'aria-live'), await page.getAttribute('#snapStatus', 'role')], [null, 'status'], '7: the live region is a short status line, not the whole page');
+  await page.evaluate(() => { document.querySelector('#snapBody section').__mark = 1; });
+  await page.evaluate(() => document.querySelector('.stu-row:nth-child(3) input.nm').dispatchEvent(new Event('input', { bubbles: true }))); await settle(page, 100);
+  eq(await page.evaluate(() => document.querySelector('#snapBody section').__mark), 1, '7: typing in another field does not redraw the child');
+  const other = await page.context().newPage();
+  await other.goto(PAGE, { waitUntil: 'domcontentloaded' });
+  await page.focus('#snapBody a');
+  await other.evaluate(() => localStorage.setItem('alc_v1', localStorage.getItem('alc_v1') + ' ')); await settle(page, 250);
+  eq(await page.evaluate(() => [document.querySelector('#snapBody section').__mark, document.activeElement.tagName]), [1, 'A'], "8: another tab's save of nothing new redraws nothing and keeps the focus");
+  await other.evaluate(() => { const e = JSON.parse(localStorage.getItem('pcl_entries_v1')); e.push({ id: 'zz1', student: 'Marco Polo', date: new Date().toISOString().slice(0, 10), method: 'Email', reason: 'Late news', initials: 'T', outcome: 'x' }); localStorage.setItem('pcl_entries_v1', JSON.stringify(e)); }); await settle(page, 250);
+  ok(/Late news/.test(await body(page)) || /8 contacts/.test(await body(page)), "7: this child's own data changed in another tab: redrawn");
+  eq(await page.evaluate(() => { const a = document.activeElement; return a.id === 'snapBody' || !!a.closest('#snapBody'); }), true, '8: the focus is still on something of the card in sight');
+  // the roster edited in another tab: the child is renamed there
+  await other.evaluate(() => {
+    const r = JSON.parse(localStorage.getItem('np_rosters')); r['Period 2 Geography'] = r['Period 2 Geography'].map(n => n === 'Marco Polo' ? 'Marco Polo Jr' : n); localStorage.setItem('np_rosters', JSON.stringify(r));
+    const c = JSON.parse(localStorage.getItem('crh_students_v1')); c.rosters['Period 2 Geography'].students.forEach(s => { if (s.name === 'Marco Polo') s.name = 'Marco Polo Jr'; }); localStorage.setItem('crh_students_v1', JSON.stringify(c));
+  });
+  await settle(page, 300);
+  eq([await body(page), await page.inputValue('#snapStudent'), await sheetText(page)], ['', '', ''], 'the roster edited in another tab: the old child is gone at once');
+  await other.close(); await page.close();
+}
+{   // 8: Show here
+  const { page } = await open({ projector: true });
+  watch(page);
+  await pick(page, 'Marco Polo');
+  await page.focus('#snapShowHereBtn');
+  await page.click('#snapShowHereBtn'); await settle(page, 150);
+  eq(await page.evaluate(() => document.activeElement.id), 'snapStudent', "8: after 'Show here' the focus is on the picker, in sight");
+  await page.close();
+}
+eq(errors, [], 'no page error in any of these');
 
 /* ── 9. fits: no sideways scroll and every text inside its box ─────────── */
 for (const [w, h] of [[1280, 720], [1024, 768], [360, 800]]) {
