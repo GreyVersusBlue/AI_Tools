@@ -122,7 +122,7 @@ try {
   eq(await page.evaluate(() => ['tilt', 'nu', 'obs', 'goEclipse'].map(id => document.querySelector('[data-sim-control="' + id + '"]').hidden)), [true, true, true, true], 'the tilt, node, observer and eclipse controls are away');
   eq(await page.evaluate(() => document.getElementById('tideNote').hidden), false, 'the note about the invented harbor shows');
   const note = await page.textContent('#tideNote');
-  ok(/invented/.test(note) && /real tides depend on the coast/.test(note) && /50 minutes later each day/.test(note) && /where it is at noon/.test(note), 'the note: invented, the coast, 50 minutes, the Moon at noon: ' + note);
+  ok(/invented/.test(note) && /real tides depend on the coast/.test(note) && /on average high tide comes about 50 minutes later each day/.test(note) && /where it is at noon/.test(note), 'the note: invented, the coast, 50 minutes, the Moon at noon: ' + note);
   ok(/both sides of Earth/.test(note) && /stronger on the near side and weaker on the far side/.test(note), 'the note says both sides bulge, and why, in the honest words');
   ok(!/centrifugal|pulls the Earth away|pulls Earth away/i.test(await page.content()), 'the page never says centrifugal force or that the Moon pulls the Earth away');
   ok(!/metre/i.test(await page.content()), 'American spelling: the page says meters, never metres');
@@ -338,6 +338,7 @@ try {
       return out;
     }, e);
     ok(r.total < 0.5 && r.moon < 0.5 && r.sun < 0.5, `e ${e}: the drawn total, Moon's and Sun's curves are the model's (worst ${r.total}, ${r.moon}, ${r.sun} units off)`);
+    ok((await readout('range')).includes({ spring: 'big', neap: 'small', between: 'changing' }[r.words[2]]), `e ${e}: the side column's Range row has the same word: ` + await readout('range'));
     eq(r.span, [516, 846], `e ${e}: the curve spans the graph, 3 a.m. to 3 a.m.`);
     ok(r.water < 0.3 && r.moonB < 0.3 && r.sunB < 0.3, `e ${e}: the drawn water and the two bulges are the model's, not mirrored, not another size (${r.water}, ${r.moonB}, ${r.sunB})`);
     ok(r.moonAt[0] < 0.2 && r.moonAt[1] < 0.2, `e ${e}: the Moon is drawn where the angle says`);
@@ -387,6 +388,28 @@ try {
   ok(/a curve cut off by the edge of the graph is not a tide/.test(sheet.all), 'the sheet says that a curve cut by the edge is not a tide');
   ok(sheet.invented, 'the sheet says once that Gull Harbor is invented and real tides depend on the coast');
   ok(/In between: the range between high and low is growing toward spring tides/.test(sheet.keyText) && /stronger on the near side and weaker on the far side/.test(sheet.keyText) && !/centrifugal/i.test(sheet.all), 'the key has the day\'s words and the honest line about the near and far side, no centrifugal force');
+  /* recheck of 2026-12-25: the key's times say which are highs and which are lows (60: one high, 135: two and two), the 50 minutes are an average,
+     and no words of either graph leave its picture (they were cut under DejaVu) */
+  for (const e of [0, 60, 90, 135, 200, 318]) {
+    await goTides(e);
+    await page.evaluate(() => window.sheet.render());
+    await page.emulateMedia({ media: 'print' });
+    const k = await page.evaluate(e => {
+      const M = MoonModel, d = M.tideDay(e), line = [...document.querySelectorAll('#printArea .mp-key p')].filter(p => /^Highs and lows:/.test(p.textContent))[0].textContent;
+      const [, hi, lo] = line.match(/^Highs and lows: High: (.*) Low: (.*)$/) || [null, '', ''];
+      const cut = [];
+      document.querySelectorAll('#printArea .mp-sheetgraph svg').forEach(svg => svg.querySelectorAll('text').forEach(t => { const b = t.getBBox(); if (!b.width || b.x < 0 || b.x + b.width > 640 || b.y < -4 || b.y + b.height > 304) cut.push(t.textContent + ' ' + [b.x, b.x + b.width].map(Math.round)); }));
+      return { line, cut, hi: d.highs.every(p => hi.includes(M.clockOf(p.t))) && !d.lows.some(p => hi.includes(M.clockOf(p.t) + ' (')), lo: d.lows.every(p => lo.includes(M.clockOf(p.t))) && !d.highs.some(p => lo.includes(M.clockOf(p.t) + ' (')),
+        avg: /On average high tide comes about 50 minutes later/.test(document.querySelector('#printArea .mp-key').textContent) };
+    }, e);
+    ok(k.hi && k.lo, `e ${e}: the key's line names its highs and its lows: ${k.line}`);
+    ok(k.avg, `e ${e}: the key says 50 minutes on average`);
+    eq(k.cut, [], `e ${e}: every word of both graphs on the sheet is inside its picture`);
+    eq(pdfPageCount(await page.pdf({ format: 'Letter' })), 2, `e ${e}: the sheet and its key are two pages`);
+    await page.emulateMedia({ media: 'screen' });
+  }
+  await goTides(135);
+  await page.evaluate(() => window.sheet.render());
   await page.click('#preview');
   await page.waitForFunction(() => /^Page 1 of \d+$/.test((document.querySelector('.pk-preview-status') || {}).textContent || ''), null, { timeout: 5000 });
   eq(await page.textContent('.pk-preview-status'), 'Page 1 of 2', 'the preview is two pages: the sheet and its key');

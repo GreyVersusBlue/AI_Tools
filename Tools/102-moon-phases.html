@@ -577,7 +577,7 @@
   var tideNote = document.createElement('p');
   tideNote.className = 'mp-tide-note';
   tideNote.id = 'tideNote';
-  tideNote.textContent = 'Water bulges on both sides of Earth: the Moon’s pull is stronger on the near side and weaker on the far side than at the middle, which stretches the water both ways. Earth turns once a day through both bulges, so the harbor passes a high, a low, a high and a low. Gull Harbor is invented, and real tides depend on the coast, so real times differ. The Moon is shown where it is at noon; it moves about 12 degrees in a day, so high tide comes about 50 minutes later each day.';
+  tideNote.textContent = 'Water bulges on both sides of Earth: the Moon’s pull is stronger on the near side and weaker on the far side than at the middle, which stretches the water both ways. Earth turns once a day through both bulges, so the harbor passes a high, a low, a high and a low. Gull Harbor is invented, and real tides depend on the coast, so real times differ. The Moon is shown where it is at noon; it moves about 12 degrees in a day, so on average high tide comes about 50 minutes later each day.';
   panelEl.appendChild(tideNote);
   function showView() {
     var tides = state.view === 'tides';
@@ -876,8 +876,8 @@
       sgEl('line', { x1: SG.x0, y1: sgy(m), x2: SG.x1, y2: sgy(m), stroke: m === 0 ? '#555' : '#ccc', 'stroke-width': m === 0 ? 1.5 : 0.8, 'stroke-dasharray': m === 0 ? '6 4' : '' }, g);
       text(SG.x0 - 6, sgy(m) + 5, (m < 0 ? '\u2212' : '') + Math.abs(m).toFixed(1), { 'text-anchor': 'end' });
     }
-    for (var t = D0; t <= D0 + 24; t += 3) text(sgx(t), SG.bot + 20, M.clockShort(t), { 'text-anchor': 'middle' });
-    text((SG.x0 + SG.x1) / 2, SG.bot + 42, 'time of day, from 3 am to 3 am (the small hours after midnight are at the right)', { 'text-anchor': 'middle' });
+    for (var t = D0; t <= D0 + 24; t += 3) text(t === D0 + 24 ? 638 : sgx(t), SG.bot + 20, M.clockShort(t), { 'text-anchor': t === D0 + 24 ? 'end' : 'middle' });   // the last one ends inside the picture in a wide font
+    text((SG.x0 + SG.x1) / 2, SG.bot + 42, 'time of day (after midnight on the right)', { 'text-anchor': 'middle' });
     sgEl('path', { d: 'M' + SG.x0 + ' ' + SG.top + ' L' + SG.x0 + ' ' + SG.bot + ' L' + SG.x1 + ' ' + SG.bot, fill: 'none', stroke: '#000', 'stroke-width': 2 }, g);
     function curve(fn, attrs) {
       var pts = [];
@@ -940,9 +940,9 @@
       ['In words: ', M.tideKindWords(e)],
       ['Why is the range big or small? ', M.tideWhy(e)],
       ['Why two high tides? ', 'Earth turns once a day through both bulges, one on the Moon\u2019s side and one on the far side, so the harbor passes a high tide, a low tide, a high tide and a low tide.'],
-      ['Highs and lows: ', M.tideTimesWords(day, 'high') + ' ' + M.tideTimesWords(day, 'low')],
+      ['Highs and lows: ', ['high', 'low'].map(function (w) { var t = M.tideTimesWords(day, w); return (w === 'high' ? 'High: ' : 'Low: ') + t + (/\.$/.test(t) ? '' : '.'); }).join(' ')],
       ['The bulges: ', 'Water bulges on both sides of Earth, one facing the Moon and one on the far side, because the Moon\u2019s pull is stronger on the near side and weaker on the far side than at the middle of Earth, which stretches the water both ways. The Sun does the same, with a smaller bulge. The two add. The drawing exaggerates the bulges.'],
-      ['Each day: ', 'High tide comes about 50 minutes later each day, because the Moon rises about 50 minutes later each day.']].forEach(function (r) {
+      ['Each day: ', 'On average high tide comes about 50 minutes later each day, because the Moon rises later too.']].forEach(function (r) {
       var p = document.createElement('p'); p.className = 'sim-sheet-goal';
       var b = document.createElement('strong'); b.textContent = r[0]; p.appendChild(b);
       p.appendChild(document.createTextNode(r[1]));
