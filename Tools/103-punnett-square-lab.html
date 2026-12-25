@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="../manifest.json">
 <title>Punnett Square Lab</title>
-<meta name="description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants and snapdragons, with a printable blank grid and coin-flip tally.">
+<meta name="description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants, snapdragons, roan cattle (codominance), ABO blood type and X-linked color vision, with a pedigree for the last three, a printable blank grid and coin-flip tally.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AsPerMyLessonPlan.com">
 <meta property="og:url" content="https://www.aspermylessonplan.com/Tools/103-punnett-square-lab.html">
 <link rel="canonical" href="https://www.aspermylessonplan.com/Tools/103-punnett-square-lab.html">
 <meta property="og:title" content="Punnett Square Lab — AsPerMyLessonPlan.com">
-<meta property="og:description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants and snapdragons, with a printable blank grid and coin-flip tally.">
+<meta property="og:description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants, snapdragons, roan cattle (codominance), ABO blood type and X-linked color vision, with a pedigree for the last three, a printable blank grid and coin-flip tally.">
 <meta property="og:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The headline 'Classroom tools that run in your browser' and the name AsPerMyLessonPlan.com beside a drawing of an empty classroom.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Punnett Square Lab — AsPerMyLessonPlan.com">
-<meta name="twitter:description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants and snapdragons, with a printable blank grid and coin-flip tally.">
+<meta name="twitter:description" content="Pick each parent's genotype for one trait or two, predict, then fill the Punnett square and make 1, 20 or 100 seeded random offspring to compare with the expected ratio, on the projector. Pea plants, snapdragons, roan cattle (codominance), ABO blood type and X-linked color vision, with a pedigree for the last three, a printable blank grid and coin-flip tally.">
 <meta name="twitter:image" content="https://www.aspermylessonplan.com/assets/og/toolbook.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F6F7F9'/%3E%3Cpath d='M6 6h20v20H6zM16 6v20M6 16h20' fill='none' stroke='%231f3a5f' stroke-width='2.5'/%3E%3C/svg%3E">
 <!-- 103 Punnett Square Lab (improvement list S03, AI-126, 2026-12-04). A page on the
@@ -181,6 +181,8 @@
      DejaVu Sans (CI's, and many Linux boards') the kit's 0.9rem side padding
      wrapped Print sheet to a second row. */
   #bar .sim-btn { padding-left: .6rem; padding-right: .6rem; }
+  /* the longer cattle, blood and color vision presets must not widen the menu and wrap the row */
+  #bar #preset { max-width: 15rem; }
 </style>
 </head>
 <body>
@@ -309,10 +311,10 @@
     { id: 'abo-ab-o', label: 'Blood type: AB × O',           set: 'abo',   p1: 'AB',   p2: 'ii' },
     { id: 'abo-ai-bi', label: 'Blood type: A × B, each with one i', set: 'abo', p1: 'Ai', p2: 'Bi' },
     { id: 'abo-ab-ab', label: 'Blood type: AB × AB',         set: 'abo',   p1: 'AB',   p2: 'AB' },
-    { id: 'x-carrier', label: 'Color vision: carrier mother × typical father', set: 'xlinked', p1: 'Bb', p2: 'BY' },
-    { id: 'x-father', label: 'Color vision: typical mother × father with deficiency', set: 'xlinked', p1: 'BB', p2: 'bY' },
+    { id: 'x-carrier', label: 'Color vision: carrier mother × father with typical vision', set: 'xlinked', p1: 'Bb', p2: 'BY' },
+    { id: 'x-father', label: 'Color vision: non-carrier mother × father with deficiency', set: 'xlinked', p1: 'BB', p2: 'bY' },
     { id: 'x-both',  label: 'Color vision: carrier mother × father with deficiency', set: 'xlinked', p1: 'Bb', p2: 'bY' },
-    { id: 'x-mother', label: 'Color vision: mother with deficiency × typical father', set: 'xlinked', p1: 'bb', p2: 'BY' }
+    { id: 'x-mother', label: 'Color vision: mother with deficiency × father with typical vision', set: 'xlinked', p1: 'bb', p2: 'BY' }
   ];
   PRESETS.forEach(function (p) {
     var o = document.createElement('option'); o.value = p.id; o.textContent = p.label; $('preset').appendChild(o);
@@ -351,7 +353,7 @@
   function plainParent(g) {
     var mother = M.sexOf(g, 'xlinked') === 'female', ph = M.phenotype(g, 'xlinked');
     if (M.carrier(g, 'xlinked')) return 'carrier mother';
-    return (mother ? 'mother' : 'father') + ' with ' + ph;
+    return mother ? 'mother with ' + ph + (ph === 'typical vision' ? ' (not a carrier)' : '') : 'father with ' + ph;
   }
   /* a short sentence made of words and alleles: tokens are strings, or { g: genotype } for a genotype */
   function fillRich(node, tokens) {
@@ -534,8 +536,8 @@
   var NEW_LABELS = {
     roan: { RR: 'Red (two red alleles)', RW: 'Roan (one red, one white allele)', WW: 'White (two white alleles)' },
     abo: { AA: 'Type A (two A alleles)', Ai: 'Type A (one A, one i allele)', BB: 'Type B (two B alleles)', Bi: 'Type B (one B, one i allele)', AB: 'Type AB (one A, one B allele)', ii: 'Type O (two i alleles)' },
-    xlinked: { BB: 'Typical vision (two B alleles)', Bb: 'Typical vision, a carrier (one B, one b allele)', bb: 'Color vision deficiency (two b alleles)',
-      BY: 'Typical vision (a B allele and the Y)', bY: 'Color vision deficiency (a b allele and the Y)' }
+    xlinked: { BB: 'Typical vision (X with B, X with B)', Bb: 'Typical vision, a carrier (X with B, X with b)', bb: 'Color vision deficiency (X with b, X with b)',
+      BY: 'Typical vision (X with B, and the Y)', bY: 'Color vision deficiency (X with b, and the Y)' }
   };
   function newParentSpecs() {
     var t = M.traitsOf(state.set)[0], x = kindNow() === 'xlinked';
@@ -999,21 +1001,21 @@
       { id: 'kinds', question: 'RR × rr: how many different genotypes will the offspring have?',
         choices: [{ id: '1', label: 'One' }, { id: '2', label: 'Two' }, { id: '3', label: 'Three' }, { id: '4', label: 'Four' }], answer: '1',
         explain: 'One. Every offspring gets R from the RR parent and r from the rr parent, so every one is Rr (and round).' },
-      { id: 'calf', question: 'A red cow and a white bull have a calf. The coat alleles are codominant. What does the calf look like?',
+      { id: 'calf', question: 'A red cow and a white bull have a calf. Neither coat allele is dominant. What does the calf look like?',
         choices: [{ id: 'pink', label: 'Pink, a blend of the two' }, { id: 'red', label: 'Red, as red is dominant' },
           { id: 'roan', label: 'Red and white hairs together' }, { id: 'either', label: 'Red or white, half each' }],
         answer: 'roan',
         explain: 'Red and white hairs together (roan). Neither allele hides the other, so both show. It is not pink: nothing is blended.' },
       { id: 'sons', question: 'A carrier mother and a father with typical vision have a son. What is the chance he has color vision deficiency?',
         choices: [{ id: '1/4', label: '1/4: one box out of four' }, { id: '1/2', label: '1/2: half of the sons' },
-          { id: '0', label: '0: his father has typical vision' }, { id: '1', label: 'All: his mother is a carrier' }],
+          { id: '0', label: '0: his father has typical vision' }, { id: '1', label: '1 (every son): his mother is a carrier' }],
         answer: '1/2',
         explain: 'Half of the sons. A son gets his Y from his father and one of his mother\u2019s two X chromosomes, so he gets her b allele half the time. The 1/4 counts all four boxes, daughters too.' },
       { id: 'bloodkids', question: 'One parent has type AB blood and the other has type O. Which blood types can their children have?',
         choices: [{ id: 'ab', label: 'Only type AB' }, { id: 'ab-o', label: 'Type AB or type O' },
           { id: 'any', label: 'Any of the four types' }, { id: 'a-b', label: 'Type A or type B only' }],
         answer: 'a-b',
-        explain: 'Type A or type B, half each. The O parent gives i. The AB parent gives A or B. So each child is A i (type A) or B i (type B).' }
+        explain: 'Type A or type B, half each. The O parent gives i. The AB parent gives A or B. So each child has a 1/2 chance of type A (I A and i) and a 1/2 chance of type B (I B and i).' }
     ],
     hide: [$('results'), outs.el, $('roanNote'), $('aboNote'), $('xNote'), $('pedBox')],
     announcer: live,
@@ -1203,6 +1205,7 @@
         { label: 'My prediction: what fraction of ' + (kindNow() === 'xlinked' ? 'all the children' : 'the offspring') + ' do you expect ' + (tg.have ? 'to have ' : 'to be ') + tg.words + (big() ? '' : ' (' + tg.genotype + ')') + '? Then fill in every box of the grid and check.', lines: 2 },
         { label: traits.length > 1
           ? 'Make 20 offspring. For each one, each parent flips two coins, one for each gene. For each gene, heads gives the first letter of that parent’s pair, tails the second (for RrYy, the R coin picks R or r and the Y coin picks Y or y). Put one letter from each parent together, then write the offspring’s genotype and phenotype.'
+          : big() ? 'Make 20 offspring. For each one, each parent flips a coin: heads gives the first allele of that parent’s pair (for a father, the Y is the second), tails the second. Put the two alleles together, then write the offspring’s genotype and phenotype.'
           : 'Make 20 offspring. For each one, each parent flips a coin: heads gives the first letter of that parent’s pair, tails the second. Put the two letters together, then write the offspring’s genotype and phenotype.', lines: 0 }
       ].concat(kindNow() === 'codominant' ? [{ label: 'Explain how codominance (roan cattle) is different from the incomplete dominance of pink snapdragons.', lines: 2 }] : []),
       tables: [
@@ -1492,10 +1495,10 @@
   window.pn = { state: state, children: function () { return children.slice(); }, make: make, applyPreset: applyPreset, setCross: setCross, buildSnapshot: buildSnapshot };
 
   /* the two notes under the controls: words and alleles together, built from tokens (no markup string) */
-  fillRich($('roanNote'), ['Codominance: neither allele hides the other, so both show at once. A roan cow has red hairs and white hairs together, not pink ones. Snapdragons are different: in incomplete dominance the mixed flower is a new in-between color, pink.']);
+  fillRich($('roanNote'), ['Codominance: neither allele hides the other, so both show at once. A roan cow has red hairs and white hairs together, not pink ones. Snapdragons are different: in incomplete dominance neither allele is fully expressed, so the mixed flower has an in-between color, pink.']);
   fillRich($('aboNote'), ['ABO blood type has three alleles: ', { g: 'A', set: 'abo' }, ', ', { g: 'B', set: 'abo' }, ' and ', { g: 'i', set: 'abo' }, '. ', { g: 'A', set: 'abo' }, ' and ', { g: 'B', set: 'abo' },
     ' are codominant (both show, so one of each is type AB) and both are dominant over ', { g: 'i', set: 'abo' }, ' (type O is only two i alleles). The Rh factor (+ or −) is left out.']);
-  fillRich($('xNote'), ['Red-green color vision is carried on the X chromosome. A mother has two X chromosomes and a father has an X and a Y, so a son gets his only X from his mother. A son has just one allele, so he has typical vision or color vision deficiency: he is never a carrier. A daughter with one ', { g: 'b', set: 'xlinked' }, ' allele is a carrier and has typical vision. Each child\u2019s chance is worked out separately: it is not a promise about any four children.']);
+  fillRich($('xNote'), ['The gene for red-green color vision is on the X chromosome. A mother has two X chromosomes and a father has an X and a Y, so a son gets his only X from his mother. A son has just one allele, so he has typical vision or color vision deficiency: he is never a carrier. A daughter with one ', { g: 'b', set: 'xlinked' }, ' allele is a carrier and has typical vision. Each child\u2019s chance is worked out separately: it is not a promise about any four children.']);
   buildParents();
   buildViewPanel();
   remake();

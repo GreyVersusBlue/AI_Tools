@@ -156,9 +156,9 @@ try {
   eq(await page.textContent('#par2 figcaption'), 'Father (side)', 'parent 2 is the father');
   eq(await page.textContent('#par1 .pn-pheno'), 'typical vision, carrier', 'a carrier mother has typical vision, and is a carrier');
   eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="p1_0"] [data-sim-part="option"]')].map(i => i.parentNode.textContent)),
-    ['Typical vision (two B alleles)', 'Typical vision, a carrier (one B, one b allele)', 'Color vision deficiency (two b alleles)'], 'the mother is offered BB, Bb, bb in words');
+    ['Typical vision (X with B, X with B)', 'Typical vision, a carrier (X with B, X with b)', 'Color vision deficiency (X with b, X with b)'], 'the mother is offered BB, Bb, bb in words');
   eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="p2_0"] [data-sim-part="option"]')].map(i => i.parentNode.textContent)),
-    ['Typical vision (a B allele and the Y)', 'Color vision deficiency (a b allele and the Y)'], 'the father is offered two, never a carrier');
+    ['Typical vision (X with B, and the Y)', 'Color vision deficiency (X with b, and the Y)'], 'the father is offered two, never a carrier');
   eq(await page.evaluate(() => [...document.querySelectorAll('#grid thead th .pn-gt')].map(g => g.getAttribute('aria-label'))), ['X capital B', 'X lowercase b'], 'the mother’s gametes: X, X');
   eq(await page.evaluate(() => [...document.querySelectorAll('#grid tbody th .pn-gt')].map(g => [g.getAttribute('aria-label'), g.querySelectorAll('sup').length])), [['X capital B', 1], ['Y', 0]], 'the father’s gametes: X and Y (no raised letter on the Y)');
   await page.click('#showGrid'); await reveal();
@@ -189,7 +189,7 @@ try {
   await page.evaluate(() => window.gate.show('calf'));
   eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['roan', 'RR', 'WW', false], 'the calf question sets up a red x white cross, grid empty');
   const calfQ = await page.textContent('.sim-predict [data-sim-part="question"]');
-  eq(calfQ, 'A red cow and a white bull have a calf. The coat alleles are codominant. What does the calf look like?', 'the calf question');
+  eq(calfQ, 'A red cow and a white bull have a calf. Neither coat allele is dominant. What does the calf look like?', 'the calf question');
   const calfChoices = await page.evaluate(() => [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.textContent));
   eq(calfChoices.length, 4, 'four choices');
   ok(!/roan/i.test(calfQ), 'the question does not say the answer');
@@ -216,7 +216,7 @@ try {
   const sq = await page.textContent('.sim-predict [data-sim-part="question"]');
   eq(sq, 'A carrier mother and a father with typical vision have a son. What is the chance he has color vision deficiency?', 'the sons question');
   eq(await page.evaluate(() => [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.textContent)),
-    ['1/4: one box out of four', '1/2: half of the sons', '0: his father has typical vision', 'All: his mother is a carrier'], 'its four choices: three misconceptions and the answer');
+    ['1/4: one box out of four', '1/2: half of the sons', '0: his father has typical vision', '1 (every son): his mother is a carrier'], 'its four choices: three misconceptions and the answer');
   eq(await page.evaluate(() => document.getElementById('expBlock').textContent), 'Predict first, then show the grid.', 'no ratio is on the stage while it is open');
   eq(await page.evaluate(() => getComputedStyle(document.getElementById('xNote')).visibility), 'hidden', 'the side note is veiled while the question is open');
   await reveal();

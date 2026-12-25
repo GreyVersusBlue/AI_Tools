@@ -15076,7 +15076,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/103-punnett-square-lab.html`.*
 
-- Wishlist WS10 (not built): codominance and multiple alleles (ABO), X-linked traits with offspring shown by sex, and a pedigree view.
+- Wishlist WS10 shipped (AI-492, roan cattle, ABO, X-linked color vision, pedigree). Left: the five older sets' tally table is still 9.8 px; "codominance" is not in the shared word box.
 
 
 ### 104 — Cell Explorer
