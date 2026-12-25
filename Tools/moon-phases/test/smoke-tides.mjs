@@ -123,6 +123,7 @@ try {
   eq(await page.evaluate(() => document.getElementById('tideNote').hidden), false, 'the note about the invented harbor shows');
   const note = await page.textContent('#tideNote');
   ok(/invented/.test(note) && /real tides depend on the coast/.test(note) && /50 minutes later each day/.test(note) && /where it is at noon/.test(note), 'the note: invented, the coast, 50 minutes, the Moon at noon: ' + note);
+  ok(/both sides of Earth/.test(note) && /stronger on the near side and weaker on the far side/.test(note), 'the note says both sides bulge, and why, in the honest words');
   ok(!/centrifugal|pulls the Earth away|pulls Earth away/i.test(await page.content()), 'the page never says centrifugal force or that the Moon pulls the Earth away');
   eq(await page.evaluate(() => document.getElementById('svg').getAttribute('aria-label').slice(0, 20)), 'Earth and the Moon s', 'the picture has its own name in Tides');
 

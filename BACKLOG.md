@@ -15070,7 +15070,6 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/102-moon-phases.html`, support in `Tools/moon-phases/`.*
 
 - **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. The board has no Reset, so the pad has none. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:moon-remote`.
-- Wishlist WS16 (not built): a tides view: the Moon's pull as two bulges, spring and neap tides, a day's tide-height graph.
 
 
 ### 103 — Punnett Square Lab
