@@ -114,7 +114,7 @@ function check(W) {
   eq(W.RANGES, { A: { min: 0.5, max: 3, step: 0.1, value: 1.5 }, f: { min: 0.25, max: 2, step: 0.05, value: 0.5 }, lambda: { min: 0.5, max: 4, step: 0.1, value: 2 } }, 'the slider ranges and defaults');
 
   // ── the scenes (WS17 part 1, AI-496): tested against first principles, not against themselves ──
-  const L = W.STRING.L, P = W.PULSES, Wl = W.WALL;
+  const L = W.STRING.L, P = W.PULSES;
   const xs = []; for (let x = 0; x <= L + 1e-9; x += 0.1) xs.push(x);
   const wave2 = (f, x, t, v, h = 1e-3) => ((f(x, t + h) - 2 * f(x, t) + f(x, t - h)) / (h * h)) - v * v * ((f(x + h, t) - 2 * f(x, t) + f(x - h, t)) / (h * h));
   // two pulses: the curve is the exact sum, at every point and time, whatever the two sizes
@@ -182,7 +182,7 @@ function check(W) {
     ok(near(h.lambda, 2 * L / n, 1e-12) && near(h.f, n * 0.25, 1e-12) && near(h.f * h.lambda, 3, 1e-12) && near(h.T * h.f, 1, 1e-12), `harmonic ${n}: wavelength 2L/n, f = n f1 (${h.f}), f x lambda = 3 m/s`);
     eq([h.loops, h.nodeCount, h.antinodeCount, h.nodes.length, h.antinodes.length], [n, n + 1, n, n + 1, n], `harmonic ${n}: ${n} loops, ${n + 1} nodes, ${n} antinodes`);
     ok(near(h.nodes[0], 0, 1e-12) && near(h.nodes[n], L, 1e-12), `harmonic ${n}: nodes at both ends`);
-    let still = 0, most = 0, closed = 0, bounds = 0;
+    let still = 0, closed = 0, bounds = 0;
     for (let c = 0; c < 1; c += 0.0625) {
       h.nodes.forEach(x => { still = Math.max(still, Math.abs(W.standingAtCycles(x, c, n, 1.5))); });
       for (const x of xs) { closed = Math.max(closed, Math.abs(W.standingAtCycles(x, c, n, 1.5) - 2 * 1.5 * Math.sin(n * Math.PI * x / L) * Math.cos(2 * Math.PI * c))); bounds = Math.max(bounds, Math.abs(W.standingAtCycles(x, c, n, 1.5)) - W.standingEnvelope(x, n, 1.5)); }
