@@ -210,7 +210,7 @@ try {
     const count = (s, ch) => s.split(ch).length - 1;
     let seed = 12345;
     const rnd = n => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
-    const model = () => ({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square', log: '', filled: false, draws: 0, q: null, rev: false, stash: null, inQ: false, offered: false });
+    const model = () => ({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square', log: '', filled: false, draws: 0, q: null, rev: false, stash: null, inQ: false, offered: false, aside: [] });
     const restore = (m, view) => {
       const st = m.stash; m.stash = null; if (!st) return false;
       const same = st.set === m.set && st.p1 === m.p1 && st.p2 === m.p2;
@@ -220,29 +220,30 @@ try {
       return true;
     };
     const keep = m => ({ set: m.set, p1: m.p1, p2: m.p2, filled: m.filled, draws: m.draws, view: m.view, log: m.log });
+    const put = m => { if (m.stash) m.aside.push(m.stash); m.stash = null; };
     const apply = (m, op) => {
       if (op.k === 'build') m.log += op.v;
       else if (op.k === 'undo') m.log = m.log.slice(0, -1);
       else if (op.k === 'view') {
-        if (op.v === 'pedigree' && m.q) { m.q = null; m.rev = false; m.inQ = false; if (!m.offered && restore(m, 'pedigree')) return; }
+        if (op.v === 'pedigree' && m.q) { m.q = null; m.rev = false; m.inQ = false; if (m.offered) put(m); else if (restore(m, 'pedigree')) return; }
         m.view = op.v;
       } else if (op.k === 'question') {
-        if (!m.inQ) { m.inQ = true; m.offered = count(m.log, 'k') === 0; if (!m.offered) m.stash = keep(m); }
+        if (!m.inQ) { m.inQ = true; m.offered = false; m.stash = count(m.log, 'k') ? keep(m) : null; }
         if (m.view === 'pedigree') m.view = 'square';
         const l = LOAD[op.v];
         if (l) { m.set = l[0]; m.p1 = l[1]; m.p2 = l[2]; m.filled = false; m.draws = 0; m.log = ''; }
         if (m.filled) m.filled = false;
         m.q = op.v; m.rev = false;
       } else if (op.k === 'reveal') { m.rev = true; m.filled = true; }
-      else if (op.k === 'close') { m.q = null; m.rev = false; m.inQ = false; if (!m.offered) restore(m); }
-      else if (op.k === 'back') { const now = count(m.log, 'k') ? keep(m) : null; restore(m, 'pedigree'); m.stash = now; m.offered = true; }
+      else if (op.k === 'close') { m.q = null; m.rev = false; m.inQ = false; if (m.offered) put(m); else restore(m); }
+      else if (op.k === 'back') { const now = count(m.log, 'k') ? keep(m) : null; m.stash = m.aside.pop(); restore(m, 'pedigree'); if (now) m.aside.unshift(now); }
       else if (op.k === 'set') {
         if (m.inQ) m.offered = true;
         m.filled = false; m.draws = 0; m.log = '';
         m.view = HASPED(op.v[0]) && m.view === 'pedigree' ? 'pedigree' : 'square';
         [m.set, m.p1, m.p2] = op.v;
         if (m.q && !m.rev) m.q = null;
-        if (!m.q) m.inQ = false;
+        if (!m.q && m.inQ) { m.inQ = false; put(m); }
       } else if (op.k === 'make') m.draws += 20;
     };
     const choose = m => {
@@ -263,7 +264,7 @@ try {
         if (r < 16) return { k: 'set', v: CROSSES[rnd(CROSSES.length)] };
         if (r < 18) { if (!(ped && m.log.length)) continue; return { k: 'undo' }; }
         if (r < 19) { if (m.draws > 100) continue; return { k: 'make' }; }
-        if (!m.stash || m.q) continue;
+        if (!m.aside.length || m.q) continue;
         return { k: 'back' };
       }
     };
@@ -291,7 +292,7 @@ try {
         apply(m, op); ops++;
         try { await run(op); } catch (e) { fails.push(`seq ${s} ${hist.join(' ')}: ${e.message.slice(0, 80)}`); break; }
         const got = await seen();
-        const want = { set: m.set, p1: m.p1, p2: m.p2, view: m.view, log: m.log, kids: count(m.log, 'k'), draws: m.draws, q: m.q, rev: m.q ? m.rev : false, filled: m.filled, offer: !!m.stash && !m.q, drawn: true };
+        const want = { set: m.set, p1: m.p1, p2: m.p2, view: m.view, log: m.log, kids: count(m.log, 'k'), draws: m.draws, q: m.q, rev: m.q ? m.rev : false, filled: m.filled, offer: m.aside.length > 0 && !m.q, drawn: true };
         if (JSON.stringify(got) !== JSON.stringify(want)) { fails.push(`seq ${s} ${hist.join(' ')}\n      got  ${JSON.stringify(got)}\n      want ${JSON.stringify(want)}`); break; }
       }
     }
@@ -325,11 +326,35 @@ try {
     eq(await p.evaluate(() => [window.pn.state.ped.log.join(''), window.pn.state.view, window.gate.open]), ['kk', 'pedigree', null], 'Remove my question ends the question like Close: the pedigree comes back');
     await T(start, [add, add, () => p.evaluate(() => window.gate.show('calf')), revealIt, () => p.check('[data-sim-control="p1_0"] input[value="RW"]'), clickSel('.sim-predict [data-sim-part="close"]')]);
     eq(await p.evaluate(() => [window.pn.state.set, window.pn.state.p1]), ['roan', 'RW'], 'a parent changed by hand after a reveal: that cross stays at Close');
-    ok(await p.isVisible('#pedBack'), 'and the pedigree is offered back in sight');
+    ok(await p.isVisible('#pedBack'), 'and the pedigree is offered back');
+    ok(/set aside/.test(await p.evaluate(() => document.querySelector('[aria-live]').parentElement.textContent + [...document.querySelectorAll('[aria-live]')].map(x => x.textContent).join(' '))), 'and that is said');
     await p.click('#pedBack');
     eq(await p.evaluate(() => [window.pn.state.set, window.pn.state.ped.log.join(''), window.pn.state.view]), ['xlinked', 'kk', 'pedigree'], 'one press brings it back whole');
     ok(!(await p.isVisible('#pedBack')), 'and the offer goes');
     ok(await p.evaluate(() => document.activeElement !== document.body && document.activeElement.offsetParent !== null), 'with the focus on something in sight');
+    /* two pedigrees: neither goes without a word */
+    await T(start, [add, () => p.evaluate(() => window.gate.show('calf')), revealIt, () => p.check('[data-sim-control="p1_0"] input[value="RW"]'), clickSel('.sim-predict [data-sim-part="close"]'),
+      () => p.evaluate(() => window.pn.setCross({ set: 'abo', p1: 'Ai', p2: 'Bi', view: 'pedigree', filled: false, draws: [] })), add, add, add, () => p.evaluate(() => window.gate.show('fraction')), clickSel('.sim-predict [data-sim-part="close"]')]);
+    eq(await p.evaluate(() => [window.pn.state.set, window.pn.state.ped.log.join('')]), ['abo', 'kkk'], 'a second pedigree comes back at Close');
+    const one = await p.evaluate(() => { document.getElementById('pedBack').click(); return [window.pn.state.set, window.pn.state.ped.log.join('')]; });
+    const two = await p.evaluate(() => { document.getElementById('pedBack').click(); return [window.pn.state.set, window.pn.state.ped.log.join('')]; });
+    eq([one, two], [['xlinked', 'k'], ['abo', 'kkk']], 'and the first is still offered; the button goes from one to the other');
+    /* in the WINDOW after Close, not only on the page */
+    for (const [w, h, fs] of [[1280, 720, true], [1024, 768, true], [1280, 720, false], [360, 780, false]]) {
+      const q = await open(w, h);
+      if (fs) { await q.click('#full'); await settle(q, 250); }
+      for (const v of ['square', 'pedigree']) {
+        await q.evaluate(() => { window.gate.close(); window.pn.forgetPed(); window.pn.setCross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'pedigree', filled: false, draws: [] }); });
+        await q.click('[data-sim-control="addKid"] button'); await q.evaluate(() => window.gate.show('calf'));
+        await q.click('.sim-predict button:has-text("Reveal the answer")');
+        await q.evaluate(() => window.pn.setCross({ set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [] }));
+        await q.click('.sim-predict [data-sim-part="close"]'); await settle(q, 60);
+        if (v === 'pedigree') { await q.check('[data-sim-control="view"] input[value="pedigree"]'); if (!fs) await q.evaluate(() => document.getElementById('pedHolder').scrollIntoView({ block: 'center' })); await settle(q, 60); }
+        const at = await q.evaluate(() => { const r = document.getElementById('pedBack').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; });
+        ok(at[0] >= 0 && at[1] <= at[2] && at[1] > at[0], `${w}x${h}${fs ? ' fullscreen' : ''}, ${v} view: the button is in the window (${at})`);
+      }
+      await q.close();
+    }
     await p.close();
   }
 } finally {

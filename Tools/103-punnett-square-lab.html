@@ -176,6 +176,7 @@
   .pn-fld .sim-btn { align-self: flex-start; }
   .pn-why { margin: 0; font-size: 0.9rem; color: var(--muted); }
   /* the pedigree view: its controls come first beside the drawing, and the readouts that do not apply to it are left out */
+  .pn-pedside #pedBackRow { order: -3; }
   .pn-pedside #pedHolder { order: -2; }
   .pn-pedside #viewHolder { order: -1; }
   .pn-pedside #outHolder { display: none; }
@@ -262,10 +263,10 @@
       </div>
     </div>
     <div id="side" class="sim-side">
+      <p id="pedBackRow" hidden><button type="button" class="sim-btn" id="pedBack">Bring back my pedigree</button></p>
       <p class="words-row"><button type="button" class="sim-btn" id="words">Flashcards</button></p>
       <div id="outHolder"></div>
       <div id="setHolder"></div>
-      <p id="pedBackRow" hidden><button type="button" class="sim-btn" id="pedBack">Bring back my pedigree</button></p>
       <div id="viewHolder"></div>
       <div id="pedHolder"></div>
       <div id="parentHolder"></div>
@@ -953,7 +954,7 @@
       parentPanel.setValues(vals, { silent: true });
     }
     if (gate && gate.open !== null && !gate.revealed && !asking) gate.close();
-    if (!asking && gate && gate.open === null) inQuestion = false;
+    if (!asking && inQuestion && gate && gate.open === null) { inQuestion = false; if (setAside()) how = (how ? how + ' ' : '') + ASIDE; }
     if (rebuild) buildViewPanel(); else if (viewPanel) viewPanel.set('view', state.view, { silent: true });
     buildPedPanel();
     render();
@@ -1005,7 +1006,8 @@
   $('clear').addEventListener('click', clearOffspring);
 
   /* ── the prediction: the grid stays empty until a Reveal ── */
-  var gate = null, asking = false, pedStash = null, inQuestion = false, stashOffered = false;
+  var gate = null, asking = false, pedStash = null, inQuestion = false, stashOffered = false, aside = [];
+  var ASIDE = 'Your pedigree is set aside. Press Bring back my pedigree to see it again.';
   var ONE = [{ id: '0', label: '0' }, { id: '1/4', label: '1/4' }, { id: '1/2', label: '1/2' }, { id: '3/4', label: '3/4' }, { id: '1', label: 'All of them' }];
   var TWO = [{ id: '0', label: '0' }, { id: '1/16', label: '1/16' }, { id: '1/8', label: '1/8' }, { id: '1/4', label: '1/4' }, { id: '1/2', label: '1/2' }, { id: '1', label: 'All of them' }];
   function targetShare() {
@@ -1068,7 +1070,7 @@
       asking = true;
       /* a question that loads its own cross must not lose a pedigree the teacher built: it comes back when the question closes */
       if (!inQuestion) {
-        if (state.ped.kids.length) { pedStash = pedNow(); stashOffered = false; } else stashOffered = true;
+        pedStash = state.ped.kids.length ? pedNow() : null; stashOffered = false;
         inQuestion = true;
       }
       var stale = state.filled || state.view === 'pedigree';   // the pedigree has left the stage: the square is drawn, though the grid stays empty
@@ -1088,19 +1090,25 @@
      when the question ends (its Close, its removal, or the pedigree view being chosen); anything built since is kept, never overwritten.
      The cross the question loaded is replaced by the one that was on screen; offspring made on the same cross while the
      question was open stay. A cross the teacher chooses by hand during a question is theirs and stays: then nothing is put
-     back by itself, and the button 'Bring back my pedigree' stands there instead. It swaps: a pedigree built since waits in turn. */
+     back by itself, and the button 'Bring back my pedigree' stands at the top of the side column instead. `aside` holds every pedigree put
+     away like that; the button takes the latest, and one built since goes to the end of the line, so none is lost. */
   function pedNow() { return { set: state.set, p1: state.p1, p2: state.p2, filled: state.filled, draws: state.draws.slice(), view: state.view, ped: state.ped }; }
-  function paintPedBack() { $('pedBackRow').hidden = !(pedStash && gate && gate.open === null); }
+  function paintPedBack() { $('pedBackRow').hidden = !(aside.length && gate && gate.open === null); }
+  function setAside() { if (!pedStash) return false; aside.push(pedStash); pedStash = null; paintPedBack(); showPedBack(); return true; }
+  /* the column may be scrolled down to where Close was: bring the button in, only as far as it needs */
+  function showPedBack() { var r = $('pedBackRow'); if (!r.hidden && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' }); }
   function questionEnded() {
     if (!inQuestion || gate.open !== null) return;
     inQuestion = false;
-    if (!stashOffered) restoreStash();
+    if (!stashOffered) restoreStash(); else if (setAside()) live.announce(ASIDE);
     syncPickerHint(); paintPedBack();
   }
   $('pedBack').addEventListener('click', function () {
     var now = state.ped.kids.length ? pedNow() : null;
+    pedStash = aside.pop() || null;
     restoreStash('pedigree');
-    pedStash = now; stashOffered = true; paintPedBack();
+    if (now) aside.unshift(now);
+    paintPedBack();
     var on = $('viewHolder').querySelector('input:checked'); if (on && $('pedBackRow').hidden) on.focus({ preventScroll: true });
   });
   function restoreStash(view) {
@@ -1492,12 +1500,14 @@
   }
   function setView(v) {
     /* a pedigree and an open question never share the screen: the question ends, and the pedigree that was on screen when it opened comes back */
-    if (v === 'pedigree' && gate && gate.open !== null) { gate.close(); inQuestion = false; if (!stashOffered && restoreStash('pedigree')) return; }
+    if (v === 'pedigree' && gate && gate.open !== null) { gate.close(); inQuestion = false; if (stashOffered) setAside(); else if (restoreStash('pedigree')) return; }
     state.view = v === 'pedigree' && hasPed(state.set) ? 'pedigree' : 'square';
     if (viewPanel) viewPanel.set('view', state.view, { silent: true });
     buildPedPanel();
     render();
     paintPedBack();
+    /* fullscreen: the pedigree's controls are first in the column, the view choice stood far down */
+    if (state.view === 'pedigree' && $('simApp').classList.contains('is-fullscreen')) { $('pedHolder').scrollIntoView({ block: 'nearest' }); showPedBack(); }
     live.announce(state.view === 'pedigree' ? 'Pedigree view. Add children the cross can give.' : 'Punnett square view.');
   }
   /* The pedigree's controls: plain selects and buttons in a short column (a radio list for every child would be
@@ -1632,7 +1642,7 @@
 
   /* for the suite */
   window.pn = { drawGrid: drawGridSvg, state: state, children: function () { return children.slice(); }, make: make, applyPreset: applyPreset, setCross: setCross, buildSnapshot: buildSnapshot,
-    forgetPed: function () { pedStash = null; stashOffered = false; inQuestion = false; paintPedBack(); } };
+    forgetPed: function () { pedStash = null; aside = []; stashOffered = false; inQuestion = false; paintPedBack(); } };
 
   /* the two notes under the controls: words and alleles together, built from tokens (no markup string) */
   fillRich($('roanNote'), ['Codominance: neither allele hides the other, so both show at once. A roan cow has red hairs and white hairs together, not pink ones. Snapdragons are different: in incomplete dominance neither allele is fully expressed, so the mixed flower has an in-between color, pink.']);
