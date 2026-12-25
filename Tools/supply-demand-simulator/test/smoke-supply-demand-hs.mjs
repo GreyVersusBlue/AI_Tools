@@ -30,6 +30,7 @@ import path from 'node:path';
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 
 const PORT = 11410;
+const BIG_BOUND = 30;   /* the true counts, DejaVu / the default font, are in HISTORY (AI-488 fix pass 3) */
 /* SDS_ONLY=press,layout runs only those parts (each part is under 9 minutes on its own); without it everything runs.
    Parts: press (windowed), press2 (fullscreen) or one size each (p1280w, p1280f, p1024w, p1024f, p360w, p360f), everyday, layout, fs, fix3 */
 const RUN = n => !process.env.SDS_ONLY || process.env.SDS_ONLY.split(',').includes(n);
@@ -462,6 +463,9 @@ try {
           const a = key.replace('area-', ''), row = document.querySelector('#outsHs [data-sim-readout="' + a + '"]');
           if (!row || row.hidden || !row.getClientRects().length || row.hidden === true) bad.push(tag + ': label left off with no readout row to carry it: ' + key);
           window.__ruleDrops = (window.__ruleDrops || 0) + 1;
+          /* what may stay unlabelled (Operator, 12-25): a deadweight loss under $10, anything under a tax of $1 to $3 (its row stands beside the chart) */
+          const oo = M.outcome(S.market, { tax: S.tax, ctl: S.ctl }), val = { cs: oo.cs, ps: oo.ps, rev: oo.revenue, dwl: oo.dwl }[a];
+          if (!((a === 'dwl' && val < 10) || (S.tax >= 1 && S.tax <= 3))) { window.__ruleBig = (window.__ruleBig || []); window.__ruleBig.push(tag + ' ' + a + ' $' + Math.round(val * 100) / 100); }
         });
         window.__areaStates = (window.__areaStates || 0) + document.querySelectorAll('#areas polygon').length;
         const o = M.outcome(S.market, { tax: S.tax, ctl: S.ctl });
@@ -523,7 +527,7 @@ try {
             if (!pts) bad.push(tag + ': a label with no shape: ' + x.s);
             else if (!inAll && !leaders[key]) bad.push(tag + ': a label neither inside its area nor tied to it: ' + x.s);
             const val = { cs: o.cs, ps: o.ps, rev: o.revenue, dwl: o.dwl }[area];
-            if (!x.s.endsWith(' ' + M.fmtD(val))) bad.push(tag + ': the number on the picture is not the model\'s: ' + x.s + ' vs ' + M.fmtD(val));
+            if (!(x.s === M.fmtD(val) || x.s.endsWith(' ' + M.fmtD(val)))) bad.push(tag + ': the number on the picture is not the model\'s: ' + x.s + ' vs ' + M.fmtD(val));
           }
         });
         if (bad.length > 40) break;
@@ -531,7 +535,9 @@ try {
       return bad;
     }, { STATES, w });
     eq(res.slice(0, 12), [], `${w}x${h}: ${STATES.length} states, every text in its place, no label on a line, each tied to its area, numbers the model's (${res.length} problems)`);
-    const rd2 = await page.evaluate(() => { const r = [window.__ruleDrops || 0, window.__areaStates || 0]; window.__ruleDrops = 0; window.__areaStates = 0; return r; });
+    const rd2 = await page.evaluate(() => { const r = [window.__ruleDrops || 0, window.__areaStates || 0, window.__ruleBig || []]; window.__ruleDrops = 0; window.__areaStates = 0; window.__ruleBig = []; return r; });
+    console.log('  ' + rd2[2].length + ' left off that are neither a deadweight loss under $10 nor under a tax of $1 to $3: ' + JSON.stringify(rd2[2]).slice(0, 0));
+    ok(rd2[2].length <= BIG_BOUND, `${w}x${h}: at most ${BIG_BOUND} of ${rd2[1]} shown areas are left off beyond the small ones (${rd2[2].length}): ${JSON.stringify(rd2[2].slice(0, 3))}`);
     console.log(`  ${w}x${h}: ${rd2[0]} of ${rd2[1]} shown areas have no place for a label by the rule (their readout row carries the number and the pattern)`);
     const wd = await page.evaluate(() => { const r = window.__wedgeDrops || 0; window.__wedgeDrops = 0; return r; });
     ok(wd <= 10, `${w}x${h}: the wedge's "Tax $" label is left off in ${wd} of the taxed states (at most 10 of the 176)`);

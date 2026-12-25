@@ -840,10 +840,12 @@
       });
       t.setAttribute('x', r1(x)); t.setAttribute('y', r1(y));
     }
-    function makeLabel(key, texts, cls, shape) {
+    function makeLabel(key, texts, cls, shape, num) {
       var t = el('text', { 'class': 'sd-lab ' + cls, 'data-label': key, x: 0, y: 0 }, gLabels), forms = [];
       texts.forEach(function (lines) { setForm(t, lines, 0, 0); var b0 = t.getBBox(); forms.push({ lines: lines, text: lines.join(' '), w: b0.width, h: b0.height, x0: b0.x, y0: b0.y }); });
-      labels.push({ key: key, t: t, forms: forms, shape: shape, done: false });
+      var numForm = null;
+      if (num) { setForm(t, [num], 0, 0); var bn = t.getBBox(); numForm = { lines: [num], text: num, w: bn.width, h: bn.height, x0: bn.x, y0: bn.y }; }
+      labels.push({ key: key, t: t, forms: forms, numForm: numForm, shape: shape, done: false });
     }
     function settle(lb, box, anchor, form) {
       lb.used = form.text;
@@ -960,7 +962,7 @@
     if (wedge) makeLabel('wedge', [['Tax ' + M.fmtD(o.tax)]], 'sd-lab-rev', { poly: null, cen: wedge, seg: wedge.seg });
     ['dwl', 'rev', 'cs', 'ps'].forEach(function (k) {
       var d = drawn.filter(function (x) { return x.k === k; })[0];
-      if (d) makeLabel('area-' + k, [[NAMES[k][0] + M.fmtD(VALUES[k])], [NAMES[k][0].trim(), M.fmtD(VALUES[k])], [NAMES[k][1] + M.fmtD(VALUES[k])], [NAMES[k][1].trim(), M.fmtD(VALUES[k])]], 'sd-lab-' + k, { poly: d.poly, cen: centroid(d.poly) });
+      if (d) makeLabel('area-' + k, [[NAMES[k][0] + M.fmtD(VALUES[k])], [NAMES[k][0].trim(), M.fmtD(VALUES[k])], [NAMES[k][1] + M.fmtD(VALUES[k])], [NAMES[k][1].trim(), M.fmtD(VALUES[k])]], 'sd-lab-' + k, { poly: d.poly, cen: centroid(d.poly) }, M.fmtD(VALUES[k]));
     });
     /* inside with the long name, inside with the short, then beside with the long, then beside with the short */
     labels.forEach(function (lb) { if (lb.shape.poly) lb.forms.forEach(function (f) { if (!lb.done) tryInside(lb, f); }); });
@@ -1000,6 +1002,8 @@
       }
       undoBeside(); runBeside(bestOrder);
     }
+    /* last resort, for a large area whose name does not fit in it or beside it: its number alone, inside it (the pattern and the readout row name it) */
+    labels.forEach(function (lb) { if (!lb.done && lb.numForm && lb.shape.poly) tryInside(lb, lb.numForm); });
     labels.forEach(function (lb) { if (!lb.done) { gLabels.removeChild(lb.t); lb.done = true; dropped.push(lb.key); if (lb.key !== 'wedge') hsDropped.push(lb.key.replace('area-', '')); } });
     /* a short form on the picture is spelled out once, in the legend (the readouts column) */
     var abbr = [];
