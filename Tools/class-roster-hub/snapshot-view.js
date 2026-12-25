@@ -7,7 +7,8 @@
      model(results, { audience, today, rangeKind, rangeFrom, showHeld, name }) -> model
         audience 'screen'  every source, every note (the teacher sees it all), the flags (absent today, do not
                            cold call), and a 'Show them anyway' button on contacts that were held back.
-        audience 'print'   only attendance, missing work and family contacts. NEVER: the flags (teacherOnly), a
+        audience 'print'   (opts.caps { attendance, missing, contacts } lowers or raises the rows per table; the sheet fits itself to one page with it)
+                           only attendance, missing work and family contacts. NEVER: the flags (teacherOnly), a
                            note that names a class (noteTeacherOnly), the text of any note but the 200-day one,
                            a held-back entry. A source with anything that may be this child's held back (heldCount) prints ONLY the neutral line
                            'Some records are not shown here. We can go over them together.', with none of its
@@ -160,7 +161,7 @@
     if (src === 'missing' && str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 && !(Array.isArray(res.summary) && res.summary.length)) { s.none = NO_ASSIGNMENTS; return s; }
     if (!hasRecord(res)) { s.none = NO_RECORD; return s; }
     if (noDayMarked(res)) { s.none = NO_MARKS; return s; }   // a record with no marked day is a gap, not a clean record
-    var rows = fmtRows(src, res.rows, o.today), cap = PRINT_CAPS[src] || 8, total = typeof res.total === 'number' ? res.total : rows.length;
+    var rows = fmtRows(src, res.rows, o.today), cap = (isObj(o.caps) && typeof o.caps[src] === 'number' ? o.caps[src] : PRINT_CAPS[src]) || 8, total = typeof res.total === 'number' ? res.total : rows.length;
     var sections = typeof res.sectionCount === 'number' ? res.sectionCount : (PER_SECTION[src] > 0 && Array.isArray(res.summary) && res.summary.length > PER_SECTION[src] ? 2 : 1);
     var cols = Array.isArray(res.columns) ? res.columns.map(str) : [];
     var sum = res.summary.map(function (p) { return [str(p[0]), str(p[1])]; });

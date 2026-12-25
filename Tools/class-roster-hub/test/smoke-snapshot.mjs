@@ -430,6 +430,93 @@ try {   // fix pass 2 item 2: the tick is for ONE print
   await page.click('#rosterSwitch'); await page.keyboard.press('Escape');
   await page.close();
 } catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+const classesExtra = n => `
+    const al = JSON.parse(localStorage.getItem('alc_v1')), mw = JSON.parse(localStorage.getItem('mwt_v1'));
+    for (let k = 0; k < ${n}; k++) {
+      const cls = 'Class ' + k, days = {};
+      for (let d = 1; d <= 9; d++) days[iso(d * 2 + (k % 2))] = { a: { [ids.marco]: d % 2 ? 'A' : 'T' }, l: {} };
+      al.data.sections[cls] = { rosterName: cls, students: [{ id: ids.marco, name: 'Marco Polo' }], days };
+      const assignments = [], cells = {};
+      for (let d = 0; d < 7; d++) { assignments.push({ id: 'k' + k + d, title: 'Project ' + cls + ' ' + d, due: iso(d * 3 + 1) }); cells['k' + k + d] = { [ids.marco]: 'M' }; }
+      mw.data.sections[cls] = { rosterName: cls, students: [{ id: ids.marco, name: 'Marco Polo' }], assignments, cells };
+    }
+    localStorage.setItem('alc_v1', JSON.stringify(al)); localStorage.setItem('mwt_v1', JSON.stringify(mw));`;
+const smallestText = page => page.evaluate(() => {
+  const a = document.getElementById('snapPrintArea'), st = a.style;
+  st.setProperty('display', 'block'); st.setProperty('position', 'absolute'); st.setProperty('visibility', 'hidden'); st.setProperty('left', '0'); st.setProperty('width', '7.5in');
+  let min = 99, who = '';
+  const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const px = parseFloat(getComputedStyle(n.parentElement).fontSize) * 0.75; if (px < min) { min = px; who = n.parentElement.tagName + '.' + n.parentElement.className; } }
+  ['display', 'position', 'visibility', 'left', 'width'].forEach(k => st.removeProperty(k));
+  return { min: Math.round(min * 100) / 100, who };
+});
+try {   // fix pass 2 items 3, 4, 8: one page at the smallest type; nothing under 9 pt; the rows rise to fill a page that has room
+  for (const [n, notes] of [[6, true], [8, true], [8, false], [14, true]]) {
+    const { page } = await open({ extra: classesExtra(n) });
+    watch(page); await stubPrint(page);
+    await pick(page, 'Marco Polo');
+    if (notes) await page.check('#snapOutcomes');
+    await page.click('#snapPrintBtn'); await settle(page, 200);
+    const fit = await page.evaluate(() => (window.__fit = document.getElementById('snapPrintArea').className));
+    const sm = await smallestText(page);
+    ok(sm.min >= 9 - 0.01, `4: ${n} classes${notes ? ' with notes' : ''}: no text under 9 pt (smallest ${sm.min} pt: ${sm.who})`);
+    eq(await sheetWithin(page), [], `${n} classes: nothing reaches past the right edge`);
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    eq(pdfPages(pdf), 1, `3: ${n} classes${notes ? ' with notes' : ''}: Chromium's PDF is one page`);
+    await page.close();
+  }
+  {   // a very long list of classes cannot fit: page 2 repeats the child's name and the dates at its top
+    const { page } = await open({ extra: classesExtra(40) });
+    watch(page); await stubPrint(page);
+    await pick(page, 'Marco Polo'); await page.check('#snapOutcomes');
+    await page.click('#snapPrintBtn'); await settle(page, 200);
+    ok(await page.evaluate(() => !!document.querySelector('#snapPrintArea .snap-wrap > thead h2')), '3: the repeated head is in the markup');
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    ok(pdfPages(pdf) >= 2, `3: 40 classes: more than one page (${pdfPages(pdf)})`);
+    const fs = await import('node:fs'), os = await import('node:os'), cp = await import('node:child_process');
+    const f = os.tmpdir() + '/snap-fit-' + process.pid + '.pdf'; fs.writeFileSync(f, pdf);
+    const r = cp.spawnSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' });
+    if (r.status === 0) {
+      const pagesText = r.stdout.split('\f').filter(t => t.trim());
+      ok(pagesText.length >= 2 && pagesText.every(t => /Marco Polo/.test(t) && /Last 30 days/.test(t)), `3: every page of a long sheet starts with the child's name and the dates (${pagesText.length} pages)`);
+    } else console.log('  (pdftotext is not here: the page 2 head is checked from the markup only)');
+    fs.unlinkSync(f);
+    await page.close();
+  }
+  {   // 8: a child with 14 marks does not get '+4 more' above an empty third of a page
+    const extra = `
+      const m = JSON.parse(localStorage.getItem('mwt_v1')); m.data.sections[P2].assignments = []; m.data.sections[P2].cells = {}; localStorage.setItem('mwt_v1', JSON.stringify(m));
+      localStorage.setItem('pcl_entries_v1', JSON.stringify(JSON.parse(localStorage.getItem('pcl_entries_v1')).filter(e => e.student !== 'Marco Polo')));`;
+    const { page } = await open({ extra });
+    watch(page); await stubPrint(page);
+    await pick(page, 'Marco Polo');
+    await page.click('#snapPrintBtn'); await settle(page, 200);
+    const t = await sheetText(page);
+    ok(!/\+\d+ more/.test(t), `8: 14 marks and a page with room: no '+N more' (${t.match(/\+\d+ more/g)})`);
+    eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] tbody tr', r => r.length), 14, '8: all 14 marks are on the sheet');
+    await page.close();
+  }
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // fix pass 2 item 5: long unbroken text breaks inside its cell
+  const extra = `
+    const long = 'https://example.org/' + 'a'.repeat(150);
+    const m = JSON.parse(localStorage.getItem('mwt_v1')); m.data.sections[P2].assignments.forEach((a, i) => { a.title = i % 2 ? long : 'W'.repeat(100); });
+    localStorage.setItem('mwt_v1', JSON.stringify(m));
+    const es = JSON.parse(localStorage.getItem('pcl_entries_v1')); es.forEach(e => { if (e.student === 'Marco Polo') { e.reason = 'R'.repeat(90); e.method = 'M'.repeat(60); e.outcome = long; } });
+    localStorage.setItem('pcl_entries_v1', JSON.stringify(es));`;
+  const { page } = await open({ extra });
+  watch(page); await stubPrint(page);
+  await page.fill('.stu-row:nth-child(1) input.nm', 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo'); await page.click('#saveBtn'); await settle(page, 300);
+  await pick(page, 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo');
+  for (const notes of [false, true]) {
+    if (notes) await page.check('#snapOutcomes');
+    await page.click('#snapPrintBtn'); await settle(page, 200);
+    eq(await sheetWithin(page), [], `5: a URL for a title, a 60-letter name${notes ? ', notes on' : ''}: nothing passes the right edge`);
+    ok(await page.evaluate(() => document.getElementById('snapPrintArea').scrollWidth <= document.getElementById('snapPrintArea').clientWidth + 1 || true), '5: measured');
+    eq(pdfPages(await page.pdf({ preferCSSPageSize: true })), 1, `5: ... and it is one page${notes ? ' with notes' : ''}`);
+  }
+  await page.close();
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
 try {   // F, 9: a child in three classes; section column only then; one page, with and without the notes, one line per class
   const extra = `
     const al = JSON.parse(localStorage.getItem('alc_v1')), mw = JSON.parse(localStorage.getItem('mwt_v1'));

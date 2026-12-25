@@ -275,17 +275,23 @@
   #snapPrintArea.snap-sheet .snap-h { font-size: 1.1em; margin: 0 0 .15rem; }
   #snapPrintArea.snap-sheet .snap-note, #snapPrintArea.snap-sheet .snap-none, #snapPrintArea.snap-sheet .snap-more, #snapPrintArea.snap-sheet .snap-keep { color: #000; font-size: 1em; margin: .1rem 0; }
   #snapPrintArea.snap-sheet .snap-notcomplete { font-size: 1em; margin: .1rem 0; }
-  #snapPrintArea.snap-sheet .snap-sum { margin: .1rem 0 .2rem; grid-template-columns: max-content max-content max-content max-content; gap: 0 .9rem; justify-content: start; }
+  #snapPrintArea.snap-sheet .snap-sum { margin: .1rem 0 .2rem; grid-template-columns: repeat(4, minmax(0, max-content)); gap: 0 .9rem; justify-content: start; }
   #snapPrintArea.snap-sheet .snap-sum-lines { grid-template-columns: minmax(0, 14em) minmax(0, 1fr); }
   #snapPrintArea.snap-sheet .snap-sum dt, #snapPrintArea.snap-sheet .snap-sum dd { overflow-wrap: anywhere; }
   #snapPrintArea.snap-sheet .snap-sum dt { color: #000; }
   #snapPrintArea.snap-sheet .snap-sum dd { text-align: left; }
   #snapPrintArea.snap-sheet .snap-table { font-size: 1em; margin: .1rem 0; }
   #snapPrintArea.snap-sheet .snap-table th, #snapPrintArea.snap-sheet .snap-table td { border: 1px solid #666; padding: .05rem .3rem; color: #000; }
-  #snapPrintArea.snap-sheet .snap-table th { font-size: .9em; }
+  #snapPrintArea.snap-sheet .snap-table th { font-size: 1em; }
   #snapPrintArea.snap-sheet .snap-sec[data-source="attendance"] td:first-child, #snapPrintArea.snap-sheet .snap-sec[data-source="contacts"] td:first-child { white-space: nowrap; }   /* a date stays on one line */
   #snapPrintArea.snap-sheet .snap-nothing { font-size: 1.1em; margin: .6rem 0; }
-  #snapPrintArea.snap-sheet .snap-foot { font-size: .8em; margin: .4rem 0 0; color: #000; }
+  #snapPrintArea.snap-sheet .snap-foot { font-size: 1em; margin: .4rem 0 0; color: #000; }
+  /* nothing on the sheet is under the base type (9 pt at the smallest), and a long unbroken word (a web address, a 60-letter name) breaks inside its cell */
+  #snapPrintArea.snap-sheet, #snapPrintArea.snap-sheet * { overflow-wrap: anywhere; min-width: 0; }
+  #snapPrintArea.snap-sheet .snap-table { table-layout: auto; max-width: 100%; }
+  #snapPrintArea.snap-sheet .snap-wrap { width: 100%; border-collapse: collapse; }
+  #snapPrintArea.snap-sheet .snap-wrap > thead { display: table-header-group; }
+  #snapPrintArea.snap-sheet .snap-wrap > thead > tr > td, #snapPrintArea.snap-sheet .snap-wrap > tbody > tr > td { padding: 0; border: 0; }
   @media print {
     body { background: #fff; color: #000; padding: 0; }
     .wrap > *:not(.print-only) { display: none !important; }
@@ -2976,11 +2982,12 @@
   function snapKind() { return ({ '30d': '30d', year: 'year', all: 'all' })[snapEls.snapRange.value] || '30d'; }
   function snapRangeWords() { return ({ '30d': 'last 30 days', year: 'this school year', all: 'all dates' })[snapKind()]; }
   function snapVisible(el) { return !!el && el.isConnected && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
-  function snapResults(showHeld) {
+  function snapResults(showHeld, maxRows) {
     var p = SNAP.picked, today = StudentFlags.dayKey();
     SNAP.kind = snapKind();
     var rg = StudentSnapshot.rangeFor(SNAP.kind, today);
     var ctx = { read: snapRead, today: today, range: rg };
+    if (maxRows) ctx.maxRows = maxRows;   // the sheet only: a page with room shows more rows
     var who = { id: p.id, name: p.name, rosterName: p.rosterName };
     var res = StudentSnapshot.collect(ctx, who);
     if (showHeld) {
@@ -3094,38 +3101,65 @@
     if (SNAP.tickSpent) snapTickSpend();   // the last print used the tick and never reported back: it is spent
     snapSync();
     if (!SNAP.picked || snapHidden()) return false;
-    var r = snapResults(false);   // never with 'Show them anyway': what was held back never reaches paper
+    var r = snapResults(false, { attendance: SNAP_MAX_T, contacts: Math.round(SNAP_MAX_T * 0.5) });   // never with 'Show them anyway': what was held back never reaches paper
     var p = SNAP.picked, full = function (iso) { return SnapshotView.formatDate(iso, '1900-01-01'); };
     var rangeWords = SNAP.kind === 'all' ? 'All dates' : (SNAP.kind === 'year' ? 'This school year' : 'Last 30 days') +
       (r.range && r.range.from ? ' (' + full(r.range.from) + ' to ' + full(r.range.to) + ')' : '');
-    var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, name: p.name, printOutcomes: snapEls.snapOutcomes.checked });
     var area = snapEls.snapPrintArea;
     document.getElementById('printArea').classList.remove('active');   // a roster printed earlier leaves its class list switched on: it must not ride along on a child's page
-    area.textContent = '';
-    var h = document.createElement('h2'); h.textContent = p.name; area.appendChild(h);
-    var sub = document.createElement('p'); sub.className = 'p-sub';
-    sub.textContent = [p.rosterName, rangeWords, 'Printed ' + full(r.today)].join(' · ');
-    area.appendChild(sub);
-    var box = document.createElement('div');
-    SnapshotView.render(document, box, m, 'print');
-    area.appendChild(box);
+    var printOutcomes = snapEls.snapOutcomes.checked;
+    /* One build of the sheet with the row caps at level t (attendance t rows, missing work 0.8 t, contacts 0.5 t: 10, 8, 5 at t = 10). */
+    function build(t, multi) {
+      var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, name: p.name, printOutcomes: printOutcomes,
+        caps: { attendance: t, missing: Math.max(1, Math.round(t * 0.8)), contacts: Math.max(1, Math.round(t * 0.5)) } });
+      area.textContent = '';
+      var head = document.createElement('div');
+      var h = document.createElement('h2'); h.textContent = p.name; head.appendChild(h);
+      var sub = document.createElement('p'); sub.className = 'p-sub';
+      sub.textContent = [p.rosterName, rangeWords, 'Printed ' + full(r.today)].join(' · ');
+      head.appendChild(sub);
+      var box = document.createElement('div');
+      SnapshotView.render(document, box, m, 'print');
+      if (multi) {   // more than a page even at the smallest type and the fewest rows: the child's name and the dates head every page
+        var tb = document.createElement('table'); tb.className = 'snap-wrap';
+        var th = document.createElement('thead'), tr1 = document.createElement('tr'), td1 = document.createElement('td');
+        td1.appendChild(head); tr1.appendChild(td1); th.appendChild(tr1); tb.appendChild(th);
+        var bd = document.createElement('tbody'), tr2 = document.createElement('tr'), td2 = document.createElement('td');
+        td2.appendChild(box); tr2.appendChild(td2); bd.appendChild(tr2); tb.appendChild(bd);
+        area.appendChild(tb);
+      } else { area.appendChild(head); area.appendChild(box); }
+      return m;
+    }
     PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });
-    snapFit(area);
+    snapFit(area, build);
     area.classList.add('active');
     return true;
   }
-  /* The type of the sheet: the largest of 12, 11.5 ... 9 pt at which the page still fits one letter page (10 in of height, 6% spare), never under 9. */
-  function snapFit(area) {
-    var st = area.style, sizes = [12, 11.5, 11, 10.5, 10, 9.5, 9], limit = 0.94 * 10 * 96, chosen = 9, i;
+  /* The type and the rows of the sheet. Largest of 12, 11.5 ... 9 pt at which the usual rows (10, 8 and 5) fit one letter page
+     (10 in of height, 6% spare); if even 9 pt does not fit, the caps come down together until it does; if the page has room,
+     the caps go up until it is full. Under it all at 9 pt and one row per table, the sheet is more than a page and
+     the child's name and the dates head each page. Never under 9 pt. */
+  var SNAP_MAX_T = 40;
+  function snapFit(area, build) {
+    var st = area.style, sizes = [12, 11.5, 11, 10.5, 10, 9.5, 9], limit = 0.94 * 10 * 96, font = 9, t = 10, i, fits = false, multi = false;
     var tmp = { display: 'block', position: 'absolute', visibility: 'hidden', left: '0', top: '0', width: '7.5in' };
     Object.keys(tmp).forEach(function (k) { st.setProperty(k, tmp[k]); });
-    for (i = 0; i < sizes.length; i++) {
-      st.setProperty('font-size', sizes[i] + 'pt');
-      if (area.offsetHeight <= limit) { chosen = sizes[i]; break; }
+    function tryIt(tt, f, mu) { build(tt, mu); st.setProperty('font-size', f + 'pt'); return area.offsetHeight <= limit; }
+    for (i = 0; i < sizes.length && !fits; i++) if (tryIt(10, sizes[i], false)) { fits = true; font = sizes[i]; }
+    if (!fits) {
+      for (t = 9; t >= 1 && !fits; t--) if (tryIt(t, 9, false)) fits = true;
+      t = fits ? t + 1 : 1;
+    } else {
+      var best = 10;
+      for (t = 11; t <= SNAP_MAX_T; t++) { if (!tryIt(t, font, false)) break; best = t; }
+      t = best;
     }
+    if (!fits) multi = true;
+    build(t, multi);
     Object.keys(tmp).forEach(function (k) { st.removeProperty(k); });
-    st.setProperty('font-size', chosen + 'pt');
-    return chosen;
+    st.setProperty('font-size', font + 'pt');
+    SNAP.fit = { font: font, t: t, multi: multi };
+    return font;
   }
   snapEls.snapPrintBtn.addEventListener('click', snapPrintNow);
   snapEls.snapPreviewBtn.addEventListener('click', function () {

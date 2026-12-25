@@ -40,7 +40,8 @@
                     { error: 'range', from: null, to: null }, which every reader refuses; it is never "all dates".
      StudentSnapshot.normName(s)    the same function as Roster.normKey (_shared/roster.js)
 
-       ctx = { read(key), today, range }
+       ctx = { read(key), today, range, maxRows? }
+         maxRows { attendance, contacts }  raises the rows returned beyond the default 10 and 5 (never lowers; total is unchanged)
          range   null / undefined = every date; { from, to } = 'YYYY-MM-DD' text, both ends included, either
                  end may be null (open). A range with an end that is not a real date, or the marked error, makes
                  the reader give an empty result whose note says so (never "all dates" by accident).
@@ -529,6 +530,13 @@
     return what + ' for a ' + (w.display || 'student of this name') + ' ' + (hc.records === 1 ? 'is' : 'are') + ' kept under ' + listOf(hc.where) + ' and ' + (hc.records === 1 ? 'is' : 'are') + ' not counted here.';
   }
 
+  /* ctx.maxRows { attendance, contacts } may RAISE the rows a reader returns (the printed sheet fills a page that has room);
+     it can never lower them, and the total is the same. Default: 10 and 5. */
+  function rowCap(ctx, kind, dflt) {
+    var m = isObj(ctx) && isObj(ctx.maxRows) ? ctx.maxRows[kind] : null;
+    return typeof m === 'number' && isFinite(m) && m > dflt ? Math.min(Math.floor(m), 200) : dflt;
+  }
+
   /* ---- flags (006's own key, by id) ---- */
   function readFlags(ctx, who) {
     var w = cleanWho(who), res = blankResult('flags', '');
@@ -593,7 +601,7 @@
     });
     rows.sort(function (x, y) { return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
     res.total = rows.length;
-    res.rows = rows.slice(0, 10);
+    res.rows = rows.slice(0, rowCap(ctx, 'attendance', 10));
     var notes = [];
     if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
     if (m.found.length || m.other.length) notes.push(foundNote(m));
@@ -750,7 +758,7 @@
       return dx < dy ? 1 : dx > dy ? -1 : y.i - x.i;
     });
     res.total = mine.length;
-    res.rows = mine.slice(0, 5).map(function (x) {
+    res.rows = mine.slice(0, rowCap(ctx, 'contacts', 5)).map(function (x) {
       return [isIso(x.e.date) ? x.e.date : '', cut(x.e.method, 40), cut(x.e.reason, MAX_TEXT), cut(x.e.outcome, MAX_TEXT)];
     });
     return res;
