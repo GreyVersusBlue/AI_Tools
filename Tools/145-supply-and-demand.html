@@ -201,6 +201,8 @@
   .sd-hs.is-fullscreen #outsBox .sim-readout { line-height: 1.02; }
   .sd-hs #hsMain .sim-why, .sd-hs [data-sim-control="ctlKind"] .sim-why { display: none; }
   #hsNoteBox { display: block; }
+  /* narrow fullscreen: the notes' place is reserved (four short lines), so a note coming or going moves nothing below it */
+  @media (max-width: 639px) { .sd-hs.is-fullscreen #hsNoteBox { min-height: 6.5rem; } }
   .sd-hs:not(.is-fullscreen) #hsNoteBox { min-height: 12rem; }
   .sd-hs.is-fullscreen #outsBox .sim-readouts { gap: 0.2rem; }
   /* what the picture already says is not said twice: the control's price and the two quantities are labelled on it, "it started at" is D1 and S1 */
@@ -1257,7 +1259,8 @@
     if (!was || !was.disabled) return;
     var ids = Object.keys(PRESET_IDS), mine = ids.filter(function (k) { return PRESET_IDS[k][0] === curve; }), others = ids.filter(function (k) { return PRESET_IDS[k][0] !== curve; });
     var pick = mine.concat(others).map(function (k) { return hsPanel.control(k).querySelector('button'); }).filter(function (b) { return b && !b.disabled; })[0];
-    (pick || document.querySelector('[data-sim-control="hs"] input')).focus();
+    /* preventScroll: handing the focus on must never scroll the page (a preset near the top of the window once jumped 404 px) */
+    (pick || document.querySelector('[data-sim-control="hs"] input')).focus({ preventScroll: true });
   }
   function applyPreset(curve, id) {
     var info = M.preset(S.market, curve, id, effTax());

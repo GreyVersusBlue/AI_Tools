@@ -355,7 +355,7 @@ try {
   /* SDS_FIX3=1 runs only the fix-pass-3 checks below (for working on them; the suite itself runs everything) */
   if (!process.env.SDS_FIX3) {
   /* ── the page never moves under the mouse: 200 random presses at each size, in the window and in fullscreen ── */
-  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false]]) {
+  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false], [360, 740, true]]) {
     const np = await prepPage(browser, BASE, { width: w, height: h });
     await np.goto(URL_PAGE); await settle(np, 300);
     await np.evaluate(() => { window.sd.setHs(true); });
@@ -605,6 +605,33 @@ try {
       await pp.evaluate(f); const r = await read();
       eq([r.buy, r.sell, r.p, r.q, r.inside], [buy, sell, '$50.00', '40', true], `${w}x${h}${full ? ' fullscreen' : ''}, ${nm}: Buyers pay, Sellers keep, Price at E and Quantity at E all have their values, in the window`);
     }
+    await pp.close();
+  }
+
+  /* ── 2. no jump on presets: window.scrollY and every box in the WINDOW stay put, each preset, three sizes, windowed and fullscreen, the button near the top, middle and bottom ── */
+  for (const [w, h] of [[1280, 720], [1024, 768], [360, 740]]) for (const full of [false, true]) {
+    const pp = await prepPage(browser, BASE, { width: w, height: h });
+    await pp.goto(URL_PAGE); await settle(pp, 300);
+    await pp.evaluate(() => window.sd.setHs(true));
+    if (full) { await pp.click('#full'); await settle(pp, 400); }
+    const boxes = () => pp.evaluate(() => { const o = { sy: Math.round(window.scrollY), x: Math.round(window.scrollX) };
+      document.querySelectorAll('#simApp button, #simApp input, #simApp [data-sim-readout], #stage, #hsNoteBox').forEach((e, i) => { if (!e.getClientRects().length || e.closest('.sd-printbox') || (e.id === 'hsNoteBox' && document.getElementById('simApp').classList.contains('is-fullscreen') && innerWidth >= 640)) return; const r = e.getBoundingClientRect(); o[(e.closest('[data-sim-control]') ? e.closest('[data-sim-control]').getAttribute('data-sim-control') : (e.getAttribute('data-sim-readout') || e.id)) + '#' + i] = [Math.round(r.left), Math.round(r.top), Math.round(r.height)]; });
+      return o; });
+    const bad = []; let n = 0;
+    for (const id of ['dSteeper', 'dFlatter', 'dUnit', 'sSteeper', 'sFlatter', 'sUnit']) for (const where of [0.08, 0.5, 0.92]) {
+      await pp.evaluate(() => window.sd.reset());
+      const loc = pp.locator(`[data-sim-control="${id}"] button`);
+      /* put the button at the wanted height in the window (the page scrolls only as far as it can) */
+      await loc.scrollIntoViewIfNeeded();
+      await pp.evaluate(({ id, where }) => { const b = document.querySelector(`[data-sim-control="${id}"] button`).getBoundingClientRect(); window.scrollBy(0, b.top - innerHeight * where); }, { id, where });
+      await settle(pp, 60);
+      const before = await boxes(), bb = await loc.boundingBox();
+      await pp.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await settle(pp, 80);
+      const after = await boxes(); n++;
+      const d = Object.keys(before).filter(k => after[k] === undefined || (Array.isArray(before[k]) ? before[k].some((v, j) => Math.abs(v - after[k][j]) > 1) : before[k] !== after[k]));
+      if (d.length) bad.push(id + '@' + where + ' ' + d.slice(0, 2).map(k => k + ' ' + before[k] + '>' + after[k]).join('; '));
+    }
+    eq(bad.slice(0, 4), [], `${w}x${h}${full ? ' fullscreen' : ''}: ${n} preset presses (6 presets, near the top, middle and bottom of the window): window.scrollY and every box in the window stay put`);
     await pp.close();
   }
 
