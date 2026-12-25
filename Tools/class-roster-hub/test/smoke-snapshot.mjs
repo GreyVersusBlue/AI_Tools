@@ -193,6 +193,88 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   await page.close();
 }
 
+/* ── 5b. NO GUESSING WHOSE THEY ARE: records under the child's name that are not counted as this child's are held ──
+   Each case is driven through 006's own buttons (Duplicate, Merge, the Name Picker's list changed, Delete), then the
+   other tools' records are written the way they stand after it. The sheet must never read as a clean record. */
+{
+  const NOT = /Some records are not shown here\. We can go over them together\./g;
+  const CLEAN = /Nothing is recorded|No record found|0 absences|0 assignments|0 contacts|0 tardies/;
+  const dayN = n => { const d = new Date(); d.setDate(d.getDate() - n); const m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; };
+  /* write marks, a missing item and a contact for `name` under `sec` (the class the records sit in), tied to `sid` */
+  const writeRecords = (page, { sec, rosterName, name, sid, contactId }) => page.evaluate(({ sec, rosterName, name, sid, contactId, d1, d2, d3, d4 }) => {
+    const env = (k, f) => { const o = JSON.parse(localStorage.getItem(k) || 'null') || { v: 1, data: { v: 1, current: '', sections: {} } }; f(o.data); localStorage.setItem(k, JSON.stringify(o)); };
+    env('alc_v1', d => { d.sections = d.sections || {}; d.sections[sec] = { rosterName, students: [{ id: sid, name }], days: { [d1]: { a: { [sid]: 'A' }, l: {} }, [d2]: { a: { [sid]: 'A' }, l: {} }, [d3]: { a: { [sid]: 'T' }, l: {} } } }; });
+    env('mwt_v1', d => { d.sections = d.sections || {}; d.sections[sec] = { rosterName, students: [{ id: sid, name }], assignments: [{ id: 'q1', title: 'Essay', due: d4 }], cells: { q1: { [sid]: 'M' } } }; });
+    const es = JSON.parse(localStorage.getItem('pcl_entries_v1') || '[]');
+    es.push({ id: contactId || 'zz-' + sid, student: name, date: d4, method: 'Email', reason: 'Check-in', initials: 'TM', outcome: 'Spoke with a parent' });
+    localStorage.setItem('pcl_entries_v1', JSON.stringify(es));
+  }, { sec, rosterName, name, sid, contactId, d1: dayN(2), d2: dayN(3), d3: dayN(4), d4: dayN(5) });
+  const idOf = (page, roster, name) => page.evaluate(([r, n]) => { const x = JSON.parse(localStorage.getItem('crh_students_v1')).rosters[r]; const f = (x.students || []).concat(x.orphans || []).find(s => s.name === n); return f ? f.id : ''; }, [roster, name]);
+  const paper = async (page, name, label) => {
+    await pick(page, name);
+    await page.click('#snapPrintBtn'); await settle(page, 150);
+    const sheet = await sheetText(page), screen = await body(page);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    ok(!CLEAN.test(sheet), `${label}: the sheet never reads as a clean record (${JSON.stringify(sheet.replace(/\n+/g, ' | ').slice(0, 240))})`);
+    eq((sheet.match(NOT) || []).length, 3, `${label}: attendance, missing work and family contacts each say that some records are not shown`);
+    ok(!/Spoke with a parent|Essay|Check-in/.test(sheet), `${label}: nothing of the held records is on the paper`);
+    return screen;
+  };
+  const P2 = 'Period 2 Geography', P4 = 'Period 4 Civics';
+  // Duplicate: a class of two, copied with the button; the marks sit on the copy
+  {
+    const { page } = await open(); await stubPrint(page);
+    await page.selectOption('#rosterSwitch', P4); await settle(page, 300);
+    await page.click('#duplicateRosterBtn'); await settle(page, 400);
+    const copyName = await page.$eval('#rosterSwitch', s => s.value);
+    const sid = await idOf(page, copyName, 'Hypatia Alexandria');
+    ok(copyName !== P4 && !!sid, `Duplicate made a copy under its own ids (${copyName})`);
+    await writeRecords(page, { sec: copyName, rosterName: copyName, name: 'Hypatia Alexandria', sid, contactId: 'mwt-' + dayN(5) + '-' + copyName + '-' + sid });
+    await page.selectOption('#rosterSwitch', P4); await settle(page, 300);
+    const screen = await paper(page, 'Hypatia Alexandria', 'Duplicate');
+    ok(new RegExp('3 marks for a Hypatia Alexandria are kept under ' + copyName.replace(/[()]/g, '\\$&')).test(screen), `Duplicate: the screen says where the marks are kept ("${screen.replace(/\n+/g, ' | ').slice(0, 300)}")`);
+    await page.close();
+  }
+  // Merge: the small class pulled into the big one with 'Merge into this roster'; Hypatia's records stay on the small class's ids
+  {
+    const { page } = await open(); await stubPrint(page);
+    const hyp = await idOf(page, P4, 'Hypatia Alexandria');
+    await writeRecords(page, { sec: 'Civics marks', rosterName: P4, name: 'Hypatia Alexandria', sid: hyp, contactId: 'mwt-' + dayN(5) + '-' + P4 + '-' + hyp });
+    await page.selectOption('#mergeSource', P4); await page.click('#mergeBtn'); await settle(page, 200);
+    await page.click('#saveBtn'); await settle(page, 300);
+    ok((await page.$$eval('#snapStudent option', o => o.map(x => x.textContent))).includes('Hypatia Alexandria'), 'Merge: Hypatia is on the merged class');
+    await paper(page, 'Hypatia Alexandria', 'Merge');
+    await page.close();
+  }
+  // the Name Picker's list changed (a child typed into another class), with a preferred name; then the old class deleted
+  for (const preferred of [true, false]) {
+    const { page } = await open(); await stubPrint(page);
+    if (preferred) await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('crh_students_v1')); c.rosters['Period 4 Civics'].students.find(s => s.name === 'Hypatia Alexandria').preferred = 'Hypa'; localStorage.setItem('crh_students_v1', JSON.stringify(c)); });
+    const old = await idOf(page, P4, 'Hypatia Alexandria');
+    await writeRecords(page, { sec: 'Civics marks', rosterName: P4, name: 'Hypatia Alexandria', sid: old, contactId: 'mwt-' + dayN(5) + '-' + P4 + '-' + old });
+    await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('np_rosters')); r['Period 4 Civics'] = ['Sam Lee']; r['Period 2 Geography'].push('Hypatia Alexandria'); localStorage.setItem('np_rosters', JSON.stringify(r)); });
+    await page.reload({ waitUntil: 'domcontentloaded' }); await settle(page, 400); await stubPrint(page);
+    await page.selectOption('#rosterSwitch', P4); await settle(page, 300);
+    await page.selectOption('#rosterSwitch', P2); await settle(page, 300);
+    await paper(page, 'Hypatia Alexandria', 'typed into another class' + (preferred ? ' with a preferred name' : ''));
+    await page.selectOption('#rosterSwitch', P4); await settle(page, 300);
+    await page.click('#deleteRosterBtn'); await page.click('#confirmOkBtn'); await settle(page, 300);
+    await page.selectOption('#rosterSwitch', P2); await settle(page, 300);
+    await paper(page, 'Hypatia Alexandria', 'typed into another class, the old class deleted' + (preferred ? ' (preferred name)' : ''));
+    await page.close();
+  }
+  // a plain namesake: Sam Lee of Period 4 has marks, Sam Lee of Period 2 has none
+  {
+    const { page } = await open(); await stubPrint(page);
+    const sam4 = await idOf(page, P4, 'Sam Lee');
+    await writeRecords(page, { sec: 'Civics marks', rosterName: P4, name: 'Sam Lee', sid: sam4, contactId: 'mwt-' + dayN(5) + '-' + P4 + '-' + sam4 });
+    await page.evaluate(() => localStorage.setItem('pcl_entries_v1', '[]'));
+    await writeRecords(page, { sec: 'Civics marks', rosterName: P4, name: 'Sam Lee', sid: sam4, contactId: 'mwt-' + dayN(5) + '-' + P4 + '-' + sam4 });
+    await paper(page, 'Sam Lee', 'a plain namesake');
+    await page.close();
+  }
+}
+
 /* ── 6. the child with nothing, a child with a record of zero, the 200 days ── */
 {
   const { page } = await open();
