@@ -1035,10 +1035,13 @@
 
   /* ── words: the word box to 040 as flashcards, each word with its definition from SimVocab (WS22) ── */
   var SIM_WORDS = ['medium', 'amplitude', 'wavelength', 'frequency', 'compression', 'rarefaction'];
-  /* the words of the scene on show: the word box of its sheet and the Flashcards button */
+  /* the words of the scene on show: the word box of its sheet and the Flashcards button (each list a literal, held by sim-vocab.test.mjs) */
+  var SIM_WORDS_PULSES = ['pulse', 'crest', 'trough', 'amplitude', 'medium'];
+  var SIM_WORDS_PULSE = ['pulse', 'crest', 'trough', 'fixed end', 'amplitude'];
+  var SIM_WORDS_STANDING = ['node', 'antinode', 'harmonic', 'wavelength', 'frequency'];
   function sceneWordList() {
-    if (state.scene === 'pulses') return ['pulse', 'crest', 'trough', 'amplitude', 'medium'];
-    if (state.scene === 'wall') return isStanding() ? ['node', 'antinode', 'harmonic', 'wavelength', 'frequency'] : ['pulse', 'crest', 'trough', 'fixed end', 'amplitude'];
+    if (state.scene === 'pulses') return SIM_WORDS_PULSES;
+    if (state.scene === 'wall') return isStanding() ? SIM_WORDS_STANDING : SIM_WORDS_PULSE;
     return SIM_WORDS;
   }
   window.simWords = SimKit.mountWords($('words'), {

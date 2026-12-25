@@ -30,11 +30,11 @@ const PAGES = {
 };
 eq(V.slugs().slice().sort(), Object.keys(PAGES).sort(), 'one list for each of the seven sims whose words are literal in the page');
 
-/* Every quoted word in the page's literal list: `vocab: [ ... ]` or `var SIM_WORDS = [ ... ]`, and 103's concat. */
+/* Every quoted word in the page's literal list: `vocab: [ ... ]` or `var SIM_WORDS = [ ... ]` (114 also has one per scene: `var SIM_WORDS_PULSES = [ ... ]`), and 103's concat. */
 function pageWords(file) {
   const src = read('Tools/' + file + '.html');
   const out = [];
-  const re = /(?:vocab:\s*|var SIM_WORDS = )\[([^\]]*)\]/g;
+  const re = /(?:vocab:\s*|var SIM_WORDS\w* = )\[([^\]]*)\]/g;
   let m;
   while ((m = re.exec(src))) for (const w of m[1].matchAll(/'([^']+)'/g)) out.push(w[1]);
   for (const m2 of src.matchAll(/(?:vocab:|function simWords\(\))[^\n]*concat\(([^\n]*)\)/g)) for (const b of m2[1].matchAll(/\[([^\]]*)\]/g)) for (const w of b[1].matchAll(/'([^']+)'/g)) out.push(w[1]);
