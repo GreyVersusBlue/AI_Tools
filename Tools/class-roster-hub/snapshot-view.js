@@ -132,6 +132,10 @@
     s.summary = (Array.isArray(res.summary) ? res.summary : []).map(function (p) { return [str(p[0]), str(p[1])]; });
     s.columns = Array.isArray(res.columns) ? res.columns.map(str) : [];
     s.rows = rows;
+    if ((res.source === 'attendance' || res.source === 'missing') && res.sectionCount === 1 && s.columns.length === 3) {   // the class column is worth its room only with several classes
+      s.columns = s.columns.slice(0, 2);
+      s.rows = rows.map(function (r) { return r.slice(0, 2); });
+    }
     if (res.source === 'contacts' && res.ambiguous) {
       if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;
       else if (!o.showHeld && !(typeof res.heldCount === 'number' && res.heldCount === 0)) s.canShowHeld = true;   // only when there is an entry to show

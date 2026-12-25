@@ -147,6 +147,10 @@ function suite(src) {
   m = S([att({ summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '0']], rows: [], total: 0 })]);
   eq([by(m, 'attendance').none, by(m, 'attendance').summary], ['No attendance was marked for these dates.', []], 'screen: no day marked says what the sheet says');
 
+  eq(by(S([att({ sectionCount: 1 })]), 'attendance').columns, ['Date', 'Mark'], 'screen: one class: no Section column');
+  eq(by(S([att({ sectionCount: 2 })]), 'attendance').columns, ['Date', 'Mark', 'Section'], 'screen: several classes keep it');
+  eq(by(S([att({ sectionCount: 1 })]), 'attendance').rows[0], ['Dec 24', 'Absent'], 'screen: and the rows follow');
+
   // screen
   m = S([flg(), att({ ambiguous: true, noteTeacherOnly: true, note: 'Held in Period 3.' }), mis(), con({ ambiguous: true, noteTeacherOnly: true, note: 'Also on P4.', rows: [], summary: [] })]);
   eq(m.sections.map(s => s.source), ['flags', 'attendance', 'missing', 'contacts'], 'screen: every source');
@@ -199,6 +203,7 @@ const MUTANTS = [
   ['follow-ups printed', "p[0] !== 'Follow-ups due now'", "true"],
   ['matched by name printed', "s.byName = false;       // 'Matched", "// 'Matched"],
   ['no assignments read as zero', "str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 &&", "false &&"],
+  ['screen section column always', "res.sectionCount === 1 && s.columns.length === 3", "false"],
   ['one line per class dropped', "sections > 1 && PER_SECTION[src] > 0 ? condense(src, sum) : sum", "sum"],
   ['no cap on missing', "attendance: 10, missing: 8, contacts: 5", "attendance: 10, missing: 800, contacts: 5"],
   ['class column always', "sections < 2 && cols.length === 3", "false"],

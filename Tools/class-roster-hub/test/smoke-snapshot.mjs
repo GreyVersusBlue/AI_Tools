@@ -253,11 +253,14 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   const { page } = await open({ projector: true });
   await stubPrint(page);
   ok(await page.isVisible('#snapProjector') && /Hidden while Command Center is in projector mode/.test(await page.innerText('#snapProjector')), 'projector: the card says it is hidden');
-  await pick(page, 'Marco Polo');
+  eq(await page.isVisible('#snapStudent'), false, 'projector: not even the picker, with its list of names, is on the screen');
+  await page.evaluate(() => { const s = document.getElementById('snapStudent'); s.value = [...s.options].find(o => o.textContent === 'Marco Polo').value; s.dispatchEvent(new Event('change')); });
+  await settle(page, 150);
   eq(await body(page), '', 'projector: nothing of the student is on the page');
   ok(!/Marco/.test(await page.evaluate(() => document.getElementById('snapshotCard').innerText.replace(/Marco Polo/g, '').length ? document.getElementById('snapBody').innerHTML : '')), 'projector: not in the body markup either');
   eq([await page.isDisabled('#snapPrintBtn'), await page.isDisabled('#snapPreviewBtn')], [true, true], 'projector: Print and Preview are off');
   await page.click('#snapShowHereBtn'); await settle(page, 150);
+  eq(await page.isVisible('#snapStudent'), true, "projector: 'Show here' brings the picker back");
   ok(/8 absences/.test(await body(page)), "projector: 'Show here' shows it");
   eq([await page.isDisabled('#snapPrintBtn'), await page.isVisible('#snapProjector')], [false, false], "projector: ... and turns Print on");
   // another tab switches it on while the card is open
@@ -434,7 +437,7 @@ try {   // 7, 8 and the other-tab roster edit
 try {   // 8: Show here
   const { page } = await open({ projector: true });
   watch(page);
-  await pick(page, 'Marco Polo');
+  await page.evaluate(() => { const s = document.getElementById('snapStudent'); s.value = [...s.options].find(o => o.textContent === 'Marco Polo').value; s.dispatchEvent(new Event('change')); });
   await page.focus('#snapShowHereBtn');
   await page.click('#snapShowHereBtn'); await settle(page, 150);
   eq(await page.evaluate(() => document.activeElement.id), 'snapStudent', "8: after 'Show here' the focus is on the picker, in sight");

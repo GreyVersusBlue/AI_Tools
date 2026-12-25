@@ -281,6 +281,7 @@
   #snapPrintArea.snap-sheet .snap-table { font-size: 1em; margin: .1rem 0; }
   #snapPrintArea.snap-sheet .snap-table th, #snapPrintArea.snap-sheet .snap-table td { border: 1px solid #666; padding: .05rem .3rem; color: #000; }
   #snapPrintArea.snap-sheet .snap-table th { font-size: .9em; }
+  #snapPrintArea.snap-sheet .snap-sec[data-source="attendance"] td:first-child, #snapPrintArea.snap-sheet .snap-sec[data-source="contacts"] td:first-child { white-space: nowrap; }   /* a date stays on one line */
   #snapPrintArea.snap-sheet .snap-nothing { font-size: 1.1em; margin: .6rem 0; }
   #snapPrintArea.snap-sheet .snap-foot { font-size: .8em; margin: .4rem 0 0; color: #000; }
   @media print {
@@ -607,6 +608,7 @@
       <div class="card" id="snapshotCard">
         <div class="card-title">Student snapshot</div>
         <p class="hint">One student's attendance, missing work and family contacts on one page, for a conference. It only reads what the other tools already hold: nothing is typed, saved or sent, and no student is kept when you leave.</p>
+        <div id="snapControls">
         <label for="snapStudent">Student</label>
         <select id="snapStudent" autocomplete="off"><option value="">Choose a student&hellip;</option></select>
         <label for="snapRange">Dates</label>
@@ -621,6 +623,7 @@
         </div>
         <p class="snap-tick"><label><input type="checkbox" id="snapOutcomes" autocomplete="off" disabled> Print what was said in family contacts</label></p>
         <p class="snap-tick-note" id="snapOutcomesNote" hidden>These notes print word for word. Read them first.</p>
+        </div>
         <div id="snapProjector" hidden>
           <p>Hidden while Command Center is in projector mode.</p>
           <button class="secondary small" id="snapShowHereBtn" type="button">Show here</button>
@@ -2919,7 +2922,7 @@
   var SETTINGS_KEY = 'gvb-command-center:settings';   // 010's: projector true hides the body (decision A2)
   var SNAP = { picked: null, kind: '30d', showHeld: false, override: false, sig: '#', previewing: null, key: '' };
   var snapEls = {};
-  ['snapshotCard', 'snapStudent', 'snapRange', 'snapBody', 'snapStatus', 'snapOutcomes', 'snapOutcomesNote', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
+  ['snapshotCard', 'snapControls', 'snapStudent', 'snapRange', 'snapBody', 'snapStatus', 'snapOutcomes', 'snapOutcomesNote', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
     .forEach(function (id) { snapEls[id] = document.getElementById(id); });
 
   function snapRead(key) {
@@ -2987,6 +2990,7 @@
     var had = snapEls.snapshotCard.contains(document.activeElement);
     var hide = snapHidden(), p = SNAP.picked;
     snapEls.snapProjector.hidden = !hide;
+    snapEls.snapControls.hidden = hide;   // in projector mode not even the child's name or the list of names stays on the screen
     var show = !!p && !hide;
     snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = snapEls.snapOutcomes.disabled = !show;
     snapEls.snapOutcomesNote.hidden = !(show && snapEls.snapOutcomes.checked);
