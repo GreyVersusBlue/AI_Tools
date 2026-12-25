@@ -390,22 +390,25 @@ try {
   await page.click('#viewsHead button[data-view="table"]'); await settle(page, 100);
   eq(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('abt-tile')), true, 'a view button hands focus to the chosen tile');
   await view('builder');
+  /* a question has the fullscreen column to itself (the window is sized before it goes fullscreen: it cannot be after) */
+  const oldSize = page.viewportSize();
+  for (const [w, h] of [[1024, 768], [1280, 720]]) {
+    await page.setViewportSize({ width: w, height: h }); await settle(page, 200);
+    await page.click('#full'); await settle(page, 500);
+    const side = () => page.evaluate(() => document.getElementById('viewsSide').getBoundingClientRect().height);
+    const before = await side();
+    await page.evaluate(() => { window.gate.next(); }); await settle(page, 250);
+    eq(await side(), 0, w + 'x' + h + ': an open question has the column to itself (no view buttons)');
+    await page.evaluate(() => { window.gate.choose('n'); window.gate.reveal(); }); await settle(page, 250);
+    eq(await side(), 0, w + 'x' + h + ': and so has its answer');
+    await page.evaluate(() => { window.gate.close(); }); await settle(page, 250);
+    ok(before > 0 && await side() === before, w + 'x' + h + ': the view buttons are back when the question is closed (' + before + ')');
+    await page.evaluate(() => window.mounted.stage.exit()); await settle(page, 300);
+  }
+  await page.setViewportSize(oldSize); await settle(page, 200);
   /* the Builder fullscreen has the view buttons too */
   await page.click('#full'); await settle(page, 500);
   ok(await page.evaluate(() => { const b = document.querySelector('#viewsSide button[data-view="table"]'); const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight; }), 'the Builder fullscreen has the view buttons in the window');
-  for (const [w, h] of [[1024, 768], [1280, 720]]) {
-    const old = page.viewportSize();
-    await page.setViewportSize({ width: w, height: h }); await settle(page, 250);
-    const side = () => page.evaluate(() => { const e = document.getElementById('viewsSide'); return e.getBoundingClientRect().height; });
-    const before = await side();
-    await page.evaluate(() => window.gate.next()); await settle(page, 250);
-    eq(await side(), 0, w + 'x' + h + ': an open question has the column to itself (no view buttons)');
-    await page.evaluate(() => window.gate.reveal()); await settle(page, 250);
-    eq(await side(), 0, w + 'x' + h + ': and so has its answer');
-    await page.evaluate(() => window.gate.close()); await settle(page, 250);
-    ok(before > 0 && await side() === before, w + 'x' + h + ': the view buttons are back when the question is closed');
-    await page.setViewportSize(old); await settle(page, 250);
-  }
   await page.click('#viewsSide button[data-view="table"]'); await settle(page, 300);
   eq((await V()).view, 'table', 'and they work (Table opens from the fullscreen Builder)');
   ok(await page.evaluate(() => document.getElementById('tstage').getBoundingClientRect().bottom <= innerHeight + 1), 'still fullscreen, the table inside the window');
