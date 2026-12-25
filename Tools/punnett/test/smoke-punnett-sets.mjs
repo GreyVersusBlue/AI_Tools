@@ -317,10 +317,10 @@ try {
   ok(/^Made 20 offspring, draw set \d+: /.test(await liveText()), 'with no question open the announcement still says the result');
   await setSet('abo', 'AA', 'Bi', {});
   await page.check('[data-sim-control="p1_0"] input[value="Ai"]');
-  ok(/I A, i/.test(await liveText()) && /type A/.test(await liveText()), 'a parent change that keeps the phenotype says the genotype: ' + await liveText());
+  ok(/one A, one i allele/.test(await liveText()) && /type A/.test(await liveText()), 'a parent change that keeps the phenotype says the genotype: ' + await liveText());
   await page.evaluate(() => window.sheet.render());
-  ok(/I A, i/.test(await page.evaluate(() => document.querySelector('.sim-sheet-title').textContent)), 'and so does the ABO sheet title');
-  eq(await page.evaluate(() => { window.gate.show('fraction') ; return document.querySelector('.sim-predict [data-sim-part="question"]').textContent.includes('I A, i'); }), true, 'and the ABO question');
+  ok(/one A, one i allele/.test(await page.evaluate(() => document.querySelector('.sim-sheet-title').textContent)), 'and so does the ABO sheet title, in the picker’s words');
+  eq(await page.evaluate(() => { window.gate.show('fraction') ; return document.querySelector('.sim-predict [data-sim-part="question"]').textContent.includes('one A, one i allele'); }), true, 'and the ABO question');
   await page.evaluate(() => window.gate.close());
   for (const [set, a, b, has] of [['roan', 'RW', 'RW', false], ['abo', 'Ai', 'Bi', false], ['xlinked', 'Bb', 'BY', true]]) {
     await setSet(set, a, b, {});

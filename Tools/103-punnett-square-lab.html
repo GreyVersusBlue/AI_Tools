@@ -359,8 +359,14 @@
   function crossWords() {
     if (!big()) return crossText();
     if (kindNow() === 'xlinked') return plainParent(state.p1) + ' × ' + plainParent(state.p2);
-    if (kindNow() === 'multiple') return M.describe(state.p1, state.set) + ' (' + M.spoken(state.p1, state.set) + ') × ' + M.describe(state.p2, state.set) + ' (' + M.spoken(state.p2, state.set) + ')';
+    if (kindNow() === 'multiple') return M.describe(state.p1, state.set) + ' (' + alleleWords(state.p1) + ') × ' + M.describe(state.p2, state.set) + ' (' + alleleWords(state.p2) + ')';
     return M.describe(state.p1, state.set, 'parent') + ' × ' + M.describe(state.p2, state.set, 'parent');
+  }
+  /* the alleles of a genotype in the picker's words ('one A, one i allele'), for every place a raised letter cannot be drawn:
+     questions, titles, announcements, file names. Never the flat 'I A'. */
+  function alleleWords(g, setId) {
+    var set = setId || state.set, m = /\(([^)]*)\)$/.exec(NEW_LABELS[set][g] || '');
+    return m ? m[1] : g;
   }
   /* a parent said in plain words (x-linked: 'carrier mother', 'father with typical vision') */
   function plainParent(g) {
@@ -486,7 +492,7 @@
     if (sym.fill === 'full') base.setAttribute('fill', paper ? '#000' : 'var(--ink)');
     if (sym.fill === 'half') {
       var half = male ? el('path', { d: 'M' + (cx - r).toFixed(1) + ' ' + (cy - r).toFixed(1) + 'h' + r.toFixed(1) + 'v' + (2 * r).toFixed(1) + 'h' + (-r).toFixed(1) + 'z' }, g)
-        : el('path', { d: 'M' + cx + ' ' + (cy - r).toFixed(1) + 'A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 0 ' + cx + ' ' + (cy + r).toFixed(1) + 'z' }, g);
+        : el('path', { d: 'M' + cx + ' ' + (cy - r).toFixed(1) + 'A' + (r / 2).toFixed(2) + ' ' + (r / 2).toFixed(2) + ' 0 0 0 ' + cx + ' ' + (cy + r).toFixed(1) + 'z' }, g);
       half.setAttribute('fill', paper ? '#000' : 'var(--ink)');
     }
     return base;
@@ -561,6 +567,12 @@
           options: M.genotypes(state.set, who).map(function (gt) { return { value: gt, label: NEW_LABELS[state.set][gt] }; }) }] };
     });
   }
+  /* While the calf question is open and not answered, the picker must not say which cross gives roan: the word 'Roan' waits for the reveal. */
+  function syncPickerHint() {
+    var hide = kindNow() === 'codominant' && gate && gate.open === 'calf' && !gate.revealed;
+    var sp = $('parentHolder').querySelectorAll('input[value="RW"] + span');
+    for (var i = 0; i < sp.length; i++) sp[i].textContent = hide ? 'One red, one white allele' : NEW_LABELS.roan.RW;
+  }
   var parentPanel = null;
   function buildParents() {
     if (parentPanel) parentPanel.destroy();
@@ -568,7 +580,7 @@
       parentPanel = window.parentPanel = SimKit.controls($('parentHolder'), newParentSpecs(), { legend: 'Parents' });
       parentPanel.onChange(function () {
         var v = parentPanel.values();
-        setCross({ set: state.set, p1: v.p1_0, p2: v.p2_0 }, 'Now crossing ' + M.describe(v.p1_0, state.set, 'parent') + ' (' + M.spoken(v.p1_0, state.set) + ') with ' + M.describe(v.p2_0, state.set, 'parent') + ' (' + M.spoken(v.p2_0, state.set) + ').');
+        setCross({ set: state.set, p1: v.p1_0, p2: v.p2_0 }, 'Now crossing ' + M.describe(v.p1_0, state.set, 'parent') + ' (' + alleleWords(v.p1_0) + ') with ' + M.describe(v.p2_0, state.set, 'parent') + ' (' + alleleWords(v.p2_0) + ').');
       });
       return;
     }
@@ -777,6 +789,9 @@
     /* the key: a swatch, the drawing and the words for each trait */
     /* four traits go in two columns, or one when the bar is narrow (the snapshot's) */
     var cols = order.length <= 3 ? order.length : w >= 400 ? 2 : 1;
+    /* the newer sets' words are longer ('color vision deficiency'): on the narrow snapshot every entry has its own line, at one size */
+    var own = !!(opts && opts.maxRight) && M.kindOf(state.set) !== 'mendel';
+    if (own) cols = 1;
     var ky = y0 + rows.length * (bh + gap) + 4, kx = x0, step = w / cols;
     order.forEach(function (ph, i) {
       var col = i % cols, row = Math.floor(i / cols);
@@ -785,7 +800,8 @@
       segMarks(g, ph, gx, gy, 26, 20, paper);
       var tt = el('text', { x: gx + 34, y: gy + 10, 'dominant-baseline': 'central' }, g, word(ph));
       if (paper) tt.style.fill = '#000';
-      if (opts && opts.maxRight) fitText(tt, opts.maxRight - (gx + 34));
+      if (own) { tt.style.fontSize = '18px'; tt.style.fontFamily = 'system-ui, sans-serif'; tt.setAttribute('data-key', '1'); }
+      else if (opts && opts.maxRight) fitText(tt, opts.maxRight - (gx + 34));
     });
     return ky + Math.ceil(order.length / cols) * 28;
   }
@@ -855,6 +871,7 @@
     $('aboNote').hidden = kindNow() !== 'multiple';
     $('xNote').hidden = kindNow() !== 'xlinked';
     syncControls();
+    syncPickerHint();
   }
   /* '1 C(R) C(R) : 2 ...' as markup: counts and genotypes, 'all X' when one kind */
   function ratioNode(counts, order) {
@@ -1058,9 +1075,20 @@
     },
     onReveal: function () { state.filled = true; render(); }
   });
+  /* ONE RULE for a built pedigree and a question: what the teacher had on screen when the question opened comes back, once,
+     when the question ends (its Close, or the pedigree view being chosen); anything built since is kept, never overwritten.
+     The cross the question loaded is replaced by the one that was on screen; offspring made on the same cross while the
+     question was open stay. Choosing another cross by hand ends the question and starts a new pedigree (setCross). */
+  function restoreStash(view) {
+    var st = pedStash; pedStash = null;
+    if (!st) return false;
+    var same = st.set === state.set && st.p1 === state.p1 && st.p2 === state.p2;
+    setCross({ set: st.set, p1: st.p1, p2: st.p2, filled: same ? state.filled : st.filled, draws: same ? state.draws : st.draws, view: view || st.view, ped: st.ped }, 'Your pedigree is back.');
+    return true;
+  }
   $('side').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-sim-part="close"]') : null;
-    if (b && pedStash) { var st = pedStash; pedStash = null; setCross(st, 'Your pedigree is back.'); }
+    if (b) { restoreStash(); syncPickerHint(); }
   });
   function ask() { if (gate.open === null || gate.revealed) gate.next(); }
   $('ask').addEventListener('click', ask);
@@ -1075,7 +1103,9 @@
   function drawGridSvg(target, opts) {
     clear(target);
     var c = cross(), n = c.top.length, x0 = opts.x || 0, y0 = opts.y || 0, size = opts.size;
-    var head = 84, cell = (size - head) / n, blank = !opts.filled;
+    /* the newer sets' labels carry raised letters: the header is taller and the side label further in, so none is clipped */
+    var nw = M.kindOf(state.set) !== 'mendel', head = nw ? 100 : 84, cell = (size - head) / n, blank = !opts.filled;
+    var labY = nw ? 30 : 16, labX = nw ? 28 : 16;
     var g = el('g', {}, target);
     function txt(x, y, s, attrs) {
       var t = el('text', Object.assign({ x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, attrs || {}), g, s);
@@ -1100,9 +1130,9 @@
       r.style.fill = '#fff'; r.style.stroke = '#000'; r.style.strokeWidth = String(sw || 2);
     }
     var xl = M.kindOf(state.set) === 'xlinked';
-    txtG(x0 + head + (size - head) / 2, y0 + 16, xl ? 'Mother: ' : 'Parent 1: ', state.p1, { 'font-size': 22, 'font-weight': 700 });
-    var side = txtG(x0 + 16, y0 + head + (size - head) / 2, xl ? 'Father: ' : 'Parent 2: ', state.p2, { 'font-size': 22, 'font-weight': 700 });
-    side.setAttribute('transform', 'rotate(-90 ' + (x0 + 16) + ' ' + (y0 + head + (size - head) / 2) + ')');
+    txtG(x0 + head + (size - head) / 2, y0 + labY, xl ? 'Mother: ' : 'Parent 1: ', state.p1, { 'font-size': 22, 'font-weight': 700 });
+    var side = txtG(x0 + labX, y0 + head + (size - head) / 2, xl ? 'Father: ' : 'Parent 2: ', state.p2, { 'font-size': 22, 'font-weight': 700 });
+    side.setAttribute('transform', 'rotate(-90 ' + (x0 + labX) + ' ' + (y0 + head + (size - head) / 2) + ')');
     c.top.forEach(function (gm, i) { txtG(x0 + head + cell * (i + 0.5), y0 + head - 22, '', gm, { 'font-size': n > 2 ? 24 : 30, 'font-weight': 700 }); });
     c.left.forEach(function (gm, i) { txtG(x0 + head - 28, y0 + head + cell * (i + 0.5), '', gm, { 'font-size': n > 2 ? 24 : 30, 'font-weight': 700 }); });
     c.grid.forEach(function (row, r) {
@@ -1116,10 +1146,11 @@
       });
     });
   }
+  function pedShot() { return state.view === 'pedigree' && hasPed(state.set) && state.ped.kids.length > 0; }
   function buildSnapshot() {
     var s = $('snapSvg');
     s.setAttribute('viewBox', '0 0 900 600'); s.removeAttribute('width'); s.removeAttribute('height');
-    if (state.view === 'pedigree' && hasPed(state.set) && state.ped.kids.length) {
+    if (pedShot()) {
       /* the pedigree view saves the pedigree, legend and all */
       drawPedigree(s, 900, true);
       return s;
@@ -1159,8 +1190,8 @@
   $('shot').addEventListener('click', function () {
     var obs = M.tally(children, state.set);
     SimKit.snapshot.save(buildSnapshot(), {
-      filename: (state.view === 'pedigree' && state.ped.kids.length ? 'punnett-pedigree-' : 'punnett-') + state.p1 + '-x-' + state.p2,
-      caption: obs.total ? 'Draw set #' + state.draws[state.draws.length - 1].seed + ', ' + obs.total + ' offspring' : 'Punnett square ' + crossText(),
+      filename: (pedShot() ? 'punnett-pedigree-' : 'punnett-') + state.p1 + '-x-' + state.p2,
+      caption: pedShot() ? 'Pedigree of ' + crossText() : obs.total ? 'Draw set #' + state.draws[state.draws.length - 1].seed + ', ' + obs.total + ' offspring' : 'Punnett square ' + crossText(),
       announcer: live
     }).catch(function (err) { live.announce(err.message, { assertive: true }); });
   });
@@ -1361,7 +1392,7 @@
     shape.setAttribute('fill', fill === 'full' ? ink : bg); shape.setAttribute('stroke', ink); shape.setAttribute('stroke-width', '3');
     if (fill === 'half') {
       var h = sex === 'M' ? el('path', { d: 'M' + (n.x - S) + ' ' + (n.y - S) + 'h' + S + 'v' + 2 * S + 'h' + (-S) + 'z' }, svg)
-        : el('path', { d: 'M' + n.x.toFixed(1) + ' ' + (n.y - S) + 'A' + S + ' ' + S + ' 0 0 0 ' + n.x.toFixed(1) + ' ' + (n.y + S) + 'z' }, svg);
+        : el('path', { d: 'M' + n.x.toFixed(1) + ' ' + (n.y - S) + 'A' + (S / 2) + ' ' + (S / 2) + ' 0 0 0 ' + n.x.toFixed(1) + ' ' + (n.y + S) + 'z' }, svg);
       h.setAttribute('fill', ink); h.setAttribute('class', legend ? 'pn-key' : 'pn-person');
     }
   }
@@ -1405,7 +1436,7 @@
   function pedWords() {
     var L = pedLayout(700), out = [];
     L.nodes.forEach(function (n) {
-      out.push(n.id + ', ' + (n.sex === 'F' ? 'female' : 'male') + ', ' + M.describe(n.g, state.set) + ', ' + M.spoken(n.g, state.set));
+      out.push(n.id + ', ' + (n.sex === 'F' ? 'female' : 'male') + ', ' + M.describe(n.g, state.set) + ' (' + alleleWords(n.g) + ')');
     });
     return out;
   }
@@ -1437,7 +1468,8 @@
     viewPanel.onChange(function (id, v) { setView(v); });
   }
   function setView(v) {
-    if (v === 'pedigree' && gate && gate.open !== null && !gate.revealed) gate.close();
+    /* a pedigree and an open question never share the screen: the question ends, and the pedigree that was on screen when it opened comes back */
+    if (v === 'pedigree' && gate && gate.open !== null) { gate.close(); if (restoreStash('pedigree')) return; }
     state.view = v === 'pedigree' && hasPed(state.set) ? 'pedigree' : 'square';
     if (viewPanel) viewPanel.set('view', state.view, { silent: true });
     buildPedPanel();
@@ -1575,7 +1607,7 @@
   }
 
   /* for the suite */
-  window.pn = { state: state, children: function () { return children.slice(); }, make: make, applyPreset: applyPreset, setCross: setCross, buildSnapshot: buildSnapshot };
+  window.pn = { drawGrid: drawGridSvg, state: state, children: function () { return children.slice(); }, make: make, applyPreset: applyPreset, setCross: setCross, buildSnapshot: buildSnapshot };
 
   /* the two notes under the controls: words and alleles together, built from tokens (no markup string) */
   fillRich($('roanNote'), ['Codominance: neither allele hides the other, so both show at once. A roan cow has red hairs and white hairs together, not pink ones. Snapdragons are different: in incomplete dominance neither allele is fully expressed, so the mixed flower has an in-between color, pink.']);
