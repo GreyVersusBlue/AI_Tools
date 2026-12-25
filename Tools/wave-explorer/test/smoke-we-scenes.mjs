@@ -347,6 +347,181 @@ try {
   const sheet0 = await page.evaluate(() => { window.we.preset('gentle'); window.sheet.render(); return document.getElementById('printArea').querySelector('.sim-sheet-title').textContent; });
   eq(sheet0, 'Waves: observation sheet', 'the travelling wave\'s sheet is the one it had');
 
+  /* ── 7b. THE FIX PASS (AI-496, 12-25): each of these is red without its fix ── */
+  /* A. the height there is: the pictures use it, and the scale holds the largest sum so nothing rescales as pulses meet */
+  await preset('pp'); await moment(0.5);
+  eq(await page.evaluate(() => window.we.state.mark), 30, 'B. two pulses: the marked dot starts at 3 m, where they meet');
+  let sumPp = (await paths()).map(ysOf)[0];
+  ok(-Math.min(...sumPp) >= 2 * 54 - 1, 'A. two crests of 2 meet in a peak ' + (-Math.min(...sumPp)).toFixed(0) + ' px high (a single pulse was 22 px; twice that is 44, and this is 124)');
+  await moment(0.1);
+  const one1 = (await paths()).map(ysOf)[0];
+  ok(-Math.min(...one1) >= 2 * 22 + 10, 'A. a single crest of 2 is ' + (-Math.min(...one1)).toFixed(0) + ' px high, more than twice the 22 px it was');
+  let worstTop = 0;
+  for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h4']) {
+    await preset(id);
+    if (id.startsWith('h')) await page.evaluate(() => window.we.apply(window.we.setup({ A: 3 })));
+    for (let c = 0; c < 16; c++) { await moment(c / 16); const [sm] = (await paths()).map(ysOf); worstTop = Math.max(worstTop, ...sm.map(Math.abs)); }
+  }
+  ok(worstTop <= 125 + 0.6, 'A. the largest the string ever goes from the rest line (every scene, the biggest settings) is ' + worstTop.toFixed(1) + ' px, inside the 125 px each way');
+  await preset('h3'); await moment(0);
+  const [sw3] = (await paths()).map(ysOf);
+  ok(Math.max(...sw3.map(Math.abs)) >= 90, 'A. a standing wave at its preset swings ' + Math.max(...sw3.map(Math.abs)).toFixed(0) + ' px, most of the height (it was 54)');
+  /* B. readouts at the meeting say something */
+  await preset('pt'); await moment(0.5);
+  eq([await readout('m1'), await readout('m2'), await readout('ms')], ['+2.00 units', '−2.00 units', '0.00 units'], 'B. at the meeting the marked dot shows +2, -2 and a sum of 0');
+  await page.check('[data-sim-control="scene"] input[value="travelling"]');
+  eq(await page.evaluate(() => window.we.state.mark), 10, 'B. leaving the scene puts the marked dot back where the other scenes have it');
+  await page.check('[data-sim-control="scene"] input[value="pulses"]');
+  eq(await page.evaluate(() => window.we.state.mark), 30, 'B. choosing the scene by hand also starts it at the meeting');
+  await page.evaluate(() => window.we.apply(window.we.setup({ mark: 12 })));
+  eq(await page.evaluate(() => window.we.state.mark), 12, 'B. and it can still be moved');
+  /* 1. the wall pulse never vanishes: any run count, scrubbing, speed 4x; a wrap makes no jump */
+  await preset('wp'); await moment(0.3);
+  const w0 = await dotsY();
+  ok(Math.max(...w0.map(Math.abs)) > 0.9 * 1.5 * WU - 5, '1. the wall pulse at the start of the run is full size');
+  for (const runs of [1, 3, 4, 10, 1000]) {
+    await page.evaluate(c => window.we.setCycles(c), runs + 0.3);
+    const wn = await dotsY();
+    ok(wn.every((y, i) => near(y, w0[i], 0.06)), `1. after ${runs} runs the string is exactly as at 0.3 of the first (largest difference ${Math.max(...wn.map((y, i) => Math.abs(y - w0[i]))).toFixed(3)} px)`);
+  }
+  await page.evaluate(() => window.we.setCycles(0));
+  await page.focus('[data-sim-control="phase"] input');
+  await page.evaluate(() => window.we.setCycles(1000));
+  await page.evaluate(() => { const el = document.querySelector('[data-sim-control="phase"] input'); el.value = 0.35; el.dispatchEvent(new Event('input')); });
+  ok(Math.max(...(await dotsY()).map(Math.abs)) > 0.8 * 1.5 * WU, '1. scrubbing the Moment slider after 1000 runs still shows the pulse');
+  await page.evaluate(() => { window.we.setCycles(3.4); window.loop.setSpeed(4); window.loop.play(); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.loop.pause('user'));
+  const run4 = await page.evaluate(() => window.we.cycles());
+  ok(run4 > 4.2, '1. at 4x speed it ran past 14 seconds (cycles ' + run4.toFixed(2) + ')');
+  const recJump = await page.evaluate(() => { const d = window.rec.data().map(r => r.vals.y); let m = 0; for (let i = 1; i < d.length; i++) m = Math.max(m, Math.abs(d[i] - d[i - 1])); return [m, d.length, Math.max(...d.map(Math.abs))]; });
+  ok(recJump[0] < 1.3 && recJump[2] > 0.5, '1. the recorder has no jump across the wrap (largest step ' + recJump[0].toFixed(2) + ' units of ' + recJump[1] + ' samples, peak ' + recJump[2].toFixed(2) + ')');
+  await page.evaluate(() => window.loop.setSpeed(1));
+  for (const [id, a, b] of [['wp', 0.99999, 1.00001], ['pt', 0.99999, 1.00001], ['h2', 0.99999, 1.00001]]) {
+    await preset(id);
+    await page.evaluate(c => window.we.setCycles(c), a); const ya = await dotsY();
+    await page.evaluate(c => window.we.setCycles(c), b); const yb = await dotsY();
+    ok(ya.every((y, i) => near(y, yb[i], 0.5)), `1. ${id}: across the wrap (cycles 1) no dot moves more than half a pixel (${Math.max(...ya.map((y, i) => Math.abs(y - yb[i]))).toFixed(2)})`);
+  }
+  /* 2. the caption says it from the numbers: every pair of signs and sizes */
+  const capBad = await page.evaluate(() => {
+    const bad = [], name = a => (a > 0 ? 'crest ' : 'trough ') + Math.abs(a).toFixed(1);
+    window.we.apply(window.we.setup({ scene: 'pulses' }));
+    const vals = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+    for (const p1 of vals) for (const p2 of vals) {
+      window.we.apply(window.we.setup({ p1, p2 }));
+      const t = document.getElementById('cap').textContent;
+      const want = p1 === 0 && p2 === 0 ? 'No pulses' : p1 === 0 ? 'Right ' + name(p2) + ' alone' : p2 === 0 ? 'Left ' + name(p1) + ' alone' : 'Left ' + name(p1) + ' + right ' + name(p2);
+      if (t !== want) bad.push([p1, p2, t, want]);
+    }
+    return bad;
+  });
+  eq(capBad, [], '2. the caption names the left and the right pulse, crest or trough, and size, for all 81 pairs');
+  await page.evaluate(() => window.we.apply(window.we.setup({ p1: -2, p2: 1 })));
+  eq(await page.textContent('#cap'), 'Left trough 2.0 + right crest 1.0', '2. left trough 2 + right crest 1 is said so (it said the wrong one was smaller)');
+  /* 3. nothing a question asks for is said, saved, sent or printed while it is open */
+  await page.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.querySelector('[role=status]').textContent)).observe(document.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true }); });
+  const SECRET = { pAdd: /twice|4\.0 units|double/i, pCancel: /flat|zero|0\.00 units/i, pAfter: /same shape|carry on|keeps moving/i, wFlip: /upside|trough/i,
+    wLoops: /3 antinodes|antinodes? (is|are|:)? ?3|four nodes|4 nodes/i, wFreq: /0\.50|0\.5 ?hertz|0\.5 Hz|twice the/i };
+  const OPTIONS = await page.evaluate(() => [...document.querySelectorAll('#preset option')].map(o => o.textContent));
+  ok(!OPTIONS.some(t => /upside/i.test(t)), '3. no preset is named for the answer to the wall question (the presets: ' + OPTIONS.slice(5).join(' | ') + ')');
+  for (const id of Object.keys(SECRET)) {
+    await page.goto(URL_PAGE); await settle(page, 250);
+    await page.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.querySelector('[role=status]').textContent)).observe(document.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true }); });
+    await page.evaluate(i => window.gate.show(i), id);
+    await page.click('#play'); await page.waitForTimeout(120); await page.click('#play');
+    await page.click('#step'); await page.click('#reset'); await page.click('#step');
+    await page.click('#shot'); await page.click('#print'); await page.click('#preview');
+    const sheetText = await page.evaluate(() => { window.sheet.render(); return document.getElementById('printArea').textContent; });
+    const noteText = await page.textContent('#shareNote');
+    const said = (await page.evaluate(() => window.__said)).join(' | ');
+    ok(!SECRET[id].test(said), `3. ${id}: nothing said while it is open gives the answer (${said.slice(0, 160)})`);
+    ok(!SECRET[id].test(sheetText) && /A question is open/.test(sheetText) && !/Answer key/.test(sheetText), `3. ${id}: the sheet built while it is open is a notice, with no answer and no key`);
+    ok(/A question is open: reveal the answer first\./.test(noteText), `3. ${id}: the snapshot, print and preview buttons are refused with the reason`);
+    eq(await page.evaluate(() => [!!document.querySelector('.pk-preview-status'), document.querySelectorAll('.pk-preview').length]), [false, 0], `3. ${id}: no preview opened`);
+    const share = JSON.stringify(await payload());
+    ok(!SECRET[id].test(share), `3. ${id}: the share link says nothing of the answer`);
+    const phoneText = await page.evaluate(() => JSON.stringify(window.outs.values()) );
+    void phoneText;
+    // after the reveal the same things are allowed again
+    await page.click('.sim-predict-actions button >> text=Reveal');
+    const after = await page.evaluate(() => { window.sheet.render(); return /Answer key/.test(document.getElementById('printArea').textContent); });
+    eq(after, true, `3. ${id}: once it is revealed the sheet and its key print`);
+  }
+  /* 4. the loops question reveals at full swing, the marked dot beside the marks */
+  await page.goto(URL_PAGE); await settle(page, 250);
+  await page.evaluate(() => window.gate.show('wLoops'));
+  await page.click('.sim-predict-actions button >> text=Reveal');
+  const loopsAt = await page.evaluate(() => [Math.round((window.we.cycles() % 1) * 1000) / 1000, window.we.state.harm, window.we.state.mark]);
+  eq(loopsAt, [0, 3, 15], '4. the loops reveal is at full swing (moment 0), harmonic 3, the marked dot at 1.5 m, between a node and an antinode');
+  const [sm4] = (await paths()).map(ysOf);
+  ok(Math.max(...sm4.map(Math.abs)) >= 0.95 * 5 * SU, '4. the string is at its widest, not flat (' + Math.max(...sm4.map(Math.abs)).toFixed(0) + ' px)');
+  ok(Math.abs((await dotsY())[15]) > 5, '4. and the marked dot is off the rest line');
+  await page.evaluate(() => window.gate.show('wFreq'));
+  await page.click('.sim-predict-actions button >> text=Reveal');
+  const [sm4b] = (await paths()).map(ysOf);
+  ok(Math.max(...sm4b.map(Math.abs)) >= 0.95 * 5 * SU, '4. the frequency reveal is at full swing too');
+  /* 5. a preset, the phone's Start from, or an arriving link closes an open question */
+  for (const how of ['preset', 'link']) {
+    await page.goto(URL_PAGE); await settle(page, 250);
+    await page.evaluate(() => window.gate.show('wFlip'));
+    ok(await page.evaluate(() => window.gate.open !== null && !window.gate.revealed), '5. (' + how + ') a question is open');
+    if (how === 'preset') await page.selectOption('#preset', 'h2');
+    else await page.evaluate(() => window.simState.apply({ schema: 1, values: { scene: 'pulses', p1: 2, p2: -1, mark: 30 } }));
+    eq(await page.evaluate(() => [window.gate.open, window.we.state.scene]), [null, how === 'preset' ? 'wall' : 'pulses'], '5. ' + how + ' closes the open question and shows its own picture');
+    eq(await veiled(), [false, false, false, false], '5. ' + how + ': nothing is left veiled');
+    ok(/The open question was closed/.test(await live()), '5. ' + how + ': and it says so, in the one announcement that is heard: ' + await live());
+  }
+  await page.evaluate(() => window.gate.show('pAdd'));
+  await page.check('[data-sim-control="scene"] input[value="wall"]');
+  ok(/The open question was closed: the scene changed\. Wall\./.test(await live()), '5. the Scene control says so in one announcement too: ' + await live());
+  /* the phone's Start from is the same change event on the select, which the shared remote refuses while a question is open (its own suite holds that) */
+  /* 6. the wall words */
+  await preset('wp');
+  const wallWords = await page.textContent('#sceneNote');
+  ok(/The pulse is reflected: it comes back upside down, because the end of the string cannot move\./.test(wallWords) && !/not a bounce off a hard thing|new wave sent back/.test(wallWords), '6. the wall words say reflected and why');
+  /* small: wall sheet with no pulse; the stage line that matters; flat instant by Step; flashcards; spelling */
+  await page.evaluate(() => window.we.apply(window.we.setup({ w1: 0 })));
+  await page.evaluate(() => window.sheet.render());
+  ok(/No pulse is set/.test(await page.evaluate(() => document.getElementById('printArea').textContent)) && !/shows the pulse/.test(await page.evaluate(() => document.getElementById('printArea').textContent)), 'the wall sheet with no pulse does not say it shows the pulse');
+  await preset('pt');
+  for (let i = 0; i < 4; i++) await page.click('#step');
+  ok(/Flat for an instant\. Nothing is lost\./.test(await page.textContent('#ovl')), 'Step from the start lands on the flat instant in four presses');
+  await preset('pp');
+  ok(/Waves pass through each other\./.test(await page.textContent('#passNote')), 'the line that matters is on the stage at the start of two pulses');
+  const words = {};
+  for (const id of ['pp', 'wp', 'h2', 'gentle']) { await preset(id); words[id] = await page.evaluate(() => window.simWords.words()); }
+  ok(words.pp.includes('pulse') && words.wp.includes('fixed end') && words.h2.includes('antinode') && words.gentle.includes('compression'), 'Flashcards sends the words of the scene on show: ' + JSON.stringify(words));
+  /* E. one spelling everywhere on the page: American (the site's pages use "meters" and "traveling" most) */
+  const seen = [];
+  for (const id of ['gentle', 'sound', 'pp', 'pt', 'wp', 'h1', 'h4']) {
+    await preset(id);
+    seen.push(await page.evaluate(() => document.body.innerText + ' ' + document.getElementById('svg').textContent + ' ' + [...document.querySelectorAll('#preset option, [aria-label]')].map(e => e.textContent + ' ' + (e.getAttribute('aria-label') || '')).join(' ') + ' ' + window.sheet.render() + document.getElementById('printArea').textContent));
+  }
+  ok(!/metre|travelling|Travelling/i.test(seen.join(' ')), 'E. no "metres" and no "travelling" anywhere on the page, its sheets or its announcements' + (/metre|travelling/i.test(seen.join(' ')) ? ': ' + seen.join(' ').match(/.{30}(metre|ravelling).{20}/i)[0] : ''));
+  /* C and D: the key pages */
+  for (const [id, nodes, antis] of [['pt', 0, 0], ['wp', 0, 0], ['h3', 4, 3], ['h1', 2, 1]]) {
+    await preset(id);
+    const k = await page.evaluate(() => {
+      window.sheet.render();
+      const a = document.getElementById('printArea'), key = a.querySelector('.we-key');
+      const cells = key ? [...key.querySelectorAll('tbody td')].map(c => c.textContent.trim()) : [];
+      const grid = a.querySelector('.we-grid svg');
+      const frameBottom = Math.max(...[...grid.querySelectorAll('line')].map(l => +l.getAttribute('y2') || 0));
+      const label = [...grid.querySelectorAll('text')].find(t => /meters along the string/.test(t.textContent));
+      const prompt = [...a.querySelectorAll('.sim-sheet-prompt')].map(p => p.textContent);
+      return { key: !!key, title: key && key.querySelector('h1').textContent, svg: !!(key && key.querySelector('svg')), cells, blank: cells.filter(c => c === '').length,
+        rect: key ? key.querySelectorAll('svg rect').length : 0, circ: key ? key.querySelectorAll('svg circle').length : 0, sentences: key ? key.querySelectorAll('p.sim-sheet-goal').length : 0,
+        labelOk: label && (+label.getAttribute('y') - 11) >= frameBottom - 0.01, prompt };
+    });
+    ok(k.key && /^Answer key: Waves/.test(k.title) && k.svg, `C. ${id}: the sheet has an "Answer key" page with a picture`);
+    eq(k.blank, 0, `C. ${id}: the key's table is filled in (${k.cells.length} cells)`);
+    ok(k.sentences >= 2, `C. ${id}: and has its sentences for the open lines`);
+    if (nodes) eq([k.rect - 1, k.circ - 1], [nodes, antis], `C. ${id}: the key marks ${nodes} nodes and ${antis} antinodes on the picture`);
+    ok(k.labelOk, `D. ${id}: "meters along the string" sits below the frame, not on it`);
+    ok(k.prompt.some(t => /^My prediction: .*\?/.test(t)), `D. ${id}: "My prediction" prints the scene's question: ${k.prompt[0]}`);
+  }
+
   /* ── 8. reduced motion: a still picture that teaches, and step buttons ── */
   const rp = await prepPage(browser, BASE, { width: 1280, height: 720 });
   await rp.emulateMedia({ reducedMotion: 'reduce' });
