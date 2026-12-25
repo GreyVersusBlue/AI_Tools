@@ -1239,7 +1239,7 @@
   });
 
   /* for the suite */
-  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; } };
+  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask };
 
   loop.reset();
   apply(state);
