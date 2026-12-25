@@ -304,6 +304,73 @@ try {
     await fresh(); await page.evaluate(() => window.gate.show('pAdd'));
     eq(Math.round((await page.evaluate(() => window.we.cycles())) * 1000) / 1000, 0.25, '6. the first question sets the string at the opening moment');
   }
+
+  /* ── 7. THE STANDING-WAVE SHEET LEAVES ITS ANSWERS TO THE STUDENT ── */
+  if (want(7)) {
+    for (const h of [1, 2, 3, 4]) {
+      await fresh(); await preset('h' + h);
+      const r = await page.evaluate(() => {
+        window.sheet.render();
+        const a = document.getElementById('printArea'), key = a.querySelector('.we-key');
+        const student = [...a.querySelectorAll('.sim-sheet-data')].filter(t => !key.contains(t))[0];
+        const rows = [...student.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+        const prompt = [...a.querySelectorAll('.sim-sheet-prompt')].map(p => p.textContent)[0];
+        const kr = [...key.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+        return { rows, prompt, kr, cap: student.querySelector('caption').textContent };
+      });
+      const row = r.rows[h - 1];
+      eq([row[1], row[2], row[3]], ['', '', ''], `7. harmonic ${h}: the student's loops, nodes and antinodes cells are blank (the prompt asks them: "${r.prompt.slice(0, 60)}")`);
+      ok(row[4] !== '' && row[5] !== '', `7. harmonic ${h}: its wavelength and frequency are filled in`);
+      ok(r.rows.every(x => x[1] === '' && x[2] === '' && x[3] === ''), `7. harmonic ${h}: every row's three cells are blank for the student`);
+      eq(r.kr[h - 1].slice(0, 4), [String(h), String(h), String(h + 1), String(h)], `7. harmonic ${h}: the key has loops, nodes and antinodes`);
+      ok(r.kr.every(x => x.every(c => c !== '')), `7. harmonic ${h}: and the key's table is full`);
+      ok(/count its loops, nodes and antinodes/.test(r.cap), `7. harmonic ${h}: the caption says what to fill in`);
+    }
+  }
+
+  /* ── 8. WORDS FOR THE PULSES THERE ARE ── */
+  if (want(8)) {
+    await fresh(); await preset('wp');
+    await page.evaluate(() => window.we.apply(window.we.setup({ w1: 0 })));
+    let k = await page.evaluate(() => { window.sheet.render(); return document.querySelector('#printArea .we-key').textContent; });
+    ok(!/returns as a crest|comes back upside down|reflected/.test(k) && /No pulse is set/.test(k), `8. the wall key with no pulse does not say a trough returns as a crest`);
+    await page.evaluate(() => window.we.apply(window.we.setup({ w1: 1.5 })));
+    k = await page.evaluate(() => { window.sheet.render(); return document.querySelector('#printArea .we-key').textContent; });
+    ok(/a crest returns as a trough/.test(k), '8. with a crest it still says a crest returns as a trough');
+    await page.evaluate(() => window.we.apply(window.we.setup({ w1: -1.5 })));
+    k = await page.evaluate(() => { window.sheet.render(); return document.querySelector('#printArea .we-key').textContent; });
+    ok(/a trough returns as a crest/.test(k), '8. with a trough it says a trough returns as a crest');
+    for (const [p1, p2, want_] of [[2, 0, /one pulse/], [0, -1.5, /one pulse/], [0, 0, /No pulse is set/], [2, -1, /where they meet/]]) {
+      await page.evaluate(([a, b]) => window.we.apply(window.we.setup({ scene: 'pulses', p1: a, p2: b })), [p1, p2]);
+      const t = await page.evaluate(() => { window.sheet.render(); return document.querySelector('#printArea').textContent; });
+      const kt = await page.evaluate(() => document.querySelector('#printArea .we-key').textContent);
+      ok(want_.test(kt), `8. pulses ${p1}, ${p2}: the key says ${want_}`);
+      if (p1 === 0 || p2 === 0) ok(!/where they meet|the two pulses overlap|they overlap|each pulse has the same/.test(kt) && !/the two pulses overlap/.test(t), `8. pulses ${p1}, ${p2}: no words for a second pulse that is not there`);
+    }
+  }
+
+  /* ── 9. AMERICAN SPELLING ── */
+  if (want(9)) {
+    const BRIT = /cancell|travell|Travell|metre|colour|centre\b|behaviour|neighbour|analys(e|ing)|favour|grey\b|licence\b|towards/;
+    const fs = await import('node:fs');
+    const readme = fs.readFileSync(new URL('../../../README.md', import.meta.url), 'utf8').split('\n').filter(l => l.includes('`Tools/114-wave-explorer.html`'));
+    ok(readme.length === 1 && !BRIT.test(readme[0]), '9. the README row for 114 uses American spelling' + (BRIT.test(readme[0]) ? ': ' + readme[0].match(BRIT)[0] : ''));
+    const seen = [];
+    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq']) {
+      await fresh();
+      await page.evaluate(i => window.gate.show(i), q);
+      seen.push(await page.evaluate(() => document.querySelector('.sim-predict').textContent));
+      await page.click('.sim-predict-actions button >> text=Reveal');
+      seen.push(await page.evaluate(() => document.querySelector('.sim-predict').textContent));
+    }
+    await fresh();
+    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
+      await preset(id);
+      seen.push(await page.evaluate(() => { window.sheet.render(); return document.getElementById('bar').innerText + ' ' + document.getElementById('simApp').innerText + ' ' + document.getElementById('printArea').textContent + ' ' + [...document.querySelectorAll('#bar [aria-label], #simApp [aria-label], #bar option')].map(e => e.getAttribute('aria-label') + ' ' + e.textContent).join(' '); }));
+    }
+    const bad = seen.join(' ').match(new RegExp('.{0,25}(' + BRIT.source + ').{0,15}'));
+    ok(!bad, '9. no British spelling on the page, in a question, a choice, an explanation or a sheet' + (bad ? ': ' + bad[0] : ''));
+  }
 } finally {
   await browser.close();
   server.close();

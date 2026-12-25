@@ -871,7 +871,7 @@
         answer: 'flat',
         explain: 'Add the heights: +2 and \u22122 make 0 at every point, so the string is flat for an instant. Nothing is lost: the energy is in the motion of the string, and both pulses carry on.' },
       { id: 'pAfter', question: 'A crest and a trough pass through each other. After they have crossed, each pulse:',
-        choices: [{ id: 'same', label: 'Has the same shape and size as before, and keeps moving the same way' }, { id: 'gone', label: 'Is gone' }, { id: 'small', label: 'Is smaller, because they cancelled' }],
+        choices: [{ id: 'same', label: 'Has the same shape and size as before, and keeps moving the same way' }, { id: 'gone', label: 'Is gone' }, { id: 'small', label: 'Is smaller, because they canceled' }],
         answer: 'same',
         explain: 'Waves pass through each other and do not bounce off each other. Each comes out with the shape, size and speed it had before.' },
       { id: 'wFlip', question: 'A crest travels along a rope toward a wall where the end is fixed. It comes back as:',
@@ -1239,6 +1239,17 @@
     sentences.forEach(function (t) { var p = document.createElement('p'); p.className = 'sim-sheet-goal'; p.textContent = t; k.appendChild(p); });
     return k;
   }
+  /* the key's sentences name the pulses there are: two (where they meet), one (nothing to add it to) or none */
+  function pulsesKeyLine(p1, p2) {
+    if (p1 === 0 && p2 === 0) return 'No pulse is set, so the string stays flat at 0 the whole time.';
+    if (p1 === 0 || p2 === 0) return 'There is one pulse, ' + pulseWords(p1 === 0 ? p2 : p1) + ', so there is nothing to add to it: when it passes 3 m the string there is ' + one(p1 === 0 ? p2 : p1) + ' units.';
+    return 'What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + (' + one(p2) + ') = ' + sumOne(p1, p2) + ' units' +
+      (Math.abs(p1 + p2) < 1e-9 ? ': flat for an instant, and nothing is lost, since the pulses carry on.' : '.');
+  }
+  function pulsesKeyWhy(p1, p2) {
+    if (p1 === 0 || p2 === 0) return 'What happened, and why: with one pulse nothing overlaps, so the string is just the pulse. It passes along the string and keeps its shape, size and speed.';
+    return 'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.';
+  }
   function sceneSheet() {
     var sheet, box, key, i;
     if (state.scene === 'pulses') {
@@ -1253,7 +1264,7 @@
           { label: 'Pulses', value: 'From the left ' + pulseWords(p1) + '; from the right ' + pulseWords(p2) },
           { label: 'Speed', value: two(W.PULSES.v) + ' m/s, on a string 6 m long' }
         ],
-        prompts: [{ label: 'My prediction: what will the string look like at the moment the two pulses overlap?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+        prompts: [{ label: p1 !== 0 && p2 !== 0 ? 'My prediction: what will the string look like at the moment the two pulses overlap?' : p1 === 0 && p2 === 0 ? 'My prediction: what will the string look like?' : 'My prediction: what will the string look like as the pulse passes the middle?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
         tables: [
           { caption: 'The grid shows the pulses at one moment. Add their heights at each point (a trough is negative), then draw the sum on the grid.',
             cols: ['x (m)', 'Pulse 1: dashed (units)', 'Pulse 2: dotted (units)', 'Sum (units)'], rows: rows }
@@ -1271,13 +1282,13 @@
         ['x (m)', 'Pulse 1 (units)', 'Pulse 2 (units)', 'Sum (units)'],
         xsT.map(function (x) { var q = W.pulsePartsAt(x, ts, p1, p2); return [x.toFixed(1), one(q.a), one(q.b), sumOne(q.a, q.b)]; }),
         'The sums, each pulse\'s height added to the other\'s (a trough is negative)',
-        ['What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + (' + one(p2) + ') = ' + sumOne(p1, p2) + ' units' +
-          (p1 !== 0 && p2 !== 0 && Math.abs(p1 + p2) < 1e-9 ? ': flat for an instant, and nothing is lost, since the pulses carry on.' : '.'),
-         'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.']);
+        [pulsesKeyLine(p1, p2),
+         pulsesKeyWhy(p1, p2)]);
     } else if (isStanding()) {
       var hm = W.harmonic(state.harm);
       var hrow = function (n) { var h = W.harmonic(n); return [String(n), String(h.loops), String(h.nodeCount), String(h.antinodeCount), two(h.lambda), two(h.f), two(h.f * h.lambda)]; };
-      var hrows = [1, 2, 3, 4].map(function (n) { return n === state.harm ? hrow(n) : [String(n), '', '', '', '', '', '']; });
+      /* the student's page asks how many nodes and antinodes the harmonic has: those cells (and the loops, which are the same count) are theirs to fill in; the key has them */
+      var hrows = [1, 2, 3, 4].map(function (n) { var r = hrow(n); return n === state.harm ? [r[0], '', '', '', r[4], r[5], r[6]] : [String(n), '', '', '', '', '', '']; });
       sheet = SimKit.observationSheet({
         title: 'Waves: standing waves',
         learningGoal: 'Find the nodes and antinodes of a string fixed at both ends, and how wavelength and frequency change with the harmonic.',
@@ -1287,7 +1298,7 @@
         ],
         prompts: [{ label: 'My prediction: how many nodes and how many antinodes will this harmonic have?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
         tables: [
-          { caption: 'wavelength = 2 × 6 m ÷ n,  frequency = n × the first (0.25 Hz),  v = f × λ. The harmonic on screen is filled in; do the others.',
+          { caption: 'wavelength = 2 × 6 m ÷ n,  frequency = n × the first (0.25 Hz),  v = f × λ. The wavelength and frequency of the harmonic on screen are filled in; count its loops, nodes and antinodes from the picture, and do the others.',
             cols: ['n', 'Loops', 'Nodes', 'Antinodes', 'λ (m)', 'f (Hz)', 'f × λ (m/s)'], rows: hrows }
         ],
         vocab: sceneWordList()
@@ -1333,7 +1344,8 @@
         ['', 'Before the wall', 'After the wall'],
         w1 === 0 ? [['No pulse is set', '', '']] : [['Crest or trough?', before1, after1], ['Size (units)', one(Math.abs(w1)), one(Math.abs(w1))], ['Which way is it moving?', 'Toward the wall (right)', 'Away from the wall (left)'], ['Does the wall point move?', 'No', 'No']],
         'What the wall does to the pulse',
-        ['The pulse is reflected: it comes back upside down (a ' + before1.toLowerCase() + ' returns as a ' + after1.toLowerCase() + '), the same size and shape, because the end of the string cannot move. The point at the wall stays at 0 the whole time.']);
+        [w1 === 0 ? 'No pulse is set, so nothing travels to the wall and the string stays flat at 0. Set a crest or a trough on the page to see what the wall does to it. The point at the wall stays at 0 the whole time.'
+          : 'The pulse is reflected: it comes back upside down (a ' + before1.toLowerCase() + ' returns as a ' + after1.toLowerCase() + '), the same size and shape, because the end of the string cannot move. The point at the wall stays at 0 the whole time.']);
     }
     sheet.insertBefore(box, sheet.querySelector('.sim-sheet-prompt'));
     sheet.appendChild(key);

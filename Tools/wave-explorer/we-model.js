@@ -48,7 +48,7 @@
          v = 3 m/s. y(0, t) = y(L, t) = 0 always; at the right wall the pulse comes back upside down; at the left wall
          upside down again, so after 2L / v = 4 s it is as it began.
      STANDING WAVES on the same string: harmonic n has k = n pi / L, wavelength 2L / n, f = n v / (2L) = n f1 with
-         f1 = v / 2L = 0.25 Hz, so f x wavelength = v = 3 m/s for every n. It is the SUM OF TWO TRAVELLING WAVES of
+         f1 = v / 2L = 0.25 Hz, so f x wavelength = v = 3 m/s for every n. It is the SUM OF TWO TRAVELING WAVES of
          amplitude A, one going right and one going left: A sin(k x - w t) + A sin(k x + w t) (= 2 A sin(k x) cos(w t),
          which the tests check but the page does not use: the page draws the sum). n + 1 nodes (counting both ends),
          n antinodes, n loops. Only n = 1 to 4 are offered: between them no steady pattern fits the string. */
