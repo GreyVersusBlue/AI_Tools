@@ -56,7 +56,14 @@
       row('wavelength', 'The distance from one crest to the next crest (or from one compression to the next).'),
       row('frequency', 'How many waves pass one spot each second, measured in hertz (Hz).'),
       row('compression', 'A part of a longitudinal wave, such as sound, where the particles are squeezed close together.'),
-      row('rarefaction', 'A part of a longitudinal wave, such as sound, where the particles are spread farther apart.')
+      row('rarefaction', 'A part of a longitudinal wave, such as sound, where the particles are spread farther apart.'),
+      row('pulse', 'A single bump or dip that travels along a rope or string, instead of a steady train of waves.'),
+      row('crest', 'The highest point of a wave, where the medium is farthest above its rest spot.'),
+      row('trough', 'The lowest point of a wave, where the medium is farthest below its rest spot.'),
+      row('node', 'A point on a standing wave that stays still all the time.'),
+      row('antinode', 'A point on a standing wave where the medium moves the most.'),
+      row('harmonic', 'One of the steady standing-wave patterns a string can make; the second pattern has twice the frequency of the first.'),
+      row('fixed end', 'An end of a rope or string that is held still, so a pulse that reaches it comes back upside down.')
     ],
     'density-buoyancy': [
       row('density', 'How much mass is packed into each unit of volume, such as grams per cubic centimeter.'),
