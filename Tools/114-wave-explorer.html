@@ -822,6 +822,8 @@
     loop.pause('user');
     if (p.scene) {
       apply(setup({ scene: p.scene, p1: p.p1, p2: p.p2, w1: p.w1, wmode: p.wmode, harm: p.harm, A: p.A === undefined ? state.A : p.A, parts: true }));
+      /* a scene's setup starts its run from the beginning */
+      cycles = 0; simT = 0; refill(); render(0); showPhase();
     } else apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v, scene: 'travelling' }));
     announcer.announce((closed ? 'The open question was closed: a new setup was chosen. ' : '') + p.say + ' ' + describe());
   }
