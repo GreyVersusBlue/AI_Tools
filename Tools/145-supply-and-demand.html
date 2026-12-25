@@ -154,7 +154,8 @@
   .sd-leader-dot { fill: var(--ink); stroke: var(--card); stroke-width: 1.5; }
   .sd-hsbox { display: flex; flex-direction: column; gap: 0.75rem; }
   .sd-hsbox .sim-group .sim-control.sim-button { display: inline-block; margin: 0.15rem 0.3rem 0.15rem 0; }
-  .sd-swatch { display: inline-block; vertical-align: -3px; margin-right: 0.35rem; width: 26px; height: 18px; }
+  /* the swatches are drawn on white paper, as the stage is, so their dark outlines read against the dark theme's ground too */
+  .sd-swatch { display: inline-block; vertical-align: -3px; margin-right: 0.35rem; width: 26px; height: 18px; background: #fff; border-radius: 3px; outline: 1px solid #fff; }
   .sd-swatch svg { display: block; }
   .sd-swatch rect { stroke-width: 2; }
   #outsHs .sim-readouts, #outsHs .sim-readout > .sim-label { font-size: 1.5rem; }
@@ -381,6 +382,8 @@
   var HANDLE_R = 17;
   var SUB1 = '₁', SUB2 = '₂';
 
+  /* the suite's hook (as the other pages have one): its long random runs skip the label search */
+  var TEST = window.__sdTestHooks = { skipLabels: false };
   var S = {
     market: M.market(),          /* now */
     start: M.market(),           /* where it started: the last Reset */
@@ -651,7 +654,7 @@
         });
       }
     }
-    if (S.hs && !window.__sdFast) drawAreas(c, ghosts, e0);   /* __sdFast: the suite's long random runs skip the label search */
+    if (S.hs && !TEST.skipLabels) drawAreas(c, ghosts, e0);
     /* with the layer on, E1 is placed last: it moves, or goes, before an area's label does */
     if (S.hs && ghosts) place('E' + SUB1, 'sd-lab-ghost', around(X(e0.q), Y(e0.p), 16), 'ghostEq');
   }

@@ -219,7 +219,7 @@ try {
   await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); window.sd.setControl('none', 30); });
   await page.evaluate(() => { window.sd.reset(); if (window.sd.state.hs) window.sd.setHs(false); });
   const sweep = await page.evaluate(() => {
-    window.__sdFast = true;
+    window.__sdTestHooks.skipLabels = true;
     const sd = window.sd; let seed = 12345; const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(R() * a.length)];
     const pool = []; let violations = 0, first = null, ops = 0;
     const OPS = [
@@ -238,7 +238,7 @@ try {
         if (S.tax > 0 && (S.ctl.kind !== 'none' || !S.hs)) { violations++; first = first || [JSON.stringify({ hs: S.hs, tax: S.tax, ctl: S.ctl }), log.join()]; break; }
       }
     }
-    window.__sdFast = false;
+    window.__sdTestHooks.skipLabels = false;
     return { violations, first, ops };
   });
   eq([sweep.violations, sweep.first], [0, null], `2,000 random click orders (${sweep.ops} steps of shifts, slopes, presets, taxes, controls, Undo, Reset, cards, links, switches): a tax is never held with a control or without the view`);
@@ -248,7 +248,7 @@ try {
     const mp = await prepPage(browser, BASE, { width: 1280, height: 720 });
     await mp.route('**/Tools/145-supply-and-demand.html', async route => { const r = await route.fetch(); const body = await r.text(); if (!body.includes(from)) throw new Error('mutation target is gone: ' + name); await route.fulfill({ response: r, body: body.replace(from, to) }); });
     await mp.goto(URL_PAGE); await settle(mp, 300);
-    const red = await mp.evaluate(() => { const sd = window.sd; window.__sdFast = true; sd.setHs(true); sd.setTax(10); sd.shiftBy('demand', 1); sd.setHs(false); sd.undo(); const S = sd.state; return S.tax > 0 && !S.hs; });
+    const red = await mp.evaluate(() => { const sd = window.sd; window.__sdTestHooks.skipLabels = true; sd.setHs(true); sd.setTax(10); sd.shiftBy('demand', 1); sd.setHs(false); sd.undo(); const S = sd.state; return S.tax > 0 && !S.hs; });
     ok(red, `the sequence goes red without the fix: ${name}`);
     await mp.close();
   }
@@ -279,7 +279,7 @@ try {
   {
     const res = await page.evaluate(() => {
       const sd = window.sd; let seed = 4242; const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(R() * a.length)];
-      window.__sdFast = true; const bad = []; let withPiv = 0, off = 0;
+      window.__sdTestHooks.skipLabels = true; const bad = []; let withPiv = 0, off = 0;
       for (let i = 0; i < 300; i++) {
         window.gate.close(); sd.reset(); if (sd.state.hs) sd.setHs(false);
         const hsFirst = R() < 0.6; if (hsFirst) sd.setHs(true);
@@ -292,7 +292,7 @@ try {
         const T = sd.state, close = (a, b) => ['a', 'b', 'c', 'd'].every(k => Math.abs(a[k] - b[k]) < 1e-6);
         if (!close(T.market, want.m) || !close(T.start, want.s) || T.hs !== want.hs) bad.push([want.m, T.market, want.s, T.start].map(x => JSON.stringify(x)).join(' '));
       }
-      window.__sdFast = false; return { bad: bad.slice(0, 3), withPiv, off };
+      window.__sdTestHooks.skipLabels = false; return { bad: bad.slice(0, 3), withPiv, off };
     });
     eq(res.bad, [], `300 links made after shifts, slopes and presets (some with the layer off at the end, ${res.off} of them): the same two markets, to the last decimal, come back (${res.withPiv} carried piv)`);
     await page.evaluate(() => { window.sd.reset(); window.sd.setHs(false); });
@@ -672,6 +672,25 @@ try {
     n = await note();
     ok(!n.shown, `${tag}: nothing greyed by anything: no reason shown`);
     await pp.close();
+  }
+
+  /* ── dark theme: each readout swatch (the deadweight loss one too) stands out from its ground by 3:1, and its outline from the swatch ── */
+  {
+    const dp = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await dp.goto(URL_PAGE);
+    await dp.evaluate(() => localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' })));
+    await dp.goto(URL_PAGE); await settle(dp, 400);
+    await dp.evaluate(() => { window.sd.setHs(true); window.sd.setTax(10); });
+    const cr = await dp.evaluate(() => {
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const ground = el => { for (let e = el; e; e = e.parentElement) { const bg = getComputedStyle(e).backgroundColor; if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) return bg; } return 'rgb(255,255,255)'; };
+      const out = {};
+      document.querySelectorAll('#outsHs .sd-swatch').forEach((sw, i) => { const rect = sw.querySelector('rect'), k = ['cs', 'ps', 'rev', 'dwl'][i];
+        out[k] = [ratio(getComputedStyle(sw).backgroundColor, ground(sw.parentElement)), ratio(getComputedStyle(rect).stroke, getComputedStyle(sw).backgroundColor)].map(v => Math.round(v * 10) / 10); });
+      return out; });
+    eq(Object.entries(cr).filter(([, v]) => v[0] < 3 || v[1] < 3), [], 'dark theme: every readout swatch (cs, ps, rev, dwl) is 3:1 against its ground and its outline against the swatch: ' + JSON.stringify(cr));
+    await dp.close();
   }
 
   /* ── 4. fullscreen under 988 px wide: nothing wider than the window, the picture over the readouts ── */
