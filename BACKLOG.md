@@ -9613,9 +9613,9 @@ five tools.
   anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
   entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
   `np_rosters` no longer lists.
-  **(b) built (AI-497, v1082):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
+  **(b) built (AI-497, v1082; fix pass 1 v1086):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
   hold; `smoke-snapshot.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
-  prints 'Not complete: ask the teacher'; `ctx.showHeld` (screen only) backs 'Show them anyway'. It stays out of `shareableRoster`, the
+  prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `ctx.showHeld` (screen only) backs 'Show them anyway'. It stays out of `shareableRoster`, the
   CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
   **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
   with the same wrong-student rules (an id beats a name; a name found but not accepted is said, never zero; two same-name
