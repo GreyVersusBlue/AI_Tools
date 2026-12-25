@@ -263,6 +263,14 @@
   @media (min-width: 640px) and (max-width: 1099px) {
     .sd-hs.is-fullscreen #outsBox #outs .sim-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; }
   }
+  /* under 640 px wide, fullscreen with the layer on: one column, each row label over value (as in the window), so no two texts meet and none leaves the window */
+  @media (max-width: 639px) {
+    .sd-hs.is-fullscreen #outsBox .sim-readouts, .sd-hs.is-fullscreen #outsBox #outs .sim-readouts { display: block; }
+    .sd-hs.is-fullscreen #outsHs .sim-readout, .sd-hs.is-fullscreen #outs .sim-readout { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; }
+    .sd-hs.is-fullscreen #outsHs .sim-readout > dd, .sd-hs.is-fullscreen #outs .sim-readout > dd { text-align: right; }
+    .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: normal; overflow-wrap: anywhere; }
+    .sd-hs.is-fullscreen #outsBox .sim-readout { min-width: 0; }
+  }
   /* under 988 px wide, fullscreen with the layer on: nothing is wider than the window: the picture, the readouts, then the controls, one column */
   @media (max-width: 987px) {
     .sd-hs.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
@@ -687,12 +695,19 @@
     PATTERNS.forEach(function (d) { var n = svg.querySelector('#' + d.id); if (n && n.parentNode) n.parentNode.removeChild(n); });
   }
   function segHitsBox(sg, b) {
-    var x1 = sg[0], y1 = sg[1], dx = sg[2] - sg[0], dy = sg[3] - sg[1], t0 = 0, t1 = 1;
-    var pp = [-dx, dx, -dy, dy], qq = [x1 - b.l, b.r - x1, y1 - b.t, b.b - y1];
-    for (var i = 0; i < 4; i++) {
-      if (pp[i] === 0) { if (qq[i] < 0) return false; continue; }
-      var r = qq[i] / pp[i];
-      if (pp[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+    var x1 = sg[0], y1 = sg[1], x2 = sg[2], y2 = sg[3];
+    /* most lines are nowhere near the box: leave at once (no allocation: this runs hundreds of thousands of times in a label search) */
+    if ((x1 < b.l && x2 < b.l) || (x1 > b.r && x2 > b.r) || (y1 < b.t && y2 < b.t) || (y1 > b.b && y2 > b.b)) return false;
+    var dx = x2 - x1, dy = y2 - y1, t0 = 0, t1 = 1, r;
+    if (dx === 0) { if (x1 - b.l < 0 || b.r - x1 < 0) return false; }
+    else {
+      r = (x1 - b.l) / -dx; if (-dx < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+      r = (b.r - x1) / dx; if (dx < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    if (dy === 0) { if (y1 - b.t < 0 || b.b - y1 < 0) return false; }
+    else {
+      r = (y1 - b.t) / -dy; if (-dy < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+      r = (b.b - y1) / dy; if (dy < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
     }
     return true;
   }
@@ -729,8 +744,13 @@
     return (d1 > 0.1 && d2 < -0.1 || d1 < -0.1 && d2 > 0.1) && (d3 > 0.1 && d4 < -0.1 || d3 < -0.1 && d4 > 0.1);
   }
   function polyEdgeDist(poly, x, y) {
-    var best = 1e9;
-    for (var i = 0; i < poly.length; i++) { var d = dSeg(x, y, [poly[i].x, poly[i].y, poly[(i + 1) % poly.length].x, poly[(i + 1) % poly.length].y]); if (d < best) best = d; }
+    var best = 1e9, n = poly.length;
+    for (var i = 0; i < n; i++) {
+      var u = poly[i], v = poly[(i + 1) % n], dx = v.x - u.x, dy = v.y - u.y, L2 = dx * dx + dy * dy;
+      var k = L2 ? Math.max(0, Math.min(1, ((x - u.x) * dx + (y - u.y) * dy) / L2)) : 0;
+      var d = Math.hypot(u.x + k * dx - x, u.y + k * dy - y);
+      if (d < best) best = d;
+    }
     return best;
   }
   /* two segments lie along the same line (both ends of the shorter within 2 px of the other's line) and overlap */
@@ -898,7 +918,7 @@
       for (i = 0; i < leaders.length; i++) if (crossStrict(L, leaders[i]) || dSeg(L[0], L[1], leaders[i]) < 3 || dSeg(L[2], L[3], leaders[i]) < 3.5) return false;
       for (i = 0; i < drawn.length; i++) {
         if (drawn[i].k === lb.key.replace('area-', '')) continue;
-        for (f = 0.03; f < 1; f += 0.03) if (inPoly(L[0] + (L[2] - L[0]) * f, L[1] + (L[3] - L[1]) * f, drawn[i].poly)) return false;
+        for (f = 0.04; f < 1; f += 0.06) if (inPoly(L[0] + (L[2] - L[0]) * f, L[1] + (L[3] - L[1]) * f, drawn[i].poly)) return false;
       }
       var own = lb.key === 'wedge' ? 'wedge' : lb.key.replace('area-', ''), ownEdges = [], crossed = 0;
       obs.forEach(function (ob) { if (ob.own === own) ownEdges.push(ob.s); });
@@ -911,28 +931,48 @@
       return true;
     }
     function ownKey(lb) { return lb.key === 'wedge' ? 'wedge' : lb.key.replace('area-', ''); }
+    var CAND_MAX = 24;
+    var STEP = 12;   /* the places beside are searched on a grid of 12 (a fixed count of places, so the picture never depends on the machine's speed) */
+    /* what may stay unlabelled (Operator): a deadweight loss under $10, and the revenue and deadweight loss under a tax of $1 to $4: no search at all, their rows stand beside the chart */
+    function maySkip(lb) { var k = lb.key.replace('area-', ''); return (k === 'dwl' && o.dwl < 10) || ((k === 'dwl' || k === 'rev') && o.tax >= 1 && o.tax <= 4); }
     function tryBeside(lb, form, pass) {
+      if (maySkip(lb)) return;
       var sh = lb.shape, anchors = sh.anchors, cand = [];
       if (!anchors.length && pass === 3) anchors = [{ x: sh.cen.x, y: sh.cen.y, d: 1 }];
       if (!anchors.length) return;
       var ymid = sh.cen.y, inv = 0;
-      for (var T = AREA.t + 4; T + form.h <= AREA.b - 2; T += 6) for (var L = AREA.l + 4; L + form.w <= AREA.r - 2; L += 6) {
-        var b = { l: L, t: T, r: L + form.w, b: T + form.h };
-        /* in the empty part of the chart: no line, point, handle, label, and (first pass) no area, either */
-        if (!free(b)) continue;
-        var pb = padded(b, 2), hitArea = false;
-        for (var i = 0; i < drawn.length; i++) if (boxHitsPoly(pb, drawn[i].poly)) { hitArea = true; break; }
+      /* the places free of every line and inside the chart do not change while the labels are placed: found once for each form, then only
+         the labels and leaders placed so far are checked */
+      var dkey = lb.key + anchors.length, sc = form.sc;
+      if (!sc) {
+        sc = form.sc = [];
+        for (var T = AREA.t + 4; T + form.h <= AREA.b - 2; T += STEP) for (var L = AREA.l + 4; L + form.w <= AREA.r - 2; L += STEP) {
+          var b = { l: L, t: T, r: L + form.w, b: T + form.h }, p4 = padded(b, 4), bad = false, i;
+          if (!inArea(p4)) continue;
+          for (i = 0; i < obs.length; i++) if (!obs[i].soft && segHitsBox(obs[i].s, p4)) { bad = true; break; }
+          if (bad) continue;
+          sc.push({ b: b, p4: p4, p6: null, hit: null });
+        }
+      }
+      for (var si = 0; si < sc.length; si++) {
+        var c0 = sc[si], b = c0.b, i;
+        if (blocks(c0.p4)) continue;
+        if (c0.hit === null) { var pb2 = padded(b, 2); c0.hit = false; c0.p6 = padded(b, 6); for (i = 0; i < drawn.length; i++) if (boxHitsPoly(pb2, drawn[i].poly)) { c0.hit = true; break; } }
+        var hitArea = c0.hit;
         if (hitArea && (pass === 1 || lb.key !== 'wedge')) continue;
-        /* its leader's nearest ends */
-        var near = anchors.map(function (a) {
-          var lx = Math.max(b.l, Math.min(b.r, a.x)), ly = Math.max(b.t, Math.min(b.b, a.y));
-          return { a: a, lx: lx, ly: ly, d: Math.hypot(lx - a.x, ly - a.y) };
-        }).sort(function (u, v) { return u.d - v.d; }).slice(0, 4);
+        var blocked = false;
+        for (i = 0; i < leaders.length; i++) if (segHitsBox(leaders[i], c0.p6)) { blocked = true; break; }
+        if (blocked) continue;
+        var d0 = c0.dd && c0.dd[dkey];
+        if (d0 === undefined) { d0 = 1e9;
+        for (i = 0; i < anchors.length; i++) { var a0 = anchors[i], dd = Math.hypot(Math.max(b.l, Math.min(b.r, a0.x)) - a0.x, Math.max(b.t, Math.min(b.b, a0.y)) - a0.y); if (dd < d0) d0 = dd; }
+          (c0.dd = c0.dd || {})[dkey] = d0; }
         var cy = (b.t + b.b) / 2, pen = 0;
         labels.forEach(function (o2) { if (o2.box && o2.leader && (o2.shape.cen.y - ymid) * ((o2.box.t + o2.box.b) / 2 - cy) > 0) pen += 70; });
-        cand.push({ b: b, near: near, cost: near[0].d + pen + (hitArea ? 120 : 0) });
+        cand.push({ b: b, cost: d0 + pen + (hitArea ? 120 : 0) });
       }
       cand.sort(function (u, v) { return u.cost - v.cost; });
+      if (cand.length > CAND_MAX && !(pass === 3 || lb.key === 'wedge')) cand.length = CAND_MAX;   /* the best places only: a fixed count */
       /* third pass: a label may stand right against its own (tiny) area with no leader */
       if (pass === 3 && lb.key !== 'wedge') {
         for (var ti = 0; ti < cand.length; ti++) {
@@ -952,6 +992,10 @@
       }
       for (var ci = 0; ci < cand.length; ci++) {
         var cd = cand[ci];
+        cd.near = anchors.map(function (a) {
+          var lx = Math.max(cd.b.l, Math.min(cd.b.r, a.x)), ly = Math.max(cd.b.t, Math.min(cd.b.b, a.y));
+          return { a: a, lx: lx, ly: ly, d: Math.hypot(lx - a.x, ly - a.y) };
+        }).sort(function (u, v) { return u.d - v.d; }).slice(0, 3);
         for (var ni = 0; ni < cd.near.length; ni++) {
           var nn = cd.near[ni];
           var Lq = [nn.lx, nn.ly, nn.a.x, nn.a.y];
@@ -978,7 +1022,7 @@
       lb.size = lb.shape.poly ? polyAreaPx(lb.shape.poly) : 0;
     });
     rest.sort(function (u, v) { return u.size - v.size; });
-    /* the labels are placed one at a time, smallest area first; when that leaves one off, the other orders are tried (one label's
+    /* the labels are placed one at a time, smallest area first; when that leaves one off, other orders are tried (one label's
        leader can shut another's way in), and the order that leaves fewest off is kept. Only at rest, and only for a state that lost one. */
     var base = { placed: placed.length, leaders: leaders.length, kids: gLabels.childNodes.length };
     function undoBeside() {
@@ -992,10 +1036,12 @@
     }
     function perms(a) { if (a.length < 2) return [a]; var out = []; a.forEach(function (x, i) { perms(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (r) { out.push([x].concat(r)); }); }); return out; }
     var missed = runBeside(rest);
-    if (missed && rest.length > 1 && rest.length <= 4) {
+    /* other orders only for a label that matters (an area over $100, or the tax's own): the small ones are not worth the search */
+    var matters = rest.some(function (lb) { return !lb.done && (lb.key === 'wedge' || VALUES[lb.key.replace('area-', '')] > 100); });
+    if (missed && matters && rest.length > 1 && rest.length <= 4) {
       var bestOrder = rest.slice(), bestMiss = missed, all = perms(rest.slice());
-      var t0 = performance.now();   /* a budget of 150 ms for the other orders: a click never waits for them */
-      for (var pi = 1; pi < all.length && bestMiss > 0 && performance.now() - t0 < 150; pi++) {
+      /* the other orders: at most 3 (a count, not a time: the same picture on every machine) */
+      for (var pi = 1; pi < all.length && pi <= 3 && bestMiss > 0; pi++) {
         undoBeside();
         var mm = runBeside(all[pi]);
         if (mm < bestMiss) { bestMiss = mm; bestOrder = all[pi]; }
