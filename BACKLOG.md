@@ -15671,7 +15671,7 @@ to fit one page under DejaVu too, with the axis titles and the card's buttons at
   show), the price control, the two switches and the card in the picker; not the Undo list; Share stays shut while a card
   is face down.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
-- **Built — the High school layer** (AI-488, v1076, wishlist WH16): a switch, off at every open, for consumer and producer
+- **Built — the High school layer** (AI-488, v1083, wishlist WH16): a switch, off at every open, for consumer and producer
   surplus, a per-unit tax (revenue, who bears it, deadweight loss), a binding control's deadweight loss and elasticity
   presets that turn a line about E; each area and number can be hidden; no tax with a price control or a card (said why);
   nothing stored. `sds-hs-model.test.mjs`, `smoke-supply-demand-hs.mjs`: see HISTORY. Open: in fullscreen 'It started at' is not a row (no room at 1024x768; E1, D1 and S1 on the picture show it); about 24 of 372 sweep states (odd markets, taxes at the largest) still leave an area's label off, its row stands beside the chart.
@@ -16068,7 +16068,7 @@ to fit one page under DejaVu too, with the axis titles and the card's buttons at
   show), the price control, the two switches and the card in the picker; not the Undo list; Share stays shut while a card
   is face down.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
-- **Built — the High school layer** (AI-488, v1076, wishlist WH16): a switch, off at every open, for consumer and producer
+- **Built — the High school layer** (AI-488, v1083, wishlist WH16): a switch, off at every open, for consumer and producer
   surplus, a per-unit tax (revenue, who bears it, deadweight loss), a binding control's deadweight loss and elasticity
   presets that turn a line about E; each area and number can be hidden; no tax with a price control or a card (said why);
   nothing stored. `sds-hs-model.test.mjs`, `smoke-supply-demand-hs.mjs`: see HISTORY. Open: in fullscreen 'It started at' is not a row (no room at 1024x768; E1, D1 and S1 on the picture show it); about 24 of 372 sweep states (odd markets, taxes at the largest) still leave an area's label off, its row stands beside the chart.
