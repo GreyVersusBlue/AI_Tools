@@ -530,7 +530,8 @@
   /* the marked dot's own numbers, every frame */
   function sceneReadouts(c) {
     var q = sceneParts(markX(), c);
-    if (state.scene === 'pulses') { outs.set('m1', q.a); outs.set('m2', q.b); outs.set('ms', q.sum); }
+    /* the sum shown is the sum of the two shown (rounded) parts, so the three numbers add up on the board */
+    if (state.scene === 'pulses') { outs.set('m1', q.a); outs.set('m2', q.b); outs.set('ms', (Math.round(q.a * 100) + Math.round(q.b * 100)) / 100); }
     else outs.set('md', q.sum);
   }
   var SCENE_ROWS = {
@@ -1184,7 +1185,11 @@
     return box;
   }
   function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-  var one = function (v) { return (Math.round(v * 10) / 10 || 0).toFixed(1); };   // never "-0.0"
+  /* a number to a tenth, never "-0.0"; the sum of two printed parts is added in tenths, so the printed numbers add up */
+  var tenths = function (v) { return Math.round(v * 10) || 0; };
+  var fromTenths = function (n) { return ((n || 0) / 10).toFixed(1); };
+  var one = function (v) { return fromTenths(tenths(v)); };
+  var sumOne = function (a, b) { return fromTenths(tenths(a) + tenths(b)); };
   /* the teacher's copy, its own page (the way 102's Tides sheet does it): the picture marked, the table filled, a line for each open line */
   function keyPage(title, grid, key, cols, rows, caption, sentences) {
     var k = document.createElement('section');
@@ -1229,15 +1234,14 @@
         gridSvg({ alt: 'A grid with the two pulses drawn faint, one dashed and one dotted, as they begin to overlap', curves: [
           { fn: part('a'), dash: '9 6', width: 2.5 }, { fn: part('b'), dash: '1 6', width: 3, round: true }] }),
         keySvg([{ kind: 'line', dash: '9 6', text: 'pulse 1 (from the left)' }, { kind: 'line', dash: '1 6', round: true, width: 3, text: 'pulse 2 (from the right)' }, { kind: 'line', width: 4, text: 'the sum: draw it' }]));
-      var meetSum = W.pulsesSum(3, tm, p1, p2);
       key = keyPage('Waves: two pulses',
         gridSvg({ alt: 'The grid with the two pulses and their sum drawn', curves: [
           { fn: part('a'), dash: '9 6', width: 2 }, { fn: part('b'), dash: '1 6', width: 2.5, round: true }, { fn: function (x) { return W.pulsesSum(x, ts, p1, p2); }, width: 4 }] }),
         keySvg([{ kind: 'line', dash: '9 6', text: 'pulse 1' }, { kind: 'line', dash: '1 6', round: true, width: 3, text: 'pulse 2' }, { kind: 'line', width: 4, text: 'the sum' }]),
         ['x (m)', 'Pulse 1 (units)', 'Pulse 2 (units)', 'Sum (units)'],
-        xsT.map(function (x) { var q = W.pulsePartsAt(x, ts, p1, p2); return [x.toFixed(1), one(q.a), one(q.b), one(q.sum)]; }),
+        xsT.map(function (x) { var q = W.pulsePartsAt(x, ts, p1, p2); return [x.toFixed(1), one(q.a), one(q.b), sumOne(q.a, q.b)]; }),
         'The sums, each pulse\'s height added to the other\'s (a trough is negative)',
-        ['What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + (' + one(p2) + ') = ' + one(meetSum) + ' units' +
+        ['What the string looks like when they overlap: at 3 m, where they meet, it is ' + one(p1) + ' + (' + one(p2) + ') = ' + sumOne(p1, p2) + ' units' +
           (p1 !== 0 && p2 !== 0 && Math.abs(p1 + p2) < 1e-9 ? ': flat for an instant, and nothing is lost, since the pulses carry on.' : '.'),
          'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.']);
     } else if (isStanding()) {
