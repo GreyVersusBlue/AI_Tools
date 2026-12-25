@@ -694,13 +694,13 @@
       ? 'Longitudinal: the dots move back and forth along the line, making compressions and rarefactions.'
       : 'Transverse: the dots move up and down, across the direction the wave travels.');
     else if (id === 'scene') changeScene(val);
-    else if (id === 'p1') apply(setup({ p1: val }));
-    else if (id === 'p2') apply(setup({ p2: val }));
-    else if (id === 'w1') apply(setup({ w1: val }));
+    else if (id === 'p1') apply(setup({ p1: val }), closeAsking('the left pulse changed.'));
+    else if (id === 'p2') apply(setup({ p2: val }), closeAsking('the right pulse changed.'));
+    else if (id === 'w1') apply(setup({ w1: val }), closeAsking('the pulse changed.'));
     else if (id === 'parts') apply(setup({ parts: val }));
-    else if (id === 'wmode') apply(setup({ wmode: val }), val === 'standing'
-      ? 'Standing wave: the string is fixed at both ends. Pick a harmonic.' : 'One pulse on a string fixed at both ends.');
-    else if (id === 'harm') apply(setup({ harm: +val }), 'Harmonic ' + val + '.');
+    else if (id === 'wmode') apply(setup({ wmode: val }), closeAsking('what is on the string changed.') + (val === 'standing'
+      ? 'Standing wave: the string is fixed at both ends. Pick a harmonic.' : 'One pulse on a string fixed at both ends.'));
+    else if (id === 'harm') apply(setup({ harm: +val }), closeAsking('the harmonic changed.') + 'Harmonic ' + val + '.');
     else if (id === 'phase') {
       loop.pause('user');
       cycles = Math.floor(cycles) + val;
@@ -714,6 +714,14 @@
       } else syncTone();
     }
   });
+  /* A control that changes what an open question is about puts the question away, as the Scene control and the presets do (the question
+     would otherwise be revealed over another picture). What changes only the time or the view (play, step, speed, scrub, the faint parts,
+     the amplitude, the marked dot) leaves it open: its answer is still true of the picture. Returns the words to say first: one announcement. */
+  function closeAsking(why) {
+    if (!asking()) return '';
+    gate.close();
+    return 'The open question was closed: ' + why + ' ';
+  }
   if (!tone.supported) panel.disable('tone', true, 'This browser cannot make sound.');
   /* a scene change: a question that is open would be about the old picture, so it is put away unanswered */
   function changeScene(sc) {

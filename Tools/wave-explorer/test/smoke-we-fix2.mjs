@@ -84,6 +84,61 @@ try {
     ok(bad.n > 8000, '1. the dot\'s readouts: ' + bad.n + ' states looked at');
     eq(bad.bad, [], '1. the dot\'s three readouts add up as shown (' + bad.count + ' states do not)');
   }
+
+  /* ── 2. A CONTROL CHANGED WHILE A QUESTION IS OPEN ── */
+  if (want(2)) {
+    const PREMISE = `({
+      pAdd: s => s.scene === 'pulses' && s.p1 === 2 && s.p2 === 2,
+      pCancel: s => s.scene === 'pulses' && s.p1 === 2 && s.p2 === -2,
+      pAfter: s => s.scene === 'pulses' && s.p1 === 2 && s.p2 === -2,
+      wFlip: s => s.scene === 'wall' && s.wmode === 'pulse' && s.w1 > 0,
+      wLoops: s => s.scene === 'wall' && s.wmode === 'standing' && s.harm === 3,
+      wFreq: s => s.scene === 'wall' && s.wmode === 'standing' && s.harm === 2
+    })`;
+    const ANTI = { wLoops: 3, wFreq: 2 };
+    let looked = 0, openAfter = 0, closedAfter = 0;
+    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq']) {
+      await fresh();
+      await page.evaluate(() => { window.__calls = []; const o = window.live.announce; window.live.announce = function (t, a) { window.__calls.push(t); return o.call(window.live, t, a); }; });
+      await page.evaluate(i => window.gate.show(i), q);
+      const ctrls = await page.evaluate(() => [...document.querySelectorAll('#panel [data-sim-control]')].filter(c => !c.hidden).map(c => c.getAttribute('data-sim-control')));
+      const actions = [];
+      for (const c of ctrls) {
+        if (c === 'wmode' || c === 'harm') for (const v of (c === 'harm' ? ['1', '2', '3', '4'] : ['pulse', 'standing'])) actions.push([c, 'pick', v]);
+        else if (c === 'parts') actions.push([c, 'click']);
+        else for (const k of ['ArrowRight', 'ArrowLeft', 'End', 'Home']) actions.push([c, 'key', k]);
+      }
+      actions.push(['mark', 'key', 'ArrowRight'], ['reset', 'click'], ['step', 'click'], ['play', 'click'], ['slower', 'click']);
+      for (const [c, how, v] of actions) {
+        await page.evaluate(i => { window.gate.close(); window.gate.show(i); window.__calls.length = 0; }, q);
+        const before = await page.evaluate(() => JSON.stringify([window.we.state.p1, window.we.state.p2, window.we.state.w1, window.we.state.wmode, window.we.state.harm]));
+        if (how === 'pick') await page.check(`[data-sim-control="${c}"] input[value="${v}"]`, { force: true }).catch(() => {});
+        else if (how === 'click' && c === 'parts') await page.click('[data-sim-control="parts"] input');
+        else if (how === 'click') await page.click('#' + c);
+        else if (c === 'mark') { await page.focus('#marker'); await page.keyboard.press(v); }
+        else { await page.focus(`[data-sim-control="${c}"] input`); await page.keyboard.press(v); }
+        await page.evaluate(() => { if (window.loop.running) window.loop.pause('user'); });
+        const r = await page.evaluate(({ q, PREMISE }) => {
+          const g = window.gate, s = window.we.state, prem = eval(PREMISE)[q];
+          const calls = window.__calls.slice();
+          const out = { open: g.open !== null && !g.revealed, calls, state: [s.p1, s.p2, s.w1, s.wmode, s.harm], premise: prem(s) };
+          if (out.open) { const b = [...document.querySelectorAll('.sim-predict-actions button')].find(x => /Reveal/.test(x.textContent)); b.click(); out.anti = document.querySelectorAll('#svg [data-mark=antinode]').length; out.shown = document.querySelector('.sim-predict-answer, [data-sim-part="answer"]') ? document.querySelector('.sim-predict-answer, [data-sim-part="answer"]').textContent : ''; }
+          return out;
+        }, { q, PREMISE });
+        looked++;
+        const label = `2. ${q}, ${c} ${how} ${v || ''}`;
+        if (r.open) {
+          openAfter++;
+          ok(r.premise, `${label}: left the question open, so its answer must still be true of the picture (state ${r.state}, was ${before})`);
+          if (ANTI[q]) eq(r.anti, ANTI[q], `${label}: the answer's antinodes are in the picture`);
+        } else {
+          closedAfter++;
+          ok(r.calls.filter(t => /open question was closed/.test(t)).length === 1 && r.calls.length === 1, `${label}: closed with one announcement (${JSON.stringify(r.calls)})`);
+        }
+      }
+    }
+    ok(looked > 60 && openAfter > 10 && closedAfter > 20, `2. ${looked} control changes looked at: ${closedAfter} closed it, ${openAfter} left it open with its answer true`);
+  }
 } finally {
   await browser.close();
   server.close();
