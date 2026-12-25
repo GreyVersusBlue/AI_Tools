@@ -66,7 +66,7 @@ try {
   eq((await labels()).filter(l => /^area|^wedge/.test(l)), ['area-cs:CS $800', 'area-ps:PS $800'], 'on: each is labelled with its name and dollars (the short names where the long ones do not fit inside, spelled out in the legend)');
   eq([await rd('cs'), await rd('ps')], ['$800', '$800'], 'on: the readouts say $800 each');
   eq([await vis('#outsHs [data-sim-readout="rev"]'), await vis('#outsHs [data-sim-readout="dwl"]'), await vis('#outsHs [data-sim-readout="buy"]')], [true, true, true], 'on: the rows are fixed: revenue, deadweight loss and buyers pay are there without a tax');
-  eq([await rd('rev'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')], ['\u2013', '\u2013', '\u2013', '\u2013', '\u2013'], 'and a row that does not apply shows a dash');
+  eq([await rd('rev'), await rd('buy'), await rd('sell'), await rd('bbear'), await rd('sbear')], ['\u2013', '$50.00 a unit', '$50.00 a unit', '\u2013', '\u2013'], 'and a row that does not apply (revenue, who bears it) shows a dash; the two prices are always there');
   eq(await rd('dwl'), '$0', 'an area of 0 that is shown says $0 (and has no label or shape)');
   eq([await rd('eld'), await rd('els')], ['1.25 (elastic)', '1.25 (elastic)'], 'on: elasticity at E is 1.25 for both lines (point elasticity, said so)');
   eq(await last(), 'High school view on. Consumer surplus $800 and producer surplus $800. Demand elasticity at E is 1.25 (elastic at this point): a 1% rise in price lowers the quantity demanded by about 1.25%. Supply elasticity at E is 1.25 (elastic at this point): a 1% rise in price raises the quantity supplied by about 1.25%.', 'on: the announcement');
@@ -352,6 +352,8 @@ try {
   await page.click('#showHs [data-sim-control="showDwl"] input');
   await page.evaluate(() => { window.sd.reset(); });
 
+  /* SDS_FIX3=1 runs only the fix-pass-3 checks below (for working on them; the suite itself runs everything) */
+  if (!process.env.SDS_FIX3) {
   /* ── the page never moves under the mouse: 200 random presses at each size, in the window and in fullscreen ── */
   for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, false], [1024, 768, true], [360, 740, false]]) {
     const np = await prepPage(browser, BASE, { width: w, height: h });
@@ -582,6 +584,45 @@ try {
     }, { FS, w, h });
     eq(res.slice(0, 10), [], `${w}x${h} fullscreen: ${FS.length} states, the picture, readouts, bar and switches all inside the window, nothing cut (${res.length} problems)`);
     await fs.close();
+  }
+
+  }
+  /* ═══ FIX PASS 3 ═══ */
+  /* ── 1. the price is always readable, windowed and fullscreen ── */
+  for (const [w, h, full] of [[1280, 720, false], [1280, 720, true], [1024, 768, true], [1024, 768, false]]) {
+    const pp = await prepPage(browser, BASE, { width: w, height: h });
+    await pp.goto(URL_PAGE); await settle(pp, 300);
+    await pp.evaluate(() => window.sd.setHs(true));
+    if (full) { await pp.click('#full'); await settle(pp, 400); }
+    const read = () => pp.evaluate(() => { const v = id => { const r = document.querySelector('[data-sim-readout="' + id + '"]'); return r && !r.hidden && r.getClientRects().length ? r.querySelector('[data-sim-part="value"]').textContent.trim() : null; };
+      const win = r => r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+      const inside = ['price', 'qty'].every(id => { const r = document.querySelector('[data-sim-readout="' + id + '"]'); return r && r.getClientRects().length && (!document.getElementById('simApp').classList.contains('is-fullscreen') || win(r.getBoundingClientRect())); });
+      return { buy: v('buy'), sell: v('sell'), p: v('price'), q: v('qty'), inside }; });
+    const cases = [['free', () => window.sd.reset(), '$50.00 a unit', '$50.00 a unit'], ['ceiling 40', () => { window.sd.reset(); window.sd.setControl('ceiling', 40); }, '$40.00 a unit', '$40.00 a unit'],
+      ['floor 60', () => { window.sd.reset(); window.sd.setControl('floor', 60); }, '$60.00 a unit', '$60.00 a unit'], ['ceiling 60 (does not bind)', () => { window.sd.reset(); window.sd.setControl('ceiling', 60); }, '$50.00 a unit', '$50.00 a unit'],
+      ['tax 10', () => { window.sd.reset(); window.sd.setTax(10); }, '$55.00 a unit', '$45.00 a unit']];
+    for (const [nm, f, buy, sell] of cases) {
+      await pp.evaluate(f); const r = await read();
+      eq([r.buy, r.sell, r.p, r.q, r.inside], [buy, sell, '$50.00', '40', true], `${w}x${h}${full ? ' fullscreen' : ''}, ${nm}: Buyers pay, Sellers keep, Price at E and Quantity at E all have their values, in the window`);
+    }
+    await pp.close();
+  }
+
+  /* ── 4. fullscreen under 988 px wide: nothing wider than the window, the picture over the readouts ── */
+  for (const [w, h] of [[360, 740], [800, 600], [987, 700], [988, 700], [1024, 768]]) {
+    const pp = await prepPage(browser, BASE, { width: w, height: h });
+    await pp.goto(URL_PAGE); await settle(pp, 300);
+    await pp.evaluate(() => { window.sd.setHs(true); window.sd.setTax(10); });
+    await pp.click('#full'); await settle(pp, 400);
+    const res = await pp.evaluate(() => { const bad = [], W = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth > W) bad.push('page scrolls sideways ' + document.documentElement.scrollWidth);
+      ['#stage', '#outsBox', '#hsMain', '#showHs', '#ctl'].forEach(sel => { const r = document.querySelector(sel).getBoundingClientRect(); if (r.right > W + 1 || r.left < -1) bad.push(sel + ' outside (' + Math.round(r.left) + ' to ' + Math.round(r.right) + ' of ' + W + ')'); });
+      const st = document.getElementById('stage').getBoundingClientRect(), ob = document.getElementById('outsBox').getBoundingClientRect();
+      if (innerWidth < 988 && ob.top < st.bottom - 1) bad.push('the readouts are not under the picture');
+      if (innerWidth < 988 && st.width < W - 40) bad.push('the picture is only ' + Math.round(st.width) + ' wide');
+      return bad; });
+    eq(res, [], `${w}x${h} fullscreen with the layer on and a tax: nothing wider than the window, chart whole`);
+    await pp.close();
   }
 
   /* ── 360 px, and axe ── */

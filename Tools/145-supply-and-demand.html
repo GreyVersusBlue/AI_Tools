@@ -199,7 +199,6 @@
   .sd-hs.is-fullscreen #outsHs [data-sim-part="value"], .sd-hs.is-fullscreen #outs [data-sim-part="value"] { white-space: nowrap; }
   @media (min-width: 1100px) { .sd-hs.is-fullscreen #outsHs [data-sim-readout="eld"], .sd-hs.is-fullscreen #outsHs [data-sim-readout="els"] { flex-direction: column; align-items: stretch; } }
   .sd-hs.is-fullscreen #outsBox .sim-readout { line-height: 1.02; }
-  .sd-hs.is-fullscreen #outs [data-sim-readout="price"], .sd-hs.is-fullscreen #outs [data-sim-readout="qty"] { display: none; }
   .sd-hs #hsMain .sim-why, .sd-hs [data-sim-control="ctlKind"] .sim-why { display: none; }
   #hsNoteBox { display: block; }
   .sd-hs:not(.is-fullscreen) #hsNoteBox { min-height: 12rem; }
@@ -207,7 +206,6 @@
   /* what the picture already says is not said twice: the control's price and the two quantities are labelled on it, "it started at" is D1 and S1 */
   .sd-hs.is-fullscreen #outs [data-sim-readout="start"], .sd-hs.is-fullscreen #outs [data-sim-readout="control"], .sd-hs.is-fullscreen #outs [data-sim-readout="qd"],
   .sd-hs.is-fullscreen #outs [data-sim-readout="qs"], .sd-hs.is-fullscreen #outs [data-sim-readout="gap"] { display: none; }
-  .sd-hs.sd-taxed.is-fullscreen #outs [data-sim-readout="price"], .sd-hs.sd-taxed.is-fullscreen #outs [data-sim-readout="qty"] { display: none; }
   .sd-hs.is-fullscreen #outsHs { margin-top: 0.3rem; }
   .sd-hs.is-fullscreen #hsMain .sim-controls { display: flex; flex-flow: row nowrap; align-items: flex-start; gap: 0.5rem; padding: 0.2rem 0.4rem 0.3rem; font-size: 1rem; }
   .sd-hs.is-fullscreen #hsMain .sim-controls > legend { display: none; }
@@ -244,6 +242,18 @@
     .sd-hs.is-fullscreen #showHs .sim-toggle-label .sim-label { font-size: 0.8rem; }
     .sd-hs.is-fullscreen #showHs .sim-check { width: 18px; height: 18px; }
     .sd-hs.is-fullscreen #outsHs .sd-hsnote { grid-column: 1 / -1; }
+  }
+  /* the market's three numbers (price at E, quantity at E, bought and sold) stand in one row, so the nine rows under the picture fit at 1024x768 */
+  @media (min-width: 640px) and (max-width: 1099px) {
+    .sd-hs.is-fullscreen #outsBox #outs .sim-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; }
+  }
+  /* under 988 px wide, fullscreen with the layer on: nothing is wider than the window: the picture, the readouts, then the controls, one column */
+  @media (max-width: 987px) {
+    .sd-hs.is-fullscreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .sd-hs.is-fullscreen #stage { grid-column: 1; grid-row: 1; width: 100%; }
+    .sd-hs.is-fullscreen #outsBox { grid-column: 1; grid-row: 2; }
+    .sd-hs.is-fullscreen #ctlHs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); grid-column: 1; grid-row: 3; gap: 0.5rem; }
+    .sd-hs.is-fullscreen #ctl { grid-column: 1; grid-row: 4; }
   }
   /* 900 to 1099 px wide, in the window, layer on: the chart and the readouts stand side by side, so the numbers are in the window */
   @media (min-width: 900px) and (max-width: 1099px) {
@@ -1110,8 +1120,9 @@
     var ok = o.ok;
     /* Fixed rows: each quantity that is switched on has its row, always in the same place; one that does not apply shows a dash. */
     var DASH = '\u2013', perCent = !S.show.rev;
-    hsOuts.setText('buy', ok && taxed ? M.fmtP(o.pBuy) + ' a unit' : DASH); row('buy', true);
-    hsOuts.setText('sell', ok && taxed ? M.fmtP(o.pSell) + ' a unit' : DASH); row('sell', true);
+    /* the price is always readable: the market price, the legal price under a binding control, the two prices under a tax */
+    hsOuts.setText('buy', ok ? M.fmtP(o.pBuy) + ' a unit' : DASH); row('buy', true);
+    hsOuts.setText('sell', ok ? M.fmtP(o.pSell) + ' a unit' : DASH); row('sell', true);
     [['cs', o.cs, true], ['ps', o.ps, true], ['rev', o.revenue, taxed], ['dwl', o.dwl, true]].forEach(function (a) {
       hsOuts.setText(a[0], ok && a[2] ? M.fmtD(a[1]) : DASH); row(a[0], S.show[a[0]]);
     });
