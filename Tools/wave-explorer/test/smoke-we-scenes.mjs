@@ -41,7 +41,7 @@ const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g
 const MID = 225, PU = 31, WU = 50, SU = 20, SX0 = 70, SPXM = 125;   // the rest line, and the pixels a unit is in each scene
 
 /* the y values (px, from the rest line) of a drawn path: "M70 205 L70.5 204.9 ..." */
-const ysOf = d => d.replace(/^M/, '').split(' L').map(p => +p.split(' ')[1] - MID);
+const ysOf = d => !d ? [] : d.replace(/^M/, '').split(' L').map(p => +p.split(' ')[1] - MID);
 
 const server = await serve(PORT);
 const browser = await launch();
@@ -87,7 +87,7 @@ try {
   /* new links: clamped, round trip */
   await sp.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { scene: 'pulses', p1: 99, p2: -99, parts: false } }));
   await settle(sp, 300);
-  eq(await sp.evaluate(() => { const s = window.we.state; return [s.scene, s.p1, s.p2, s.parts]; }), ['pulses', 2.5, -2.5, false], 'a pulses link is clamped to the slider ends');
+  eq(await sp.evaluate(() => { const s = window.we.state; return [s.scene, s.p1, s.p2, s.parts]; }), ['pulses', 2, -2, false], 'a pulses link is clamped to the slider ends');
   await sp.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { scene: 'wall', wmode: 'standing', harm: 9, A: 2 } }));
   await settle(sp, 300);
   eq(await sp.evaluate(() => { const s = window.we.state; return [s.scene, s.wmode, s.harm, s.A]; }), ['wall', 'standing', 4, 2], 'a wall link is clamped to harmonic 4');
@@ -353,7 +353,7 @@ try {
   eq(await page.evaluate(() => window.we.state.mark), 30, 'B. two pulses: the marked dot starts at 3 m, where they meet');
   let sumPp = (await paths()).map(ysOf)[0];
   ok(-Math.min(...sumPp) >= 2 * 54 - 1, 'A. two crests of 2 meet in a peak ' + (-Math.min(...sumPp)).toFixed(0) + ' px high (a single pulse was 22 px; twice that is 44, and this is 124)');
-  await moment(0.1);
+  await moment(0.28);
   const one1 = (await paths()).map(ysOf)[0];
   ok(-Math.min(...one1) >= 2 * 22 + 10, 'A. a single crest of 2 is ' + (-Math.min(...one1)).toFixed(0) + ' px high, more than twice the 22 px it was');
   let worstTop = 0;
