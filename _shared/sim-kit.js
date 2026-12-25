@@ -1961,7 +1961,9 @@
 
   /* Whatever takes Space or Enter itself: a key meant for it must not also run the sim (Space on the phone remote's
      summary opened the card and pressed Play, AI-491). */
-  var KEY_GUARD = 'button, [role=slider], a, summary, [role=button], [role=switch], [role=checkbox], [role=radio], [role=tab], [role=menuitem], [role=option], [role=combobox], [role=spinbutton], [role=link]';
+  var KEY_GUARD = 'button, [role=slider], a, summary';
+  /* Not [role=button] and its kin: parts and handles in a picture have that role, and the stage's own keys are for them
+     (149: a part in focus, then R turns it and Delete removes it). */
 
   function mountStage(appEl, opts) {
     var o = opts || {};
@@ -3407,7 +3409,7 @@
     var presetSeq = 0;
     var groups = remoteChoices(sel);
     var byCommand = {};
-    var says = '';
+    var says = '', saysAt = '';
 
     function gated() { return !!gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
     var has = { reset: !!lp && o.reset !== false };
@@ -3476,6 +3478,7 @@
         else { try { v = remoteText(r.get()); } catch (e) { v = ''; } }
         out['r' + i] = v;
       });
+      if (says && saysAt !== stepKey()) says = '';            // the board has moved on: the reason is no longer true
       out.says = says;
       return out;
     }
@@ -3487,7 +3490,7 @@
       if (typeof fallback === 'function') { fallback(); return true; }
       return false;
     }
-    function refuse(why) { says = why; return false; }
+    function refuse(why) { says = why; saysAt = stepKey(); return false; }
     function done(r) { if (r !== false) says = ''; return r; }
     function onCommand(id, arg) {
       if (id === 'reveal') {

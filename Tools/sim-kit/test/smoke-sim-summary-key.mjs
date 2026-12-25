@@ -42,6 +42,25 @@ try {
     }
     await page.context().close();
   }
+  /* the guard is for what takes the key itself, not for every role: in 149 a part in focus answers the stage's R and Delete */
+  {
+    const page = await prepPage(browser, BASE, { width: 1280, height: 720 });
+    await page.goto(`${BASE}/Tools/149-circuit-builder.html`, { waitUntil: 'networkidle' });
+    await settle(page, 300);
+    const parts = () => page.$$eval('[data-part]', els => els.map(e => e.getAttribute('data-part') + ':' + (e.getAttribute('aria-label') || '')));
+    if (!(await parts()).length) {
+      const v = await page.$$eval('#preset option', o => o.map(x => x.value).filter(Boolean));
+      await page.selectOption('#preset', v[0]); await settle(page, 300);
+    }
+    await page.evaluate(() => document.querySelector('[data-part]').focus()); await page.keyboard.press('Enter'); await settle(page, 200);
+    ok(await page.evaluate(() => !!document.activeElement.getAttribute('data-part')), '149: a part has the focus');
+    const p0 = await parts(); await page.keyboard.press('r'); await settle(page, 200);
+    const p1 = await parts(); await page.keyboard.press('Delete'); await settle(page, 200);
+    const p2 = await parts();
+    ok(JSON.stringify(p0) !== JSON.stringify(p1), '149: R turns the part in focus');
+    ok(p2.length === p1.length - 1, `149: Delete removes it (${p1.length} -> ${p2.length})`);
+    await page.context().close();
+  }
 } finally { await browser.close(); server.close(); }
 function window_run(a) { return a.run; }
 console.log(`sim-summary-key: ${pages.length} sim pages, ${summaries} summaries, ${passed} passed, ${failed} failed`);

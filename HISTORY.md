@@ -24,6 +24,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Not built.** Part (c): the other fifteen sims each add the same call and a suite on `_sim-remote-suite.mjs`. No content pack: the only new words are the card's note and "Hidden on the board until it is revealed".
 
+**After the recheck (Operator).** Pass 1 had widened `KEY_GUARD` to the ARIA widget roles as well as `summary`; that made the stage deaf to all its keys while a part of the picture had the focus (149: R and Delete on a part; 143, 104, 148, 159 too). Only `summary` was added in the end, with a test on 149. The phone's "Board says" reason goes away as soon as the board has moved on.
+
 ## AI-493 (selector line code, in-process): WS15, 143 Atom Builder gets a Table of all 118 elements, trends, and a Valence view (`CACHE_VERSION` v1070, above AI-491's v1067; no decision numbers)
 
 **Compared with main first.** A Playwright run of main and this branch at 1280x720, 1024x768 and 1920x1080, windowed and fullscreen, measured the rect of the stage, picture, column, toolbar and page, the picture's markup and every text in it, the toolbar and the column's text. With the new views unopened the Builder is identical; the only differences are the three-button view choice in the header's right corner (out of the page's flow, so the header's height is unchanged) and four lines of CSS. An old `?sim=` link, which has no view, opens the Builder with its atom.

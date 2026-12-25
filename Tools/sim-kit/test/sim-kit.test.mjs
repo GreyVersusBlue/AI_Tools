@@ -778,8 +778,9 @@ function check(mutate) {
     ok(ml.loop.running === false && !kev.prevented, 'Space with focus in a button is left to the button');
     kev = key(' ', { target: takes('summary') });
     ok(ml.loop.running === false && !kev.prevented, 'Space with focus on a summary is left to the summary (it opens the phone remote\'s card; AI-491)');
-    kev = key(' ', { target: takes('[role=switch]', '[role=checkbox]', '[role=radio]', '[role=tab]', '[role=menuitem]') });
-    ok(ml.loop.running === false && !kev.prevented, 'Space on a switch, checkbox, radio, tab or menu item is theirs');
+    kev = key(' ', { target: { closest: sel => (sel.split(',').some(x => x.trim() === '[role=button]') ? {} : null) } });
+    ok(kev.prevented && ml.loop.running === true, 'a part of the picture with role=button does not take the stage\'s keys (149: R and Delete on a part)');
+    ml.loop.pause('user');
     doc.activeElement = { tagName: 'INPUT' };
     kev = key(' ');
     ok(ml.loop.running === false && !kev.prevented, 'no key while the teacher is typing');
@@ -1260,6 +1261,8 @@ function check(mutate) {
       ok(R.onCommand('play') === true && lp.running && R.state().r0 === 'Hidden on the board until it is revealed', 'remote: with a question open Play is the board\'s own button, and still shows nothing hidden');
       ok(R.onCommand('play') === true && !lp.running, 'remote: and so is Pause');
       ok(R.state().says === '', 'remote: a press that is done clears the reason');
+      lp.play(); R.onCommand('step'); const saidThen = R.state().says; lp.pause('user');
+      ok(saidThen !== '' && R.state().says === '', 'remote: a reason goes away when the board has moved on by itself');
       ['step'].forEach(id => R.onCommand(id));
       const kq2 = R.stepKey();
       ok(kq2 !== undefined, 'remote: step key after the refusals');
@@ -1461,7 +1464,9 @@ const MUTANTS = [
   ['WS18: the question never reaches the gate', s => s.replace('if (g && typeof g.addCustom === \'function\') g.addCustom(split.custom);', '')],
   ['WS18: the sheet leaves the question off', s => s.replace('if (c) addCustomTo(sheet, c);', '')],
   ['WS18: the sheet prints the why', s => s.replace("block.appendChild(make('p', 'sim-sheet-circle', 'Circle one.'));", "block.appendChild(make('p', 'sim-sheet-circle', 'Circle one. ' + (c.explain || '')));")],
-  ['WS02: Space on a summary runs the sim', s => s.replace('a, summary, [role=button]', 'a, [role=button]')],
+  ['WS02: Space on a summary runs the sim', s => s.replace("[role=slider], a, summary'", "[role=slider], a'")],
+  ['WS02: the stage is deaf while a part with role=button has the focus', s => s.replace("[role=slider], a, summary'", "[role=slider], a, summary, [role=button]'")],
+  ['WS02: a reason stays after the board moved on', s => s.replace("if (says && saysAt !== stepKey()) says = '';", '')],
   ['WS02: the first state after connecting is not sent', s => s.replace("if (c.onStatus) c.onStatus(function (st) { if (st === 'connected') { was = true; last = signature(); lastAt = clock(); } else was = false; });", "")],
   ['WS02: the timer waits for the card to be open', s => s.replace("else { begin(); soon(); } };", "else if (phone.details.open) { begin(); soon(); } };")],
   ['WS02: a readout is sent in clear while a question is open', s => s.replace('if (asking) v = REMOTE_HIDDEN;', 'if (false) v = REMOTE_HIDDEN;')],
