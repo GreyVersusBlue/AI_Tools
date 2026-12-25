@@ -36,7 +36,7 @@ try {
     .map(t => t.textContent).sort((a, b) => a.length - b.length || a.localeCompare(b)));
   const shapes = () => page.evaluate(() => [...document.querySelectorAll('#pedSvg .pn-person:not(path)')].map(s => s.tagName + ':' + (s.getAttribute('fill') === 'var(--ink)' ? 'full' : 'empty')));
   const halves = () => page.evaluate(() => document.querySelectorAll('#pedSvg path.pn-person').length);
-  const options = id => page.evaluate(i => [...document.querySelectorAll(`[data-sim-control="${i}"] option`)].map(x => x.value), id);
+  const options = id => page.evaluate(i => [...document.querySelectorAll(`[data-sim-control="${i}"] option, [data-sim-control="${i}"] input`)].map(x => x.value), id);
   const press = id => page.click(`[data-sim-control="${id}"] button`);
   const labels = () => page.evaluate(() => [...document.querySelectorAll('#pedList li')].map(l => l.textContent));
 
@@ -169,7 +169,6 @@ try {
   eq(await page.evaluate(() => Object.keys(localStorage)), [], 'the page has stored nothing');
   eq(page.__errs, [], 'no page or console errors');
   eq(page.__blocked, [], 'no offsite request');
-  await page.close();
 
 
   /* ── focus: the control that was pressed keeps it, or its natural neighbour when it goes away ── */
@@ -178,7 +177,7 @@ try {
   const active = () => page.evaluate(() => { const a = document.activeElement; const w = a && a.closest && a.closest('[data-sim-control]'); return w ? w.getAttribute('data-sim-control') : (a ? a.tagName : ''); });
   let lost = 0, presses = 0;
   const pressKeep = async (id, expect) => { await page.focus(`[data-sim-control="${id}"] button`); await page.keyboard.press('Enter'); await settle(page, 20); presses++; const a = await active(); if (a !== (expect || id)) { lost++; console.log('  focus after', id, 'is', a); } };
-  for (let i = 0; i < 4; i++) await pressKeep('addKid');
+  for (let i = 0; i < 4; i++) await pressKeep('addKid', i === 3 ? 'cg' : 'addKid');   // the fourth makes the button off: focus moves to its neighbour
   await page.selectOption('[data-sim-control="pj"] select', '1');
   await page.focus('[data-sim-control="pj"] select'); await page.keyboard.press('ArrowDown'); await settle(page, 20);
   eq(await active(), 'pj', 'arrowing in "Partner for" keeps the focus in it');
@@ -220,6 +219,8 @@ try {
   await page.click('#shot');
   eq((await dl).suggestedFilename(), 'punnett-pedigree-Bb-x-BY.png', 'saved as a pedigree');
   await cross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square' });
+
+  await page.close();
 
   /* ── every word 24px or more, inside the window, at the fullest pedigree ── */
   const FULL = {

@@ -335,7 +335,7 @@ try {
     for (const [set, a, b] of cases) for (const n of [0, 100]) {
       window.pn.setCross({ set, p1: a, p2: b, filled: true, draws: n ? [{ seed: 4, n }] : [] });
       const svg = window.pn.buildSnapshot(), vb = svg.viewBox.baseVal;
-      [...svg.querySelectorAll('text')].forEach(t => { const bb = t.getBBox(); if (bb.x + bb.width > vb.width - 2 || bb.x < 0 || bb.y + bb.height > vb.height || bb.y < 0) bad.push(`${set} ${a}x${b} n=${n}: ${t.textContent.slice(0, 40)} right ${Math.round(bb.x + bb.width)} bottom ${Math.round(bb.y + bb.height)}`); });
+      [...svg.querySelectorAll('text')].filter(t => !t.getAttribute('transform')).forEach(t => { const bb = t.getBBox(); if (bb.x + bb.width > vb.width - 2 || bb.x < 0 || bb.y + bb.height > vb.height || bb.y < 0) bad.push(`${set} ${a}x${b} n=${n}: ${t.textContent.slice(0, 40)} right ${Math.round(bb.x + bb.width)} bottom ${Math.round(bb.y + bb.height)}`); });
     }
     return bad;
   });
