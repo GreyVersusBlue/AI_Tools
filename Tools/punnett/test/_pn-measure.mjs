@@ -28,7 +28,7 @@ export async function stageReport(page) {
       for (const full of range.getClientRects()) {
         if (!full.width) continue;
         const r = { left: full.left, right: full.right, top: full.top + full.height * 0.2, bottom: full.bottom - full.height * 0.24 };
-        if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.right > sr.right + 1 || r.left < sr.left - 1 || r.bottom > sr.bottom + 1) {
+        if (r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom || r.right > sr.right || r.left < sr.left || r.bottom > sr.bottom) {
           outside.push(`${text.slice(0, 30)} [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}] in [${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.right)},${Math.round(b.bottom)}]`);
         }
         rects.push({ text: text.slice(0, 20), el: e, l: r.left, t: r.top, r: r.right, b: r.bottom });
