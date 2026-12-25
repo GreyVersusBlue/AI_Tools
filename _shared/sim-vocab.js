@@ -39,7 +39,14 @@
       row('third quarter', 'Half of the Moon\u2019s face we see is lit, three fourths of the way around its orbit after new moon.'),
       row('orbit', 'The curved path one object takes around another, such as the Moon around Earth.'),
       row('node', 'A point where the Moon’s tilted orbit crosses the flat plane of Earth’s path around the Sun.'),
-      row('eclipse', 'When one space object moves into the shadow of another, or blocks the light from it.')
+      row('eclipse', 'When one space object moves into the shadow of another, or blocks the light from it.'),
+      row('tide', 'The daily rise and fall of the ocean, caused mostly by the pull of the Moon.'),
+      row('high tide', 'When the water at a shore reaches its greatest height, before it starts to fall.'),
+      row('low tide', 'When the water at a shore reaches its smallest height, before it starts to rise.'),
+      row('range', 'The difference in height between the highest water and the lowest water in a day.'),
+      row('bulge', 'Where the ocean is stretched outward: one on the side facing the Moon, one on the far side of Earth.'),
+      row('spring tide', 'Near new moon and full moon: the Sun and Moon stretch the ocean along one line, so the range is big.'),
+      row('neap tide', 'Near the quarter moons: the Sun and Moon stretch the ocean at right angles, so the range is small.')
     ],
     'punnett-square': [
       row('genotype', 'The pair of gene versions an organism has for a trait, such as Bb.'),
