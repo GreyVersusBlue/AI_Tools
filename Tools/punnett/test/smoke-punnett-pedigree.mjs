@@ -65,7 +65,7 @@ try {
   eq(await shapes(), ['circle:empty', 'rect:empty', 'circle:empty', 'circle:empty', 'rect:empty', 'rect:full'], 'daughters are circles, sons squares; only the son with the deficiency is filled');
   eq(await halves(), 2, 'half shading: the mother and carrier daughter II-2, never a son');
   eq(await page.evaluate(() => document.querySelector('[data-sim-control="addKid"] button').disabled), true, 'four children is the most: the button is off');
-  ok((await labels()).includes('II-2, female, typical vision, carrier, X capital B, X lowercase b'), 'a screen reader gets each person in words: ' + (await labels())[3]);
+  ok((await labels()).includes('II-2, female, typical vision, carrier (X with B, X with b)'), 'a screen reader gets each person in the picker’s words: ' + (await labels())[3]);
   /* the partner for generation III is the teacher's choice, and fits the child's sex */
   eq(await options('pj'), ['0', '1', '2', '3'], 'any child can be given a partner');
   await page.selectOption('[data-sim-control="pj"] select', '1');
