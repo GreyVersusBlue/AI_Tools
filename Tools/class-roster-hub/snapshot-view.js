@@ -65,6 +65,10 @@
       .replace(/\s+/g, ' ').trim();
   }
 
+  function cutText(t, max) {
+    var chars = Array.from(str(t));
+    return chars.length <= max ? str(t) : chars.slice(0, max - 1).join('').replace(/\s+$/, '') + '\u2026';
+  }
   function dateCols(source) { return source === 'attendance' ? [0] : source === 'missing' ? [1] : source === 'contacts' ? [0] : []; }
   function fmtRows(source, rows, today) {
     var cols = dateCols(source);
@@ -120,6 +124,9 @@
       rows = rows.map(function (r) { return r.slice(0, 2); });
     }
     s.columns = cols;
+    // one page for a full student: long cells are cut on a whole character with an ellipsis (the screen shows them whole)
+    var limits = src === 'missing' ? [70] : src === 'contacts' ? [0, 20, 40, 90] : [];
+    rows = rows.map(function (r) { return r.map(function (c, i) { return limits[i] ? cutText(c, limits[i]) : c; }); });
     s.rows = rows.slice(0, cap);
     if (total > s.rows.length) s.more = '+' + (total - s.rows.length) + ' more';
     return s;

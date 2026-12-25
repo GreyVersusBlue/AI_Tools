@@ -9595,7 +9595,7 @@ five tools.
 
 #### Major Features
 
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; (b) and (c) are open).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, awaiting verification; (c) is open).** The readers
   are built and tested but nothing calls them yet: `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)`
   and `collect(ctx, who)` in `_shared/student-snapshot.js` (`ctx = { read(key), today, range }`, `range` null or
   `{from, to}`; `who = { id, name, rosterName }` as `Roster.getStudents` gives it, never the preferred name;
@@ -9613,9 +9613,10 @@ five tools.
   anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
   entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
   `np_rosters` no longer lists.
-  **(b) open:** the card in 006 (student and range pickers, one `<section>` per result with `textContent`, headings linking
-  to `href`, the projector-mode rule A2, the print through PrintKit, `smoke-snapshot.mjs`). It must stay out of
-  `shareableRoster`, the CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  **(b) built (AI-497, v1082):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
+  hold; `smoke-snapshot.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
+  prints 'Not complete: ask the teacher'; `ctx.showHeld` (screen only) backs 'Show them anyway'. It stays out of `shareableRoster`, the
+  CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
   **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
   with the same wrong-student rules (an id beats a name; a name found but not accepted is said, never zero; two same-name
   students hold the source back; a roster or orphan elsewhere holding the name under another id holds back name-only data).

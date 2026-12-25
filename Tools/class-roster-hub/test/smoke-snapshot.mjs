@@ -129,6 +129,26 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   await page.close();
 }
 
+/* ── 4b. the worst case still fits one page: every cell at its longest ─── */
+{
+  const extra = `
+    const long = n => ('Wwwwwwww iiiii mmmmm ').repeat(10).slice(0, n);
+    const es = JSON.parse(localStorage.getItem('pcl_entries_v1')).filter(e => e.student !== 'Marco Polo');
+    for (let n = 1; n <= 9; n++) es.push({ id: 'z' + n, student: 'Marco Polo', date: iso(n), method: long(40), reason: long(120), initials: 'T', outcome: long(200) });
+    localStorage.setItem('pcl_entries_v1', JSON.stringify(es));
+    const m = JSON.parse(localStorage.getItem('mwt_v1')); m.data.sections[P2].assignments.forEach(a => { a.title = long(200) + a.id; });
+    localStorage.setItem('mwt_v1', JSON.stringify(m));`;
+  const { page } = await open({ extra });
+  await stubPrint(page);
+  await pick(page, 'Marco Polo');
+  eq(await previewCount(page), 1, 'longest cells in every row: Preview pages = 1');
+  await closePreview(page);
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  ok(/\u2026/.test(await sheetText(page)), 'long cells are cut with an ellipsis on the sheet');   // read first: the PDF run fires afterprint, which wipes the sheet
+  eq(pdfPages(await page.pdf({ preferCSSPageSize: true })), 1, "longest cells in every row: Chromium's PDF is 1 page");
+  await page.close();
+}
+
 /* ── 5. a name two children share ─────────────────────────────────────── */
 {
   const { page } = await open();
