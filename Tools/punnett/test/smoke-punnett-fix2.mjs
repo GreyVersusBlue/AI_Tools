@@ -197,6 +197,118 @@ try {
     ok((await labels()).some(l => /^Roan/.test(l)), 'and after Close');
     await p.close();
   }
+
+  if (want('ped')) {
+    /* A BUILT PEDIGREE IS NEVER LOST: 300 random sequences of build, view, question, reveal, close, set, Undo and Make 20, the page against a
+       small model written here. The rule: what was on screen when a question opened comes back once, when the question ends (Close, or the
+       pedigree view being chosen); what was built since is never overwritten; a cross chosen by hand starts a new pedigree. */
+    const p = await open(1280, 900);
+    const HASPED = s => s === 'roan' || s === 'abo' || s === 'xlinked';
+    const LOAD = { calf: ['roan', 'RR', 'WW'], sons: ['xlinked', 'Bb', 'BY'], bloodkids: ['abo', 'AB', 'ii'], fifth: ['shape', 'Rr', 'Rr'], kinds: ['shape', 'RR', 'rr'], fraction: null };
+    const CROSSES = [['roan', 'RW', 'RW'], ['abo', 'Ai', 'Bi'], ['xlinked', 'Bb', 'BY'], ['xlinked', 'bb', 'BY'], ['shape', 'Rr', 'Rr']];
+    const count = (s, ch) => s.split(ch).length - 1;
+    let seed = 12345;
+    const rnd = n => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
+    const model = () => ({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square', log: '', filled: false, draws: 0, q: null, rev: false, stash: null });
+    const restore = (m, view) => {
+      const st = m.stash; m.stash = null; if (!st) return false;
+      const same = st.set === m.set && st.p1 === m.p1 && st.p2 === m.p2;
+      if (!same) { m.filled = st.filled; m.draws = st.draws; }
+      m.set = st.set; m.p1 = st.p1; m.p2 = st.p2; m.log = st.log;
+      m.view = HASPED(st.set) && (view || st.view) === 'pedigree' ? 'pedigree' : 'square';
+      return true;
+    };
+    const apply = (m, op) => {
+      if (op.k === 'build') m.log += op.v;
+      else if (op.k === 'undo') m.log = m.log.slice(0, -1);
+      else if (op.k === 'view') {
+        if (op.v === 'pedigree' && m.q) { m.q = null; m.rev = false; if (restore(m, 'pedigree')) return; }
+        m.view = op.v;
+      } else if (op.k === 'question') {
+        if (!m.stash && count(m.log, 'k') > 0) m.stash = { set: m.set, p1: m.p1, p2: m.p2, filled: m.filled, draws: m.draws, view: m.view, log: m.log };
+        if (m.view === 'pedigree') m.view = 'square';
+        const l = LOAD[op.v];
+        if (l) { m.set = l[0]; m.p1 = l[1]; m.p2 = l[2]; m.filled = false; m.draws = 0; m.log = ''; }
+        if (m.filled) m.filled = false;
+        m.q = op.v; m.rev = false;
+      } else if (op.k === 'reveal') { m.rev = true; m.filled = true; }
+      else if (op.k === 'close') { m.q = null; m.rev = false; restore(m); }
+      else if (op.k === 'set') {
+        m.stash = null; m.filled = false; m.draws = 0; m.log = '';
+        m.view = HASPED(op.v[0]) && m.view === 'pedigree' ? 'pedigree' : 'square';
+        [m.set, m.p1, m.p2] = op.v;
+        if (m.q && !m.rev) m.q = null;
+      } else if (op.k === 'make') m.draws += 20;
+    };
+    const choose = m => {
+      for (;;) {
+        const r = rnd(20), ped = m.view === 'pedigree' && !m.q;
+        if (r < 6) {
+          if (!ped) continue;
+          const opts = [];
+          if (count(m.log, 'k') < 4) opts.push('k');
+          if (count(m.log, 'k') >= 1 && !m.log.includes('p')) opts.push('p');
+          if (m.log.includes('p') && count(m.log, 'g') < 4) opts.push('g');
+          return { k: 'build', v: opts[rnd(opts.length)] };
+        }
+        if (r < 9) { if (!HASPED(m.set)) continue; return { k: 'view', v: m.view === 'pedigree' ? 'square' : 'pedigree' }; }
+        if (r < 12) return { k: 'question', v: Object.keys(LOAD)[rnd(6)] };
+        if (r < 13) { if (!m.q || m.rev) continue; return { k: 'reveal' }; }
+        if (r < 15) { if (!m.q) continue; return { k: 'close' }; }
+        if (r < 16) return { k: 'set', v: CROSSES[rnd(CROSSES.length)] };
+        if (r < 18) { if (!(ped && m.log.length)) continue; return { k: 'undo' }; }
+        if (r < 19) { if (m.draws > 100) continue; return { k: 'make' }; }
+        continue;
+      }
+    };
+    const run = (op) => p.evaluate(op => {
+      const click = sel => { const b = document.querySelector(sel); if (!b || b.disabled) throw new Error('no enabled ' + sel); b.click(); };
+      if (op.k === 'build') click({ k: '[data-sim-control="addKid"] button', p: '[data-sim-control="addPartner"] button', g: '[data-sim-control="addGrand"] button' }[op.v]);
+      else if (op.k === 'undo') click('[data-sim-control="undo"] button');
+      else if (op.k === 'view') click(`[data-sim-control="view"] input[value="${op.v}"]`);
+      else if (op.k === 'question') window.gate.show(op.v);
+      else if (op.k === 'reveal') [...document.querySelectorAll('.sim-predict button')].find(b => /Reveal the answer/.test(b.textContent)).click();
+      else if (op.k === 'close') click('.sim-predict [data-sim-part="close"]');
+      else if (op.k === 'set') window.pn.setCross({ set: op.v[0], p1: op.v[1], p2: op.v[2], filled: false, draws: [] });
+      else if (op.k === 'make') window.pn.make(20);
+    }, op);
+    const seen = () => p.evaluate(() => ({ set: window.pn.state.set, p1: window.pn.state.p1, p2: window.pn.state.p2, view: window.pn.state.view, log: window.pn.state.ped.log.join(''),
+      kids: window.pn.state.ped.kids.length, draws: window.pn.children().length, q: window.gate.open, rev: window.gate.revealed, filled: window.pn.state.filled }));
+    const fails = [];
+    let ops = 0;
+    for (let s = 0; s < 300 && fails.length < 3; s++) {
+      await p.evaluate(() => { window.gate.close(); window.pn.setCross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square', filled: false, draws: [] }); });
+      const m = model(), hist = [];
+      for (let i = 0; i < 14; i++) {
+        const op = choose(m); hist.push(op.k + (op.v ? ':' + (Array.isArray(op.v) ? op.v.join('') : op.v) : ''));
+        apply(m, op); ops++;
+        try { await run(op); } catch (e) { fails.push(`seq ${s} ${hist.join(' ')}: ${e.message.slice(0, 80)}`); break; }
+        const got = await seen();
+        const want = { set: m.set, p1: m.p1, p2: m.p2, view: m.view, log: m.log, kids: count(m.log, 'k'), draws: m.draws, q: m.q, rev: m.q ? m.rev : false, filled: m.filled };
+        if (JSON.stringify(got) !== JSON.stringify(want)) { fails.push(`seq ${s} ${hist.join(' ')}\n      got  ${JSON.stringify(got)}\n      want ${JSON.stringify(want)}`); break; }
+      }
+    }
+    eq(fails, [], `300 random sequences (${ops} steps) of build, view, question, reveal, close, set, Undo and Make 20 keep a built pedigree, as the model says`);
+    /* the three the check found, by name */
+    const T = async (c, steps) => { await p.evaluate(c => { window.gate.close(); window.pn.setCross(c); }, c); for (const f of steps) await f(); };
+    const kidsNow = () => p.evaluate(() => window.pn.state.ped.log.join(''));
+    const clickSel = sel => () => p.click(sel);
+    await T({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square', filled: false, draws: [] }, [
+      () => p.check('[data-sim-control="view"] input[value="pedigree"]'), clickSel('[data-sim-control="addKid"] button'), clickSel('[data-sim-control="addKid"] button'),
+      () => p.evaluate(() => window.gate.show('calf')), () => p.check('[data-sim-control="view"] input[value="pedigree"]')]);
+    eq([await kidsNow(), await p.evaluate(() => [window.pn.state.set, window.pn.state.view, window.gate.open])], ['kk', ['xlinked', 'pedigree', null]], '(a) choosing the pedigree view with the calf question open closes it and the first pedigree comes back');
+    await clickSel('[data-sim-control="addKid"] button')(); await clickSel('[data-sim-control="addKid"] button')();
+    await p.evaluate(() => window.gate.show('fraction')); await p.click('.sim-predict [data-sim-part="close"]');
+    eq(await kidsNow(), 'kkkk', '(b) calves added since are still there after a question is opened and closed');
+    await p.evaluate(() => window.gate.show('sons')); await p.click('.sim-predict button:has-text("Reveal the answer")');
+    await p.check('[data-sim-control="view"] input[value="pedigree"]');
+    eq(await p.evaluate(() => [window.pn.state.ped.log.join(''), window.gate.open, window.pn.state.view]), ['kkkk', null, 'pedigree'], '(c) the view switched after Reveal: the pedigree is on screen, the question over');
+    await p.evaluate(() => { window.gate.close(); window.pn.setCross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'pedigree', filled: false, draws: [] }); });
+    await clickSel('[data-sim-control="addKid"] button')();
+    await p.evaluate(() => window.gate.show('fraction')); await p.evaluate(() => window.pn.make(20)); await p.click('.sim-predict [data-sim-part="close"]');
+    eq(await p.evaluate(() => [window.pn.state.ped.log.join(''), window.pn.children().length]), ['k', 20], 'Make 20 during a question, then Close with a stored pedigree: the offspring stay');
+    await p.close();
+  }
 } finally {
   await browser.close();
   server.close();
