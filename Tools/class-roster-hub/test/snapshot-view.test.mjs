@@ -204,7 +204,7 @@ const MUTANTS = [
   ['matched by name printed', "s.byName = false;       // 'Matched", "// 'Matched"],
   ['no assignments read as zero', "str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 &&", "false &&"],
   ['screen section column always', "res.sectionCount === 1 && s.columns.length === 3", "false"],
-  ['one line per class dropped', "sections > 1 && PER_SECTION[src] > 0 ? condense(src, sum) : sum", "sum"],
+  ['one line per class dropped', "s.summary = s.lines ? condense(src, sum) : sum;", "s.summary = sum;"],
   ['no cap on missing', "attendance: 10, missing: 8, contacts: 5", "attendance: 10, missing: 800, contacts: 5"],
   ['class column always', "sections < 2 && cols.length === 3", "false"],
   ['matched by name hidden', "byName: res.matchedBy === 'name'", "byName: false"],

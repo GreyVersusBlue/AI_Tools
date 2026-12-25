@@ -279,6 +279,15 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
 /* ── 10. fix pass 1 ─────────────────────────────────────────────────────── */
 const errors = [];
 const watch = page => { page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(4000); };
+// nothing on the sheet reaches past the right edge of the 7.5 in the paper leaves (measured on the built sheet, shown off screen)
+const sheetWithin = page => page.evaluate(() => {
+  const a = document.getElementById('snapPrintArea'), st = a.style;
+  st.setProperty('display', 'block'); st.setProperty('position', 'absolute'); st.setProperty('visibility', 'hidden'); st.setProperty('left', '0'); st.setProperty('width', '7.5in');
+  const box = a.getBoundingClientRect(), over = [];
+  a.querySelectorAll('*').forEach(e => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.right > box.right + 1) over.push(e.tagName + '.' + e.className + ' ' + Math.round(r.right - box.right)); });
+  ['display', 'position', 'visibility', 'left', 'width'].forEach(k => st.removeProperty(k));
+  return over.slice(0, 4);
+});
 const typeNow = page => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('snapPrintArea')).fontSize) * 0.75);
 try {   // A, B, C, E: the notes, matched by name, the type, the screen says what the sheet says
   const { page } = await open();
@@ -295,6 +304,7 @@ try {   // A, B, C, E: the notes, matched by name, the type, the screen says wha
   await page.check('#snapOutcomes'); await settle(page, 100);
   eq(await page.innerText('#snapOutcomesNote'), 'These notes print word for word. Read them first.', 'A: the tick shows the warning line beside it');
   eq(await previewCount(page), 1, 'A: with the tick on the full child still fits one page');
+  eq(await sheetWithin(page), [], 'A: with the notes: nothing reaches past the right edge');
   sheet = await sheetText(page);
   ok(/monsoon map/.test(sheet) && /Outcome/.test(sheet) && !/Follow-ups/.test(sheet), 'A: the Preview shows exactly what will print: the outcome column, still no follow-ups');
   await page.check('#snapOutcomes').catch(() => {});
@@ -331,6 +341,7 @@ try {   // F, 9: a child in three classes; section column only then; one page, w
   watch(page); await stubPrint(page);
   await pick(page, 'Marco Polo');
   eq(await previewCount(page), 1, '9: a child in three classes: Preview pages = 1');
+  eq(await sheetWithin(page), [], '9: three classes: nothing on the sheet reaches past the paper\'s right edge');
   let sheet = await sheetText(page);
   eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] th', t => t.length), 3, 'F: several classes: the Section column is there');
   eq(await page.$$eval('#snapPrintArea section[data-source="attendance"] dt', t => t.length), 3, '9: one summary line per class');

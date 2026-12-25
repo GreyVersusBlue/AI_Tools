@@ -83,7 +83,7 @@
 
   function section(res) {
     return { source: str(res.source), tool: str(res.tool), label: str(res.label), href: str(res.href), byName: res.matchedBy === 'name',
-      notes: [], notComplete: false, none: '', summary: [], columns: [], rows: [], more: '', canShowHeld: false, heldWarning: '', keepNote: '' };
+      notes: [], notComplete: false, lines: false, none: '', summary: [], columns: [], rows: [], more: '', canShowHeld: false, heldWarning: '', keepNote: '' };
   }
   function hasRecord(res) { return (Array.isArray(res.summary) && res.summary.length > 0) || (Array.isArray(res.rows) && res.rows.length > 0); }
 
@@ -170,7 +170,8 @@
         rows = rows.map(function (r) { return r.slice(0, 3); });
       }
     }
-    s.summary = sections > 1 && PER_SECTION[src] > 0 ? condense(src, sum) : sum;
+    s.lines = sections > 1 && PER_SECTION[src] > 0;   // one line per class: laid out as label and text, not in pairs
+    s.summary = s.lines ? condense(src, sum) : sum;
     // the class a row came from is named only when the child has marks in more than one section; with one, the sheet's header says the class
     if ((src === 'attendance' || src === 'missing') && sections < 2 && cols.length === 3) {
       cols = cols.slice(0, 2);
@@ -233,7 +234,7 @@
       s.notes.forEach(function (n) { box.appendChild(el(doc, 'p', 'snap-note', n)); });
       if (s.none) box.appendChild(el(doc, 'p', 'snap-none', s.none));
       if (s.summary.length) {
-        var dl = el(doc, 'dl', 'snap-sum');
+        var dl = el(doc, 'dl', s.lines ? 'snap-sum snap-sum-lines' : 'snap-sum');
         s.summary.forEach(function (p) { dl.appendChild(el(doc, 'dt', '', p[0])); dl.appendChild(el(doc, 'dd', '', p[1])); });
         box.appendChild(dl);
       }
