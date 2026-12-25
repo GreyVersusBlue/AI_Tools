@@ -82,6 +82,8 @@ const SITE_GLOBALS = {
   SimKit: 'readonly',
   SimVocab: 'readonly',
   GradeBands: 'readonly', // _shared/grade-bands.js (WE09): the Grade menu choices, 6–8 default, bands 9 and 11
+  NoRepeat: 'readonly', // _shared/no-repeat.js (WE12): the one no-repeat rule behind 055, 132, 133, 135 and 162
+  EwCore: 'readonly', // Tools/ela-warmup/ew-core.js (WE12): 162's day, also read by 107's Fill Do Now button
   // _shared/vendor/
   jspdf: 'readonly',
   XLSX: 'readonly',

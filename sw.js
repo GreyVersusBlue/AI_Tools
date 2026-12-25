@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1050';
+const CACHE_VERSION = 'v1070';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -185,6 +185,7 @@ const SHELL_URLS = [
   "_shared/chart-svg.js",
   "_shared/levels.js",
   "_shared/grade-bands.js",
+  "_shared/no-repeat.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -404,6 +405,7 @@ const PRECACHE_URLS = [
   "Tools/math-find-the-mistake-generator/mftm-generate.js",
   "Tools/067-music-sightreading-generator.html",
   "Tools/music-sightreading-generator/msrg-audio.js",
+  "Tools/music-sightreading-generator/msrg-rhythm.js",
   "Tools/name-picker/fonts/bungee-latin-400-normal.woff2",
   "Tools/name-picker/fonts/bungee-latin-ext-400-normal.woff2",
   "Tools/name-picker/fonts/outfit-latin-400-normal.woff2",
@@ -496,6 +498,7 @@ const PRECACHE_URLS = [
   "Tools/cer-paragraph-builder/cer-model.js",
   "Tools/112-poetry-toolkit.html",
   "Tools/poetry-toolkit/pt-syllables.js",
+  "Tools/poetry-toolkit/pt-meter.js",
   "Tools/poetry-toolkit/pt-forms.js",
   "Tools/poetry-toolkit/pt-model.js",
   "Tools/107-daily-agenda.html",
@@ -618,6 +621,7 @@ const PRECACHE_URLS = [
   "Tools/143-atom-builder.html",
   "Tools/atom-builder/ab-data.js",
   "Tools/atom-builder/ab-model.js",
+  "Tools/atom-builder/ab-table.js",
   "Tools/144-energy-skate-ramp.html",
   "Tools/energy-skate-ramp/er-model.js",
   "Tools/140-forces-and-motion.html",
@@ -651,6 +655,9 @@ const PRECACHE_URLS = [
   "Tools/classroom-library/cl-read.js",
   "Tools/155-performance-program.html",
   "Tools/performance-program/pp-core.js",
+  "Tools/161-text-dependent-questions.html",
+  "Tools/text-dependent-questions/tdq-stems.js",
+  "Tools/text-dependent-questions/tdq-core.js",
   "Tools/157-essay-planner.html",
   "Tools/essay-planner/ep-stems.js",
   "Tools/essay-planner/ep-model.js",
@@ -659,6 +666,11 @@ const PRECACHE_URLS = [
   "Tools/159-angle-relationships.html",
   "Tools/angle-relationships/ar-core.js",
   "Tools/160-growing-patterns.html",
+  "Tools/163-redistricting-grid.html",
+  "Tools/redistricting-grid/rdg-model.js",
+  "Tools/162-ela-warmup.html",
+  "Tools/ela-warmup/ew-core.js",
+  "Tools/daily-editing-warmup-generator/deg-bank.js",
   "Tools/growing-patterns/gp-patterns.js",
   "Tools/growing-patterns/gp-core.js",
   "Tools/158-debate-round-runner.html",
@@ -720,6 +732,7 @@ const PRECACHE_URLS = [
   "_shared/chart-svg.js",
   "_shared/levels.js",
   "_shared/grade-bands.js",
+  "_shared/no-repeat.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",
   "_shared/math-notation.js",
@@ -984,7 +997,6 @@ const OPEN_ONCE = {
   ],
   "Tools/055-daily-editing-warmup-generator.html": [
     "Tools/055-daily-editing-warmup-generator.html",
-    "Tools/daily-editing-warmup-generator/deg-bank.js",
     "Tools/daily-editing-warmup-generator/deg-import.js",
     "Tools/daily-editing-warmup-generator/deg-paragraphs.js",
     "Tools/daily-editing-warmup-generator/deg-rotation.js"

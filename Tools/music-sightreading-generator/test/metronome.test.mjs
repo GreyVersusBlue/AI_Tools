@@ -225,7 +225,7 @@ const MUTANTS = [
   ['the top of the range is wrong', 'var BPM_MAX = 240;', 'var BPM_MAX = 250;'],
   ['the "=" is ignored', "var m = (eq !== -1 ? s.slice(eq + 1) : s).match(/\\d+(?:\\.\\d+)?/);", 'var m = s.match(/\\d+(?:\\.\\d+)?/);'],
   ['decimals are dropped', "var m = (eq !== -1 ? s.slice(eq + 1) : s).match(/\\d+(?:\\.\\d+)?/);", "var m = (eq !== -1 ? s.slice(eq + 1) : s).match(/\\d+/);"],
-  ['no accent', 'accent: beat === 0 };', 'accent: false };'],
+  ['no accent', 'accent: strong.indexOf(beat) !== -1 };', 'accent: false };'],
   ['the count-in is not skipped', 'var lead = countIn ? beatsPerMeasure : 0;', 'var lead = 0;'],
   ['the accent and plain clicks are the same pitch', 'var spec = accent ? CLICK.accent : CLICK.plain;', 'var spec = CLICK.plain;'],
   ['a late beat is moved to the timer (drift)', 'var t = startTime + nextIndex * secondsPerBeat;', 'var t = Math.max(now, startTime + nextIndex * secondsPerBeat);'],

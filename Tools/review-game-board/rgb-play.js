@@ -219,6 +219,14 @@
     return '';
   }
 
+  /* An open-response question (the bank's isOpenResponse(): its answer is the note 161 sends, not an answer)
+     says 'Open response' once, in the key and the guide, and never stands as a choice (AI-486). */
+  var OPEN_WORDS = 'Open response';
+  function openAnswer(answer) {
+    var QB = global.QuestionBank;
+    return !!QB && typeof QB.isOpenResponse === 'function' && QB.isOpenResponse({ answer: answer });
+  }
+
   /** `kind` is 'quiz' or 'guide'. Returns plain data:
       { kind, title, heading, count, groups: [{ name, items: [{ n, prompt,
         answer, choices, letter, image, audio }] }] }
@@ -234,10 +242,11 @@
     groups.forEach(function (g) {
       g.items = g.items.map(function (item) {
         n++;
-        var choices = (item.choices || []).slice(0, LETTERS.length);
+        var open = openAnswer(item.answer);
+        var choices = open ? [] : (item.choices || []).filter(function (c) { return !openAnswer(c); }).slice(0, LETTERS.length);
         return {
-          n: n, prompt: text(item.prompt), answer: text(item.answer), choices: choices,
-          letter: answerLetter(choices, item.answer), image: text(item.image), audio: !!item.audio
+          n: n, prompt: text(item.prompt), answer: open ? OPEN_WORDS : text(item.answer), choices: choices,
+          letter: open ? '' : answerLetter(choices, item.answer), image: text(item.image), audio: !!item.audio, open: open
         };
       });
     });

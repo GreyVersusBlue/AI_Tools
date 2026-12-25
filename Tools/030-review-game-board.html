@@ -4887,30 +4887,13 @@
   els.arrivalSetChk.addEventListener('change', syncArrivalSet);
   els.arrivalSetName.addEventListener('input', syncArrivalSet);
 
+  /* Whether the stored bank holds an entry or a named set that reading it would drop is the bank's own test,
+     QuestionBank.bankUnreadable() (one copy for every page that adds to the bank): an arrival saved over it
+     would delete what the teacher still has on disk, so the page then adds nothing. */
+
   /** The stored id of each arrived question, in arrival order and without repeats. merge() reads each
       probe as a file row with an id of its own and, finding the question already stored, maps that id
       to the stored one. The bank is not changed (merge() works on a copy). */
-  /** True when the stored bank has an entry or a named set that reading it would drop (the page's
-      reader keeps only what it can read, and a save writes back only that): saving an arrival over
-      it would delete what the teacher still has on disk. The page then adds nothing. */
-  function bankHasUnreadable() {
-    var raw;
-    try { raw = window.localStorage.getItem('gvb-question-bank'); } catch (e) { return false; }
-    if (raw == null || raw === '') return false;
-    try {
-      var o = JSON.parse(raw), d = o && o.data;
-      if (!d || typeof d !== 'object' || Array.isArray(d)) return true;
-      /* 'questions' and 'sets' are lists when present; a question is a record, and a prompt is text. */
-      if (d.questions !== undefined && !Array.isArray(d.questions)) return true;
-      if (d.sets !== undefined && !Array.isArray(d.sets)) return true;
-      if (Array.isArray(d.questions) && (d.questions.length > QuestionBank.list().length || d.questions.some(function (q) {
-        return !q || typeof q !== 'object' || Array.isArray(q) || (q.prompt !== undefined && typeof q.prompt !== 'string');
-      }))) return true;
-      if (Array.isArray(d.sets) && d.sets.length > QuestionBank.namedSets().length) return true;
-      return false;
-    } catch (e) { return true; }
-  }
-
   function arrivedIds() {
     var probe = arrival.questions.map(function (q, i) {
       var c = {}, k; for (k in q) if (Object.prototype.hasOwnProperty.call(q, k)) c[k] = q[k];
@@ -4928,7 +4911,7 @@
   els.arrivalAddBtn.addEventListener('click', function () {
     if (!arrival) return;
     var wantSet = els.arrivalSetChk.checked, setName = arrivalSetName();
-    if (bankHasUnreadable()) { arrivalStatus('error', 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.'); return; }
+    if (QuestionBank.bankUnreadable()) { arrivalStatus('error', 'Your question bank holds something this page cannot read (a damaged entry or set), and saving over it would lose it. Nothing was added, and your bank was not changed.'); return; }
     if (wantSet && !setName) { arrivalStatus('error', 'Give the set a name, or untick “Also save these as a named set”. Nothing was added.'); els.arrivalSetName.focus(); return; }
     var res = QuestionBank.importQuestions(arrival.questions);
     if (res.newer) { arrivalStatus('error', 'Your bank was saved by a newer version of this page. Reload the page, then open the link again. Nothing was added.'); return; }

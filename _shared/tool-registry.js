@@ -1936,11 +1936,26 @@
       file: 'Tools/115-electoral-college-map.html',
       category: 'social-studies',
       /* One record: the shading, the candidate names the teacher typed, the
-         census, the third-candidate switch, the view (map or tiles, WH15)
-         and the class mock election's per-state vote COUNTS. No student
+         census, the third-candidate switch, the view (map or tiles, WH15),
+         the House apportionment lab's choices (the optional `lab` field:
+         open, census, size, sort; WH14) and the class mock election's
+         per-state vote COUNTS. No student
          name is ever asked for. */
       keys: [
         { k: 'ecm_state_v1' },
+      ],
+    },
+    {
+      slug: 'redistricting-grid',
+      title: 'Redistricting Grid',
+      file: 'Tools/163-redistricting-grid.html',
+      category: 'social-studies',
+      /* The teacher's own named plans: { plans: [{ id, name, w, h, k, tol, voters, plan }], draft? } (made-up voters as P and O, a district
+         number per cell). `draft` is the plan left on the grid ({ w, h, k, tol, voters, plan, hidden }), written a moment after a stroke
+         and opened again on a reload; the last tab to write it wins, and no named plan is ever lost to it. No student, no real place.
+         A record that cannot be read is never written over, and a second tab's save is read first and kept. */
+      keys: [
+        { k: 'rdg_plans_v1' },
       ],
     },
     {
@@ -2374,6 +2389,28 @@
       ],
     },
     {
+      slug: 'text-dependent-questions',
+      title: 'Text-Dependent Question Builder',
+      file: 'Tools/161-text-dependent-questions.html',
+      category: 'ela',
+      /* WE02 (AI-482): named sets of reading questions made from stems (tdq-stems.js) for a literature or an
+         informational text. The set is the teacher's: a title, character names, the questions and the print
+         settings; no student name and no student work. A literature title typed when questions are made is
+         offered to the shared book list (owned by 027), and its questions are sent to the question bank (owned by 030)
+         only when the teacher presses Add after a preview; nothing else of another tool's is written. */
+      keys: [
+        { k: 'tdq:current' },
+        { k: 'tdq:list' },
+      ],
+      prefixes: [
+        { p: 'tdq:data:' },
+      ],
+      writes: [
+        'gvb-book-titles', // BookTitles.add() with a literature title, as 033 does
+        'gvb-question-bank', // QuestionBank.importQuestions() after a preview, as 040 does (WE02 part B)
+      ],
+    },
+    {
       slug: 'essay-planner',
       title: 'Essay Planner',
       file: 'Tools/157-essay-planner.html',
@@ -2526,6 +2563,10 @@
       keys: [
         { k: 'fll_custom_v1' },
         { k: 'fll_hidden_v1' },
+        /* Built-in sentence ids this tool has shown (Reveal, or moved on from) and a cycle count, the same
+           record shape as 055's deg_seen_v1 (_shared/no-repeat.js). 162 ELA Warm-up of the Day also writes it.
+           Never a student. */
+        { k: 'fll_seen_v1' },
         { k: 'fll_settings_v1' },
       ],
     },
@@ -2539,6 +2580,8 @@
       keys: [
         { k: 'ccp_custom_v1' },
         { k: 'ccp_hidden_v1' },
+        /* As fll_seen_v1: built-in sentence ids shown and a cycle count; 162 also writes it. Never a student. */
+        { k: 'ccp_seen_v1' },
         { k: 'ccp_settings_v1' },
       ],
       /* The word builder's menus add the prefixes, suffixes and roots in 040's word lists; read only. */
@@ -2729,6 +2772,34 @@
          travel in a ?sim= link or a file; what the teacher has revealed never does, so a link cannot give the prediction away (AI-463). */
       keys: [],
       share: { param: 'sim' },
+    },
+    {
+      slug: 'ela-warmup',
+      title: 'ELA Warm-up of the Day',
+      file: 'Tools/162-ela-warmup.html',
+      category: 'ela',
+      /* Today's four (ids only: ewd_day_v1 = { days: { 'date|grade': { deg, ms, fll, ccp } } }, one record per date and grade, the newest 40, which also holds the school days dealt but never opened so the print and the board agree) and the grade,
+         layout and paper chosen (ewd_settings_v1). No sentence, no answer and no student is stored. The four tools' own
+         no-repeat records are the shared list: a sentence shown here is seen there and the other way round, so this page
+         writes each of them (ids and a cycle count only) and reads each tool's hidden list and 032's School Calendar for the
+         school days. Each stays its owner's. */
+      keys: [
+        { k: 'ewd_day_v1' },
+        { k: 'ewd_settings_v1' },
+      ],
+      writes: [
+        'deg_seen_v1',
+        'ms_seen_v1',
+        'fll_seen_v1',
+        'ccp_seen_v1',
+      ],
+      reads: [
+        'deg_hidden_v1',
+        'ms_hidden_v1',
+        'fll_hidden_v1',
+        'ccp_hidden_v1',
+        'scv_calendar_v1',
+      ],
     },
     {
       slug: 'time-zone-explorer',

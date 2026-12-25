@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 160) | `a11y.css` 158 · `sw-register.js` 158 · `a11y.js` 157 · `ink-paper.css` 149 · `base.css` 143 · `qr-draw.js` 104 · `print-area.css` 103 · `print-kit.css` 100 · `print-kit.js` 100 · `state-link.js` 98 · `share.js` 94 · `stage.js` 94 · `store.js` 72 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `webrtc-pair.js` 20 · `remote.js` 16 · `school-day.js` 16 · `remote-channel.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `projector-remote.js` 12 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `countdown.js` 10 · `qr-scan.js` 10 · `book-titles.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `grade-bands.js` 8 · `student-flags.js` 8 · `undo.js` 7 · `word-list.js` 7 · `question-bank.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 163) | `a11y.css` 161 · `sw-register.js` 161 · `a11y.js` 160 · `ink-paper.css` 152 · `base.css` 146 · `print-area.css` 106 · `qr-draw.js` 104 · `print-kit.css` 103 · `print-kit.js` 103 · `stage.js` 99 · `state-link.js` 98 · `share.js` 94 · `store.js` 74 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `webrtc-pair.js` 20 · `school-day.js` 17 · `remote.js` 16 · `remote-channel.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `projector-remote.js` 12 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -14000,6 +14000,12 @@ minutes, not one form submission at a time.
   Rhythm-aware playback is the "Combined rhythm + pitch mode" above, and
   accidentals and key signatures are their own items.
 
+- **Rhythm vocabulary, counting, Project, ear game**: ~~sixteenths, dotted
+  notes, 6/8, counts and syllables under each note, a Project view, and a
+  "Which did I play?" mode~~ **built in v1055 (AI-485, WG20)**:
+  `msrg-rhythm.js`, `MsrgAudio.playRhythm`; unheard, so a person still has to
+  listen. Key signatures stay open (the first item above).
+
 #### Moonshot / North Star
 
 **A full ensemble warm-up generator that plays what it displays** &mdash;
@@ -15099,6 +15105,8 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 *`Tools/107-daily-agenda.html`, support in `Tools/daily-agenda-slide/`. Shipped 2026-12-04 (AI-145, improvement
 list G28, v673): see HISTORY.*
 
+- **Built — Fill Do Now from ELA warm-up** (WE12 part C, AI-483, v1053): a button under Do Now writes "Edit: <the sentence>" for the day on screen, the 055 sentence 162 ELA Warm-up of the Day shows (or will show) that day (`EwCore.lineFor`; stores nothing, never the fix); a Do Now with words is asked about first. Loads `ew-core.js`, `deg-bank.js` (now in `PRECACHE_URLS`, no longer in 055's open-once list), `no-repeat.js` and `grade-bands.js`; without them the button is not offered. **Not built:** the other three warm-ups in the Do Now (the line is the one sentence to edit, as the spec has it).
+
 - **Needs Devon — send the agenda to Classroom Timer.** A button writing the day's items and minutes into 004's
   `ct_prefs.agenda.segments` would make the timer run the lesson. It is a write into another tool's key, which the
   G28 spec left out on purpose; not built.
@@ -15137,7 +15145,8 @@ list G28, v673): see HISTORY.*
 
 *`Tools/112-poetry-toolkit.html`, support in `Tools/poetry-toolkit/`.*
 
-- Wishlist WE14 (not built): meter (click syllables to mark stress; the tool names the feet and the meter) and new forms: tanka, diamante, villanelle, ballad stanza, ode, blank verse.
+- **Built — wishlist WE14 (AI-484, v1054): the Meter card (a chip per syllable, the line named from the teacher's marks, never a guess) and the forms tanka, diamante, villanelle (refrain check), ballad stanza, ode and blank verse. See HISTORY.**
+- Not built: syllable division in a word's spelling (marks sit above whole words); marks on a shared link; "anacrusis" (an extra opening syllable) as a named variation.
 
 
 ### 113 — Spelling List Builder
@@ -15161,7 +15170,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/115-electoral-college-map.html`, support in `Tools/electoral-college-map/`.*
 
-- Wishlist WH14 (not built): a House apportionment lab (Huntington-Hill, change the House size, compare 2010 with 2020).
+- **Built — wishlist WH14 (AI-487, v1059): an Apportionment view beside Map and Tiles: the Census Bureau's apportionment populations for 2010 and 2020, Huntington-Hill at any size from 385 to 700, a sortable table, a change map, a seat-by-seat step-through, and a Fullscreen layout. No print layout (the page has none). See HISTORY.**
 - **Built — wishlist WH15 (AI-438, v986): a Map / Tiles toggle; one equal square per state and DC plus five small district tiles, same clicks and tally as the map. EV-sized squares deferred. See HISTORY.**
 - Decided against (wishlist A15 default): electoral maps for 2000-2008, which would need 1990 and 2000 apportionments.
 
@@ -15236,6 +15245,15 @@ v722): see HISTORY.*
 - **Not verified:** a real printer; the blank organizer is two pages at five body paragraphs (three with the reference page), measured in Chromium's PDF in both fonts.
 - **Waits for WE20:** a citation hand-in from 082 (the second entry its row names).
 
+### 161 — Text-Dependent Question Builder
+
+*`Tools/161-text-dependent-questions.html`, support in `Tools/text-dependent-questions/` (`tdq-stems.js`, `tdq-core.js`). Wishlist WE02, parts A and B built (AI-482, v1052). See HISTORY.*
+
+- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 161's board view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Open-response marker in the bank:** a flag on a bank question so that 019 and 040 leave such questions out (161's questions carry a plain note as their answer, so 019 would check typed answers against it and 040 would put the same note on the back of every card).
+- **Waits for WE13 part C:** the class text (`gvb-class-text`) does not yet prefill the title here.
+- **Not verified:** a real printer; the page counts are Chromium's PDF.
+
 ### 159 — Angle Relationships Explorer
 
 *`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1018). See HISTORY.*
@@ -15254,6 +15272,15 @@ v722): see HISTORY.*
 - **Not built, by the spec:** series sums (WM19 has the formula); any storage beyond the share link.
 - **Not verified:** a real projector, a touch screen, a real printer; `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
 - **Design calls:** nothing unrevealed is in the page at all; the legend is true for each picture (a `dark` field per pattern: arithmetic solid tiles "stay the same" and outlined are "the part that grows"; geometric and quadratic solid tiles are "the figure before" and outlined are "new tiles"), which overrules hiding the kind; the table and the graph take turns on the stage; the worksheet's none-or-real answers come from the seed alone, and a pattern whose figure 4 cannot be drawn by hand in its box (4 of 24) stays off the sheet; the which-figure box waits for the rule; a figure over 120 tiles, or one that would need tiles under 12 units, is written in words; superscripts are the one text smaller than 24 px.
+
+### 162 — ELA Warm-up of the Day
+
+*`Tools/162-ela-warmup.html`, support in `Tools/ela-warmup/` (`ew-core.js`, `EwCore`) over `_shared/no-repeat.js`. Wishlist WE12, parts A, B and C built (AI-483, v1053). See HISTORY.*
+
+- **Built — the four warm-ups on one screen** from 055, 132, 133 and 135's built-in banks (a sentence to edit, a mentor sentence, a sentence to name the device of, a sentence with a marked word), each with its own Reveal, 2x2 or One at a time, the week print with its key. The same day gives the same four (`ewd_day_v1`, the last 14 days, over a seeded draw); each tool's seen record is the one no-repeat list.
+- **Not built, by the spec:** the teacher's own sentences (only each tool's built-in rows are drawn; a sentence hidden in a tool stays hidden); a phone remote (WE16 has `projector-remote.js`, nothing here asks for it yet).
+- **Next G11 batch (WF04's rerun):** 087's `FRAME_TOOLS` row for 162 and a `CLICK` line in `smoke-frame.mjs`; the home page's `teach-reading` task (AI-331) does not name 162 yet. Not done here: `FRAME_TOOLS` is G11's only.
+- **Not verified:** a real projector, a real printer, a screen reader (the announcement is pinned as text), `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
 
 ### 156 — Function Families Grapher
 
@@ -15372,7 +15399,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 (AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
 which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
+- **Built — `MsPick` and E02's `DegRotation` are one rule** (WE12 part A, AI-483, v1053): both are thin wrappers over `_shared/no-repeat.js` (`NoRepeat.bind('ms')` and `bind('deg')`), each keeping its own reading of its stored value byte for byte (`Tools/no-repeat/test/wrapper-compat.test.mjs`, 27,003 comparisons with the frozen originals). `ms_state_v1` is still 132's alone; 162 ELA Warm-up of the Day keeps its own day record and writes `ms_seen_v1`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v918): twenty more sentences (m80-m99, one per craft
   per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
@@ -15391,6 +15418,8 @@ checked by a second model; ids `'b'` + index, append only, which E23 builds on),
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `fll_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle). It never changes what Name it shows or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — Phone remote on Name it** (AI-411, v952; wishlist 2026-12-13 WE16 part 3): a closed "Phone remote" panel under
@@ -15414,6 +15443,8 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 *`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
 2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
 the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `ccp_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle) on Which clue helped?. It never changes what is shown or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
@@ -15544,8 +15575,7 @@ snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-elem
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
 - **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the protons, neutrons, electrons, the shells switch and
-  the highlighted family; Share stays shut while a question is up. WS15's periodic-table view is not built yet: when it
-  lands its view field joins this link (`validate()` in the page's share block).
+  the highlighted family; Share stays shut while a question is up. The view, coloring and chosen element (WS15, AI-493, v1068) now ride in it too; an old link, with no view, opens the Builder.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp
@@ -15769,7 +15799,7 @@ projector steps Notice / Label / Imitate, craft and grade filters, "Use today's 
 (AI-215, v753) added the Print tab: the worksheet with its key and the month planning calendar (`MsPick.upcoming`,
 which stores nothing): see HISTORY. E22 is built whole.*
 
-- **Later — merge `MsPick` with E02's `DegRotation`** once E02 lands (the spec asks for one no-repeat store). (E02 has landed: `Tools/daily-editing-warmup-generator/deg-rotation.js`; `ms-pick.js:6` still keeps its own copy of the rule, so the merge is not done.)
+- **Built — `MsPick` and E02's `DegRotation` are one rule** (WE12 part A, AI-483, v1053): both are thin wrappers over `_shared/no-repeat.js` (`NoRepeat.bind('ms')` and `bind('deg')`), each keeping its own reading of its stored value byte for byte (`Tools/no-repeat/test/wrapper-compat.test.mjs`, 27,003 comparisons with the frozen originals). `ms_state_v1` is still 132's alone; 162 ELA Warm-up of the Day keeps its own day record and writes `ms_seen_v1`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — grades 9–10 and 11–12** (wishlist WE09 part 132, AI-382, v918): twenty more sentences (m80-m99, one per craft
   per band, second-model checked), 100 in all; the Grade menu is `GradeBands.menu()` and Grades 6–8 (`''`) stays the
@@ -15788,6 +15818,8 @@ checked by a second model; ids `'b'` + index, append only, which E23 builds on),
 grade filters and Reveal, Worksheet with the ten devices listed and an answer key, Bank with Hide and the teacher's own
 sentences), settings and the `?figurative=` share link: see HISTORY. Part 2 shipped 2026-12-06 (AI-216, v754): the Sort
 tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `fll_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle). It never changes what Name it shows or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Built — Phone remote on Name it** (AI-411, v952; wishlist 2026-12-13 WE16 part 3): a closed "Phone remote" panel under
@@ -15811,6 +15843,8 @@ tab (`fll-sort.js`), the ten device posters, and the mixed default order: see HI
 *`Tools/135-context-clues-practice.html`, support in `Tools/context-clues-practice/`. Improvement list E19 shipped whole
 2026-12-06 (AI-220, v761): `cc-data.js` (40 clue rows, eight per type; 60 checked words; ids `'k'` + index, append only),
 the Which clue helped? / Word builder / Worksheet / Bank tabs, and the builder's menus reading 040's word lists: see HISTORY.*
+
+- **Built — a seen record** (WE12, AI-483, v1053): `ccp_seen_v1` (`{ ids, cycles }` in 055's shape, ids only) takes a built-in sentence once Reveal is pressed on it or the teacher moves on from it (Next, Previous, Shuffle) on Which clue helped?. It never changes what is shown or in what order; 162 ELA Warm-up of the Day draws only from sentences not seen here or there, and what it shows counts as seen here.
 
 - **Built — 087's `FRAME_TOOLS` row and the home page's `teach-reading` task** (AI-331, v871: the G11 rerun, WF04/WE21/WH24).
 - **Not built — a share link for the teacher's own rows.** The spec did not ask for one; 133's `?figurative=` is the model if
@@ -15933,8 +15967,7 @@ snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-elem
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
 - **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the protons, neutrons, electrons, the shells switch and
-  the highlighted family; Share stays shut while a question is up. WS15's periodic-table view is not built yet: when it
-  lands its view field joins this link (`validate()` in the page's share block).
+  the highlighted family; Share stays shut while a question is up. The view, coloring and chosen element (WS15, AI-493, v1068) now ride in it too; an old link, with no view, opens the Builder.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp

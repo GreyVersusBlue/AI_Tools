@@ -1,5 +1,5 @@
 // _water-list.mjs — the invented word list 109's suites type: fifteen water-cycle words, each "word: clue".
-// Read by smoke-puzzle-maker.mjs and by 109's entry in Tools/print-kit/test/smoke-preview-adopters.mjs.
+// Read by smoke-puzzle-maker.mjs and by 109's entry in Tools/print-kit/test/_preview-adopters.mjs.
 export const WATER = [
   'evaporation: liquid water turning into water vapor',
   'condensation: water vapor cooling into liquid droplets',

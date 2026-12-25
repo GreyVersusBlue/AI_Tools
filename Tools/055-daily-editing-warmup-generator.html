@@ -39,6 +39,7 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/list-sentence.js"></script>
 <script src="../_shared/grade-bands.js"></script>
+<script src="../_shared/no-repeat.js"></script>
 <script src="daily-editing-warmup-generator/deg-bank.js"></script>
 <script src="daily-editing-warmup-generator/deg-import.js"></script>
 <script src="daily-editing-warmup-generator/deg-rotation.js"></script>
@@ -662,9 +663,22 @@
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch (e) { raw = null; }
     rot = DegRotation.clean(raw, allSentencesIncludingHidden().map(function (it) { return it.id; }));
+    rotBase = DegRotation.clean(rot);
   }
+  /* Another tab may have written the record since this one read it (162 ELA Warm-up of the Day marks the sentences it
+     shows here; a second 055 does too): read what is stored just before writing and merge this tab's change into it
+     through NoRepeat.merge, so neither is lost. With one tab the stored record is the one this tab read and the bytes
+     written are what they always were. */
+  var rotBase = null;
   function saveRot() {
-    try { localStorage.setItem(SEEN_KEY, JSON.stringify(rot)); } catch (e) { /* storage full/blocked */ }
+    try {
+      var stored = null;
+      try { stored = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch (e) { stored = null; }
+      var known = allSentencesIncludingHidden().map(function (it) { return it.id; });
+      var merged = window.NoRepeat ? NoRepeat.merge(DegRotation.clean(stored, known), rot, rotBase) : rot;
+      localStorage.setItem(SEEN_KEY, JSON.stringify(merged));
+      rot = merged; rotBase = DegRotation.clean(merged);
+    } catch (e) { /* storage full/blocked */ }
   }
   function idsOf(list) { return list.map(function (it) { return it.id; }); }
   /* The name a filtered list counts its cycles under ('' for the whole bank). */
