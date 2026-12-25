@@ -907,9 +907,9 @@
   var drawQueued = false;
   function queueDraw() { if (drawQueued) return; drawQueued = true; window.requestAnimationFrame(function () { drawQueued = false; fitLevel = 0; renderTexts(); fitStage(); }); }
 
-  var fitLevel = 0;   // 0 full lines; 1 the "graphs run further" note goes; 2 shorter lines under the graphs; 3 a shorter world line
+  var fitLevel = 0;   // 0 full lines; 1 the "graphs run further" note goes; 2 shorter lines under the graphs; 3 a world line without the goods' names
   function renderTexts() {
-    var t = M.stepText(spec, state.step, res, fitLevel >= 2);
+    var t = M.stepText(spec, state.step, res, fitLevel >= 2, fitLevel >= 3);
     $('topCaption').textContent = t.top;
     [0, 1].forEach(function (i) {
       $('h' + i).textContent = M.cleanName(spec.countries[i].name);

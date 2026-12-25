@@ -337,7 +337,8 @@ function runAll(env, report, N) {
     const pots = two([10, 6, 2], [10, 3, 6], { one: 'pot', many: 'pots', short: 'pottery' }, { one: 'loaf', many: 'loaves', short: 'bread' });
     const rp = M.afterTrade(pots, M.rateOptions(pots).find(o => o.kind === 'inside'), 1), line = M.stepText(pots, 5, rp, true).countries.join(' ');
     ok(/pottery/.test(line) && !/potteryt|\bpots?\b/.test(line), 'the short line has whole words: ' + line);
-    ok(M.stepText(pots, 5, rp, true).world.includes('pottery') && M.stepText(pots, 5, rp, true).world.includes('bread'), 'the world line names its goods, short or not');
+    ok(M.stepText(pots, 5, rp, true).world.includes('pottery') && M.stepText(pots, 5, rp, true).world.includes('bread'), 'the world line names its goods beside the short lines');
+    ok(!M.stepText(pots, 5, rp, true, true).world.includes('pottery'), 'only the last resort leaves the names out');
   }
   // ---- the presets
   const ids = P.PRESETS.map(p => p.id);
