@@ -15575,7 +15575,7 @@ snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-elem
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
 - **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the protons, neutrons, electrons, the shells switch and
-  the highlighted family; Share stays shut while a question is up. The view, colouring and chosen element (WS15, AI-493, v1068) now ride in it too; an old link, with no view, opens the Builder.
+  the highlighted family; Share stays shut while a question is up. The view, coloring and chosen element (WS15, AI-493, v1068) now ride in it too; an old link, with no view, opens the Builder.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp
@@ -15967,7 +15967,7 @@ snapshot, fullscreen) and part 2 2026-12-10 (AI-265, v807: the clickable 36-elem
 family highlight and key, the nine presets, the worksheet through `SimKit.mountPrint`): see HISTORY.*
 
 - **Built — the `?sim=` share link** (AI-380, v916, wishlist WS23): the protons, neutrons, electrons, the shells switch and
-  the highlighted family; Share stays shut while a question is up. The view, colouring and chosen element (WS15, AI-493, v1068) now ride in it too; an old link, with no view, opens the Builder.
+  the highlighted family; Share stays shut while a question is up. The view, coloring and chosen element (WS15, AI-493, v1068) now ride in it too; an old link, with no view, opens the Builder.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 144 — Energy Skate Ramp
