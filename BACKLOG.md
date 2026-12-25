@@ -15193,7 +15193,7 @@ list G28, v673): see HISTORY.*
 
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
-- **Built — wishlist WS17 part 1 (AI-496, v1078): a Scene choice with Travelling (unchanged), Two pulses and Wall (a pulse on a string fixed at both ends, and harmonics 1 to 4 as standing waves). See HISTORY. `npm run test:we-scenes`.**
+- **Built — wishlist WS17 part 1 (AI-496, v1078): a Scene choice with Traveling (unchanged), Two pulses and Wall (a pulse on a string fixed at both ends, and harmonics 1 to 4 as standing waves). See HISTORY. `npm run test:we-scenes`.**
 - **Sim kit (shared, found by AI-496's check, not changed there):** after a keyboard Reveal, focus falls to the body instead of the answer or the next control; worth a look in `SimKit.predict` (every sim with a Predict panel).
 - Wishlist WS17, parts 2 and 3 (not built): two-source interference (top-down ripples, bands that add and cancel) and an electromagnetic-spectrum strip (`we-spectrum.js`; says sound is not on it). Their controls are not on the page.
 - **Built — the Data button (wishlist WS01 part b, AI-377, v917).** One dot's displacement against time (a scatter; the column is named for the marked dot), through `SimKit.mountData`. `npm run test:we-data-smoke`.
