@@ -48,6 +48,11 @@ try {
         const f = await fitReport(p), r = await stageReport(p);
         if (f.bad.length || r.outside.length) badFit.push(`${set} ${a}x${b} ${JSON.stringify([f.bad, r.outside]).slice(0, 160)}`);
       }
+      /* the wrapped 'Genotypes' line: the ink of a raised letter clear of the line above (rows of text, by their baselines) */
+      await p.evaluate(() => window.pn.setCross({ set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [] }));
+      const wrap = await p.evaluate(() => { const g = document.querySelector('.pn-raised'), sups = [...g.querySelectorAll('sup')].map(x => x.getBoundingClientRect()), lab = [...g.querySelectorAll('b, strong')][0].getBoundingClientRect();
+        const second = sups.filter(r => r.top > lab.top + lab.height * 0.7); return { n: second.length, gap: second.length ? Math.min(...second.map(r => r.top + r.height * 0.2)) - (lab.bottom - lab.height * 0.12) : 99 }; });
+      ok(wrap.gap >= 1, `${w}x${h}: roan x roan, the wrapped line's raised letters clear the word above (${JSON.stringify(wrap)})`);
       eq(badP, [], `${w}x${h} fullscreen: at least 4px of clear ground, on the ink, between a raised letter and the parent box's top border (${n} pairs)`);
       eq(badC, [], `${w}x${h} fullscreen: at least 3px between a cell's picture and the raised letter under it (${n} pairs)`);
       eq(badFit, [], `${w}x${h} fullscreen: the stage still fits and every word is inside its box, with no overrun allowed`);
@@ -350,8 +355,9 @@ try {
         await q.evaluate(() => window.pn.setCross({ set: 'roan', p1: 'RW', p2: 'RW', filled: true, draws: [] }));
         await q.click('.sim-predict [data-sim-part="close"]'); await settle(q, 60);
         if (v === 'pedigree') { await q.check('[data-sim-control="view"] input[value="pedigree"]'); if (!fs) await q.evaluate(() => document.getElementById('pedHolder').scrollIntoView({ block: 'center' })); await settle(q, 60); }
-        const at = await q.evaluate(() => { const r = document.getElementById('pedBack').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; });
+        const at = await q.evaluate(() => { const r = document.getElementById('pedBack').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight, Math.round(document.getElementById('stage').getBoundingClientRect().top)]; });
         ok(at[0] >= 0 && at[1] <= at[2] && at[1] > at[0], `${w}x${h}${fs ? ' fullscreen' : ''}, ${v} view: the button is in the window (${at})`);
+        if (fs && v === 'square') ok(at[3] >= 0, `${w}x${h} fullscreen: and the top of the stage is not cut (${at[3]})`);
       }
       await q.close();
     }
