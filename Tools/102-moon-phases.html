@@ -402,7 +402,7 @@
     clear(tideLiveG); clear(tideLabelLive);
     /* the Sun, far off to the left, and the Moon's orbit */
     el('circle', { cx: -30, cy: 200, r: 64, 'class': 'mp-sunball' }, tideLiveG);
-    el('text', { x: 8, y: 126, 'class': 'tt' }, tideLiveG, 'Sun');
+    el('text', { x: 8, y: 112, 'class': 'tt' }, tideLiveG, 'Sun');
     el('text', { x: 8, y: 30, 'class': 'tt' }, tideLiveG, M.phaseName(e));
     el('circle', { cx: EARTH.x, cy: EARTH.y, r: ORBIT_R, 'class': 'mp-tide-orbit' }, tideLiveG);
     /* the water: the sum, then each pull's own bulge, told apart by line style as well as colour */
