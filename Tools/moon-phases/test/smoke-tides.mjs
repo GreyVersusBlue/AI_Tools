@@ -136,7 +136,7 @@ try {
       dots: [...document.querySelectorAll('#tideLive circle[data-min]')].map(c => [c.getAttribute('class'), +c.getAttribute('data-min')]),
       curve: document.getElementById('tideCurve').getAttribute('d')
     }));
-    const want = await page.evaluate(e => { const d = MoonModel.tideDay(e); return { label: d.label, highs: MoonModel.tideTimesWords(d, 'high'), lows: MoonModel.tideTimesWords(d, 'low'), hi: d.highs.map(p => p.min), lo: d.lows.map(p => p.min), range: MoonModel.metres(d.range) }; }, e);
+    const want = await page.evaluate(e => { const d = MoonModel.tideDay(e); return { label: d.label, highs: MoonModel.tideTimesWords(d, 'high'), lows: MoonModel.tideTimesWords(d, 'low'), hi: d.highs.map(p => p.min), lo: d.lows.map(p => p.min), range: MoonModel.meters(d.range) }; }, e);
     eq(got.label, want.label, `e ${e}: the stage's label is the model's`);
     eq([got.row[0], got.row[2], got.row[3]], [want.label, want.highs, want.lows], `e ${e}: the readout's label, highs and lows are the model's words`);
     ok(got.row[1].startsWith(want.range), `e ${e}: the readout's range is the model's (${got.row[1]})`);

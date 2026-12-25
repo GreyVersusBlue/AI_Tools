@@ -128,7 +128,28 @@ function check(M, full) {
   eq([spring, neap, between], [122, 122, 116], 'degrees of each kind over a whole month, one degree at a time');
   // the range: spring is big, neap is small, in between is between
   const dSpring = M.tideDay(0), dNeap = M.tideDay(90), dMid = M.tideDay(45);
-  ok(near(dSpring.range, 2.918, 0.01) && near(dNeap.range, 1.085, 0.01), `day range: spring ${dSpring.range}, neap ${dNeap.range}`);
+  ok(near(dSpring.range, 2.918, 0.1) && near(dNeap.range, 1.085, 0.1), `day range: spring ${dSpring.range}, neap ${dNeap.range}`);
+  // the range is the difference of the two heights AS SHOWN (one decimal), at every angle, so the page never contradicts itself
+  let rangeBad = 0;
+  for (let e = 0; e < 360; e += STEP) {
+    const d = M.tideDay(e), shown = x => Math.round(x * 10) / 10;
+    if (Math.abs(d.range - (shown(d.highest.h) - shown(d.lowest.h))) > 1e-9) rangeBad++;
+    const a = M.meters(d.highest.h), b = M.meters(d.lowest.h);
+    const num = t => parseFloat(t.replace('\u2212', '-'));
+    if (Math.abs(num(M.meters(d.range)) - (num(a) - num(b))) > 1e-9) rangeBad++;
+  }
+  eq(rangeBad, 0, 'the range shown is the shown highest high minus the shown lowest low');
+  // THE DAY RUNS FROM 3 A.M. TO 3 A.M.: two highs and two lows at new, full and both quarter moons, and the curve is on its way at both edges
+  eq(M.DAY_START, 3, 'the day starts at 3 a.m.');
+  [0, 90, 180, 270].forEach(e => {
+    const d = M.tideDay(e);
+    eq([d.highs.length, d.lows.length], [2, 2], `e ${e}: two highs and two lows in the 3 a.m. to 3 a.m. day`);
+    const slope = t => Math.abs(M.tideHeight(t + 0.01, e) - M.tideHeight(t - 0.01, e)) / 0.02;
+    ok(slope(3) > 0.15 && slope(27) > 0.15, `e ${e}: the curve is on its way at both edges (${slope(3).toFixed(2)}, ${slope(27).toFixed(2)} m per hour)`);
+  });
+  ok(M.tideDay(0).highs.some(p => p.t > 24) && /after midnight/.test(M.tideTimesWords(M.tideDay(0), 'high')), 'a time in the small hours says "after midnight"');
+  eq([3, 9, 15, 21, 27, 24, 12].map(M.clockShort), ['3 am', '9 am', '3 pm', '9 pm', '3 am', '12 am', '12 pm'], 'the axis clock times');
+  ok(/same line \(or nearly\)/.test(M.tideWhy(10)) && /right angles \(or nearly\)/.test(M.tideWhy(80)) && /neither along one line nor at right angles/.test(M.tideWhy(45)), 'the why for each kind, with the nearly');
   ok(dMid.range < dSpring.range && dMid.range > dNeap.range, 'the range in between is between');
   ok(M.tideDay(180).range > M.tideDay(135).range && M.tideDay(135).range > M.tideDay(90).range, 'the range grows from the quarter to full moon');
   // highs and lows are found from the curve: against a fine scan (two-second steps) to the minute
@@ -144,12 +165,12 @@ function check(M, full) {
     });
     // and no extreme is missed or invented: count the local maxima and minima of a fine scan inside the day
     let fine = 0;
-    for (let t = 1 / 360; t < 24 - 1 / 360; t += 1 / 360) {
+    for (let t = 3 + 1 / 360; t < 27 - 1 / 360; t += 1 / 360) {
       const y0 = M.tideHeight(t - 1 / 360, e), y1 = M.tideHeight(t, e), y2 = M.tideHeight(t + 1 / 360, e);
       if ((y1 > y0 && y1 >= y2) || (y1 < y0 && y1 <= y2)) fine++;
     }
     if (Math.abs(fine - (x.highs.length + x.lows.length)) > 1) mismatchCount++;
-    x.highs.concat(x.lows).forEach(p => { if (!Number.isInteger(p.min) || p.min < 0 || p.min >= 1440) bad.push('a time is a whole minute inside the day'); });
+    x.highs.concat(x.lows).forEach(p => { if (!Number.isInteger(p.min) || p.min < 180 || p.min >= 1620) bad.push('a time is a whole minute inside the 3 a.m. to 3 a.m. day'); });
   }
   ok(worst <= 31, `every high and low is within half a minute of a ten-second... two-second scan (worst ${worst.toFixed(1)} s over ${events})`);
   eq(mismatchCount, 0, 'the fine scan finds the same number of highs and lows');
@@ -168,9 +189,10 @@ function check(M, full) {
     ok(x.highs.every(p => p.h > 0) && x.lows.every(p => p.h < 0), `highs are above the middle and lows below it (e ${e})`);
   }
   // the words are true on a three-tide day
-  const one = M.tideDay(0);
+  const findE = f => { for (let e = 0; e < 360; e++) if (f(M.tideDay(e))) return e; return -1; };
+  const one = M.tideDay(findE(d => d.highs.length === 1));
   ok(one.highs.length === 1 && /Only one high tide falls in these 24 hours/.test(M.tideTimesWords(one, 'high')) && !/Only one/.test(M.tideTimesWords(one, 'low')), 'the words name the day with one high: ' + M.tideTimesWords(one, 'high'));
-  const oneLow = M.tideDay(90);
+  const oneLow = M.tideDay(findE(d => d.lows.length === 1));
   ok(oneLow.lows.length === 1 && /Only one low tide falls/.test(M.tideTimesWords(oneLow, 'low')) && !/Only one/.test(M.tideTimesWords(oneLow, 'high')), 'and the day with one low');
   ok(!/Only one/.test(M.tideTimesWords(M.tideDay(45), 'high') + M.tideTimesWords(M.tideDay(45), 'low')), 'and say nothing of the sort on a day of four');
   // high tide is about 50 minutes later each day
@@ -195,6 +217,24 @@ function check(M, full) {
     ['shrinking', 'growing', 'shrinking', 'growing'], 'in between: the range shrinks after new and full moon, grows after the quarters');
   ok(/nothing to do with the season/.test(M.tideKindWords(0)) && /range between high and low is big/.test(M.tideKindWords(180)), 'spring tides: not the season, the range is big');
   ok(/range between high and low is small/.test(M.tideKindWords(90)) && !/season/.test(M.tideKindWords(270)), 'neap tides: the range is small');
+  // the water is an OVAL: the outline is convex at every angle of the Moon, for the sum and for each part alone, and stays out of Earth's disc
+  {
+    let minConv = Infinity, minR = Infinity;
+    const conv = fn => { let m = Infinity; for (let a = 0; a < 360; a += 1) { const h = 0.01, r = fn(a), r1 = (fn(a + h) - fn(a - h)) / (2 * h * Math.PI / 180), r2 = (fn(a + h) - 2 * r + fn(a - h)) / Math.pow(h * Math.PI / 180, 2); m = Math.min(m, r * r + 2 * r1 * r1 - r * r2); } return m; };
+    for (let e = 0; e < 360; e++) {
+      minConv = Math.min(minConv, conv(a => M.bulgeFactor(a, e)), conv(a => M.bulgeMoonOnly(a, e)), conv(a => M.bulgeSunOnly(a)));
+      for (let a = 0; a < 360; a += 3) minR = Math.min(minR, M.bulgeFactor(a, e));
+    }
+    ok(minConv > 0, `the outline is convex at 360 angles (least ${minConv.toFixed(4)})`);
+    ok(minR > 0.7, `the water never comes near Earth's disc (least radius ${minR.toFixed(3)} of its mean)`);
+    ok(M.BULGE_MOON + M.BULGE_SUN < 0.2, 'the two bulges together stay under 0.2, the limit of an oval');
+    [0, 40, 90, 130, 180, 250].forEach(e => {
+      let top = 0, topA = 0;
+      for (let a = 0; a < 180; a += 0.25) { const f = M.bulgeFactor(a, e); if (f > top) { top = f; topA = a; } }
+      const want = Math.atan2(M.BULGE_MOON * Math.sin(2 * e * Math.PI / 180), M.BULGE_SUN + M.BULGE_MOON * Math.cos(2 * e * Math.PI / 180)) / 2 * 180 / Math.PI;
+      ok(Math.abs((((topA - want) % 180) + 270) % 180 - 90) < 0.6, `e ${e}: the long axis is where the sum of the two cos 2 terms puts it (${topA} vs ${want.toFixed(1)})`);
+    });
+  }
   // the bulges: the long axis lies on the Moon's line when the Sun is on it, and between when not
   ok(near(M.bulgeFactor(0, 0), 1 + M.BULGE_MOON + M.BULGE_SUN, 1e-9) && near(M.bulgeFactor(180, 0), M.bulgeFactor(0, 0), 1e-9), 'both sides bulge the same: new moon, the pull of both on one line');
   ok(near(M.bulgeFactor(90, 0), 1 - M.BULGE_MOON - M.BULGE_SUN, 1e-9), 'and the water is lowest at right angles to that line');
@@ -205,7 +245,7 @@ function check(M, full) {
     ok(topA > 22.5 && topA < 45, `with the Moon at 45 the long axis lies between the Sun's line (0) and the Moon's (45), nearer the Moon's: ${topA}`);
   }
   ok(M.bulgeFactor(0, 90) < M.bulgeFactor(90, 90) && M.bulgeSunOnly(0) > M.bulgeSunOnly(90), 'the Moon\'s bulge is the bigger one at a quarter');
-  ok(M.metres(-0.04) === '0.0 m' && M.metres(1.46) === '1.5 m' && M.metres(-1.46) === '−1.5 m', 'heights as words');
+  ok(M.meters(-0.04) === '0.0 m' && M.meters(1.46) === '1.5 m' && M.meters(-1.46) === '−1.5 m', 'heights as words');
 
   return bad;
 }
@@ -241,7 +281,10 @@ const MUTANTS = [
   ['spring and neap swapped', s => s.replace("return 'spring';\n    if (gap(x, 90)", "return 'neap';\n    if (gap(x, 90)")],
   ['neap window 45', s => s.replace('var TIDE_WITHIN = 30;', 'var TIDE_WITHIN = 45;')],
   ['highs from a second formula', s => s.replace('var min = Math.round((a + b) / 2 * 60);', 'var min = Math.round((a + b) / 2 * 60) + 7;')],
-  ['keeps tomorrow\'s tides', s => s.replace('if (min < 0 || min >= 24 * 60) continue;', '')],
+  ['keeps tomorrow\'s tides', s => s.replace('if (min < DAY_START * 60 || min >= (DAY_START + 24) * 60) continue;', '')],
+  ['day from midnight', s => s.replace('var DAY_START = 3;', 'var DAY_START = 0;')],
+  ['bulge too big for an oval', s => s.replace('var BULGE_MOON = 0.135;', 'var BULGE_MOON = 0.28;')],
+  ['range from unrounded heights', s => s.replace('Math.round(best.h * 10) / 10 - Math.round(worst.h * 10) / 10', 'best.h - worst.h')],
   ['no one-high words', s => s.replace("' tide falls in these 24 hours;", "' tide falls;")],
   ['bulge on one side only', s => s.replace('BULGE_MOON * Math.cos(2 * (Number(a) - Number(e)) * RAD) + BULGE_SUN * Math.cos(2 * Number(a) * RAD)', 'BULGE_MOON * Math.cos((Number(a) - Number(e)) * RAD) + BULGE_SUN * Math.cos(Number(a) * RAD)')],
   ['growing backwards', s => s.replace('return (x >= 90 && x < 180) || x >= 270;', 'return (x >= 0 && x < 90) || (x >= 180 && x < 270);')],

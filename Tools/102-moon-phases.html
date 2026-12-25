@@ -116,7 +116,7 @@
   .mp-sunball { fill: #ffd34d; }
   .mp-tide-orbit { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; }
   .mp-land { fill: #6f8f5a; stroke: var(--ink); stroke-width: 2; }
-  .mp-water { fill: #8fc3f0; stroke: #1f5f9e; stroke-width: 3; }
+  .mp-water { fill: #8fc3f0; stroke: var(--ink); stroke-width: 4; }
   .mp-bulge-moon { fill: none; stroke: #1f5f9e; stroke-width: 3; }
   .mp-bulge-sun { fill: none; stroke: #8a5f00; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
   .mp-tide-axis { fill: none; stroke: var(--ink); stroke-width: 2.5; }
@@ -167,8 +167,8 @@
       <option value="lunar">Lunar eclipse</option>
       <option value="tilt">No eclipse: the tilt is why</option>
       <option value="flat">If the orbit were flat</option>
-      <option value="spring">Spring tides (full moon)</option>
-      <option value="neap">Neap tides (first quarter)</option>
+      <option value="spring">Tides at full moon</option>
+      <option value="neap">Tides at first quarter</option>
       <option value="phasesview">Back to Phases</option>
     </select>
     <button type="button" class="sim-btn" id="play">Play</button>
@@ -372,9 +372,11 @@
   }
 
   /* ── the Tides view: Earth and its water seen from above, the Moon and the Sun's direction, and the day's graph ── */
-  var TIDE_WATER = 52, TIDE_LAND = 27;           // the water's mean radius and the land's, in picture units
+  var TIDE_WATER = 60, TIDE_LAND = 27;           // the water's mean radius and the land's, in picture units
+  var D0 = M.DAY_START;                         // the day shown runs from D0 (3 a.m.) to D0 + 24
+  var TICK_NAMES = { 3: '3 am', 9: '9 am', 15: '3 pm', 21: '9 pm', 27: '3 am' };
   var GX0 = 516, GX1 = 866, GY0 = 44, GY1 = 300, GMID = 172, GPERM = 80;   // the graph's frame, and units per metre
-  function gx(t) { return GX0 + (GX1 - GX0) * t / 24; }
+  function gx(t) { return GX0 + (GX1 - GX0) * (t - D0) / 24; }
   function gy(h) { return GMID - GPERM * h; }
   /* a closed outline round Earth, r(a) = TIDE_WATER * fn(a), a in degrees from the Sun like e */
   function bulgePath(fn) {
@@ -387,7 +389,7 @@
   }
   function curvePath(fn) {
     var pts = [];
-    for (var t = 0; t <= 24.0001; t += 0.25) pts.push(f(gx(t)) + ' ' + f(gy(fn(t))));
+    for (var t = D0; t <= D0 + 24.0001; t += 0.25) pts.push(f(gx(t)) + ' ' + f(gy(fn(t))));
     return 'M' + pts.join(' L');
   }
   /* the label's two lines, said once for the stage, the readout and the announcement */
@@ -405,8 +407,9 @@
     el('circle', { cx: EARTH.x, cy: EARTH.y, r: ORBIT_R, 'class': 'mp-tide-orbit' }, tideLiveG);
     /* the water: the sum, then each pull's own bulge, told apart by line style as well as colour */
     el('path', { d: bulgePath(function (a) { return M.bulgeFactor(a, e); }), 'class': 'mp-water', id: 'tideWater' }, tideLiveG);
-    el('path', { d: bulgePath(function (a) { return M.bulgeSunOnly(a); }), 'class': 'mp-bulge-sun', id: 'tideBulgeSun' }, tideLiveG);
-    el('path', { d: bulgePath(function (a) { return M.bulgeMoonOnly(a, e); }), 'class': 'mp-bulge-moon', id: 'tideBulgeMoon' }, tideLiveG);
+    /* the graph's own line styles: the Sun's part dotted, the Moon's part dashed, the total (the filled water) solid */
+    el('path', { d: bulgePath(function (a) { return M.bulgeSunOnly(a); }), 'class': 'mp-tide-sun', id: 'tideBulgeSun' }, tideLiveG);
+    el('path', { d: bulgePath(function (a) { return M.bulgeMoonOnly(a, e); }), 'class': 'mp-tide-moon', id: 'tideBulgeMoon' }, tideLiveG);
     el('circle', { cx: EARTH.x, cy: EARTH.y, r: TIDE_LAND, 'class': 'mp-land' }, tideLiveG);
     /* the Moon (the handle) and its name, set clear of its body */
     var mp = onOrbit(e, ORBIT_R);
@@ -415,17 +418,17 @@
     el('text', { x: f(mp.x + ux * 72), y: f(mp.y + uy * 46), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'tideMoonName', 'class': 'tt mp-halo' }, tideLiveG, 'Moon');
 
     /* the graph: height of the water at Gull Harbor over the 24 hours, the Moon's part, the Sun's part and the sum */
-    el('text', { x: 450, y: 34, 'class': 'tt' }, tideLiveG, 'Gull Harbor, height in m');
-    [0, 6, 12, 18, 24].forEach(function (h) {
+    el('text', { x: 450, y: 34, 'class': 'tt' }, tideLiveG, 'One day at Gull Harbor');
+    [3, 9, 15, 21, 27].forEach(function (h) {
       el('line', { x1: f(gx(h)), y1: GY0, x2: f(gx(h)), y2: GY1, 'class': 'mp-tide-grid' }, tideLiveG);
-      el('text', { x: f(gx(h)), y: GY1 + 29, 'text-anchor': 'middle', 'class': 'tt tt-xnum' }, tideLiveG, String(h));
+      el('text', { x: f(gx(h)), y: GY1 + 29, 'text-anchor': 'middle', 'class': 'tt tt-xnum' }, tideLiveG, TICK_NAMES[h]);
     });
     el('line', { x1: GX0, y1: f(GMID), x2: GX1, y2: f(GMID), 'class': 'mp-tide-mid' }, tideLiveG);
-    [[1, '1'], [0, '0'], [-1, '−1']].forEach(function (p) {
+    [[1, '1 m'], [0, '0'], [-1, '\u22121 m']].forEach(function (p) {
       el('text', { x: GX0 - 10, y: f(gy(p[0]) + 10), 'class': 'tt tt-r tt-ynum' }, tideLiveG, p[1]);
     });
     el('path', { d: 'M' + GX0 + ' ' + GY0 + ' L' + GX0 + ' ' + GY1 + ' L' + GX1 + ' ' + GY1, 'class': 'mp-tide-axis' }, tideLiveG);
-    el('text', { x: f((GX0 + GX1) / 2), y: GY1 + 65, 'text-anchor': 'middle', 'class': 'tt' }, tideLiveG, 'hours after midnight');
+    el('text', { x: f((GX0 + GX1) / 2), y: GY1 + 65, 'text-anchor': 'middle', 'class': 'tt' }, tideLiveG, 'time of day');
     el('path', { d: curvePath(function (h) { return M.tideSun(h); }), 'class': 'mp-tide-sun', id: 'tideSunCurve' }, tideLiveG);
     el('path', { d: curvePath(function (h) { return M.tideMoon(h, e); }), 'class': 'mp-tide-moon', id: 'tideMoonCurve' }, tideLiveG);
     el('path', { d: curvePath(function (h) { return M.tideHeight(h, e); }), 'class': 'mp-tide-total', id: 'tideCurve' }, tideLiveG);
@@ -455,7 +458,7 @@
   function tideReadouts(day) {
     var e = state.e;
     outs.setText('tide', day.label);
-    outs.setText('range', day.range === null ? 'No full day of tides' : M.metres(day.range) + '. ' + rangeWords(e) + '.');
+    outs.setText('range', day.range === null ? 'No full day of tides' : M.meters(day.range) + '. ' + rangeWords(e) + '.');
     outs.setText('highs', M.tideTimesWords(day, 'high'));
     outs.setText('lows', M.tideTimesWords(day, 'low'));
     outs.setText('tidewords', M.tideKindWords(e));
@@ -466,7 +469,7 @@
   function tideDescribe() {
     var e = state.e, day = M.tideDay(e);
     if (asking()) return M.phaseName(e) + '. The tides are hidden until the answer is shown.';
-    var s = M.phaseName(e) + ': ' + day.label + '. ' + rangeWords(e) + ': ' + (day.range === null ? '' : M.metres(day.range).replace(' m', ' metres') + ' from the lowest low to the highest high. ');
+    var s = M.phaseName(e) + ': ' + day.label + '. ' + rangeWords(e) + ': ' + (day.range === null ? '' : M.meters(day.range).replace(' m', ' meters') + ' from the lowest low to the highest high. ');
     s += day.highs.length + (day.highs.length === 1 ? ' high tide' : ' high tides') + ' and ' + day.lows.length + (day.lows.length === 1 ? ' low tide' : ' low tides') + ' in the 24 hours.';
     return s;
   }
@@ -574,7 +577,7 @@
   var tideNote = document.createElement('p');
   tideNote.className = 'mp-tide-note';
   tideNote.id = 'tideNote';
-  tideNote.textContent = 'Water bulges on both sides of Earth: the Moon’s pull is stronger on the near side and weaker on the far side than at the middle, which stretches the water both ways. Gull Harbor is invented, and real tides depend on the coast, so real times differ. The Moon is shown where it is at noon; it moves about 12 degrees in a day, so high tide comes about 50 minutes later each day.';
+  tideNote.textContent = 'Water bulges on both sides of Earth: the Moon’s pull is stronger on the near side and weaker on the far side than at the middle, which stretches the water both ways. Earth turns once a day through both bulges, so the harbor passes a high, a low, a high and a low. Gull Harbor is invented, and real tides depend on the coast, so real times differ. The Moon is shown where it is at noon; it moves about 12 degrees in a day, so high tide comes about 50 minutes later each day.';
   panelEl.appendChild(tideNote);
   function showView() {
     var tides = state.view === 'tides';
@@ -603,8 +606,8 @@
   function setView(v) {
     var tides = v === 'tides';
     if ((state.view === 'tides') === tides) return;
-    apply(setup({ view: tides ? 'tides' : 'phases' }),
-      tides ? 'Tides view. ' + describe() : 'Phases view. ' + describe());
+    apply(setup({ view: tides ? 'tides' : 'phases' }));
+    live.announce((tides ? 'Tides view. ' : 'Phases view. ') + describe());   // after the change, so it describes the new view
   }
 
   /* ── the Moon, dragged round its orbit; a slider of its angle to the keyboard ── */
@@ -743,7 +746,8 @@
     },
     onReveal: function (res) {
       if (res.prompt === 'rise') apply(setup({ e: 180 }));
-      else if (res.prompt === 'tspring' || res.prompt === 'tneap') draw();
+      else if (res.prompt === 'tspring') apply(setup({ e: 180, view: 'tides' }));
+      else if (res.prompt === 'tneap') apply(setup({ e: 90, view: 'tides' }));
     }
   });
   panelEl.insertBefore(gate.el, panel.el);
@@ -853,7 +857,7 @@
   }
   /* ── the Tides sheet: the day's graph to read, a table to fill, and the key on a page of its own ── */
   var SG = { x0: 58, x1: 622, top: 30, bot: 252, mid: 141, perM: 69.4 };   // the paper graph's frame, in its own 640 by 300 units
-  function sgx(t) { return SG.x0 + (SG.x1 - SG.x0) * t / 24; }
+  function sgx(t) { return SG.x0 + (SG.x1 - SG.x0) * (t - D0) / 24; }
   function sgy(h) { return SG.mid - SG.perM * h; }
   function sgEl(name, attrs, parent, text) {
     var n = el(name, attrs, parent, text);
@@ -863,21 +867,21 @@
   function sheetGraph(day, e, marked) {
     var box = document.createElement('div');
     box.className = 'mp-sheetgraph';
-    var g = sgEl('svg', { viewBox: '0 0 640 300', role: 'img', 'aria-label': 'Graph of the height of the water at Gull Harbor over 24 hours, 0 to 24 hours after midnight, from about 1.5 metres below the middle to 1.5 above' }, box);
+    var g = sgEl('svg', { viewBox: '0 0 640 300', role: 'img', 'aria-label': 'Graph of the height of the water at Gull Harbor over one day from 3 a.m. to 3 a.m., from about 1.5 meters below the middle to 1.5 above' }, box);
     var txt = { 'font-family': 'system-ui, Arial, sans-serif', 'font-size': 15, fill: '#000' };
     function text(x, y, str, extra) { sgEl('text', Object.assign({ x: x, y: y }, txt, extra || {}), g, str); }
-    text(4, 16, 'Height of the water at Gull Harbor, in metres', { 'font-weight': 700 });
-    for (var h = 0; h <= 24; h++) sgEl('line', { x1: sgx(h), y1: SG.top, x2: sgx(h), y2: SG.bot, stroke: h % 6 === 0 ? '#777' : '#ccc', 'stroke-width': h % 6 === 0 ? 1.2 : 0.8 }, g);
+    text(4, 16, 'One day at Gull Harbor: height of the water, in meters', { 'font-weight': 700 });
+    for (var h = D0; h <= D0 + 24; h++) sgEl('line', { x1: sgx(h), y1: SG.top, x2: sgx(h), y2: SG.bot, stroke: (h - D0) % 6 === 0 ? '#777' : '#ccc', 'stroke-width': (h - D0) % 6 === 0 ? 1.2 : 0.8 }, g);
     for (var m = -1.5; m <= 1.5001; m += 0.5) {
       sgEl('line', { x1: SG.x0, y1: sgy(m), x2: SG.x1, y2: sgy(m), stroke: m === 0 ? '#555' : '#ccc', 'stroke-width': m === 0 ? 1.5 : 0.8, 'stroke-dasharray': m === 0 ? '6 4' : '' }, g);
       text(SG.x0 - 6, sgy(m) + 5, (m < 0 ? '\u2212' : '') + Math.abs(m).toFixed(1), { 'text-anchor': 'end' });
     }
-    for (var t = 0; t <= 24; t += 3) text(sgx(t), SG.bot + 20, String(t), { 'text-anchor': 'middle' });
-    text((SG.x0 + SG.x1) / 2, SG.bot + 42, 'hours after midnight (12 is noon)', { 'text-anchor': 'middle' });
+    for (var t = D0; t <= D0 + 24; t += 3) text(sgx(t), SG.bot + 20, M.clockShort(t), { 'text-anchor': 'middle' });
+    text((SG.x0 + SG.x1) / 2, SG.bot + 42, 'time of day, from 3 am to 3 am (the small hours after midnight are at the right)', { 'text-anchor': 'middle' });
     sgEl('path', { d: 'M' + SG.x0 + ' ' + SG.top + ' L' + SG.x0 + ' ' + SG.bot + ' L' + SG.x1 + ' ' + SG.bot, fill: 'none', stroke: '#000', 'stroke-width': 2 }, g);
     function curve(fn, attrs) {
       var pts = [];
-      for (var t2 = 0; t2 <= 24.0001; t2 += 0.25) pts.push(f(sgx(t2)) + ' ' + f(sgy(fn(t2))));
+      for (var t2 = D0; t2 <= D0 + 24.0001; t2 += 0.25) pts.push(f(sgx(t2)) + ' ' + f(sgy(fn(t2))));
       sgEl('path', Object.assign({ d: 'M' + pts.join(' L'), fill: 'none', stroke: '#000' }, attrs), g);
     }
     curve(function (t2) { return M.tideHeight(t2, e); }, { 'stroke-width': 3.2, 'stroke-linejoin': 'round' });
@@ -898,11 +902,11 @@
       ],
       prompts: [
         { label: 'My prediction: spring tides, neap tides or in between? (circle one)', lines: 1 },
-        { label: 'The range from the highest high to the lowest low is about ______ metres.', lines: 0 },
+        { label: 'The range from the highest high to the lowest low is about ______ meters.', lines: 0 },
         { label: 'Why is the range big or small on this day? Use the Sun, the Moon and the water bulges in your answer.', lines: 2 }
       ],
       tables: [{
-        caption: 'Read the graph to the nearest quarter hour (some days have only three of the four)',
+        caption: 'Read the graph to the nearest quarter hour. Some days have only three of the four: a curve cut off by the edge of the graph is not a tide.',
         cols: ['Tide', 'Time of day', 'Height (m)'],
         rows: [['High tide'], ['High tide'], ['Low tide'], ['Low tide']]
       }],
@@ -928,12 +932,14 @@
     var body = document.createElement('tbody');
     day.highs.map(function (p) { return ['High tide', p]; }).concat(day.lows.map(function (p) { return ['Low tide', p]; })).sort(function (a, b) { return a[1].min - b[1].min; }).forEach(function (r) {
       var tr = document.createElement('tr');
-      [r[0], M.clockOf(r[1].t), M.metres(r[1].h)].forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+      [r[0], M.clockOf(r[1].t) + (r[1].t > 24 ? ', after midnight' : ''), M.meters(r[1].h)].forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
       body.appendChild(tr);
     });
     tb.appendChild(body); key.appendChild(tb);
-    [['The answer: ', day.label + '. The range from the highest high to the lowest low is ' + (day.range === null ? '' : M.metres(day.range)) + '.'],
+    [['The answer: ', day.label + '. The range from the highest high to the lowest low is ' + (day.range === null ? '' : M.meters(day.range)) + '.'],
       ['In words: ', M.tideKindWords(e)],
+      ['Why is the range big or small? ', M.tideWhy(e)],
+      ['Why two high tides? ', 'Earth turns once a day through both bulges, one on the Moon\u2019s side and one on the far side, so the harbor passes a high tide, a low tide, a high tide and a low tide.'],
       ['Highs and lows: ', M.tideTimesWords(day, 'high') + ' ' + M.tideTimesWords(day, 'low')],
       ['The bulges: ', 'Water bulges on both sides of Earth, one facing the Moon and one on the far side, because the Moon\u2019s pull is stronger on the near side and weaker on the far side than at the middle of Earth, which stretches the water both ways. The Sun does the same, with a smaller bulge. The two add. The drawing exaggerates the bulges.'],
       ['Each day: ', 'High tide comes about 50 minutes later each day, because the Moon rises about 50 minutes later each day.']].forEach(function (r) {

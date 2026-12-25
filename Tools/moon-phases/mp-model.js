@@ -179,13 +179,15 @@
   /* ── the tides (the Tides view, WS16): see THE TIDES in the header ── */
   var TIDE_MOON_PERIOD = 12.42;   // hours: the Moon's wave (half a lunar day of 24.84 hours)
   var TIDE_SUN_PERIOD = 12;       // hours: the Sun's wave (half a day)
-  var TIDE_MOON_AMP = 1;          // metres: the Moon's wave alone has a 2 m range
-  var TIDE_SUN_AMP = 0.46;        // metres: the Sun's pull is about 46 percent of the Moon's
+  var TIDE_MOON_AMP = 1;          // meters: the Moon's wave alone has a 2 m range
+  var TIDE_SUN_AMP = 0.46;        // meters: the Sun's pull is about 46 percent of the Moon's
+  var DAY_START = 3;              // the day shown runs from 3 a.m. to 3 a.m.
   var TIDE_WITHIN = 30;           // degrees: within this of 0/180 is spring, of 90/270 is neap
-  var BULGE_MOON = 0.28;          // the drawn bulge: the Moon's, as a fraction of the water's radius (exaggerated)
+  var BULGE_MOON = 0.135;         // the drawn bulge: the Moon's, as a fraction of the water's radius (exaggerated). Water stretched by a tide is an OVAL:
+                                  // r = 1 + a cos 2(angle) is convex while a <= 0.2, so the two bulges together stay under 0.2
   var BULGE_SUN = tidy(BULGE_MOON * TIDE_SUN_AMP / TIDE_MOON_AMP);   // the Sun's, in the same proportion as the waves
 
-  /* The Moon's part of the height (metres) t hours after midnight, with e the Moon's angle at noon. */
+  /* The Moon's part of the height (meters) t hours after midnight, with e the Moon's angle at noon. */
   function tideMoon(t, e) {
     return TIDE_MOON_AMP * Math.cos((360 * (Number(t) - 12) / TIDE_MOON_PERIOD - 2 * wrap360(e)) * RAD);
   }
@@ -193,7 +195,7 @@
   function tideSun(t) {
     return TIDE_SUN_AMP * Math.cos(360 * (Number(t) - 12) / TIDE_SUN_PERIOD * RAD);
   }
-  /* The height of the water (metres above the middle level) at hour t, 0 to 24, on a day when the Moon is at e at noon. */
+  /* The height of the water (meters above the middle level) at hour t, 0 to 24, on a day when the Moon is at e at noon. */
   function tideHeight(t, e) { return tideMoon(t, e) + tideSun(t); }
 
   /* 'spring' within 30 degrees of new or full, 'neap' within 30 of a quarter, else 'between'. */
@@ -213,13 +215,16 @@
     return (x >= 90 && x < 180) || x >= 270;
   }
 
-  /* The day's highs and lows, FOUND FROM THE CURVE: the height is read every minute from an hour before midnight
-     to an hour after, a local top or bottom is refined by a ternary search on tideHeight itself, and the time is
-     rounded to the minute. Only the ones from 0:00 up to (not including) 24:00 are kept. Each is
-     { min, t, h }: minutes after midnight, hours after midnight, metres at that minute. Usually two of each; on
+  /* THE DAY RUNS FROM 3 A.M. TO 3 A.M. (DAY_START 3, 24 hours; the Moon's noon position e unchanged), so that at new, full
+     and both quarter moons it holds two highs and two lows and the curve is on its way at both edges. Times after midnight
+     (24 up to 27) are the small hours of the next morning.
+     The day's highs and lows, FOUND FROM THE CURVE: the height is read every minute from an hour before the day starts
+     to an hour after it ends, a local top or bottom is refined by a ternary search on tideHeight itself, and the time is
+     rounded to the minute. Only the ones from 3:00 up to (not including) 27:00 are kept. Each is
+     { min, t, h }: minutes after midnight (up to 1620: 3 a.m. the next morning), hours after midnight, meters at that minute. Usually two of each; on
      some days the day holds only three of the four (the fourth falls just before or just after midnight). */
   function tideExtremes(e) {
-    var lo = -1, n = 26 * 60, ys = [], i;
+    var lo = DAY_START - 1, n = 26 * 60, ys = [], i;
     for (i = 0; i <= n; i++) ys.push(tideHeight(lo + i / 60, e));
     var highs = [], lows = [];
     for (i = 1; i < n; i++) {
@@ -232,7 +237,7 @@
         if (sign * tideHeight(m1, e) < sign * tideHeight(m2, e)) a = m1; else b = m2;
       }
       var min = Math.round((a + b) / 2 * 60);
-      if (min < 0 || min >= 24 * 60) continue;
+      if (min < DAY_START * 60 || min >= (DAY_START + 24) * 60) continue;
       (top ? highs : lows).push({ min: min, t: min / 60, h: tideHeight(min / 60, e) });
     }
     return { highs: highs, lows: lows };
@@ -247,40 +252,54 @@
     x.lows.forEach(function (p) { if (!worst || p.h < worst.h) worst = p; });
     return {
       kind: tideKind(e), label: tideLabel(e), highs: x.highs, lows: x.lows,
-      highest: best, lowest: worst, range: best && worst ? tidy(best.h - worst.h) : null,
+      highest: best, lowest: worst,
+      /* the range is the difference of the two heights AS SHOWN (one place of decimals), so the page never contradicts itself */
+      range: best && worst ? tidy(Math.round(best.h * 10) / 10 - Math.round(worst.h * 10) / 10) : null,
       count: x.highs.length + x.lows.length
     };
   }
 
+  /* A whole hour as a short clock time for an axis: "3 am", "12 pm", "12 am" (hour 24 and over wrap). */
+  function clockShort(h) {
+    var x = Math.round(wrap(Number(h), 24));
+    return (x % 12 === 0 ? 12 : x % 12) + (x < 12 ? ' am' : ' pm');
+  }
   /* Height as words: "1.5 m" or "−1.5 m" (a real minus sign), one place of decimals, "0.0 m" never "-0.0 m". */
-  function metres(h) {
+  function meters(h) {
     var r = Math.round(Number(h) * 10) / 10;
     if (r === 0) r = 0;
     return (r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + ' m';
   }
   function tideList(list) {
-    return list.map(function (p) { return clockOf(p.t) + ' (' + metres(p.h) + ')'; }).join(', ');
+    return list.map(function (p) { return clockOf(p.t) + (p.t > 24 ? ', after midnight' : '') + ' (' + meters(p.h) + ')'; }).join(', ');
   }
   /* What the day holds, as words that are true whatever the count: "2 high tides: …" and "2 low tides: …", and
      when one of them has only one, that the other falls in the next or the last day. */
   function tideTimesWords(day, which) {
     var list = which === 'high' ? day.highs : day.lows;
     var noun = which === 'high' ? 'high' : 'low';
-    if (!list.length) return 'None today: it falls in the next or the last day.';
+    if (!list.length) return 'None today: it is just outside them.';
     var text = tideList(list);
-    if (list.length === 1) text += '. Only one ' + noun + ' tide falls in these 24 hours; the other is just before or just after midnight.';
+    if (list.length === 1) text += '. Only one ' + noun + ' tide falls in these 24 hours; the other falls just outside these 24 hours.';
     return text;
   }
   /* The kind of day in a sentence. Spring tides are not about the season (said here once, short). */
   function tideKindWords(e) {
     var kind = tideKind(e);
-    if (kind === 'spring') return 'Spring tides come at new moon and full moon, twice a month, in every season: it has nothing to do with the season spring. The Sun and the Moon stretch the water along the same line, so the range between high and low is big.';
-    if (kind === 'neap') return 'Neap tides come near the quarter moons. The Sun and the Moon stretch the water in directions at right angles, so they work against each other and the range between high and low is small.';
+    if (kind === 'spring') return 'Spring tides come at new moon and full moon, twice a month, in every season: it has nothing to do with the season spring. The Sun and the Moon stretch the water along the same line, or nearly, so the range between high and low is big.';
+    if (kind === 'neap') return 'Neap tides come near the quarter moons. The Sun and the Moon stretch the water in directions at right angles, or nearly, so they work against each other and the range between high and low is small.';
     return tideGrowing(e)
       ? 'In between: the range between high and low is growing toward spring tides.'
       : 'In between: the range between high and low is shrinking toward neap tides.';
   }
 
+  /* Why the range is what it is, for the key: the bulges add, work against each other, or partly do either. */
+  function tideWhy(e) {
+    var k = tideKind(e);
+    if (k === 'spring') return 'The Sun\u2019s bulge and the Moon\u2019s bulge lie along the same line (or nearly), so they add: the water is stretched most, and the range between high and low is big.';
+    if (k === 'neap') return 'The Sun\u2019s bulge and the Moon\u2019s bulge lie at right angles (or nearly), so they work against each other: the water is stretched least, and the range between high and low is small.';
+    return 'The Sun\u2019s bulge and the Moon\u2019s bulge are neither along one line nor at right angles, so they only partly add: the range between high and low is in between, ' + (tideGrowing(e) ? 'growing toward spring tides.' : 'shrinking toward neap tides.');
+  }
   /* How far the drawn water reaches from Earth's centre, as a fraction of its mean radius, in the direction a
      (degrees, counter-clockwise from the Sun, like e): a bulge on each side of the Moon's line and a smaller one
      on each side of the Sun's. The two add, so the long axis lies between the Moon's line and the Sun's when they
@@ -295,7 +314,7 @@
     TIDE_MOON_PERIOD: TIDE_MOON_PERIOD, TIDE_SUN_PERIOD: TIDE_SUN_PERIOD, TIDE_MOON_AMP: TIDE_MOON_AMP, TIDE_SUN_AMP: TIDE_SUN_AMP,
     TIDE_WITHIN: TIDE_WITHIN, BULGE_MOON: BULGE_MOON, BULGE_SUN: BULGE_SUN,
     tideMoon: tideMoon, tideSun: tideSun, tideHeight: tideHeight, tideKind: tideKind, tideLabel: tideLabel, tideGrowing: tideGrowing,
-    tideExtremes: tideExtremes, tideDay: tideDay, metres: metres, tideTimesWords: tideTimesWords, tideKindWords: tideKindWords,
+    tideExtremes: tideExtremes, tideDay: tideDay, meters: meters, tideTimesWords: tideTimesWords, tideKindWords: tideKindWords, clockShort: clockShort, tideWhy: tideWhy, DAY_START: DAY_START,
     bulgeFactor: bulgeFactor, bulgeMoonOnly: bulgeMoonOnly, bulgeSunOnly: bulgeSunOnly,
     SYNODIC_DAYS: SYNODIC_DAYS, ECLIPSE_YEAR_DAYS: ECLIPSE_YEAR_DAYS, TILT: TILT,
     SOLAR_NODE_LIMIT: SOLAR_NODE_LIMIT, LUNAR_NODE_LIMIT: LUNAR_NODE_LIMIT,
