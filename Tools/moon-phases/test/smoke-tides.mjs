@@ -287,6 +287,7 @@ try {
   eq(await page.evaluate(() => window.phone.spec.groups[0].items.map(i => i.label).slice(-3)), ['Spring tides (full moon)', 'Neap tides (first quarter)', 'Back to Phases (first quarter)'], 'and Start from offers the two Tides presets and the way back');
 
   /* ── a link ── */
+  await page.selectOption('#view', 'tides');
   const pl = await page.evaluate(() => JSON.stringify(window.simState.payload()));
   eq(JSON.parse(pl).values.view, 'tides', 'a Tides link carries the view');
   const link = async payload => URL_PAGE + '?sim=' + await page.evaluate(p => StateLink.encodeState(p), payload);
