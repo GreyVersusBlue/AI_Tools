@@ -974,7 +974,7 @@
       var g = el('g', { 'class': 'abt-tile', role: 'button', tabindex: '-1', 'data-z': e.z }, gTiles);
       var bg = el('rect', { x: x, y: y, width: TX.TW, height: TX.TH, rx: 4, 'class': 'abt-bg' }, g);
       var hatch = el('rect', { x: x, y: y, width: TX.TW, height: TX.TH, rx: 4, 'class': 'abt-hatch' }, g);
-      var tz = el('text', { x: x + 3, y: y + 14, 'class': 'abt-z', 'aria-hidden': 'true' }, g, String(e.z));
+      var tz = el('text', { x: x + 3, y: y + 12, 'class': 'abt-z', 'aria-hidden': 'true' }, g, String(e.z));
       var sym = el('text', { x: x + TX.TW / 2, y: y + 36 - (tail ? 3 : 0), 'text-anchor': 'middle', 'class': 'abt-sym', 'aria-hidden': 'true' }, g, e.symbol);
       var val = el('text', { x: x + TX.TW / 2, y: y + 50, 'text-anchor': 'middle', 'class': 'abt-val', 'aria-hidden': 'true' }, g, '');
       el('rect', { x: x - 1, y: y - 1, width: TX.TW + 2, height: TX.TH + 2, rx: 5, 'class': 'abt-focus' }, g);

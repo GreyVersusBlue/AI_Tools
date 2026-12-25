@@ -2960,6 +2960,25 @@
      "grade": "A",
      "gradeTitle": "Comment: same voters, different maps.",
      "readme": "A made-up grid of voters, each Purple (P) or Orange (O), from 5 by 5 to 10 by 10, for the projector. Pick a district and click or drag to paint it (mouse, pen or touch), or use the keyboard: arrows move, a number key paints that district, Delete erases, Shift with an arrow paints as you move. One drag is one Undo step, and a fast drag leaves no gaps. The page checks the plan as you paint: every voter in a district, every district the same size (exactly equal by default, or within 1 or 2 voters) and in one piece (cells touching only at a corner are not joined). An unfinished or invalid plan shows no seats; it says what is missing and where (\"District 3 is in two pieces\", \"District 2 has 22 voters, needs 20\"). A finished plan shows the votes and the seats side by side (\"60% of voters, 2 of 5 seats\"), a table for each district, and any tie apart, since a tie is nobody's seat. Hide result keeps every seat and winner out of the page so the class can predict first. Three example plans (A, B and C) on one set of 100 voters, 60 Purple and 40 Orange, give Purple 3 seats and Orange 2, Purple 5 and Orange 0 (cracking), and Purple 2 and Orange 3 (packing); Swap Purple and Orange shows the same lesson the other way round. Packing and cracking are explained once each, and the page says that people disagree about which goals matter (equal size, compact shapes, competitive districts, communities, proportional results). Made-up voters, no real place, party or person. Save named plans on this device; a full or blocked browser says so and nothing unread is overwritten. Print a blank grid with the rules and room for the counts, and the three outcomes with a key on a page of its own, with a preview. Fullscreen fits the grid and the readout at 1280 by 720."
+    },
+    {
+     "href": "Tools/164-trade-ppf.html",
+     "tool": "trade-ppf",
+     "added": "2026-12-24",
+     "tags": "social studies economics trade opportunity cost production possibilities frontier ppf comparative advantage absolute advantage specialization specialize gains from trade rate terms of trade worksheet answer key graph projector printable",
+     "filterTags": "projector charts printable social-studies",
+     "per": "164",
+     "name": "Trade & Opportunity Cost (PPF)",
+     "pitch": "Two made-up countries and two goods: draw each frontier, find the opportunity costs, see who has the absolute and the comparative advantage, then specialize, trade at a rate between the costs and see whether both end up beyond their own frontier. Worksheet and key included.",
+     "comment": "The price of anything is what you gave up for it.",
+     "chips": [
+      "projector",
+      "charts",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the price of anything is what you gave up for it.",
+     "readme": "Two made-up countries and two goods, drawn as two straight production possibilities frontiers from each country's workers and output per worker. Six steps, on the projector or on screen: Frontiers (with the no-trade point, half the workers on each good), Costs (the opportunity cost of each good, exact), Advantage (absolute is more output per worker; comparative is the lower cost; a country can have the absolute advantage in both goods but never the comparative advantage in both), Specialize, Trade (the rate must lie between the two costs: a rate outside is refused with the reason, and at an end one country gains nothing; the amount is limited to what the seller has made) and Gains (the gain is hatched and labelled, and the world totals before and after are shown). Five presets with invented countries, the first with the numbers of the trade negotiation in the role-card generator, one where a country is better at both goods, one with equal costs and no gain, or your own whole numbers. Every comparison uses exact fractions. A worksheet with a table, two blank graphs and questions, and an answer key on its own page from the same numbers. It says what the model leaves out (the cost of moving goods, who inside a country gains or loses) and that the straight line is a simplification. Stores your own numbers and the step only."
     }
    ]
   },
@@ -3491,7 +3510,8 @@
   "debate-round-runner",
   "angle-relationships",
   "growing-patterns",
-  "redistricting-grid"
+  "redistricting-grid",
+  "trade-ppf"
  ],
  "popular": [
   "classroom-timer",

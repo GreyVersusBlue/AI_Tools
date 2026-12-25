@@ -63,9 +63,16 @@
      a11y.css's phone-width input:not([type=hidden]) rule outranks a bare `input`, hence the scope) */
   .pad > .cmd input, .pad > .cmd select { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
   .pad > .cmd button { width: 100%; overflow-wrap: anywhere; }
-  dl.state { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: .3rem .9rem; margin: 0; }
-  dl.state dt { color: var(--muted); }
-  dl.state dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  dl.state { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: .3rem .9rem; margin: 0; }
+  dl.state dt { color: var(--muted); max-width: 14rem; }
+  /* a value breaks only where a line is too short for a whole word (never a letter a line: AI-491 fix pass 1) */
+  dl.state dd { margin: 0; font-weight: 700; overflow-wrap: break-word; word-break: normal; }
+  /* at phone width the label stands over its value, so a long label never squeezes the value out (114 had 0 px) */
+  @media (max-width: 640px) {
+    dl.state { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    dl.state dt { max-width: none; font-size: .85rem; margin-top: .6rem; }
+    dl.state dt:first-child { margin-top: 0; }
+  }
   .last { font-size: .85rem; color: var(--muted); }
   .note { font-size: .82rem; }
 </style>

@@ -2682,6 +2682,18 @@
       share: { param: 'sim' },
     },
     {
+      slug: 'trade-ppf',
+      title: 'Trade & Opportunity Cost (PPF)',
+      file: 'Tools/164-trade-ppf.html',
+      category: 'social-studies',
+      /* WH19 (AI-490): the teacher's own numbers for the two made-up countries, the scenario on show, the step, the rate
+         and the amount of the trade, in one key. No student name and no student work. A record the page cannot read
+         is left as it is and never written over without the teacher's say; another tab's change is asked about. */
+      keys: [
+        { k: 'ppf_settings_v1' },
+      ],
+    },
+    {
       slug: 'natural-selection',
       title: 'Natural Selection',
       file: 'Tools/146-natural-selection.html',
