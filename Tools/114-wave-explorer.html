@@ -1129,9 +1129,10 @@
     if (state.scene === 'pulses') {
       var ts = W.pulsesMeetTime() - 0.25, p1 = state.p1, p2 = state.p2;
       var part = function (k) { return function (x) { return W.pulsePartsAt(x, ts, p1, p2)[k]; }; };
-      var rows = [2.0, 2.6, 3.0, 3.4, 4.0].map(function (x) {
+      var one = function (v) { return (Math.round(v * 10) / 10 || 0).toFixed(1); };   // never "-0.0"
+      var rows = [2.4, 2.8, 3.2, 3.6].map(function (x) {
         var q = W.pulsePartsAt(x, ts, p1, p2);
-        return [x.toFixed(1), q.a.toFixed(1), q.b.toFixed(1), ''];
+        return [x.toFixed(1), one(q.a), one(q.b), ''];
       });
       sheet = SimKit.observationSheet({
         title: 'Waves: two pulses',
@@ -1143,10 +1144,7 @@
         prompts: [{ label: 'My prediction', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
         tables: [
           { caption: 'The grid shows the pulses at one moment. Add their heights at each point (a trough is negative), then draw the sum on the grid.',
-            cols: ['x (m)', 'Pulse 1: dashed (units)', 'Pulse 2: dotted (units)', 'Sum (units)'], rows: rows },
-          { caption: 'Compare two meetings',
-            cols: ['', 'Crest + crest', 'Crest + equal trough'],
-            rows: [['Height where they overlap', '', ''], ['After they pass through each other', '', '']] }
+            cols: ['x (m)', 'Pulse 1: dashed (units)', 'Pulse 2: dotted (units)', 'Sum (units)'], rows: rows }
         ],
         vocab: ['pulse', 'crest', 'trough', 'amplitude', 'medium']
       });
