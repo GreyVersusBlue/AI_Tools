@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1071';
+const CACHE_VERSION = 'v1072';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -621,6 +621,7 @@ const PRECACHE_URLS = [
   "Tools/143-atom-builder.html",
   "Tools/atom-builder/ab-data.js",
   "Tools/atom-builder/ab-model.js",
+  "Tools/atom-builder/ab-table.js",
   "Tools/144-energy-skate-ramp.html",
   "Tools/energy-skate-ramp/er-model.js",
   "Tools/140-forces-and-motion.html",
