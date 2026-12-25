@@ -37,11 +37,13 @@
    for the travelling wave). All of them are the string 0 to L = 6 m, a dot every 0.1 m.
 
      TWO PULSES. Two Gaussian pulses a(x, t) = A1 exp(-((x - 1.2 - v t) / w)^2) going right and
-         b(x, t) = A2 exp(-((x - 4.8 + v t) / w)^2) going left, v = 1.5 m/s, w = 0.45 m, A1 and A2 signed (a negative
-         one is a trough). THE SHOWN CURVE IS a + b AT EVERY POINT AND TIME; neither pulse is changed by meeting the
-         other, so after they pass each is again its own shape, size and speed. They meet at t = 1.2 s at x = 3 m.
+         b(x, t) = A2 exp(-((x - 7.8 + v t) / w)^2) going left, v = 1.5 m/s, w = 0.45 m, A1 and A2 signed (a negative
+         one is a trough). They start outside the picture (-1.8 m and 7.8 m), meet at t = 3.2 s (half of the 6.4 s run)
+         at x = 3 m and have left it again at the end, so a run wraps with nothing jumping. THE SHOWN CURVE IS a + b AT
+         EVERY POINT AND TIME; neither pulse is changed by meeting the other, so after they pass each is again its own shape,
+         size and speed.
      WALL. One pulse on a string fixed at BOTH ends (x = 0 and x = L): the exact solution by images,
-         y(x, t) = sum over k of [ phi(x - v t + 2kL) - phi(-x - v t + 2kL) ], phi(u) = A exp(-((u - 1.2) / w)^2),
+         y(x, t) = sum over k of [ phi(x - v t + 2kL) - phi(-x - v t + 2kL) ], phi(u) = A exp(-((u - 1.2) / w)^2) (time taken modulo the period),
          v = 3 m/s. y(0, t) = y(L, t) = 0 always; at the right wall the pulse comes back upside down; at the left wall
          upside down again, so after 2L / v = 4 s it is as it began.
      STANDING WAVES on the same string: harmonic n has k = n pi / L, wavelength 2L / n, f = n v / (2L) = n f1 with
@@ -139,7 +141,7 @@
   /* ── the scenes ── */
   var SCENES = ['travelling', 'pulses', 'wall'];
   var STRING = { L: 6, dx: 0.1 };
-  var PULSES = { v: 1.5, w: 0.45, xL: 1.2, xR: 4.8, run: 4, aMin: -2.5, aMax: 2.5, step: 0.5, left: 1.5, right: 1.5 };
+  var PULSES = { v: 1.5, w: 0.45, xL: -1.8, xR: 7.8, run: 6.4, aMin: -2, aMax: 2, step: 0.5, left: 2, right: 2 };
   var WALL = { v: 3, w: 0.45, x0: 1.2, aMin: -2.5, aMax: 2.5, step: 0.5, size: 1.5, images: 3 };
   var HARMONICS = { min: 1, max: 4, value: 1 };
 
@@ -169,13 +171,23 @@
     for (var x = 0; x <= STRING.L + 1e-9; x += 0.02) { var y = Math.abs(fn(x)); if (y > m) m = y; }
     return m;
   }
+  /* are the two on top of each other (both more than a tenth of their size at some point)? */
+  function pulsesOverlap(t, a1, a2) {
+    if (a1 === 0 || a2 === 0) return false;
+    var lim = 0.1 * Math.min(Math.abs(a1), Math.abs(a2));
+    return peakOf(function (x) { var q = pulsePartsAt(x, t, a1, a2); return Math.min(Math.abs(q.a), Math.abs(q.b)) > lim ? 1 : 0; }) > 0;
+  }
   function pulsesFlatNow(t, a1, a2) {
-    if (pulsesKind(a1, a2) !== 'crest-trough-equal') return false;
+    if (pulsesKind(a1, a2) !== 'crest-trough-equal' || !pulsesOverlap(t, a1, a2)) return false;
     return peakOf(function (x) { return pulsesSum(x, t, a1, a2); }) < 0.05 * Math.max(Math.abs(a1), Math.abs(a2));
   }
 
   function wallPulse(x, t, amp) {
     var y = 0, K = WALL.images, L = STRING.L, v = WALL.v;
+    /* the string is as it was after one period 2L / v: take the time modulo it, so any number of runs gives the same picture
+       (the images below, k = -3 to 3, only reach three runs) */
+    var per = 2 * L / v;
+    t = t - per * Math.floor(t / per);
     for (var k = -K; k <= K; k++) {
       y += gauss(x - v * t + 2 * k * L - WALL.x0, WALL.w) - gauss(-x - v * t + 2 * k * L - WALL.x0, WALL.w);
     }
@@ -209,7 +221,7 @@
   global.WaveModel = {
     SCENES: SCENES, STRING: STRING, PULSES: PULSES, WALL: WALL, HARMONICS: HARMONICS,
     pulsePartsAt: pulsePartsAt, pulsesSum: pulsesSum, pulsesMeetTime: pulsesMeetTime, pulsesMeetX: pulsesMeetX,
-    pulsesKind: pulsesKind, pulsesFlatNow: pulsesFlatNow,
+    pulsesKind: pulsesKind, pulsesFlatNow: pulsesFlatNow, pulsesOverlap: pulsesOverlap,
     wallPulse: wallPulse, wallPeriod: wallPeriod,
     harmonic: harmonic, standingPartsAtCycles: standingPartsAtCycles, standingAtCycles: standingAtCycles,
     standingEnvelope: standingEnvelope, sceneSeconds: sceneSeconds,
