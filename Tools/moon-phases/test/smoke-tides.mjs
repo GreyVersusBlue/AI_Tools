@@ -149,8 +149,8 @@ try {
     const pts = got.curve.slice(1).split(' L').map(p => p.split(' ').map(Number));
     const tops = [], bottoms = [];
     for (let i = 1; i < pts.length - 1; i++) {
-      if (pts[i][1] < pts[i - 1][1] && pts[i][1] <= pts[i + 1][1]) tops.push(3 + (pts[i][0] - 516) / 350 * 24);
-      if (pts[i][1] > pts[i - 1][1] && pts[i][1] >= pts[i + 1][1]) bottoms.push(3 + (pts[i][0] - 516) / 350 * 24);
+      if (pts[i][1] < pts[i - 1][1] && pts[i][1] <= pts[i + 1][1]) tops.push(3 + (pts[i][0] - 516) / 330 * 24);
+      if (pts[i][1] > pts[i - 1][1] && pts[i][1] >= pts[i + 1][1]) bottoms.push(3 + (pts[i][0] - 516) / 330 * 24);
     }
     const near = (list, mins) => mins.every(m => list.some(t => Math.abs(t * 60 - m) <= 16));
     ok(near(tops, want.hi) && near(bottoms, want.lo), `e ${e}: every dot is on a top or bottom of the drawn curve`);
@@ -318,7 +318,7 @@ try {
       const pts = id => document.getElementById(id).getAttribute('d').replace(/^M/, '').replace(/Z$/, '').split(' L').map(p => p.split(' ').map(Number));
       const worst = (list, fn) => Math.max.apply(null, list.map(p => fn(p)));
       const M = MoonModel, out = {};
-      const stageT = p => 3 + (p[0] - 516) / 350 * 24, stageY = h => 172 - 80 * h;
+      const stageT = p => 3 + (p[0] - 516) / 330 * 24, stageY = h => 172 - 80 * h;
       out.total = worst(pts('tideCurve'), p => Math.abs(p[1] - stageY(M.tideHeight(stageT(p), e))));
       out.moon = worst(pts('tideMoonCurve'), p => Math.abs(p[1] - stageY(M.tideMoon(stageT(p), e))));
       out.sun = worst(pts('tideSunCurve'), p => Math.abs(p[1] - stageY(M.tideSun(stageT(p)))));
@@ -338,7 +338,7 @@ try {
       return out;
     }, e);
     ok(r.total < 0.5 && r.moon < 0.5 && r.sun < 0.5, `e ${e}: the drawn total, Moon's and Sun's curves are the model's (worst ${r.total}, ${r.moon}, ${r.sun} units off)`);
-    eq(r.span, [516, 866], `e ${e}: the curve spans the graph, 3 a.m. to 3 a.m.`);
+    eq(r.span, [516, 846], `e ${e}: the curve spans the graph, 3 a.m. to 3 a.m.`);
     ok(r.water < 0.3 && r.moonB < 0.3 && r.sunB < 0.3, `e ${e}: the drawn water and the two bulges are the model's, not mirrored, not another size (${r.water}, ${r.moonB}, ${r.sunB})`);
     ok(r.moonAt[0] < 0.2 && r.moonAt[1] < 0.2, `e ${e}: the Moon is drawn where the angle says`);
     eq(r.words, [{ spring: 'Spring tides', neap: 'Neap tides', between: 'In between' }[r.words[2]], { spring: 'The range is big', neap: 'The range is small', between: 'The range is changing' }[r.words[2]], r.words[2]], `e ${e}: the stage's label and its range words are the model's kind, big for spring and small for neap`);

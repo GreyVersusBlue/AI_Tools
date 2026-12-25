@@ -375,7 +375,7 @@
   var TIDE_WATER = 60, TIDE_LAND = 27;           // the water's mean radius and the land's, in picture units
   var D0 = M.DAY_START;                         // the day shown runs from D0 (3 a.m.) to D0 + 24
   var TICK_NAMES = { 3: '3 am', 9: '9 am', 15: '3 pm', 21: '9 pm', 27: '3 am' };
-  var GX0 = 516, GX1 = 866, GY0 = 44, GY1 = 300, GMID = 172, GPERM = 80;   // the graph's frame, and units per metre
+  var GX0 = 516, GX1 = 846, GY0 = 44, GY1 = 300, GMID = 172, GPERM = 80;   // the graph's frame, and units per metre
   function gx(t) { return GX0 + (GX1 - GX0) * (t - D0) / 24; }
   function gy(h) { return GMID - GPERM * h; }
   /* a closed outline round Earth, r(a) = TIDE_WATER * fn(a), a in degrees from the Sun like e */
