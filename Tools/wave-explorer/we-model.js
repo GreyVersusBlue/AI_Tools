@@ -2,13 +2,13 @@
    `window.WaveModel`. Pure: no DOM, no storage, no clock. Held by
    Tools/wave-explorer/test/we-model.test.mjs (npm run test:wave-explorer).
 
-   A travelling wave moving right along a line of dots (the medium):
+   A traveling wave moving right along a line of dots (the medium):
 
        y(x, t) = A sin(2 pi (x / lambda - f t))      transverse: each dot moves up and down
        x'(x0, t) = x0 + D sin(2 pi (x0 / lambda - f t))   longitudinal: each dot moves back
                                                      and forth along the line
 
-       v = f lambda      the wave speed, metres per second
+       v = f lambda      the wave speed, meters per second
        T = 1 / f         the period, seconds
 
    The page keeps the wave's phase as cycles elapsed (`cycles`, f t summed step by step), not
@@ -16,7 +16,7 @@
    `*AtCycles` functions take that, and `displacement(x, t, A, f, lambda)` is the textbook
    form (it is `displacementAtCycles(x, f t, ...)`).
 
-   The longitudinal display shift D: 0.05 A metres (exaggerated so it shows), the same at every
+   The longitudinal display shift D: 0.05 A meters (exaggerated so it shows), the same at every
    wavelength, so changing the frequency or the wavelength never seems to change the swing;
    only at a short wavelength with a big amplitude is it held to 0.15 lambda. The gap between
    neighbours shrinks to no less than 1 - 2 pi D / lambda of its rest size (0.06 at D = 0.15
@@ -34,7 +34,7 @@
 
    THE SCENES (wishlist WS17 part 1, AI-496, 2026-12-25). Two more pictures on the same line of dots, each with its
    own clock (`cycles` there is time / the scene's own period, so the phase slider and the eighth-step work as they do
-   for the travelling wave). All of them are the string 0 to L = 6 m, a dot every 0.1 m.
+   for the traveling wave). All of them are the string 0 to L = 6 m, a dot every 0.1 m.
 
      TWO PULSES. Two Gaussian pulses a(x, t) = A1 exp(-((x - 1.2 - v t) / w)^2) going right and
          b(x, t) = A2 exp(-((x - 7.8 + v t) / w)^2) going left, v = 1.5 m/s, w = 0.45 m, A1 and A2 signed (a negative
@@ -61,7 +61,7 @@
     f: { min: 0.25, max: 2, step: 0.05, value: 0.5 },
     lambda: { min: 0.5, max: 4, step: 0.1, value: 2 }
   };
-  var D_PER_A = 0.05;        // longitudinal shift per unit of amplitude, in metres
+  var D_PER_A = 0.05;        // longitudinal shift per unit of amplitude, in meters
   var D_MAX = 0.15;          // the ceiling, in wavelengths
   var GAIN_MAX = 0.25;
 
@@ -76,7 +76,7 @@
   function displacementAtCycles(x, cycles, A, lambda) { return A * Math.sin(phaseAt(x, cycles, lambda)); }
   function displacement(x, t, A, f, lambda) { return displacementAtCycles(x, f * t, A, lambda); }
 
-  /* The longitudinal display shift, metres: 0.05 A, never over 0.15 lambda. */
+  /* The longitudinal display shift, meters: 0.05 A, never over 0.15 lambda. */
   function longShift(A, lambda) { return Math.min(D_PER_A * A, D_MAX * lambda); }
   function longPositionAtCycles(x0, cycles, A, lambda) {
     return x0 + longShift(A, lambda) * Math.sin(phaseAt(x0, cycles, lambda));

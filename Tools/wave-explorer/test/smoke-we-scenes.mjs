@@ -38,7 +38,7 @@ const ok = (cond, label) => {
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const pdfPageCount = buf => (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-const MID = 190, SPXU = 18, SX0 = 70, SPXM = 125;
+const MID = 225, PU = 31, WU = 50, SU = 20, SX0 = 70, SPXM = 125;   // the rest line, and the pixels a unit is in each scene
 
 /* the y values (px, from the rest line) of a drawn path: "M70 205 L70.5 204.9 ..." */
 const ysOf = d => d.replace(/^M/, '').split(' L').map(p => +p.split(' ')[1] - MID);
@@ -59,7 +59,7 @@ try {
   const preset = async id => { await page.selectOption('#preset', id); await settle(page, 60); };
   const moment = async f => { await page.evaluate(x => window.we.moment(x), f); await settle(page, 30); };
   const paths = () => page.evaluate(() => ['sum', 'part1', 'part2'].map(id => { const e = document.getElementById(id); return e ? e.getAttribute('d') : null; }));
-  const dotsY = () => page.evaluate(() => [...document.querySelectorAll('#dots circle')].map(c => +c.getAttribute('cy') - 190));
+  const dotsY = () => page.evaluate(() => [...document.querySelectorAll('#dots circle')].map(c => +c.getAttribute('cy') - 225));
   const scene = () => page.evaluate(() => window.we.state.scene);
 
   /* ── 1. THE TRAVELLING WAVE IS AS IT WAS ── */
@@ -71,7 +71,7 @@ try {
   eq(await page.evaluate(() => document.getElementById('plan').hidden), false, 'Plan an experiment is there');
   eq(await page.evaluate(() => document.getElementById('sceneNote').hidden), true, 'no scene words');
   eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] [data-sim-part="option"], [data-sim-control="scene"] input')].length), 3, 'the Scene choice has three options');
-  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] .sim-label, [data-sim-control="scene"] label')].map(l => l.textContent.trim()).filter(Boolean)), ['Scene', 'Travelling', 'Two pulses', 'Wall'], 'named Travelling, Two pulses, Wall');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] .sim-label, [data-sim-control="scene"] label')].map(l => l.textContent.trim()).filter(Boolean)), ['Scene', 'Traveling', 'Two pulses', 'Wall'], 'named Traveling, Two pulses, Wall');
   eq(await page.evaluate(() => [...document.querySelectorAll('#preset option')].slice(0, 6).map(o => o.value)), ['', 'gentle', 'big', 'fast', 'sound', 'medium'], 'the old presets come first, in their order');
 
   /* a link made before the scenes (no scene) opens as it did; an unknown scene is the travelling wave */
@@ -106,12 +106,12 @@ try {
   eq([await scene(), await attr('body', 'data-we-scene')], ['pulses', 'pulses'], 'the preset opens the scene');
   eq(await visibleCtrls(), ['scene', 'p1', 'p2', 'parts', 'phase'], 'two pulses: its controls');
   eq(await visibleRows(), ['v', 'm1', 'm2', 'ms'], 'two pulses: its rows');
-  eq(await page.textContent('#step'), 'Step 0.5 s', 'the step is half a second');
+  eq(await page.textContent('#step'), 'Step 0.8 s', 'the step is an eighth of the 6.4 s run');
   eq(await page.evaluate(() => document.getElementById('plan').hidden), true, 'no Plan an experiment here (its sliders are not these)');
   eq(await visibleRows().then(() => readout('v')), '1.50 m/s', 'the pulse speed');
   ok(/Pulse speed/.test(await page.textContent('[data-sim-readout="v"] dt')), 'labelled Pulse speed');
   const kinds = [];
-  for (const [id, p1, p2] of [['pp', 1.5, 1.5], ['pt', 1.5, -1.5], ['pu', 2, -1]]) {
+  for (const [id, p1, p2] of [['pp', 2, 2], ['pt', 2, -2], ['pu', 2, -1]]) {
     await preset(id);
     eq(await page.evaluate(() => [window.we.state.p1, window.we.state.p2]), [p1, p2], 'preset ' + id + ' sets the two pulses');
     for (const f of [0, 0.1, 0.2, 0.25, 0.3, 0.35, 0.45, 0.6, 0.75, 0.9]) {
@@ -122,30 +122,30 @@ try {
       if (!ok(worst <= 0.2, `${id} at ${f}: the strong line is the sum of the two faint parts at every sample to the pixel (worst ${worst.toFixed(2)} px)`)) break;
     }
     // the dots sit on the sum
-    await moment(0.3);
+    await moment(0.5);
     const [sum] = (await paths()).map(ysOf), dys = await dotsY();
     // path sampled every 0.02 m from -0.5: dot i (x = 0.1 i) is sample (0.1 i + 0.5) / 0.02
     ok(dys.every((y, i) => near(y, sum[Math.round((0.1 * i + 0.5) / 0.02)], 0.25)), id + ': every dot is on the strong line');
     kinds.push(id);
   }
-  /* the meeting moment (0.3 of the 4 s run): twice one crest; flat; the words */
-  await preset('pp'); await moment(0.3);
+  /* the meeting moment (0.5 of the 6.4 s run): twice one crest; flat; the words */
+  await preset('pp'); await moment(0.5);
   let [sum] = (await paths()).map(ysOf);
-  ok(near(Math.min(...sum), -3 * SPXU, 0.5), 'crest + crest: the string is twice one crest where they meet (' + Math.min(...sum).toFixed(1) + ' px, want ' + -3 * SPXU + ')');
+  ok(near(Math.min(...sum), -4 * PU, 0.5), 'crest + crest: the string is twice one crest where they meet (' + Math.min(...sum).toFixed(1) + ' px, want ' + -4 * PU + ')');
   ok(/heights add/.test(await page.textContent('#ovl')), 'the words say the heights add where they overlap');
-  await preset('pt'); await moment(0.3);
+  await preset('pt'); await moment(0.5);
   [sum] = (await paths()).map(ysOf);
   ok(Math.max(...sum.map(Math.abs)) < 1, 'crest + equal trough: flat at the meeting moment (largest ' + Math.max(...sum.map(Math.abs)).toFixed(2) + ' px)');
   ok(/Flat for an instant\. Nothing is lost\./.test(await page.textContent('#ovl')), 'and the picture says nothing is lost');
   const parts = (await paths()).slice(1).map(ysOf);
   ok(Math.max(...parts[0].map(Math.abs)) > 25 && Math.max(...parts[1].map(Math.abs)) > 25, 'while the two parts are still drawn at full size');
-  await moment(0.35);
+  await moment(0.55);
   ok(!(await page.evaluate(() => !!document.getElementById('ovl') && /Flat/.test(document.getElementById('ovl').textContent))), 'a moment later it is not flat, and the words move on');
   /* after passing: each is as before */
-  await preset('pu'); await moment(0.6);   // 2.4 s: the left pulse at 4.8 m, the right pulse at 1.2 m
+  await preset('pu'); await moment(0.6875);   // 4.4 s: the left pulse at 4.8 m, the right pulse at 1.2 m
   const aft = (await paths()).map(ysOf);
   const idxOf = x => Math.round((x + 0.5) / 0.02);
-  ok(near(aft[0][idxOf(4.8)], -2 * SPXU, 1) && near(aft[0][idxOf(1.2)], 1 * SPXU, 1), 'after they cross: 2 units up where the left pulse went, 1 unit down where the right pulse went (' + aft[0][idxOf(4.8)].toFixed(1) + ', ' + aft[0][idxOf(1.2)].toFixed(1) + ' px)');
+  ok(near(aft[0][idxOf(4.8)], -2 * PU, 1) && near(aft[0][idxOf(1.2)], 1 * PU, 1), 'after they cross: 2 units up where the left pulse went, 1 unit down where the right pulse went (' + aft[0][idxOf(4.8)].toFixed(1) + ', ' + aft[0][idxOf(1.2)].toFixed(1) + ' px)');
   /* line styles: the parts differ from each other and from the sum by dash pattern, not only colour */
   const dash = await page.evaluate(() => ['sum', 'part1', 'part2'].map(id => { const c = getComputedStyle(document.getElementById(id)); return [c.strokeDasharray, c.strokeWidth, c.opacity]; }));
   ok(dash[0][0] === 'none' && dash[1][0] !== 'none' && dash[2][0] !== 'none' && dash[1][0] !== dash[2][0], 'line styles: the sum solid, the left pulse dashed, the right pulse dotted: ' + JSON.stringify(dash.map(d => d[0])));
@@ -155,7 +155,7 @@ try {
   eq(await page.evaluate(() => [!!document.getElementById('part1'), !!document.getElementById('part2')]), [false, false], 'Show each part off: only the sum');
   await page.check('[data-sim-control="parts"] input');
   /* marked dot readouts: the sum is the two parts added */
-  await preset('pu'); await moment(0.3);
+  await preset('pu'); await moment(0.5);
   await page.focus('#marker'); await page.keyboard.press('End'); await page.keyboard.press('Home');
   await page.evaluate(() => { const st = window.we.state; window.we.apply(window.we.setup({ mark: 30 })); void st; });
   const num = async id => parseFloat((await readout(id)).replace('−', '-'));
@@ -166,7 +166,7 @@ try {
   await page.evaluate(() => window.we.apply(window.we.setup({ p1: -1.5, p2: 0 })));
   eq(await page.textContent('[data-sim-control="p1"] output'), 'trough 1.5 units', 'a negative pulse is named a trough');
   eq(await page.textContent('[data-sim-control="p2"] output'), 'no pulse', 'zero is no pulse');
-  eq(await page.textContent('#cap'), 'One pulse alone', 'and the caption says so');
+  eq(await page.textContent('#cap'), 'Left trough 1.5 alone', 'and the caption says so');
   ok(/Waves pass through each other and do not bounce off each other/.test(await page.textContent('#sceneNote')), 'the scene words: pass through, do not bounce off');
   ok(/nothing is lost/.test(await page.textContent('#sceneNote')), 'the scene words: nothing is lost');
 
@@ -185,19 +185,19 @@ try {
   ok(wallMax < 0.01 && left < 0.01, 'the wall points never move (right ' + wallMax.toFixed(3) + ' px, left ' + left.toFixed(3) + ' px)');
   await moment(0.275);       // a third of a second before the crest reaches the wall at 1.6 s: 1 m short
   const incoming = await dotsY();
-  ok(near(Math.min(...incoming), -1.5 * SPXU, 0.8), 'the crest goes in upright (' + Math.min(...incoming).toFixed(1) + ' px up)');
+  ok(near(Math.min(...incoming), -1.5 * WU, 0.8), 'the crest goes in upright (' + Math.min(...incoming).toFixed(1) + ' px up)');
   await moment(0.525);        // 0.5 s after it reached the wall
   const outgoing = await dotsY();
-  ok(near(Math.max(...outgoing), 1.5 * SPXU, 0.8) && Math.min(...outgoing) > -1, 'it comes back upside down, a trough of the same size (' + Math.max(...outgoing).toFixed(1) + ' px down)');
+  ok(near(Math.max(...outgoing), 1.5 * WU, 0.8) && Math.min(...outgoing) > -1, 'it comes back upside down, a trough of the same size (' + Math.max(...outgoing).toFixed(1) + ' px down)');
   ok(/stays|fixed/.test(await page.textContent('#sceneNote')) || /upside down/.test(await page.textContent('#sceneNote')), 'the wall words');
-  ok(/The ends are fixed to walls\./.test(await page.textContent('#svg')), 'the picture names the walls');
+  ok(/A wall turns a pulse upside down\./.test(await page.textContent('#svg')), 'the picture says what a wall does');
   eq(await page.evaluate(() => document.querySelectorAll('.we-wall').length), 2, 'two walls');
 
   /* ── 4. THE WALL: standing waves ── */
   for (let n = 1; n <= 4; n++) {
     await preset('h' + n);
     eq(await visibleCtrls(), ['scene', 'wmode', 'harm', 'A', 'parts', 'phase'], 'standing wave: its controls');
-    eq(await visibleRows(), ['harm', 'lambda', 'f', 'T', 'v', 'A', 'loops', 'nodes', 'anti', 'md'], 'standing wave: its rows, harmonic first');
+    eq(await visibleRows(), ['harm', 'lambda', 'f', 'v', 'loops', 'nodes', 'anti'], 'standing wave: its rows, harmonic first');
     const lam = parseFloat(await readout('lambda')), f = parseFloat(await readout('f')), v = parseFloat(await readout('v'));
     ok(near(lam, 12 / n, 0.005), `harmonic ${n}: wavelength 2L/n = ${12 / n} m (page says ${lam})`);
     ok(near(f, n * 0.25, 0.005), `harmonic ${n}: frequency ${n} times the first (page says ${f})`);
@@ -225,7 +225,7 @@ try {
       }
     }
     ok(still < 0.01, `harmonic ${n}: every node stays still at every moment (largest ${still.toFixed(3)} px)`);
-    ok(swing > 0.95 * 2 * 1.5 * SPXU - 3, `harmonic ${n}: an antinode swings out to 2A = 3 units (${swing.toFixed(1)} px of ${2 * 1.5 * SPXU})`);
+    ok(swing > 0.95 * 2 * 2.5 * SU - 3, `harmonic ${n}: an antinode swings out to 2A = 5 units (${swing.toFixed(1)} px of ${2 * 2.5 * SU})`);
   }
   eq(await page.evaluate(() => [...document.querySelectorAll('.sim-readouts [data-sim-readout]')].filter(r => !r.hidden).length > 0), true, 'rows are showing');
   ok(/Only these four are offered/.test(await page.textContent('[data-sim-control="harm"] .sim-hint')) && /no big steady pattern builds up/.test(await page.textContent('[data-sim-control="harm"] .sim-hint')), 'the harmonic choice says why only 1 to 4, and does not fake a resonance');
@@ -234,9 +234,9 @@ try {
   await page.evaluate(() => window.we.apply(window.we.setup({ A: 3, harm: 2 })));
   await moment(0);
   const [big] = (await paths()).map(ysOf);
-  ok(near(Math.max(...big.map(Math.abs)), 6 * SPXU, 1), 'amplitude 3 each: the antinodes swing 6 units');
+  ok(near(Math.max(...big.map(Math.abs)), 6 * SU, 1), 'amplitude 3 each: the antinodes swing 6 units');
   ok(/node is a point that stays still/i.test(await page.textContent('#sceneNote')) && /antinode is where the string moves the most/i.test(await page.textContent('#sceneNote')), 'the words: node is a point that stays still, antinode is where it moves most');
-  eq(await page.evaluate(() => document.querySelector('[data-sim-control="A"] .sim-label').textContent), 'Amplitude of each travelling wave', 'the amplitude is the amplitude of each travelling wave (rest to crest, not trough to crest)');
+  eq(await page.evaluate(() => document.querySelector('[data-sim-control="A"] .sim-label').textContent), 'Amplitude of each traveling wave', 'the amplitude is the amplitude of each travelling wave (rest to crest, not trough to crest)');
   /* every word on the stage, in every scene, avoids the wrong phrases */
   const bad = /height of the wave|destroy|disappear|bounce off each other\b(?!\.)/i;
   for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
@@ -289,17 +289,17 @@ try {
   await preset('pt'); await page.evaluate(() => window.we.ask()); await settle(page, 50);
   /* the first question of the scene is pAdd; reveal it, the picture is at the meeting */
   await page.click('.sim-predict-actions button >> text=Reveal');
-  eq(await page.evaluate(() => Math.round((window.we.cycles() % 1) * 100) / 100), 0.3, 'the reveal of the crest + crest question stops at the meeting (0.3 of the run)');
-  eq(await page.evaluate(() => [window.we.state.p1, window.we.state.p2]), [1.5, 1.5], 'the question set two equal crests');
+  eq(await page.evaluate(() => Math.round((window.we.cycles() % 1) * 100) / 100), 0.5, 'the reveal of the crest + crest question stops at the meeting (half the run)');
+  eq(await page.evaluate(() => [window.we.state.p1, window.we.state.p2]), [2, 2], 'the question set two equal crests');
   await page.evaluate(() => window.we.ask()); await settle(page, 50);
   await page.click('.sim-predict-actions button >> text=Reveal');
   [sum] = (await paths()).map(ysOf);
   ok(Math.max(...sum.map(Math.abs)) < 1, 'the reveal of the equal crest and trough shows the string flat');
-  eq(await page.evaluate(() => [window.we.state.p1, window.we.state.p2]), [1.5, -1.5], 'the question set the crest and the trough');
+  eq(await page.evaluate(() => [window.we.state.p1, window.we.state.p2]), [2, -2], 'the question set the crest and the trough');
   await page.evaluate(() => window.we.ask()); await settle(page, 50);
   await page.click('.sim-predict-actions button >> text=Reveal');
   const after2 = (await paths()).map(ysOf);
-  ok(near(after2[0][idxOf(4.8)], -1.5 * SPXU, 1) && near(after2[0][idxOf(1.2)], 1.5 * SPXU, 1), 'the reveal of the after-crossing question shows the pulses each as before, on the far sides');
+  ok(near(after2[0][idxOf(4.8)], -2 * PU, 1) && near(after2[0][idxOf(1.2)], 2 * PU, 1), 'the reveal of the after-crossing question shows the pulses each as before, on the far sides');
   /* a scene change closes an open question */
   await page.evaluate(() => window.we.ask()); await settle(page, 50);
   ok(await page.evaluate(() => window.gate.open !== null && !window.gate.revealed), 'a question is open');
@@ -335,12 +335,12 @@ try {
     ok(!/height of the wave|destroy/i.test(sheet.text), id + ' sheet words are right');
     await page.click('#preview');
     await page.waitForFunction(() => /^Page 1 of \d+$/.test((document.querySelector('.pk-preview-status') || {}).textContent || ''), null, { timeout: 5000 });
-    eq(await page.textContent('.pk-preview-status'), 'Page 1 of 1', id + ': the print preview is one page');
+    eq(await page.textContent('.pk-preview-status'), 'Page 1 of 2', id + ': the print preview is two pages: the sheet and its answer key');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `sheet-${id}-preview.png`) });
     await page.click('.pk-preview-close');
     await page.emulateMedia({ media: 'print' });
     const pdf = await page.pdf({ format: 'Letter' });
-    eq(pdfPageCount(pdf), 1, id + ': Chromium prints one page');
+    eq(pdfPageCount(pdf), 2, id + ': Chromium prints two pages: the sheet, then the answer key');
     if (SHOTS) fs.writeFileSync(path.join(SHOTS, `sheet-${id}.pdf`), pdf);
     await page.emulateMedia({ media: 'screen' });
   }
@@ -393,7 +393,7 @@ try {
     const fp = await prepPage(browser, BASE, { width: w, height: h });
     await fp.goto(URL_PAGE); await settle(fp, 300);
     await fp.selectOption('#preset', sceneId); await settle(fp, 60);
-    await fp.evaluate(() => window.we.moment(0.3));
+    await fp.evaluate(() => window.we.moment(0.5));
     await fp.click('#full');
     await fp.waitForFunction(() => document.getElementById('simApp').classList.contains('is-fullscreen'), null, { timeout: 5000 });
     await settle(fp, 200);
