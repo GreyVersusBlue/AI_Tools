@@ -36,7 +36,7 @@ try {
     .map(t => t.textContent).sort((a, b) => a.length - b.length || a.localeCompare(b)));
   const shapes = () => page.evaluate(() => [...document.querySelectorAll('#pedSvg .pn-person:not(path)')].map(s => s.tagName + ':' + (s.getAttribute('fill') === 'var(--ink)' ? 'full' : 'empty')));
   const halves = () => page.evaluate(() => document.querySelectorAll('#pedSvg path.pn-person').length);
-  const options = id => page.evaluate(i => [...document.querySelectorAll(`[data-sim-control="${i}"] input`)].map(x => x.value), id);
+  const options = id => page.evaluate(i => [...document.querySelectorAll(`[data-sim-control="${i}"] option`)].map(x => x.value), id);
   const press = id => page.click(`[data-sim-control="${id}"] button`);
   const labels = () => page.evaluate(() => [...document.querySelectorAll('#pedList li')].map(l => l.textContent));
 
@@ -59,7 +59,7 @@ try {
   eq(await halves(), 1, 'the carrier mother is half shaded');
   eq(await options('cg'), ['BB', 'Bb', 'BY', 'bY'], '"Add a child" offers exactly what the cross can give');
   eq(await page.evaluate(() => document.querySelectorAll('[data-sim-control="cs"]').length), 0, 'x-linked: no sex choice, the genotype decides');
-  for (const g of ['BB', 'Bb', 'BY', 'bY']) { await page.check(`[data-sim-control="cg"] input[value="${g}"]`); await press('addKid'); }
+  for (const g of ['BB', 'Bb', 'BY', 'bY']) { await page.selectOption('[data-sim-control="cg"] select', g); await press('addKid'); }
   await settle(page, 50);
   eq(await nodes(), ['I-1', 'I-2', 'II-1', 'II-2', 'II-3', 'II-4'], 'four children numbered II-1 to II-4');
   eq(await shapes(), ['circle:empty', 'rect:empty', 'circle:empty', 'circle:empty', 'rect:empty', 'rect:full'], 'daughters are circles, sons squares; only the son with the deficiency is filled');
@@ -68,17 +68,17 @@ try {
   ok((await labels()).includes('II-2, female, typical vision, carrier, X capital B, X lowercase b'), 'a screen reader gets each person in words: ' + (await labels())[3]);
   /* the partner for generation III is the teacher's choice, and fits the child's sex */
   eq(await options('pj'), ['0', '1', '2', '3'], 'any child can be given a partner');
-  await page.check('[data-sim-control="pj"] input[value="1"]');
+  await page.selectOption('[data-sim-control="pj"] select', '1');
   eq(await options('pg'), ['BY', 'bY'], 'a daughter’s partner is a man');
-  await page.check('[data-sim-control="pj"] input[value="3"]');
+  await page.selectOption('[data-sim-control="pj"] select', '3');
   eq(await options('pg'), ['BB', 'Bb', 'bb'], 'a son’s partner is a woman');
-  await page.check('[data-sim-control="pj"] input[value="1"]');
-  await page.check('[data-sim-control="pg"] input[value="bY"]');
+  await page.selectOption('[data-sim-control="pj"] select', '1');
+  await page.selectOption('[data-sim-control="pg"] select', 'bY');
   await press('addPartner'); await settle(page, 50);
   eq(await nodes(), ['I-1', 'I-2', 'II-1', 'II-2', 'II-3', 'II-4', 'II-5'], 'the partner is numbered next to II-2');
   eq(await page.evaluate(() => document.querySelectorAll('[data-sim-control="addPartner"]').length), 0, 'the partner control is gone once there is a partner (no control for what is not there)');
   eq(await options('gg'), ['Bb', 'bb', 'BY', 'bY'], 'the couple’s children are only what their cross gives (X^B X^b x X^b Y)');
-  for (const g of ['bb', 'bY']) { await page.check(`[data-sim-control="gg"] input[value="${g}"]`); await press('addGrand'); }
+  for (const g of ['bb', 'bY']) { await page.selectOption('[data-sim-control="gg"] select', g); await press('addGrand'); }
   eq((await nodes()).slice(-2), ['III-1', 'III-2'], 'generation III is numbered III-1, III-2');
   /* undo, one addition at a time */
   const before = await nodes();
@@ -95,11 +95,11 @@ try {
   await settle(page, 80);
   eq(await options('cg'), ['Ai', 'Bi', 'AB', 'ii'], 'ABO Ai x Bi can give four genotypes');
   eq(await options('cs'), ['F', 'M'], 'autosomal: the teacher picks circle or square');
-  await page.check('[data-sim-control="cg"] input[value="AB"]');
-  await page.check('[data-sim-control="cs"] input[value="M"]');
+  await page.selectOption('[data-sim-control="cg"] select', 'AB');
+  await page.selectOption('[data-sim-control="cs"] select', 'M');
   await press('addKid');
-  await page.check('[data-sim-control="cg"] input[value="ii"]');
-  await page.check('[data-sim-control="cs"] input[value="F"]');
+  await page.selectOption('[data-sim-control="cg"] select', 'ii');
+  await page.selectOption('[data-sim-control="cs"] select', 'F');
   await press('addKid');
   eq(await shapes(), ['circle:empty', 'rect:empty', 'rect:full', 'circle:empty'], 'type AB is the shaded type; O is not');
   eq(await halves(), 0, 'no half shading outside x-linked: nothing is a carrier here');
@@ -107,7 +107,7 @@ try {
   eq(words, ['type A', 'type B', 'type AB', 'type O'], 'every symbol is labelled with its blood type');
   const legend = await page.evaluate(() => [...document.querySelectorAll('#pedSvg text')].map(t => t.textContent).filter(t => /both alleles show|A, B or O|female|male/.test(t)));
   eq(legend, ['female', 'male', 'type AB: both alleles show', 'type A, B or O'], 'the legend says what is shaded');
-  await page.check('[data-sim-control="pj"] input[value="0"]');
+  await page.selectOption('[data-sim-control="pj"] select', '0');
   eq(await options('pg'), ['AA', 'Ai', 'BB', 'Bi', 'AB', 'ii'], 'a partner can be any blood type');
   await cross({ set: 'roan', p1: 'RW', p2: 'WW', view: 'pedigree' });
   await settle(page, 80);
@@ -171,11 +171,62 @@ try {
   eq(page.__blocked, [], 'no offsite request');
   await page.close();
 
+
+  /* ── focus: the control that was pressed keeps it, or its natural neighbour when it goes away ── */
+  await cross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'pedigree' });
+  await settle(page, 80);
+  const active = () => page.evaluate(() => { const a = document.activeElement; const w = a && a.closest && a.closest('[data-sim-control]'); return w ? w.getAttribute('data-sim-control') : (a ? a.tagName : ''); });
+  let lost = 0, presses = 0;
+  const pressKeep = async (id, expect) => { await page.focus(`[data-sim-control="${id}"] button`); await page.keyboard.press('Enter'); await settle(page, 20); presses++; const a = await active(); if (a !== (expect || id)) { lost++; console.log('  focus after', id, 'is', a); } };
+  for (let i = 0; i < 4; i++) await pressKeep('addKid');
+  await page.selectOption('[data-sim-control="pj"] select', '1');
+  await page.focus('[data-sim-control="pj"] select'); await page.keyboard.press('ArrowDown'); await settle(page, 20);
+  eq(await active(), 'pj', 'arrowing in "Partner for" keeps the focus in it');
+  await pressKeep('addPartner', 'gg');
+  for (let i = 0; i < 3; i++) await pressKeep('addGrand');
+  for (let i = 0; i < 8; i++) await pressKeep('undo', i === 7 ? 'cg' : 'undo');
+  eq([lost, presses], [0, 16], 'sixteen presses of Add, Partner and Undo: none loses the focus');
+
+  /* ── the controls are the first thing beside the drawing; readouts that do not apply are left out ── */
+  await cross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'pedigree', ped: { kids: [{ g: 'BB', sex: 'F' }, { g: 'Bb', sex: 'F' }], pj: -1, pg: '', grand: [], log: ['k', 'k'] } });
+  await settle(page, 80);
+  const lay = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return { holder: r('pedHolder').top, box: r('pedBox').top, out: getComputedStyle(document.getElementById('outHolder')).display, words: r('words').top }; });
+  ok(lay.out === 'none', 'the readouts (all dashes in a pedigree) are left out of the pedigree view');
+  ok(lay.holder <= lay.words + 70, 'the pedigree controls come first in the column: ' + JSON.stringify(lay));
+  /* the legend is clear of the last labels */
+  const gap = await page.evaluate(() => {
+    const svg = document.getElementById('pedSvg'); const labels = [...svg.querySelectorAll('text')].filter(t => !t.closest('.none') && /^(typical|carrier|affected)$/.test(t.textContent));
+    const key = svg.querySelector('.pn-key').getBoundingClientRect();
+    return key.top - Math.max(...labels.map(t => t.getBoundingClientRect().bottom));
+  });
+  ok(gap >= 14, 'the legend stands clear of the last labels (' + Math.round(gap) + 'px)');
+
+  /* ── a question that loads its own cross does not wipe a built pedigree ── */
+  await cross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'pedigree', ped: { kids: [{ g: 'BB', sex: 'F' }, { g: 'bY', sex: 'M' }], pj: -1, pg: '', grand: [], log: ['k', 'k'] } });
+  await page.evaluate(() => window.gate.show('bloodkids'));
+  eq(await page.evaluate(() => window.pn.state.set), 'abo', 'the question loads its own cross');
+  await page.click('.sim-predict [data-sim-part="close"]'); await settle(page, 80);
+  eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.view, window.pn.state.ped.kids.map(k => k.g)]), ['xlinked', 'pedigree', ['BB', 'bY']], 'closing the question puts the pedigree back');
+
+  /* ── the snapshot in the pedigree view is the pedigree, with its legend, inside its picture ── */
+  const sn = await page.evaluate(() => {
+    const svg = window.pn.buildSnapshot(), vb = svg.viewBox.baseVal, bad = [];
+    [...svg.querySelectorAll('text')].forEach(t => { const b = t.getBBox(); if (b.x + b.width > vb.width + 1 || b.x < -1 || b.y + b.height > vb.height + 1) bad.push(t.textContent); });
+    return { texts: [...svg.querySelectorAll('text')].map(t => t.textContent), bad, people: svg.querySelectorAll('.pn-person').length };
+  });
+  ok(sn.texts.includes('affected: color vision deficiency') && sn.texts.includes('I-1') && sn.people >= 4, 'the snapshot is the pedigree and its legend');
+  eq(sn.bad, [], 'and nothing in it is cut off');
+  const dl = page.waitForEvent('download');
+  await page.click('#shot');
+  eq((await dl).suggestedFilename(), 'punnett-pedigree-Bb-x-BY.png', 'saved as a pedigree');
+  await cross({ set: 'xlinked', p1: 'Bb', p2: 'BY', view: 'square' });
+
   /* ── every word 24px or more, inside the window, at the fullest pedigree ── */
   const FULL = {
     xlinked: { set: 'xlinked', p1: 'Bb', p2: 'BY', filled: false, view: 'pedigree', ped: { kids: [{ g: 'BB', sex: 'F' }, { g: 'Bb', sex: 'F' }, { g: 'BY', sex: 'M' }, { g: 'bY', sex: 'M' }], pj: 1, pg: 'bY', grand: [{ g: 'Bb', sex: 'F' }, { g: 'bY', sex: 'M' }, { g: 'bb', sex: 'F' }, { g: 'BY', sex: 'M' }], log: [] } },
     abo: { set: 'abo', p1: 'Ai', p2: 'Bi', filled: false, view: 'pedigree', ped: { kids: [{ g: 'Ai', sex: 'F' }, { g: 'AB', sex: 'M' }, { g: 'ii', sex: 'F' }, { g: 'Bi', sex: 'M' }], pj: 3, pg: 'AB', grand: [{ g: 'AB', sex: 'F' }, { g: 'Bi', sex: 'M' }, { g: 'AA', sex: 'F' }, { g: 'BB', sex: 'M' }], log: [] } },
     roan: { set: 'roan', p1: 'RW', p2: 'RW', filled: false, view: 'pedigree', ped: { kids: [{ g: 'RR', sex: 'F' }, { g: 'RW', sex: 'M' }, { g: 'WW', sex: 'F' }, { g: 'RW', sex: 'M' }], pj: 0, pg: 'WW', grand: [{ g: 'RW', sex: 'F' }, { g: 'WW', sex: 'M' }], log: [] } },
+    partnering: { set: 'xlinked', p1: 'Bb', p2: 'BY', filled: false, view: 'pedigree', ped: { kids: [{ g: 'BB', sex: 'F' }, { g: 'Bb', sex: 'F' }, { g: 'BY', sex: 'M' }], pj: -1, pg: '', grand: [], log: [] } },
     short: { set: 'xlinked', p1: 'Bb', p2: 'BY', filled: false, view: 'pedigree', ped: { kids: [], pj: -1, pg: '', grand: [], log: [] } }
   };
   for (const [w, h] of [[1280, 720], [1024, 768]]) {
@@ -187,6 +238,8 @@ try {
       const r = await stageReport(p), f = await fitReport(p);
       eq([r.small, r.outside, r.overlap], [[], [], []], `${w}x${h} ${name} pedigree: every word 24px or more, inside its box, clear of the others (${r.words} words)`);
       eq(f.bad, [], `${w}x${h} ${name} pedigree: the whole stage is inside the fullscreen window`);
+      const pr = await p.evaluate(() => { const r = document.getElementById('pedHolder').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight, Math.round(r.right), innerWidth]; });
+      ok(pr[0] >= 0 && pr[1] <= pr[2] && pr[3] <= pr[4], `${w}x${h} ${name} pedigree: the controls panel is whole in the window beside the drawing ${JSON.stringify(pr)}`);
       await p.evaluate(() => { if (document.fullscreenElement) return document.exitFullscreen(); if (window.mounted.stage.exit) window.mounted.stage.exit(); });
       await settle(p, 150);
     }
@@ -198,6 +251,10 @@ try {
   await np.goto(URL_PAGE); await settle(np, 300);
   await np.evaluate(c => window.pn.setCross(c), FULL.xlinked); await settle(np, 200);
   eq(await np.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, '360px wide with a full pedigree: the page does not scroll sideways');
+  const rn = await stageReport(np);
+  eq(rn.overlap, [], '360px wide with a full pedigree: no label sits on another (the drawing scrolls in its own box)');
+  const near = await np.evaluate(() => { const b = document.getElementById('pedBox').getBoundingClientRect(), h = document.getElementById('pedHolder').getBoundingClientRect(); return h.top - b.bottom; });
+  ok(near >= 0 && near < 200, '360px wide: the controls come right after the drawing (' + Math.round(near) + 'px)');
   await np.close();
 } finally {
   await browser.close();

@@ -189,7 +189,7 @@ try {
   await page.evaluate(() => window.gate.show('calf'));
   eq(await page.evaluate(() => [window.pn.state.set, window.pn.state.p1, window.pn.state.p2, window.pn.state.filled]), ['roan', 'RR', 'WW', false], 'the calf question sets up a red x white cross, grid empty');
   const calfQ = await page.textContent('.sim-predict [data-sim-part="question"]');
-  eq(calfQ, 'A red cow and a white bull have a calf. Neither coat allele is dominant. What does the calf look like?', 'the calf question');
+  eq(calfQ, 'A red cow and a white bull have a calf. The two coat alleles are codominant. What does the calf look like?', 'the calf question');
   const calfChoices = await page.evaluate(() => [...document.querySelectorAll('.sim-predict [data-sim-choice]')].map(b => b.textContent));
   eq(calfChoices.length, 4, 'four choices');
   ok(!/roan/i.test(calfQ), 'the question does not say the answer');
@@ -302,6 +302,47 @@ try {
   ok(previewPages <= 2, 'the sheet is at most two pages');
   await page.emulateMedia({ media: 'screen' });
 
+
+  /* ── fix pass 1: what a press announces with a question open, genotype words, snapshot, sheet text ── */
+  const liveText = () => page.evaluate(() => document.querySelector('[role="status"]').textContent);
+  for (const q of ['fifth', 'calf', 'bloodkids', 'sons']) {
+    await page.evaluate(i => window.gate.show(i), q);
+    await page.evaluate(() => { document.querySelector('[role="status"]').textContent = ''; });
+    await page.evaluate(() => window.pn.make(20));
+    eq(await liveText(), 'Made 20 offspring.', `${q} open: Make 20 announces that it was made and nothing of the result`);
+    await page.evaluate(() => window.gate.close());
+  }
+  await page.evaluate(() => { window.pn.setCross({ set: 'shape', p1: 'Rr', p2: 'Rr', draws: [] }); window.pn.make(20); });
+  ok(/^Made 20 offspring, draw set \d+: /.test(await liveText()), 'with no question open the announcement still says the result');
+  await setSet('abo', 'AA', 'Bi', {});
+  await page.check('[data-sim-control="p1_0"] input[value="Ai"]');
+  ok(/I A, i/.test(await liveText()) && /type A/.test(await liveText()), 'a parent change that keeps the phenotype says the genotype: ' + await liveText());
+  await page.evaluate(() => window.sheet.render());
+  ok(/I A, i/.test(await page.evaluate(() => document.querySelector('.sim-sheet-title').textContent)), 'and so does the ABO sheet title');
+  eq(await page.evaluate(() => { window.gate.show('fraction') ; return document.querySelector('.sim-predict [data-sim-part="question"]').textContent.includes('I A, i'); }), true, 'and the ABO question');
+  await page.evaluate(() => window.gate.close());
+  for (const [set, a, b, has] of [['roan', 'RW', 'RW', false], ['abo', 'Ai', 'Bi', false], ['xlinked', 'Bb', 'BY', true]]) {
+    await setSet(set, a, b, {});
+    await page.evaluate(() => window.sheet.render());
+    const txt = await page.evaluate(() => [...document.querySelectorAll('#printArea .sim-sheet-h')].map(h => h.textContent).join(' | '));
+    eq(/the Y is the second/.test(txt), has, `${set}: the "(for a father, the Y is the second)" note is on the x-linked sheet only`);
+  }
+  /* the snapshot: every text inside its picture, every set, the worst crosses */
+  const snaps = await page.evaluate(async () => {
+    const bad = [];
+    const cases = [['shape', 'Rr', 'Rr'], ['two', 'RrYy', 'RrYy'], ['snap', 'Rr', 'Rr'], ['colour', 'Yy', 'Yy'], ['flower', 'Pp', 'Pp'], ['roan', 'RW', 'RW'], ['roan', 'RR', 'WW'],
+      ['abo', 'Ai', 'Bi'], ['abo', 'AB', 'AB'], ['xlinked', 'Bb', 'bY'], ['xlinked', 'Bb', 'BY'], ['xlinked', 'bb', 'BY']];
+    for (const [set, a, b] of cases) for (const n of [0, 100]) {
+      window.pn.setCross({ set, p1: a, p2: b, filled: true, draws: n ? [{ seed: 4, n }] : [] });
+      const svg = window.pn.buildSnapshot(), vb = svg.viewBox.baseVal;
+      [...svg.querySelectorAll('text')].forEach(t => { const bb = t.getBBox(); if (bb.x + bb.width > vb.width - 2 || bb.x < 0 || bb.y + bb.height > vb.height || bb.y < 0) bad.push(`${set} ${a}x${b} n=${n}: ${t.textContent.slice(0, 40)} right ${Math.round(bb.x + bb.width)} bottom ${Math.round(bb.y + bb.height)}`); });
+    }
+    return bad;
+  });
+  eq(snaps, [], 'the snapshot of every set keeps its title, key and lines inside the picture');
+  await setSet('xlinked', 'Bb', 'BY', { draws: [{ seed: 4, n: 20 }] });
+  ok((await page.evaluate(() => [...window.pn.buildSnapshot().querySelectorAll('text')].map(t => t.textContent))).some(t => /^Expected, all children: /.test(t)), 'the x-linked snapshot says its expected ratio is for all children');
+
   /* ── axe in both themes, nothing stored, nothing offsite ── */
   await setSet('abo', 'Ai', 'Bi', { draws: [{ seed: 4, n: 20 }] });
   eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], 'axe is clean (light), ABO with offspring');
@@ -368,6 +409,33 @@ try {
   }
   async function reveal2(p) { await p.click('.sim-predict button:has-text("Reveal the answer")'); await settle(p, 100); }
 
+  }
+
+  if (want('allfit')) {
+    /* every pair of every newer set, after Make 1, 20 and 100, then with a question open and answered: the stage and what the class reads inside the window */
+    const SETPAIRS = { roan: [['RR', 'RW', 'WW'], ['RR', 'RW', 'WW']], abo: [['AA', 'Ai', 'BB', 'Bi', 'AB', 'ii'], ['AA', 'Ai', 'BB', 'Bi', 'AB', 'ii']], xlinked: [['BB', 'Bb', 'bb'], ['BY', 'bY']] };
+    for (const [w, h] of [[1280, 720], [1024, 768]]) {
+      const p = await prepPage(browser, BASE, { width: w, height: h });
+      await p.goto(URL_PAGE); await settle(p, 300);
+      await p.click('#full'); await settle(p, 250);
+      const bad = [];
+      for (const [set, [ms, fs]] of Object.entries(SETPAIRS)) for (const a of ms) for (const b of fs) {
+        for (const n of [1, 20, 100]) {
+          await p.evaluate(c => window.pn.setCross(c), { set, p1: a, p2: b, filled: true, draws: [{ seed: 3, n }] });
+          const r = await stageReport(p), f = await fitReport(p);
+          if (r.small.length || r.outside.length || r.overlap.length || f.bad.length) bad.push(`${set} ${a}x${b} Make ${n}: ${JSON.stringify([r.small, r.outside, r.overlap, f.bad]).slice(0, 200)}`);
+        }
+        await p.evaluate(c => { window.pn.setCross(c); window.gate.show('fraction'); }, { set, p1: a, p2: b, filled: false, draws: [] });
+        let f = await fitReport(p);
+        await p.click('.sim-predict button:has-text("Reveal the answer")'); await settle(p, 30);
+        f = await fitReport(p);
+        const r2 = await stageReport(p);
+        if (f.bad.length || r2.small.length || r2.outside.length || r2.overlap.length) bad.push(`${set} ${a}x${b} answered: ${JSON.stringify([f.bad, r2.small, r2.outside, r2.overlap]).slice(0, 200)}`);
+        await p.evaluate(() => window.gate.close());
+      }
+      eq(bad, [], `${w}x${h} fullscreen: every pair of every newer set, after Make 1, 20 and 100 and with a question open and answered, fits and reads at 24px`);
+      await p.close();
+    }
   }
 
   if (want('360')) {

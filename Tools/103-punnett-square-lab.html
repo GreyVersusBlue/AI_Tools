@@ -124,13 +124,13 @@
   /* on the bigger stage the raised letter is 24px too, so the base letter is 30px */
   .pn-big .pn-gt { font-size: calc(var(--pn-fs) * 1.25); line-height: 1; }
   .pn-big .pn-al sup { font-size: 0.8em; top: -0.45em; }
-  .pn-exp { text-align: left; padding-top: 0.3em; }
+  .pn-exp { text-align: left; padding-top: 0.25em; }
   .pn-big .pn-exp, .pn-big .pn-tally { line-height: 1.3; }
-  .pn-exp p { margin: 0 0 0.3em; }
+  .pn-exp p { margin: 0 0 0.15em; }
   .pn-exp strong { font-weight: 700; }
   .pn-scene.pn-big { display: grid; grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: "par par" "grid exp" "tally tally" "dots dots" "cap cap" "vary vary";
-    --pn-fs: min(24px, 3.52cqw); font-size: var(--pn-fs); line-height: 1.2; gap: 6px 16px; padding: 8px 14px 10px; align-content: start; }
+    --pn-fs: min(24px, 3.52cqw); font-size: var(--pn-fs); line-height: 1.2; gap: 4px 16px; padding: 4px 14px 6px; align-content: start; }
   .pn-big .pn-left, .pn-big .pn-right { display: contents; }
   .pn-big .pn-right > h2, .pn-big #barSvg, .pn-big #gridNote { display: none; }
   .pn-big .pn-parents { grid-area: par; margin: 0; gap: 0.5em; align-items: stretch; }
@@ -143,12 +143,12 @@
   .pn-big #grid { grid-area: grid; margin: 0; }
   .pn-big .pn-grid caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .pn-big .pn-grid th { font-size: 1.05em; padding: 0.05em 0.3em; }
-  .pn-big .pn-grid td, .pn-big .pn-grid.pn-4 td { width: 4em; height: 3em; padding: 0.05em; }
-  .pn-big .pn-cell svg { width: 1.3em; height: 1.3em; margin-bottom: 0; }
+  .pn-big .pn-grid td, .pn-big .pn-grid.pn-4 td { width: 4em; height: 3.2em; padding: 0.05em; }
+  .pn-big .pn-cell svg { width: 1.3em; height: 1.3em; margin-bottom: 0.18em; }
   .pn-big .pn-cell-geno { font-size: 1em; }
   .pn-big #expBlock { grid-area: exp; font-size: 1em; align-self: center; }
   .pn-big #tally { grid-area: tally; font-size: 1em; }
-  .pn-big .pn-tally th, .pn-big .pn-tally td { padding: 0.2em 0.3em 0.08em; }
+  .pn-big .pn-tally th, .pn-big .pn-tally td { padding: 0.36em 0.3em 0.08em; }
   .pn-big .pn-tally thead th { font-size: 1em; }
   .pn-big .pn-tally td svg { width: 1.1em; height: 1.1em; }
   .pn-big #dots { grid-area: dots; }
@@ -165,8 +165,20 @@
   }
   /* the pedigree: its own view of the stage (WS10 part 3) */
   .pn-ped { padding: 6px 10px 8px; }
-  .pn-ped svg { display: block; width: 100%; height: auto; }
+  .pn-ped { overflow-x: auto; }
+  .pn-ped svg { display: block; max-width: none; }
   .pn-ped svg text { font-family: inherit; }
+  .pn-pedctl { margin: 0; padding: 0.4rem 0.7rem 0.6rem; border: 1px solid var(--line-strong); border-radius: 8px; }
+  .pn-pedctl legend { font-weight: 700; padding: 0 0.3rem; }
+  .pn-gl { margin: 0.2rem 0; font-weight: 700; }
+  .pn-fld { margin: 0.15rem 0; display: flex; flex-direction: column; gap: 0.1rem; }
+  .pn-sel { min-height: 44px; font-size: 1rem; width: 100%; box-sizing: border-box; }
+  .pn-fld .sim-btn { align-self: flex-start; }
+  .pn-why { margin: 0; font-size: 0.9rem; color: var(--muted); }
+  /* the pedigree view: its controls come first beside the drawing, and the readouts that do not apply to it are left out */
+  .pn-pedside #pedHolder { order: -2; }
+  .pn-pedside #viewHolder { order: -1; }
+  .pn-pedside #outHolder { display: none; }
   .pn-sheet-ped { break-inside: avoid; margin-top: 0.15in; }
 
   /* the SVGs the snapshot and the print are made from: laid out, off screen */
@@ -347,6 +359,7 @@
   function crossWords() {
     if (!big()) return crossText();
     if (kindNow() === 'xlinked') return plainParent(state.p1) + ' × ' + plainParent(state.p2);
+    if (kindNow() === 'multiple') return M.describe(state.p1, state.set) + ' (' + M.spoken(state.p1, state.set) + ') × ' + M.describe(state.p2, state.set) + ' (' + M.spoken(state.p2, state.set) + ')';
     return M.describe(state.p1, state.set, 'parent') + ' × ' + M.describe(state.p2, state.set, 'parent');
   }
   /* a parent said in plain words (x-linked: 'carrier mother', 'father with typical vision') */
@@ -555,7 +568,7 @@
       parentPanel = window.parentPanel = SimKit.controls($('parentHolder'), newParentSpecs(), { legend: 'Parents' });
       parentPanel.onChange(function () {
         var v = parentPanel.values();
-        setCross({ set: state.set, p1: v.p1_0, p2: v.p2_0 }, 'Now crossing ' + M.describe(v.p1_0, state.set, 'parent') + ' with ' + M.describe(v.p2_0, state.set, 'parent') + '.');
+        setCross({ set: state.set, p1: v.p1_0, p2: v.p2_0 }, 'Now crossing ' + M.describe(v.p1_0, state.set, 'parent') + ' (' + M.spoken(v.p1_0, state.set) + ') with ' + M.describe(v.p2_0, state.set, 'parent') + ' (' + M.spoken(v.p2_0, state.set) + ').');
       });
       return;
     }
@@ -722,6 +735,12 @@
     if (parts.indexOf('white') >= 0) return FILL.white;
     return parts[0] === 'wrinkled' ? '#c7aa6c' : FILL.seed;
   }
+  /* shrink a text to fit `maxW` px if it would run past it (measured; the text must be in the document) */
+  function fitText(t, maxW) {
+    if (!t.getComputedTextLength) return;
+    var w = t.getComputedTextLength();
+    if (w > maxW && w > 0) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * maxW / w).toFixed(2) + 'px';
+  }
   function drawBar(g, x0, y0, w, opts) {
     var c = cross(), obs = M.tally(children, state.set), order = M.phenotypeOrder(state.set), paper = opts && opts.paper;
     var rows = [];
@@ -766,6 +785,7 @@
       segMarks(g, ph, gx, gy, 26, 20, paper);
       var tt = el('text', { x: gx + 34, y: gy + 10, 'dominant-baseline': 'central' }, g, word(ph));
       if (paper) tt.style.fill = '#000';
+      if (opts && opts.maxRight) fitText(tt, opts.maxRight - (gx + 34));
     });
     return ky + Math.ceil(order.length / cols) * 28;
   }
@@ -821,6 +841,7 @@
     outs.setText('observed', n ? observedText(obs) : '–');
     var last = state.draws[state.draws.length - 1];
     outs.setText('drawSet', last ? '#' + last.seed : '–');
+    $('vary').textContent = big() ? 'Small samples vary; bigger ones come closer.' : 'Small samples vary. Bigger samples usually come closer to the ratio, but not always exactly.';
     $('vary').hidden = !(n > 0 && n < 40);
     [['make1', 1], ['make20', 20], ['make100', 100]].forEach(function (p) {
       $(p[0]).disabled = n + p[1] > MAX_OFFSPRING || state.draws.length >= MAX_PRESSES;
@@ -901,6 +922,7 @@
     state.set = next.set; state.p1 = next.p1; state.p2 = next.p2;
     state.filled = !!next.filled;
     state.draws = next.draws ? next.draws.slice() : [];
+    if (!asking) pedStash = null;
     state.ped = next.ped || emptyPed();
     state.view = hasPed(next.set) && (next.view || state.view) === 'pedigree' ? 'pedigree' : 'square';
     remake();
@@ -946,6 +968,8 @@
     children = children.concat(made);
     lastNew = n;
     render();
+    /* a question that is open and not revealed: say that it was made, and nothing of what came out */
+    if (gate && gate.open !== null && !gate.revealed) { live.announce('Made ' + n + ' offspring.'); return true; }
     var t = M.tally(made, state.set);
     live.announce('Made ' + n + (n === 1 ? ' offspring: ' : ' offspring, draw set ' + seed + ': ') +
       M.phenotypeOrder(state.set).filter(function (ph) { return t.phenotypes[ph]; }).map(function (ph) { return t.phenotypes[ph] + ' ' + word(ph); }).join(', ') +
@@ -960,7 +984,7 @@
   $('clear').addEventListener('click', clearOffspring);
 
   /* ── the prediction: the grid stays empty until a Reveal ── */
-  var gate = null, asking = false;
+  var gate = null, asking = false, pedStash = null;
   var ONE = [{ id: '0', label: '0' }, { id: '1/4', label: '1/4' }, { id: '1/2', label: '1/2' }, { id: '3/4', label: '3/4' }, { id: '1', label: 'All of them' }];
   var TWO = [{ id: '0', label: '0' }, { id: '1/16', label: '1/16' }, { id: '1/8', label: '1/8' }, { id: '1/4', label: '1/4' }, { id: '1/2', label: '1/2' }, { id: '1', label: 'All of them' }];
   function targetShare() {
@@ -1001,7 +1025,7 @@
       { id: 'kinds', question: 'RR × rr: how many different genotypes will the offspring have?',
         choices: [{ id: '1', label: 'One' }, { id: '2', label: 'Two' }, { id: '3', label: 'Three' }, { id: '4', label: 'Four' }], answer: '1',
         explain: 'One. Every offspring gets R from the RR parent and r from the rr parent, so every one is Rr (and round).' },
-      { id: 'calf', question: 'A red cow and a white bull have a calf. Neither coat allele is dominant. What does the calf look like?',
+      { id: 'calf', question: 'A red cow and a white bull have a calf. The two coat alleles are codominant. What does the calf look like?',
         choices: [{ id: 'pink', label: 'Pink, a blend of the two' }, { id: 'red', label: 'Red, as red is dominant' },
           { id: 'roan', label: 'Red and white hairs together' }, { id: 'either', label: 'Red or white, half each' }],
         answer: 'roan',
@@ -1015,12 +1039,14 @@
         choices: [{ id: 'ab', label: 'Only type AB' }, { id: 'ab-o', label: 'Type AB or type O' },
           { id: 'any', label: 'Any of the four types' }, { id: 'a-b', label: 'Type A or type B only' }],
         answer: 'a-b',
-        explain: 'Type A or type B, half each. The O parent gives i. The AB parent gives A or B. So each child has a 1/2 chance of type A (I A and i) and a 1/2 chance of type B (I B and i).' }
+        explain: 'Type A or type B. The type O parent can only give an i allele. The type AB parent gives an A allele or a B allele. So each child has a 1/2 chance of type A and a 1/2 chance of type B.' }
     ],
     hide: [$('results'), outs.el, $('roanNote'), $('aboNote'), $('xNote'), $('pedBox')],
     announcer: live,
     onShow: function (p) {
       asking = true;
+      /* a question that loads its own cross must not lose a pedigree the teacher built: it comes back when the question closes */
+      if (!pedStash && state.ped.kids.length) pedStash = { set: state.set, p1: state.p1, p2: state.p2, filled: state.filled, draws: state.draws.slice(), view: state.view, ped: state.ped };
       if (state.view === 'pedigree') { state.view = 'square'; if (viewPanel) viewPanel.set('view', 'square', { silent: true }); buildPedPanel(); }
       if (p.id === 'fifth') applyPreset('rr-rr', true);
       else if (p.id === 'kinds') applyPreset('pure', true);
@@ -1031,6 +1057,10 @@
       asking = false;
     },
     onReveal: function () { state.filled = true; render(); }
+  });
+  $('side').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-sim-part="close"]') : null;
+    if (b && pedStash) { var st = pedStash; pedStash = null; setCross(st, 'Your pedigree is back.'); }
   });
   function ask() { if (gate.open === null || gate.revealed) gate.next(); }
   $('ask').addEventListener('click', ask);
@@ -1088,23 +1118,37 @@
   }
   function buildSnapshot() {
     var s = $('snapSvg');
+    s.setAttribute('viewBox', '0 0 900 600'); s.removeAttribute('width'); s.removeAttribute('height');
+    if (state.view === 'pedigree' && hasPed(state.set) && state.ped.kids.length) {
+      /* the pedigree view saves the pedigree, legend and all */
+      drawPedigree(s, 900, true);
+      return s;
+    }
     drawGridSvg(s, { x: 20, y: 40, size: 540, filled: state.filled });
     var t = el('text', { x: 20, y: 22, 'dominant-baseline': 'central' }, s, 'Punnett square: ' + crossText() + (big() ? '' : ' (' + M.getSet(state.set).label.replace(/^\w+ traits?: /, '') + ')'));
     t.style.fill = '#000'; t.style.fontSize = '22px'; t.style.fontWeight = '700'; t.style.fontFamily = 'system-ui, sans-serif';
+    fitText(t, 870);
     var bg = el('g', { transform: 'translate(586 70)' }, s);
-    var barEnd = drawBar(bg, 0, 0, 300, { paper: true });
+    var barEnd = drawBar(bg, 0, 0, 300, { paper: true, maxRight: 306 });
     var obs = M.tally(children, state.set);
     var lines = [];
-    if (state.filled) lines.push('Expected: ' + M.ratio(phLabels(cross().phenotypes), M.phenotypeOrder(state.set).map(word)));
+    if (state.filled) lines.push((kindNow() === 'xlinked' ? 'Expected, all children: ' : 'Expected: ') + M.ratio(phLabels(cross().phenotypes), M.phenotypeOrder(state.set).map(word)));
     lines.push(obs.total ? 'Observed of ' + obs.total + ': ' + observedText(obs) : 'No offspring made yet.');
     var y = 70 + barEnd + 34;
     lines.forEach(function (line) {
       var words = line.split(' '), cur = '';
       words.forEach(function (wd) {
-        if ((cur + ' ' + wd).length > 30) { addLine(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd;
+        if ((cur + ' ' + wd).length > 30 || (cur && tooWide(cur + ' ' + wd))) { addLine(cur); cur = wd; } else cur = cur ? cur + ' ' + wd : wd;
       });
       addLine(cur); y += 10;
     });
+    function tooWide(text) {
+      var probe = el('text', { x: 590, y: 0 }, s, text);
+      probe.style.fontSize = '18px'; probe.style.fontFamily = 'system-ui, sans-serif';
+      var w = probe.getComputedTextLength ? probe.getComputedTextLength() : 0;
+      s.removeChild(probe);
+      return w > 300;
+    }
     function addLine(text) {
       var tl = el('text', { x: 590, y: y }, s, text);
       tl.style.fill = '#000'; tl.style.fontSize = '18px'; tl.style.fontFamily = 'system-ui, sans-serif';
@@ -1115,7 +1159,7 @@
   $('shot').addEventListener('click', function () {
     var obs = M.tally(children, state.set);
     SimKit.snapshot.save(buildSnapshot(), {
-      filename: 'punnett-' + state.p1 + '-x-' + state.p2,
+      filename: (state.view === 'pedigree' && state.ped.kids.length ? 'punnett-pedigree-' : 'punnett-') + state.p1 + '-x-' + state.p2,
       caption: obs.total ? 'Draw set #' + state.draws[state.draws.length - 1].seed + ', ' + obs.total + ' offspring' : 'Punnett square ' + crossText(),
       announcer: live
     }).catch(function (err) { live.announce(err.message, { assertive: true }); });
@@ -1205,7 +1249,7 @@
         { label: 'My prediction: what fraction of ' + (kindNow() === 'xlinked' ? 'all the children' : 'the offspring') + ' do you expect ' + (tg.have ? 'to have ' : 'to be ') + tg.words + (big() ? '' : ' (' + tg.genotype + ')') + '? Then fill in every box of the grid and check.', lines: 2 },
         { label: traits.length > 1
           ? 'Make 20 offspring. For each one, each parent flips two coins, one for each gene. For each gene, heads gives the first letter of that parent’s pair, tails the second (for RrYy, the R coin picks R or r and the Y coin picks Y or y). Put one letter from each parent together, then write the offspring’s genotype and phenotype.'
-          : big() ? 'Make 20 offspring. For each one, each parent flips a coin: heads gives the first allele of that parent’s pair (for a father, the Y is the second), tails the second. Put the two alleles together, then write the offspring’s genotype and phenotype.'
+          : big() ? 'Make 20 offspring. For each one, each parent flips a coin: heads gives the first allele of that parent’s pair' + (kindNow() === 'xlinked' ? ' (for a father, the Y is the second)' : '') + ', tails the second. Put the two alleles together, then write the offspring’s genotype and phenotype.'
           : 'Make 20 offspring. For each one, each parent flips a coin: heads gives the first letter of that parent’s pair, tails the second. Put the two letters together, then write the offspring’s genotype and phenotype.', lines: 0 }
       ].concat(kindNow() === 'codominant' ? [{ label: 'Explain how codominance (roan cattle) is different from the incomplete dominance of pink snapdragons.', lines: 2 }] : []),
       tables: [
@@ -1345,7 +1389,7 @@
       pedText(svg, n.x, n.y + S + 100, 24, 'middle', paper).textContent = sym.word;
     });
     /* the legend: wraps, one convention */
-    var lx = 8, ly = L.bottom + 18, items = legendItems();
+    var lx = 8, ly = L.bottom + 40, items = legendItems();
     items.forEach(function (it) {
       var tx = el('text', { x: lx + 40, y: ly + 8, 'font-size': 24 }, svg, it.text);
       tx.style.fill = ink;
@@ -1368,9 +1412,10 @@
   function renderPedBox() {
     var box = $('pedBox'), on = state.view === 'pedigree' && hasPed(state.set);
     box.hidden = !on;
+    $('side').classList.toggle('pn-pedside', on);
     $('stage').querySelector('.pn-scene').hidden = on;
     if (!on) return;
-    var W = Math.max(480, Math.floor($('pedBox').clientWidth - 20));
+    var W = Math.max(700, Math.floor($('pedBox').clientWidth - 20));
     drawPedigree($('pedSvg'), W, false);
     var ul = $('pedList'); while (ul.firstChild) ul.removeChild(ul.firstChild);
     pedWords().forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
@@ -1399,47 +1444,85 @@
     render();
     live.announce(state.view === 'pedigree' ? 'Pedigree view. Add children the cross can give.' : 'Punnett square view.');
   }
+  /* The pedigree's controls: plain selects and buttons in a short column (a radio list for every child would be
+     taller than the window). Built again after each change; the control that had focus keeps it, or its next
+     neighbour when it goes away (the partner button once the partner is added). */
+  var FOCUS_NEXT = { addPartner: 'gg', pj: 'pg', pg: 'addPartner' };
+  function pedField(box, id, label, options, value, onChange) {
+    var w = document.createElement('div'); w.className = 'pn-fld'; w.setAttribute('data-sim-control', id);
+    var l = document.createElement('label'); l.textContent = label; l.setAttribute('for', 'pn-f-' + id);
+    var sel = document.createElement('select'); sel.id = 'pn-f-' + id; sel.className = 'pn-sel';
+    options.forEach(function (o) { var op = document.createElement('option'); op.value = o.value; op.textContent = o.label; sel.appendChild(op); });
+    sel.value = value;
+    sel.addEventListener('change', function () { onChange(sel.value); });
+    w.appendChild(l); w.appendChild(sel); box.appendChild(w);
+    return sel;
+  }
+  function pedButton(box, id, label, fn, why) {
+    var w = document.createElement('div'); w.className = 'pn-fld'; w.setAttribute('data-sim-control', id);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'sim-btn'; b.textContent = label;
+    b.addEventListener('click', fn);
+    if (why) { b.disabled = true; b.setAttribute('aria-describedby', 'pn-why-' + id); var y = document.createElement('p'); y.id = 'pn-why-' + id; y.className = 'pn-why'; y.textContent = why; w.appendChild(b); w.appendChild(y); }
+    else w.appendChild(b);
+    box.appendChild(w);
+    return b;
+  }
+  function pedGroup(box, title) { var g = document.createElement('div'); g.className = 'pn-grp'; var h = document.createElement('p'); h.className = 'pn-gl'; h.textContent = title; g.appendChild(h); box.appendChild(g); return g; }
   function buildPedPanel() {
-    if (pedPanel) { pedPanel.destroy(); pedPanel = null; }
-    $('pedHolder').textContent = '';
+    var holder = $('pedHolder');
+    var had = holder.contains(document.activeElement) ? document.activeElement : null;
+    var focusId = had && had.closest('[data-sim-control]') ? had.closest('[data-sim-control]').getAttribute('data-sim-control') : '';
+    holder.textContent = '';
+    pedPanel = null;
     if (state.view !== 'pedigree' || !hasPed(state.set)) return;
-    var ped = state.ped, aut = kindNow() !== 'xlinked', specs = [];
+    var ped = state.ped, aut = kindNow() !== 'xlinked';
+    var fs = document.createElement('fieldset'); fs.className = 'pn-pedctl';
+    var lg = document.createElement('legend'); lg.textContent = 'Pedigree'; fs.appendChild(lg);
+    var SEXES = [{ value: 'F', label: 'Female (circle)' }, { value: 'M', label: 'Male (square)' }];
     var opts = crossOf(state.p1, state.p2).map(function (c) { return { value: c.g, label: childLabel(c.g) }; });
     if (!opts.some(function (o) { return o.value === pedSel.cg; })) pedSel.cg = opts[0].value;
-    var g2 = [{ type: 'choice', id: 'cg', label: 'This child is', value: pedSel.cg, options: opts }];
-    if (aut) g2.push({ type: 'choice', id: 'cs', label: 'Drawn as', value: pedSel.cs, options: [{ value: 'F', label: 'Female (circle)' }, { value: 'M', label: 'Male (square)' }] });
-    g2.push({ type: 'button', id: 'addKid', label: 'Add a child', onClick: function () { addKid(); } });
-    specs.push({ type: 'group', legend: 'Generation II: the children', controls: g2 });
+    var g2 = pedGroup(fs, 'Generation II: the children');
+    pedField(g2, 'cg', 'This child is', opts, pedSel.cg, function (v) { pedSel.cg = v; });
+    if (aut) pedField(g2, 'cs', 'Drawn as', SEXES, pedSel.cs, function (v) { pedSel.cs = v; });
+    pedButton(g2, 'addKid', 'Add a child', function () { addKid(); }, ped.kids.length >= MAX_KIDS ? 'Up to ' + MAX_KIDS + ' children.' : '');
     var hasP = ped.pj >= 0;
     if (!hasP && ped.kids.length) {
       if (pedSel.pj >= ped.kids.length) pedSel.pj = 0;
+      var g3 = pedGroup(fs, 'Generation III: a partner');
       var kopts = ped.kids.map(function (k, i) { return { value: String(i), label: 'II-' + (i + 1) + ' (' + M.pedSymbol(k.g, state.set).word + ')' }; });
-      var kid = ped.kids[pedSel.pj];
-      var popts = M.partnerChoices(kid.g, state.set).map(function (g) { return { value: g, label: partnerLabel(g) }; });
-      if (!popts.some(function (o) { return o.value === pedSel.pg; })) pedSel.pg = popts[0].value;
-      specs.push({ type: 'group', legend: 'Generation III: a partner', controls: [
-        { type: 'choice', id: 'pj', label: 'Partner for', value: String(pedSel.pj), options: kopts },
-        { type: 'choice', id: 'pg', label: 'The partner is', value: pedSel.pg, options: popts },
-        { type: 'button', id: 'addPartner', label: 'Add the partner', onClick: function () { addPartner(); } }] });
+      var popts = function () { return M.partnerChoices(ped.kids[pedSel.pj].g, state.set).map(function (g) { return { value: g, label: partnerLabel(g) }; }); };
+      var po = popts();
+      if (!po.some(function (o) { return o.value === pedSel.pg; })) pedSel.pg = po[0].value;
+      var pgSel;
+      pedField(g3, 'pj', 'Partner for', kopts, String(pedSel.pj), function (v) {
+        pedSel.pj = Number(v);                         // only the partner list changes: the control keeps focus
+        var o2 = popts(); while (pgSel.firstChild) pgSel.removeChild(pgSel.firstChild);
+        o2.forEach(function (o) { var op = document.createElement('option'); op.value = o.value; op.textContent = o.label; pgSel.appendChild(op); });
+        pedSel.pg = o2[0].value; pgSel.value = pedSel.pg;
+      });
+      pgSel = pedField(g3, 'pg', 'The partner is', po, pedSel.pg, function (v) { pedSel.pg = v; });
+      pedButton(g3, 'addPartner', 'Add the partner', function () { addPartner(); });
     }
     if (hasP) {
       var pair = M.mate(ped.kids[ped.pj].g, ped.pg, state.set);
       var gopts = crossOf(pair[0], pair[1]).map(function (c) { return { value: c.g, label: childLabel(c.g) }; });
       if (!gopts.some(function (o) { return o.value === pedSel.gg; })) pedSel.gg = gopts[0].value;
-      var g3 = [{ type: 'choice', id: 'gg', label: 'This child is', value: pedSel.gg, options: gopts }];
-      if (aut) g3.push({ type: 'choice', id: 'gs', label: 'Drawn as', value: pedSel.gs, options: [{ value: 'F', label: 'Female (circle)' }, { value: 'M', label: 'Male (square)' }] });
-      g3.push({ type: 'button', id: 'addGrand', label: 'Add a child of II-' + (ped.pj + 1) + ' and the partner', onClick: function () { addGrand(); } });
-      specs.push({ type: 'group', legend: 'Generation III: their children', controls: g3 });
+      var g4 = pedGroup(fs, 'Generation III: their children');
+      pedField(g4, 'gg', 'This child is', gopts, pedSel.gg, function (v) { pedSel.gg = v; });
+      if (aut) pedField(g4, 'gs', 'Drawn as', SEXES, pedSel.gs, function (v) { pedSel.gs = v; });
+      pedButton(g4, 'addGrand', 'Add a child of II-' + (ped.pj + 1) + ' and the partner', function () { addGrand(); }, ped.grand.length >= MAX_GRAND ? 'Up to ' + MAX_GRAND + ' children here.' : '');
     }
-    specs.push({ type: 'button', id: 'undo', label: 'Undo', onClick: function () { undoPed(); } });
-    pedPanel = SimKit.controls($('pedHolder'), specs, { legend: 'Pedigree' });
-    pedPanel.onChange(function (id, v) {
-      if (id === 'cg') pedSel.cg = v; else if (id === 'cs') pedSel.cs = v; else if (id === 'pg') pedSel.pg = v; else if (id === 'gg') pedSel.gg = v; else if (id === 'gs') pedSel.gs = v;
-      else if (id === 'pj') { pedSel.pj = Number(v); buildPedPanel(); }
-    });
-    if (ped.kids.length >= MAX_KIDS) pedPanel.disable('addKid', true, 'The pedigree holds up to ' + MAX_KIDS + ' children.');
-    if (!ped.log.length) pedPanel.disable('undo', true, 'Nothing to undo yet.');
-    if (hasP && ped.grand.length >= MAX_GRAND) pedPanel.disable('addGrand', true, 'The pedigree holds up to ' + MAX_GRAND + ' children here.');
+    var gu = document.createElement('div'); gu.className = 'pn-grp';
+    pedButton(gu, 'undo', 'Undo', function () { undoPed(); }, ped.log.length ? '' : 'Nothing to undo yet.');
+    fs.appendChild(gu);
+    holder.appendChild(fs);
+    pedPanel = fs;
+    if (focusId) {
+      var target = holder.querySelector('[data-sim-control="' + focusId + '"] select, [data-sim-control="' + focusId + '"] button:not([disabled])')
+        || holder.querySelector('[data-sim-control="' + (FOCUS_NEXT[focusId] || '') + '"] select, [data-sim-control="' + (FOCUS_NEXT[focusId] || '') + '"] button')
+        || holder.querySelector('select, button:not([disabled])');
+      if (target) target.focus();
+    }
   }
   function addKid() {
     var ped = state.ped; if (ped.kids.length >= MAX_KIDS) return;
