@@ -959,7 +959,8 @@
       p: ask,
       n: function () { moveTo(0); },
       q: function () { moveTo(90); },
-      u: function () { moveTo(180); }
+      u: function () { moveTo(180); },
+      t: function () { setView(state.view === 'tides' ? 'phases' : 'tides'); }   // the View select is in the toolbar, which fullscreen does not show
     }
   });
 

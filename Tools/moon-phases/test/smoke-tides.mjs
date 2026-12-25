@@ -232,6 +232,13 @@ try {
     await pg.close();
   }
 
+  /* the T key flips the view (fullscreen shows no toolbar) */
+  await page.evaluate(() => { window.mp.apply(Object.assign({}, window.mp.state, { view: 'tides' })); document.activeElement && document.activeElement.blur(); });
+  await page.keyboard.press('t'); await settle(page, 100);
+  eq((await st()).view, 'phases', 'T flips Tides to Phases');
+  await page.keyboard.press('t'); await settle(page, 100);
+  eq((await st()).view, 'tides', 'and back');
+
   /* ── the label is the answer: veiled with the question, never said ── */
   await page.evaluate(() => window.gate.close());
   await goTides(30);
