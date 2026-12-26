@@ -9595,14 +9595,16 @@ five tools.
 
 #### Major Features
 
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, awaiting verification; (c) is open).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, awaiting verification; (c) is open).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
-  hold; `smoke-snapshot.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
-  prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `ctx.showHeld` (screen only) backs 'Show them anyway'. It stays out of `shareableRoster`, the
+  hold; `smoke-snapshot.mjs`, `smoke-snapshot-ticks.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
+  prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `result.groups` are the questions on the screen and `ctx.include` the ticked ones, for the sheet. It stays out of `shareableRoster`, the
   CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
-  **Open, a tick for the teacher:** a teacher with A/B copies of a class (Duplicate, or the same children typed into two classes) sees the other copy's records as held on every sheet, and so does an advisory drawn from other classes: two ids, one name, and nothing stored says it is one child. A tick on the screen, "This is the same student: count them", off for each student and never kept, would let the teacher decide.
+  **Done, a tick for the teacher (fix pass 4, v1092):** where the stores cannot say whose a record is, the card lists it (name as stored, list, class, dates, what) with a tick, "These are about <name>. Print them too.", off after every print, student, range, reload, Back and change of the records, never kept. Family contacts (068 goes by name) never print without their tick, counted or not. The card no longer sends the teacher to a button of another tool.
+  **Open, under 068:** loading a renamed class ("Load from Name Picker") moves the entries of ANOTHER class's child of the same name to the renamed child. Steps: P1 and P2 each have a Tom Ek; log a contact for P2's; rename P1's to Tom Ekman in 006; load P1 in 068: the entry now says Tom Ekman. 068 keeps no class or id on an entry.
+  **Open, under 123 and 124:** "Update from roster" (123) and "Use this roster" (124) delete the marks of every name that is no longer on the roster without asking (a child renamed in 006's text list gets a new id and loses them). They should say whose marks would go, and ask.
   **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
   **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
   under the same rule (the table in the module's header).

@@ -483,12 +483,14 @@ export const TOOLS = [
       await page.selectOption('#rosterSwitch', 'Period 2 Geography');
       await page.waitForFunction(() => document.querySelectorAll('#snapStudent option').length > 2);
       await page.selectOption('#snapStudent', { label: s.who });
+      if (s.tick) await page.check('#snapBody input[data-tick="contacts"]');      // family contacts print only when ticked
       if (s.notes) await page.check('#snapOutcomes');
     },
     rest: () => document.getElementById('snapPrintArea').children.length + '|' + document.getElementById('snapPrintArea').classList.contains('active'),
     states: [
-      { name: 'a full child: eight absences, eleven missing, seven contacts, a flag that stays on the screen', who: 'Marco Polo', pages: 1 },
-      { name: 'the same child with what was said in family contacts ticked', who: 'Marco Polo', notes: true, pages: 1 },
+      { name: 'a full child: eight absences, eleven missing, seven contacts ticked, a flag that stays on the screen', who: 'Marco Polo', tick: true, pages: 1 },
+      { name: 'the same child, nothing ticked: the contacts are not shown', who: 'Marco Polo', pages: 1 },
+      { name: 'the same child with what was said in family contacts ticked', who: 'Marco Polo', tick: true, notes: true, pages: 1 },
       { name: 'a child with no record in any of them', who: 'Ida B Wells', pages: 1 },
       { name: 'a child whose name another class shares: contacts held back', who: 'Sam Lee', pages: 1 },
     ],
