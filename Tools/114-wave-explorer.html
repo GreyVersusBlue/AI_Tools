@@ -1236,11 +1236,11 @@
         choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'less', label: 'Move the water, but less' }],
         answer: 'add',
         explain: 'Equal distances: the ripples arrive together, crest with crest, so they add. The whole line halfway between the sources is like this.' },
-      { id: 'sCancel', question: 'A spot is half a wavelength farther from one source than from the other. There the ripples:',
+      { id: 'sCancel', question: 'Two sources make ripples in step. A spot is half a wavelength farther from one source than from the other. There the ripples:',
         choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'long', label: 'Make a longer ripple' }],
         answer: 'cancel',
         explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add. P is put on a line where they cancel; the readout says "cancel, or nearly" because P is only as exact as its distances, rounded to a centimeter.' },
-      { id: 'sCount', question: 'Two sources are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
+      { id: 'sCount', question: 'Two sources make ripples in step. They are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
         choices: [{ id: 'more', label: 'Get more' }, { id: 'fewer', label: 'Get fewer' }, { id: 'same', label: 'Stay the same' }],
         answer: 'fewer',
         explain: 'The difference of the two distances is at most the spacing. 3 wavelengths apart: 0, 1, 2 or 3 wavelengths, either way: 7 lines. 1.5 apart: 0 or 1: 3 lines.' }
@@ -1879,7 +1879,7 @@
     pixel: function (x, y) { var c = rfit.ctx, k = rfit.dpr, d = c.getImageData(Math.floor(x / W.SOURCES.W * POOL_W * k), Math.floor(y / W.SOURCES.H * POOL_H * k), 1, 1).data; return [d[0], d[1], d[2]]; },
     palette: function () { return { water: Array.prototype.slice.call(PAL_WATER), avg: Array.prototype.slice.call(PAL_AVG) }; }
   };
-  window.we = { sources: sourcesApi, state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
+  window.we = { sources: sourcesApi, says: pointSays, state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
 
   loop.reset();
   apply(state);

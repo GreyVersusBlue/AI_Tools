@@ -934,6 +934,64 @@ try {
     ok(r.noteAt >= 0 && r.noteAt < 300, `13. the scene's note says it near its top (at character ${r.noteAt})`);
     ok(r.noteRule, '13. the scene\'s note states the same rule');
   }
+
+  /* ── 14. WHICH SOURCE IS WHICH (fix pass 1): the distance to source 1 is measured to the source on the LEFT, on the readout, in the words and on the sheet ── */
+  if (want(14)) {
+    await fresh();
+    const r = await page.evaluate(() => {
+      const bad = [], hyp = (a, b, c, d) => Math.round(Math.hypot(a - c, b - d) * 100) / 100;
+      const norm = s => parseFloat(s.replace(/[^\d.\-]/g, ''));
+      const calls = []; const o = window.live.announce; window.live.announce = function (t, a) { calls.push(t); return o.call(window.live, t, a); };
+      let n = 0;
+      for (const [dT, lT, qx, qy] of [[20, 8, 4.2, 0.8], [20, 8, 1.1, 3.1], [30, 5, 5.5, 2.5], [5, 16, 3.4, 0.4], [14, 9, 0.6, 1.9], [20, 8, 3, 3]]) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10, qx, qy })); window.loop.step(1); n++;
+        const s1 = [3 - dT / 20, 2], s2 = [3 + dT / 20, 2];
+        const rd = id => norm(document.querySelector('[data-sim-readout="' + id + '"] [data-sim-part="value"]').textContent);
+        const e1 = hyp(qx, qy, s1[0], s1[1]), e2 = hyp(qx, qy, s2[0], s2[1]);
+        if (Math.abs(rd('r1') - e1) > 0.0101 || Math.abs(rd('r2') - e2) > 0.0101) bad.push(['readout', dT, lT, qx, qy, rd('r1'), rd('r2'), e1, e2]);
+        if (Math.abs(rd('dr') - Math.abs(rd('r1') - rd('r2'))) > 0.0051) bad.push(['difference', dT, lT, qx, qy]);
+        /* the drawn lines from the sources: the first goes from source 1 (the left one) to P */
+        const L = [...document.querySelectorAll('#dists line.we-b-dist')];
+        if (Math.abs(+L[0].getAttribute('x1') - s1[0] * 100) > 0.6 || Math.abs(+L[1].getAttribute('x1') - s2[0] * 100) > 0.6) bad.push(['drawn distance lines', dT, lT]);
+        /* the announcement */
+        calls.length = 0; window.dispatchEvent(new Event('x'));
+        const says = window.we.says ? window.we.says() : null;
+        if (says) { const mm = /is ([\d.]+) meters from source 1 and ([\d.]+) meters from source 2/.exec(says); if (!mm || Math.abs(+mm[1] - e1) > 0.0101 || Math.abs(+mm[2] - e2) > 0.0101) bad.push(['announcement', says]); }
+      }
+      /* the sheet: every point's cell for source 1 is its distance from the drawn source 1 */
+      for (const [dT, lT] of [[20, 8], [30, 5], [14, 12]]) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10 })); window.sheet.render();
+        const area = document.getElementById('printArea'), svg = area.querySelector('svg.we-pool-svg'), key = area.querySelectorAll('.sim-sheet-data')[1];
+        const circ = [...svg.querySelectorAll('circle')], srcs = circ.filter(c => c.getAttribute('r') === '9').map(c => [(+c.getAttribute('cx') - 30) / 100, (+c.getAttribute('cy') - 12) / 100]);
+        const pts = circ.filter(c => c.getAttribute('r') === '6').map(c => [(+c.getAttribute('cx') - 30) / 100, (+c.getAttribute('cy') - 12) / 100]);
+        const labels = [...svg.querySelectorAll('text')].filter(t => /^[ABCD]$/.test(t.textContent)).map(t => t.textContent);
+        const rows = [...key.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+        if (srcs.length !== 2 || srcs[0][0] >= srcs[1][0]) bad.push(['sheet sources', dT, lT]);
+        pts.forEach((p, i) => {
+          const row = rows.find(r => r[0] === labels[i]);
+          if (!row) { bad.push(['sheet row', dT, lT, labels[i]]); return; }
+          if (Math.abs(+row[1] - hyp(p[0], p[1], srcs[0][0], srcs[0][1])) > 0.0101 || Math.abs(+row[2] - hyp(p[0], p[1], srcs[1][0], srcs[1][1])) > 0.0101) bad.push(['sheet distances', dT, lT, row.join('|')]);
+        });
+        n++;
+      }
+      window.live.announce = o;
+      return { n, bad: bad.slice(0, 4), nbad: bad.length };
+    });
+    eq(r.bad, [], `14. the distance to source 1 is to the left source on the readout, the drawn lines, the words and the sheet (${r.nbad} wrong of ${r.n} settings)`);
+  }
+
+  /* ── 15. ALL THREE QUESTIONS OF THIS SCENE SAY THE SOURCES ARE IN STEP (fix pass 1) ── */
+  if (want(15)) {
+    await fresh();
+    await preset('s1');
+    const qs = [];
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => window.we.ask());
+      qs.push(await page.evaluate(() => [window.gate.open, document.querySelector('#predictHost, .sim-predict') ? document.querySelector('.sim-predict').innerText : '']));
+      await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 40);
+    }
+    for (const [id, t] of qs) ok(/in step/.test(t), `15. the question ${id} says the sources are in step`);
+  }
 } finally {
   await browser.close();
   server.close();
