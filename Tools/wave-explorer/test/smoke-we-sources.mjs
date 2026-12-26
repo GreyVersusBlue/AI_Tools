@@ -561,7 +561,7 @@ try {
         if (kinds[0] === kinds[2] && kinds[1] === kinds[3] && kinds[0] !== kinds[1]) alt++;
         if (new Set(kinds).size === 1) constant++;
         /* the key's sentence counts the lines the page draws */
-        const sent = /That allows (\d+) lines where the ripples add .* and (\d+) where they cancel|only the middle line/.exec(area.querySelector('.we-key').textContent);
+        const sent = /That allows (\d+) lines where the ripples add .* and (\d+) where they cancel|only the middle line/.exec(area.querySelector('.we-key').textContent.replace('That allows one line where', 'That allows 1 lines where'));
         const A = document.querySelector('[data-sim-readout="na"] [data-sim-part="value"]').textContent, C = document.querySelector('[data-sim-readout="nc"] [data-sim-part="value"]').textContent;
         if (!sent) bad.push(['sentence', dT, lT]);
         else if (sent[1] !== undefined && (sent[1] !== A || sent[2] !== C)) bad.push(['counts', dT, lT, sent[0], A, C]);
@@ -727,6 +727,7 @@ try {
           if (b.x0 < 0 || b.y0 < 0 || b.x1 > sc.pool.w || b.y1 > sc.pool.h) bad.push(k + ' outside the pool');
           const own = Math.min(...sc.lines.filter(l => l.kind === k).map(l => dist(b, l.pts) - l.half));
           if (!(own <= touch)) bad.push(k + ' does not touch a line of its own kind (nearest ' + own.toFixed(1) + ')');
+          { const oth = Math.min(1e9, ...sc.lines.filter(l => l.kind === o).map(l => dist(b, l.pts))), mine = Math.max(0, own + 1.75); if (!(oth >= mine * 1.7 && oth >= mine + 8)) bad.push(k + ': its own line is not clearly the nearest (' + mine.toFixed(1) + ' against ' + oth.toFixed(1) + ')'); }
           sc.lines.filter(l => l.kind === o).forEach(l => { const dd = dist(b, l.pts) - l.half; if (dd <= 0) bad.push(k + ' touches a ' + o + ' line (' + dd.toFixed(1) + ')'); });
           sc.sources.forEach((s, i) => { if (gap(b, s.x, s.y) <= s.r) bad.push(k + ' touches source ' + (i + 1)); });
           sc.numbers.forEach((n, i) => { if (overlap(b, n, 0)) bad.push(k + ' touches source number ' + (i + 1)); });

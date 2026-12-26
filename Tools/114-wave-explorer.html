@@ -678,7 +678,7 @@
   function pointSays() {
     var rp = W.readPoint(state.qx, state.qy, state.sd, state.sl);
     return 'Marked point P is ' + two(rp.r1) + ' meters from source 1 and ' + two(rp.r2) + ' meters from source 2. The difference is ' + two(rp.dr) +
-      ' meters, ' + two(rp.dw) + ' wavelengths: the ripples ' + pointLabelWords(rp) + ' there.';
+      ' meters, ' + two(rp.dw) + ' wavelengths: ' + (rp.kind === 'adds' ? 'the ripples add there, or nearly.' : rp.kind === 'cancels' ? 'the ripples cancel there, or nearly.' : 'in between adding and canceling.');
   }
   function drawSources(c) {
     var reduced = SimKit.motion.reduced();
@@ -1124,7 +1124,7 @@
   markPG.addEventListener('keydown', function (ev) {
     if (!/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(ev.key)) return;
     clearTimeout(pKeyTimer);
-    pKeyTimer = setTimeout(function () { pKeyTimer = 0; announcer.announce(asking() ? 'Marked point P moved.' : pointSays()); }, 450);
+    pKeyTimer = setTimeout(function () { pKeyTimer = 0; if (state.scene !== 'sources') return; announcer.announce(asking() ? 'Marked point P moved.' : pointSays()); }, 450);
   });
 
   /* ── the run ── */
@@ -1254,7 +1254,7 @@
       { id: 'sCancel', question: 'Two sources make ripples in step. A spot is half a wavelength farther from one source than from the other. There the ripples:',
         choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'long', label: 'Make a longer ripple' }],
         answer: 'cancel',
-        explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add. P is put on a line where they cancel; the readout says "cancel, or nearly" because P is only as exact as its distances, rounded to a centimeter.' },
+        explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add.' },
       { id: 'sCount', question: 'Two sources make ripples in step. They are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
         choices: [{ id: 'more', label: 'Get more' }, { id: 'fewer', label: 'Get fewer' }, { id: 'same', label: 'Stay the same' }],
         answer: 'fewer',
@@ -1744,7 +1744,8 @@
       pts.map(function (q) { return [q.label, mm(q.read.r1), mm(q.read.r2), mm(q.read.dr), mm(q.read.dw), kindWord(q.read.kind)]; }),
       'The distances, their difference, and what the ripples do at each point (the difference is the larger distance minus the smaller, as shown)',
       ['The sources are ' + d.toFixed(1) + ' m apart, which is ' + (d / lam).toFixed(2) + ' wavelengths, so a spot can be at most that much farther from one source than from the other. '
-        + (bc.cancels > 0 ? 'That allows ' + bc.adds + ' lines where the ripples add (the middle line, always, and ' + (bc.adds - 1) / 2 + ' on each side) and ' + bc.cancels + ' where they cancel.'
+        + (bc.cancels > 0 && bc.adds === 1 ? 'That allows one line where the ripples add (the middle line, always) and ' + bc.cancels + ' where they cancel.'
+          : bc.cancels > 0 ? 'That allows ' + bc.adds + ' lines where the ripples add (the middle line, always, and ' + (bc.adds - 1) / 2 + ' on each side) and ' + bc.cancels + ' where they cancel.'
           : 'That allows only the middle line, where the ripples add, and no line where they cancel.'),
        'What happened, and why: where the ripples add, the water moves the most; where they cancel, a crest meets a trough and the water stays still. Ripples pass through each other and do not bounce off each other. Nothing is lost where they cancel: the energy goes to the places where they add.',
        'The picture draws each ripple the same size everywhere. Real ripples get smaller as they spread, so far from the middle they do not cancel completely.']);

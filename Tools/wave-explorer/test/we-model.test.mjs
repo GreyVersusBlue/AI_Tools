@@ -340,6 +340,7 @@ function check(W, heavy) {
           const b = boxes[k] = { x0: w.x, y0: w.y, x1: w.x + w.w, y1: w.y + w.h }, other = k === 'adds' ? 'cancels' : 'adds'; wN++;
           if (!(nearest(b, by[k]) <= o.touch)) wBad += ` ${d}/${lam} ${k} not at its line;`;
           if (!(nearest(b, by[other]) >= o.clear - 0.5)) wBad += ` ${d}/${lam} ${k} on a ${other} line;`;
+          { const own = nearest(b, by[k]), oth = by[other].length ? nearest(b, by[other]) : 1e9; if (!(oth >= own * 1.8 && oth >= own + 10)) wBad += ` ${d}/${lam} ${k}: its own line is not clearly the nearest (${own.toFixed(0)} against ${oth.toFixed(0)});`; }
           if (b.x0 < 0 || b.y0 < 0 || b.x1 > 600 || b.y1 > 400) wBad += ` ${d}/${lam} ${k} outside;`;
           for (let i = 0; i < 2; i++) { const s = W.sourceAt(i, d), n = r.numbers[i]; if (gap(b, s.x * 100, s.y * 100) < 12) wBad += ` ${d}/${lam} ${k} on source ${i + 1};`; if (b.x0 < n.x + n.w && b.x1 > n.x && b.y0 < n.y + n.h && b.y1 > n.y) wBad += ` ${d}/${lam} ${k} on number ${i + 1};`; }
         }

@@ -408,14 +408,17 @@
   var ANCHOR = { adds: [300, 24], cancels: [300, 384] };
   function wordPlaces(kind, d, lambda, o) {
     var by = lineSets(d, lambda), other = kind === 'adds' ? 'cancels' : 'adds', c = o.clear, w = o.word;
-    var gOther = newGrid(), gRaw = newGrid(), gNear = newGrid();
+    var gOther = newGrid(), gRaw = newGrid(), gNear = newGrid(), gClose = newGrid(), gFar1 = newGrid(), gFar2 = newGrid();
     markPoints(gOther, by[other], c);
     markPoints(gRaw, by[kind], Math.max(2, c - 2)); markNear(gNear, by[kind], o.touch);
+    /* its own line is clearly the nearest: within half of o.touch, no line of the other kind within 1.25 times o.touch; farther from its own, none within twice o.touch */
+    markNear(gClose, by[kind], o.touch / 2); markPoints(gFar1, by[other], o.touch * 1.25); markPoints(gFar2, by[other], o.touch * 2);
     [0, 1].forEach(function (s) { var sp = sourceAt(s, d); markSquare(gOther, sp.x * 100 - 18, sp.y * 100 - 18, sp.x * 100 + 18, sp.y * 100 + 18); });
     (o.avoid || []).forEach(function (b) { markBox(gOther, b, 10); });   /* a word does not stand against a number: '2 adds' would read as a sum */
-    var PO = prefix(gOther), PR = prefix(gRaw), PN = prefix(gNear), out = [], a = ANCHOR[kind];
+    var PO = prefix(gOther), PR = prefix(gRaw), PN = prefix(gNear), PC = prefix(gClose), F1 = prefix(gFar1), F2 = prefix(gFar2), out = [], a = ANCHOR[kind];
     for (var y = 4; y + w.h <= SOURCES.H * 100 - 4; y += CELL) for (var x = 4; x + w.w <= SOURCES.W * 100 - 4; x += CELL) {
       if (!holds(PN, x, y, x + w.w, y + w.h) || holds(PO, x, y, x + w.w, y + w.h)) continue;
+      if (holds(holds(PC, x, y, x + w.w, y + w.h) ? F1 : F2, x, y, x + w.w, y + w.h)) continue;
       var tier = holds(PR, x, y, x + w.w, y + w.h) ? 1 : 0;
       out.push({ x: x, y: y, tier: tier, score: tier * 1e6 + Math.abs(x + w.w / 2 - a[0]) + Math.abs(y + w.h / 2 - a[1]) });
     }
