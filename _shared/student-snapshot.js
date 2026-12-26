@@ -81,7 +81,8 @@
        HELD is said, never guessed: heldCount > 0, the sheet prints one neutral line, keptNote tells the teacher.
        LIMITS, where nothing stored tells two children apart: a row typed over with another child's name after 123, 124
        or 068 was brought up to date (they then hold the new name with the old marks; 123's update also moves the marks of a
-       child who left to a new one of the same name); a typed name whose first owner left no trace anywhere.
+       child who left to a new one of the same name; 068's load renames every entry of a name, a namesake's too); a typed
+       name whose first owner left no trace anywhere.
 
        result = { source, tool, label, href, matchedBy, ambiguous, range, note, summary, columns, rows, total,
                   teacherOnly, ...extra }
@@ -269,7 +270,7 @@
   /* 123 prunes any day older than today - 200 days when its page opens (alc-core prune(), KEEP_DAYS in 123's page);
      the suite pins this number to those two. */
   var ALC_KEEP_DAYS = 200;
-  var NO_ASSIGNMENTS = 'No assignments were found for these dates.';
+  var NO_ASSIGNMENTS = 'No assignments were found under this name for these dates.';
   var NOTHING = 'Nothing was found under this name for these dates.';
 
   var SOURCES = {

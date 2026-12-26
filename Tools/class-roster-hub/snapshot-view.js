@@ -30,7 +30,7 @@
 
   var KEEP_DAYS = 200;
   var NOT_COMPLETE = 'Some records are not shown here. We can go over them together.';
-  var NO_ASSIGNMENTS = 'No assignments were found for these dates.';     // the reader's words, pinned to them by the suite
+  var NO_ASSIGNMENTS = 'No assignments were found under this name for these dates.';     // the reader's words, pinned to them by the suite
   var NO_MARKS = 'No attendance marks were found under this name for these dates.';
   var NO_RECORD = 'Nothing was found under this name for these dates.';
   var NOTHING_AT_ALL = 'Nothing was found under this name in attendance, missing work or family contacts for these dates.';
