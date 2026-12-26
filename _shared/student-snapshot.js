@@ -404,11 +404,12 @@
       s.students.forEach(function (st) { if (isObj(st) && typeof st.id === 'string' && st.id) (by[st.id] || (by[st.id] = [])).push(plain(st.name)); });
       Object.keys(L.ids).forEach(function (id) { if (!by[id]) by[id] = []; });     // marks left under an id the list no longer has
       Object.keys(by).forEach(function (sid) {
-        var names = by[sid], isHis = names.length > 0 && names.every(function (n) { return w.names[normName(n)]; }), typed = nameKeyedId(sid);
+        var names = by[sid], isHis = names.length > 0 && names.every(function (n) { return w.names[normName(n)]; });
         if (names.length && !(L.ids[sid] || names.some(function (n) { return L.toks[tok(n)]; }))) return;
         if (names.length) touched = true;
         if (isHis && sid === w.id) { out.list.push({ name: label, section: s, sid: sid, how: 'id' }); return; }
-        if (isHis && typed && mine && alone(all, w, names[0])) { out.list.push({ name: label, section: s, sid: sid, how: 'name' }); return; }
+        if (isHis && alone(all, w, names[0])) {     // a typed name in a list of his own class: any other row of the name is somebody else
+          out.list.push({ name: label, section: s, sid: sid, how: 'name' }); return; }
         var n = count(s, sid);
         if (n) out.held.push({ name: label, n: n, who: names.filter(function (x) { return !w.names[normName(x)]; })[0] || names[0] || w.display, sid: sid, mine: mine,
           hasOwn: !!(w.id && by[w.id] && by[w.id].length), once: s.students.filter(function (x) { return isObj(x) && normName(x.name) === normName(names[0]); }).length === 1,

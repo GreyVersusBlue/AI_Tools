@@ -5,8 +5,8 @@
 //
 // Pins: the print model never holds a flag, a teacherOnly result, a note that names a class, the text of any
 // note but the 200-day sentence, or a number of a source with something held back ('Some records are not shown here' (the
-// line to a family) instead); a source with no record says so and a child with nothing gets one kind sentence; zero
-// marked days is a gap, not zero absences; caps and '+N more'; the class column only for several sections;
+// line to a family) instead); nothing found is said as that, never as a clean record (no 'No record', no
+// '0 absences'), a child with nothing gets one sentence, every sheet ends with the line 'only what was found'; caps and '+N more'; the class column only for several sections;
 // 'Matched by name'; the screen holds every note, the flags and the 'Show them anyway' offer. Then 3,000 random
 // results with random notes: a held-back source never prints a row. Every rule again against a broken copy.
 // Every name here is invented. Exits 1 on any failure.
@@ -89,16 +89,26 @@ function suite(src) {
   ok(/Nothing is shown for these dates/.test(by(m, 'attendance').keepNote) && !by(m, 'attendance').notComplete, 'print: dates older than 123 keeps are said, not blank');
 
   // nothing / empty
-  const none = (s) => base(s, { matchedBy: null, note: 'No data in X for this student.' });
+  const none = (s) => base(s, { matchedBy: null, note: V.NO_RECORD });
   m = P([flg(), none('attendance'), none('missing'), none('contacts')]);
-  eq([m.nothing, by(m, 'attendance').none], [true, 'No record found.'], 'print: no record says so');
-  ok(/Nothing is recorded for Sam Lee/.test(m.nothingText) && !/zero|clean|no problems/i.test(m.nothingText), 'print: a child with nothing gets one kind sentence');
+  eq([m.nothing, m.sections, m.nothingText], [true, [], 'Nothing was found under this name in attendance, missing work or family contacts for these dates.'], 'print: a child with nothing gets one sentence that is true in every world, and no empty sections');
+  eq(by(P([none('attendance'), mis(), con()]), 'attendance').none, 'Nothing was found under this name for these dates.', 'print: a source with nothing says what was found, not that there is no record');
+  eq([V.FOOT, P([att(), mis(), con()]).foot, m.foot, S([att()]).foot], ['This page shows only what was found under this name. If something seems to be missing, please ask.', V.FOOT, V.FOOT, ''], 'print: every sheet ends with the line, the screen does not');
+  eq(V.NO_RECORD, (() => { const x = {}; x.globalThis = x; vm.createContext(x); vm.runInContext(MOD, x); eq(V.NO_ASSIGNMENTS, x.StudentSnapshot.NO_ASSIGNMENTS, 'the words for no assignment are the reader\'s'); return x.StudentSnapshot.NOTHING; })(), 'the words for nothing are the reader\'s');
+  {
+    const zero = [att({ summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '12']], rows: [], total: 0 }), mis({ summary: [['Missing', '0 assignments'], ['Turned in late', '0 assignments']], rows: [], total: 0 }), con({ summary: [['Contacts', '0 contacts'], ['Follow-ups due now', '0']], rows: [], total: 0 })];
+    const pz = P(zero), sz = S(zero);
+    eq(pz.sections.map(x => x.summary.map(y => y[1])), [['none found', 'none found', 'none found', '12'], ['none found', 'none found'], []], 'print: a total of 0 says what was found');
+    eq(by(pz, 'contacts').none, V.NO_RECORD, 'print: no contact in the dates');
+    eq(sz.sections.map(x => x.summary.map(y => y[1])), [['none found', 'none found', 'none found', '12'], ['none found', 'none found'], ['none found', '0']], 'screen: the same words');
+    ok(!/nothing is recorded|no record|\b0 (absences|tardies|days|assignments|contacts)/i.test(all(pz) + all(sz)), 'print and screen: no word of a clean record');
+  }
   m = P([none('attendance'), none('missing'), con({ ambiguous: true, noteTeacherOnly: true, note: 'x', rows: [], summary: [] })]);
   eq(m.nothing, false, 'print: a held-back source is never "nothing"');
   m = P([att({ summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '0']], rows: [], total: 0 }), mis(), con()]);
-  eq([by(m, 'attendance').summary, by(m, 'attendance').none], [[], 'No attendance was marked for these dates.'], 'print: no marked day is a gap, not zero absences');
+  eq([by(m, 'attendance').summary, by(m, 'attendance').none], [[], 'No attendance marks were found under this name for these dates.'], 'print: no marked day is a gap, not zero absences');
   m = P([att({ summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '12']], rows: [], total: 0 }), mis(), con()]);
-  eq(by(m, 'attendance').summary.length, 4, 'print: zero absences on marked days is a real zero');
+  eq(by(m, 'attendance').summary.length, 4, 'print: marked days and no absence: the numbers stay');
 
   // caps
   const many = n => Array.from({ length: n }, (_, i) => ['Work ' + i, '2026-12-0' + (1 + i % 9), 'P2']);
@@ -107,8 +117,11 @@ function suite(src) {
   m = P([att(), mis({ rows: many(20), total: 20 }), con()], { caps: { attendance: 3, missing: 14, contacts: 1 } });
   eq([by(m, 'missing').rows.length, by(m, 'missing').more, by(m, 'contacts').rows.length], [14, '+6 more', 1], 'print: the sheet\'s own caps (opts.caps) raise or lower the rows, +N more from the total');
   // the screen's own words for where held records are kept (res.keptNote), never on the sheet
-  eq(by(S([att({ heldCount: 1, noteTeacherOnly: true, keptNote: '3 marks for a Tom Ek are kept under A day (copy) and are not counted here.' }), mis(), con()]), 'attendance').notes, ['3 marks for a Tom Ek are kept under A day (copy) and are not counted here.'], 'screen: the held records say where they are kept');
-  ok(!/A day|Tom Ek|kept under/.test(JSON.stringify(P([att({ heldCount: 1, noteTeacherOnly: true, keptNote: '3 marks for a Tom Ek are kept under A day (copy) and are not counted here.' }), mis(), con()]))), 'print: where they are kept is never on the sheet');
+  eq(by(S([att({ heldCount: 1, noteTeacherOnly: true, keptNote: '3 marks for Tom Ek under A day (copy) are not counted here.' }), mis(), con()]), 'attendance').notes, ['3 marks for Tom Ek under A day (copy) are not counted here.'], 'screen: the held records say where they are kept');
+  eq(by(S([att({ heldCount: 0, noteTeacherOnly: true, leftNote: 'P1 still has Tom Ek.' })]), 'attendance').notes, ['P1 still has Tom Ek.'], 'screen: a name left in the list of the class');
+  m = P([att({ heldCount: 0, noteTeacherOnly: true, leftNote: 'P1 still has Tom Ek.' }), mis(), con()]);
+  eq([/Tom Ek/.test(all(m)), by(m, 'attendance').notComplete], [false, false], 'print: ... is not on the sheet and holds nothing back');
+  ok(!/A day|Tom Ek|not counted/.test(JSON.stringify(P([att({ heldCount: 1, noteTeacherOnly: true, keptNote: '3 marks for Tom Ek under A day (copy) are not counted here.' }), mis(), con()]))), 'print: where they are kept is never on the sheet');
   eq(by(S([att(), mis({ rows: many(20), total: 20 }), con()]), 'missing').more, '+0 more'.replace('+0 more', ''), 'screen: nothing cut by the page (the reader has cut none)');
 
   // class column
@@ -134,43 +147,43 @@ function suite(src) {
   eq(by(P([att({ heldCount: 0, noteTeacherOnly: true, note: 'Another student entry with this name is in P5; it is not counted here.' }), mis(), con()]), 'attendance').notComplete, false, 'print: a namesake known to be another student holds nothing back');
   eq(by(P([att({ heldCount: 1, noteTeacherOnly: true, ambiguous: true, note: 'x' }), mis(), con()]), 'attendance').notComplete, true, 'print: heldCount 1 is not complete');
   m = P([att(), mis(), con({ heldCount: 0, ambiguous: true, noteTeacherOnly: true, note: 'Also on P4: the contact log keeps names only.', summary: [], rows: [], total: 0 })]);
-  eq([by(m, 'contacts').notComplete, by(m, 'contacts').none], [false, 'No record found.'], 'print: contacts with no entry under the name are no record, whatever the rosters hold');
+  eq([by(m, 'contacts').notComplete, by(m, 'contacts').none], [false, 'Nothing was found under this name for these dates.'], 'print: contacts with no entry under the name: nothing was found, whatever the rosters hold');
   m = P([att(), mis(), con({ heldCount: 2, ambiguous: true, note: 'x', summary: [], rows: [], total: 0 })]);
   eq(by(m, 'contacts').notComplete, true, 'print: entries held back are not complete');
   eq(by(P([att({ heldCount: 0, note: 'The date range was not understood, so nothing is shown from Attendance.', summary: [], rows: [] }), mis(), con()]), 'attendance').notComplete, false, 'print: (a reader that says heldCount 0 is believed)');
-  eq(by(S([con({ ambiguous: true, heldCount: 0, note: 'x', summary: [], rows: [] })]), 'contacts').canShowHeld, false, 'screen: no "Show them anyway" when there is no entry to show');
-  eq(by(S([con({ ambiguous: true, heldCount: 3, note: 'x', summary: [], rows: [] })]), 'contacts').canShowHeld, true, 'screen: "Show them anyway" when there is');
+  eq(by(S([con({ ambiguous: true, heldCount: 3, canShow: 0, summary: [], rows: [] })]), 'contacts').canShowHeld, false, 'screen: no "Show them anyway" when there is no entry to show');
+  eq(by(S([con({ ambiguous: true, heldCount: 3, canShow: 2, summary: [], rows: [] })]), 'contacts').canShowHeld, true, 'screen: "Show them anyway" when there is');
   // several classes: one line each, the section column, no '0 assignments' for a class with none
   const sumTwo = [['P2: Absent', '1 absence'], ['P2: Tardy', '2 tardies'], ['P2: Excused', '0 days excused'], ['P2: Days marked', '3'], ['P5: Absent', '0 absences'], ['P5: Tardy', '0 tardies'], ['P5: Excused', '1 day excused'], ['P5: Days marked', '1']];
   m = P([att({ summary: sumTwo, sectionCount: 2 }), mis(), con()]);
-  eq(by(m, 'attendance').summary, [['P2', '1 absence, 2 tardies, 0 days excused, 3 days marked'], ['P5', '0 absences, 0 tardies, 1 day excused, 1 day marked']], 'print: a child in two classes: one line per class');
+  eq(by(m, 'attendance').summary, [['P2', '1 absence, 2 tardies, no excused days found, 3 days marked'], ['P5', 'no absences found, no tardies found, 1 day excused, 1 day marked']], 'print: a child in two classes: one line per class');
   eq(by(m, 'attendance').columns, ['Date', 'Mark', 'Section'], 'print: sectionCount 2 keeps the section column');
   eq(by(P([att({ sectionCount: 1 }), mis(), con()]), 'attendance').columns, ['Date', 'Mark'], 'print: sectionCount 1 drops the section column');
-  m = P([att(), mis({ summary: [], rows: [], total: 0, note: 'No assignments are entered for this class.', heldCount: 0, sectionCount: 1 }), con()]);
-  eq([by(m, 'missing').none, by(m, 'missing').summary, by(m, 'missing').notComplete, m.nothing], ['No assignments are entered for this class.', [], false, false], 'print: a class with no assignment says so (a gap, never 0 assignments)');
-  eq(by(S([mis({ summary: [], rows: [], total: 0, note: 'No assignments are entered for this class.' })]), 'missing').notes, ['No assignments are entered for this class.'], 'screen: the same sentence');
+  m = P([att(), mis({ summary: [], rows: [], total: 0, note: 'No assignments were found under this name for these dates.', heldCount: 0, sectionCount: 1 }), con()]);
+  eq([by(m, 'missing').none, by(m, 'missing').summary, by(m, 'missing').notComplete, m.nothing], ['No assignments were found under this name for these dates.', [], false, false], 'print: a class with no assignment says so (a gap, never 0 assignments)');
+  eq(by(S([mis({ summary: [], rows: [], total: 0, note: 'No assignments were found under this name for these dates.' })]), 'missing').notes, ['No assignments were found under this name for these dates.'], 'screen: the same sentence');
   m = S([att({ summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '0']], rows: [], total: 0 })]);
-  eq([by(m, 'attendance').none, by(m, 'attendance').summary], ['No attendance was marked for these dates.', []], 'screen: no day marked says what the sheet says');
+  eq([by(m, 'attendance').none, by(m, 'attendance').summary], ['No attendance marks were found under this name for these dates.', []], 'screen: no day marked says what the sheet says');
 
   eq(by(S([att({ sectionCount: 1 })]), 'attendance').columns, ['Date', 'Mark'], 'screen: one class: no Section column');
   eq(by(S([att({ sectionCount: 2 })]), 'attendance').columns, ['Date', 'Mark', 'Section'], 'screen: several classes keep it');
   eq(by(S([att({ sectionCount: 1 })]), 'attendance').rows[0], ['Dec 24', 'Absent'], 'screen: and the rows follow');
 
   // screen
-  m = S([flg(), att({ ambiguous: true, noteTeacherOnly: true, note: 'Held in Period 3.' }), mis(), con({ ambiguous: true, noteTeacherOnly: true, note: 'Also on P4.', rows: [], summary: [] })]);
+  m = S([flg(), att({ ambiguous: true, noteTeacherOnly: true, note: 'Held in Period 3.' }), mis(), con({ ambiguous: true, noteTeacherOnly: true, note: 'Also on P4.', canShow: 1, rows: [], summary: [] })]);
   eq(m.sections.map(s => s.source), ['flags', 'attendance', 'missing', 'contacts'], 'screen: every source');
   eq(by(m, 'attendance').notes, ['Held in Period 3.'], 'screen: every note, class names and all');
   eq(by(m, 'contacts').canShowHeld, true, 'screen: held back contacts offer "Show them anyway"');
   eq(by(m, 'attendance').canShowHeld, false, 'screen: only contacts offer it');
   m = S([con({ ambiguous: true, heldShown: true, matchedBy: 'name', note: 'Also on P4.' })], { showHeld: true });
-  eq([by(m, 'contacts').canShowHeld, by(m, 'contacts').heldWarning, by(m, 'contacts').byName], [false, 'These may be about another student of the same name', true], 'screen: shown anyway: the warning above, matched by name, no second button');
+  eq([by(m, 'contacts').canShowHeld, by(m, 'contacts').heldWarning, by(m, 'contacts').byName], [false, 'Some of these may be about another student', true], 'screen: shown anyway: the warning above, matched by name, no second button');
   m = P([con({ ambiguous: true, heldShown: true, matchedBy: 'name', note: 'Also on P4.' })]);
   eq([by(m, 'contacts').rows, by(m, 'contacts').heldWarning, by(m, 'contacts').notComplete], [[], '', true], 'print: even a result shown anyway prints as held back');
   eq(by(S([flg()]), 'flags').notes.length, 1, 'screen: flags say they are for the screen only');
-  eq(by(S([base('contacts', { matchedBy: null, note: 'No data in Family contacts for this student.' })]), 'contacts').notes.length, 1, 'screen: the reader\'s empty note is shown');
+  eq(by(S([base('contacts', { matchedBy: null, note: V.NO_RECORD })]), 'contacts').notes.length, 1, 'screen: the reader\'s empty note is shown');
 
   // junk in, no throw
-  ok(V.model(null, null).sections.length === 0 && V.model([null, 5, {}, { source: 'attendance' }], { audience: 'print' }).sections.length === 1, 'junk results do not throw');
+  ok(V.model(null, null).sections.length === 0 && V.model([null, 5, {}, { source: 'attendance' }], { audience: 'print' }).nothing, 'junk results do not throw');
 
   // random: a held-back source never prints a row, a number or a note; the printed model holds no foreign string
   let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -178,7 +191,7 @@ function suite(src) {
   let leaks = 0;
   for (let i = 0; i < 3000; i++) {
     const held = rnd() < 0.5;
-    const ex = { ambiguous: held && rnd() < 0.7, noteTeacherOnly: held && rnd() < 0.7, note: held ? pick(['Another student with this name is in ZZCLASS.', 'ZZCLASS held', 'weird ZZCLASS']) : pick(['', 'No data in X for this student.']),
+    const ex = { ambiguous: held && rnd() < 0.7, noteTeacherOnly: held && rnd() < 0.7, note: held ? pick(['Another student with this name is in ZZCLASS.', 'ZZCLASS held', 'weird ZZCLASS']) : pick(['', V.NO_RECORD]),
       matchedBy: pick(['id', 'name', null]) };
     if (held && !ex.ambiguous && !ex.noteTeacherOnly && ex.note === '') ex.note = 'ZZCLASS';
     const res = [att(ex), mis(ex), con(ex)];
@@ -211,14 +224,22 @@ const MUTANTS = [
   ['matched by name printed', "s.byName = false;       // 'Matched", "// 'Matched"],
   ['no assignments read as zero', "str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 &&", "false &&"],
   ['screen section column always', "res.sectionCount === 1 && s.columns.length === 3", "false"],
-  ['one line per class dropped', "s.summary = s.lines ? condense(src, sum) : sum;", "s.summary = sum;"],
+  ['one line per class dropped', "s.lines ? condense(src, sum) : sum.map(", "sum.map("],
+  ['a zero total printed as a zero', "sum.map(function (p) { return [p[0], found(p[1])]; });", "sum;"],
+  ['a zero total shown as a zero', ": found(str(p[1]))]; });\n    s.columns", ": str(p[1])]; });\n    s.columns"],
+  ['a zero in the one line per class', "function part(v, words) { return /^0( |$)/.test(v)", "function part(v, words) { return false"],
+  ['no last line', "out.foot = FOOT;", ""],
+  ['the name left in the list not on screen', "if (str(res.leftNote)) s.notes.push(str(res.leftNote));", ""],
+  ['zero contacts', "|| (src === 'contacts' && res.total === 0)", ""],
+  ['nothing: three empty sections too', "out.nothingText = NOTHING_AT_ALL; out.sections = [];", "out.nothingText = NOTHING_AT_ALL;"],
   ['no cap on missing', "attendance: 10, missing: 8, contacts: 5", "attendance: 10, missing: 800, contacts: 5"],
   ['class column always', "sections < 2 && cols.length === 3", "false"],
   ['matched by name hidden', "byName: res.matchedBy === 'name'", "byName: false"],
   ['200 days never said', "return open ? 'Attendance is kept for the last '", "return false ? 'Attendance is kept for the last '"],
   ['held warning dropped', "if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;", ""],
-  ['show anyway always offered', "else if (!o.showHeld && ", "else if ("],
-  ['nothing sentence blames', "' in attendance, missing work or family contacts for these dates.'", "' has no problems in attendance.'"],
+  ['show anyway always offered', "else if (res.canShow > 0)", "else if (true)"],
+  ['a clean record is claimed', "'Nothing was found under this name for these dates.'", "'No record found.'"],
+  ['a clean record is claimed for a child with nothing', "'Nothing was found under this name in attendance, missing", "'Nothing is recorded in attendance, missing"],
 ];
 let killed = 0;
 for (const [name, from, to] of MUTANTS) {

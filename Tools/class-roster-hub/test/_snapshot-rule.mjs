@@ -61,7 +61,7 @@ export function tableCases({ SS, ok, eq }) {
   [['on another class', { P1, P2: [other] }], ['on another class in the other word order', { P1, P2: [rec('idoth', 'Ek, Tom')] }], ['on another class as a preferred name', { P1, P2: [rec('idoth', 'Thomas Moe', 'Tom Ek')] }],
     ['twice on his own class', { P1: [...P1, other] }]]
     .forEach(([msg, map]) => both(typed, TOM, HELD, 'a typed name is held when the name is ' + msg, map));
-  [['on a class with no ids yet', { np_rosters: { P1: ['Tom Ek', 'Bea Lund'], P2: ['Tom Ek'] } }],
+  [['twice on his class, one of them with no record yet', { np_rosters: { P1: ['Tom Ek', 'Bea Lund', 'Ek, Tom'] } }], ['on a class with no ids yet', { np_rosters: { P1: ['Tom Ek', 'Bea Lund'], P2: ['Tom Ek'] } }],
     ['on the record of a class that is gone', { crh_students_v1: { version: 1, rosters: { P1: { students: P1, orphans: [] }, Gone: { students: [other], orphans: [] } } } }],
     ['on an orphan record of his class', { crh_students_v1: { version: 1, rosters: { P1: { students: P1, orphans: [other] } } } }],
     ['on a student archived from the class', { crh_archived_students: { P1: ['Tom Ek'] } }],
@@ -86,6 +86,11 @@ export function tableCases({ SS, ok, eq }) {
   both({ P1: ['P1', [['n:ek, tom', 'Ek, Tom']], [[D, 'n:ek, tom']]] }, TOM, HELD, 'a typed name in the other order is held');
   both({ P1: ['P1', [tom('idtom'), ['idtom', 'Bo Tran']], [[D, 'idtom']]] }, TOM, HELD, 'one id on two names is held');
   both({ P1: ['P1', [['idbea', 'Bea Lund']], [[D, 'idtom']]] }, TOM, HELD, 'marks under his id when the list no longer has him are held');
+  both({ P2: ['P2', [['idoth', 'Zed Ox']], [[D, 'idoth']]] }, NIA, HELD, 'followed to the end: the list ties his id to a name, 006 the name to an id, the list has marks under that id', { P1: over, P2: [rec('idoth', 'Tom Ek')] }, { pcl_idnames_v1: { roster: 'P1', ids: { idtom: 'Tom Ek' } } });
+  {
+    const m = A({ ...mach({ P1 }), ...alc({ P1: ['P1', [tom('idtom')], [[D, 'idtom']]], Lunch: ['P1', [tom('idtom')], [['2026-12-03', 'idtom', 'T']]] }) });
+    eq([m.summary.map(x => x[0]), m.rows, m.sectionCount], [['P1: Absent', 'P1: Tardy', 'P1: Excused', 'P1: Days marked', 'Lunch: Absent', 'Lunch: Tardy', 'Lunch: Excused', 'Lunch: Days marked'], [['2026-12-03', 'Tardy', 'Lunch'], [D, 'Absent', 'P1']], 2], '123: two lists by id are labelled by section, never added together');
+  }
   // dates
   both({ P1: ['P1', [tom('idold')], [[FAR, 'idold']]] }, TOM, NONE, 'what is outside the dates is not held', { P1 }, {}, D30);
   eq(st(M({ ...mach({ P1 }), ...mwt({ P1: ['P1', [tom('idold')], [['', 'idold']]] }) }, TOM, D30)), HELD, '124: an undated item is held under any range');
@@ -132,6 +137,7 @@ export function tableCases({ SS, ok, eq }) {
   ok(!/press/.test(Mm({ P1: ['P1', [tom('idold')], [[D, 'idold']]] }, TOM).keptNote), 'words: 124\'s update would delete them: no such advice');
   ok(!/press/.test(Aa({ P2: ['P2', [tom('idoth')], [[D, 'idoth']]] }, TOM, { P1, P2: [other] }).keptNote), 'words: a list of another class: nothing to press');
   ok(!/press/.test(Aa({ P1: ['P1', [tom('idtom'), tom('idold')], [[D, 'idold']]] }, TOM).keptNote), 'words: he is in the list already: the update would delete the other marks');
+  ok(!/press/.test(Aa({ P1: ['P1', [['idtom', 'Tommy Ek'], tom('idold')], [[D, 'idold']]] }, { ...TOM, preferred: 'Tommy Ek' }).keptNote), 'words: ... also when his own line has the preferred name');
   ok(!/press/.test(Aa({ P1: ['P1', [tom('idold'), tom('idold2')], [[D, 'idold']]] }, TOM).keptNote), 'words: two of the name: the update moves neither');
   r = Aa({ P1: ['P1', [tom('n:tom ek')], [[D, 'n:tom ek']]] }, NIA, { P1: over }, { pcl_idnames_v1: { roster: 'P1', ids: { idtom: 'Tom Ek' } } });
   ok(/do not update the list yet: it would delete the marks\. Type Tom Ek over the name on this roster and save, open Attendance/.test(r.keptNote), 'words: an old typed name: the way that keeps the marks');
@@ -143,6 +149,8 @@ export function tableCases({ SS, ok, eq }) {
   r = Aa({ [LONG]: [LONG, [tom('idtom')], [[D, 'idtom']]] }, { ...TOM, rosterName: LONG }, { [LONG]: P1 });
   eq([r.heldCount, r.keptNote, r.rows.length, r.rows[0][2].length], [0, '', 1, 41], 'a class name over 40 letters is cut for the page and never compared cut');
 
+  ok(/press "Update from roster"/.test(Aa({ [LONG]: [LONG, [tom('idold')], [[D, 'idold']]] }, { ...TOM, rosterName: LONG }, { [LONG]: P1 }).keptNote), 'a class name over 40 letters is his own class still');
+
   // a name left in the list of his class (rule 4): a note, not held
   const THOM = { id: 'idnew', name: 'Thomas Ekman', preferred: '', rosterName: 'P1' }, now = [rec('idnew', 'Thomas Ekman'), rec('idbea', 'Bea Lund')], list = [tom('idtom'), ['idbea', 'Bea Lund']];
   r = Aa({ P1: ['P1', list, [[D, 'idtom'], [D, 'idbea']]] }, THOM, { P1: now });
@@ -151,6 +159,7 @@ export function tableCases({ SS, ok, eq }) {
   r = Mm({ P1: ['P1', list, [[D, 'idtom']]] }, THOM, { P1: now });
   eq([r.heldCount, r.leftNote], [0, 'The missing work list of P1 still has Tom Ek, who is not on the roster. If that is this student, look there: the marks are not counted here.'], 'left: 124');
   eq(Aa({ P1: ['P1', list, [[D, 'idbea']]] }, THOM, { P1: now }).leftNote, '', 'left: a name with no mark is not worth a note');
+  eq(Aa({ P1: ['P1', [['n:bea lund', 'Bea Lund']], [[D, 'n:bea lund']]] }, THOM, { P1: now }).leftNote, '', 'left: a typed name that is on the roster is not left behind');
   eq(Aa({ P1: ['P1', list.concat([['idnew', 'Thomas Ekman']]), [[D, 'idtom']]] }, THOM, { P1: now }).leftNote, '', 'left: he is in the list himself');
   eq(Aa({ P1: ['P1', list, [[D, 'idtom']]] }, THOM, { P1: now, P2: [rec('idtom', 'Tom Ek')] }).leftNote, '', 'left: a child who moved to another class is known');
   eq(Aa({ P2: ['P2', list, [[D, 'idtom']]] }, THOM, { P1: now }).leftNote, '', 'left: only his own class\'s list');

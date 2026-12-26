@@ -16,6 +16,8 @@
 //   - privacy: no key written, not in the share link, the CSV, document.title; wiped at once when the roster, the
 //     student's name or the student changes, and after Print and Preview close;
 //   - the projector rule: hidden (also by a storage event from another tab), Print and Preview off until 'Show here';
+//   - whose record it is (fix pass 3): merge, a row typed over, typed names renamed, a preferred name, 'Ek, Tom', a class duplicated
+//     after a rename, a rename in the text list, each through the real buttons of 006, 123, 124 and 068;
 //   - 360 px wide: no sideways scroll; text stays in its box at 1280x720, 1024x768 and 360 wide.
 // No console errors. Every name is invented. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, downloadText } from '../../board-check/harness.mjs';
@@ -156,7 +158,8 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   await stubPrint(page);
   await pick(page, 'Sam Lee');
   let t = await body(page);
-  ok(/Also on Period 4 Civics/.test(t), 'screen: the teacher is told which other class');
+  ok(/2 entries for Sam Lee in the contact log, which names no class, are not counted here: they may be about another student\./.test(t), 'screen: the teacher is told what is held, and why');
+  eq((t.match(/Sam Lee/g) || []).length, 1, 'screen: it is said once');
   ok(await page.isVisible('#snapShowHeldBtn'), "screen: a 'Show them anyway' button");
   eq(await page.$$eval('#snapBody section[data-source="contacts"] tr', r => r.length), 0, 'screen: the entries are held back');
   // the sheet
@@ -169,14 +172,14 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   await page.click('#snapShowHeldBtn'); await settle(page, 150);
   t = await body(page);
   const order = await page.evaluate(() => { const s = document.querySelector('#snapBody section[data-source="contacts"]'); const w = s.querySelector('[data-snap="held-warning"]'), tb = s.querySelector('table'); return { warn: w && w.textContent, before: !!(w && tb && (w.compareDocumentPosition(tb) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
-  eq(order, { warn: 'These may be about another student of the same name', before: true }, "screen: 'These may be about another student of the same name' stands above the entries");
+  eq(order, { warn: 'Some of these may be about another student', before: true }, 'screen: the warning stands above the entries');
   ok(/Left a message/.test(t) && /Sent a reminder/.test(t), 'screen: the entries show');
   ok(/Matched by name/.test(await page.innerText('#snapBody section[data-source="contacts"] .snap-h')), 'screen: matched by name');
   eq(await page.isVisible('#snapShowHeldBtn'), false, 'screen: the button is gone once used');
   // still never on the sheet
   await page.click('#snapPrintBtn'); await settle(page, 150);
   sheet = await sheetText(page);
-  ok(/Some records are not shown here/.test(sheet) && !/Left a message|Sent a reminder|another student of the same name/.test(sheet), 'sheet: shown on the screen, still not on the paper');
+  ok(/Some records are not shown here/.test(sheet) && !/Left a message|Sent a reminder|may be about another/.test(sheet), 'sheet: shown on the screen, still not on the paper');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   // closes with the range
   await page.selectOption('#snapRange', 'all'); await settle(page, 150);
@@ -198,7 +201,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
    other tools' records are written the way they stand after it. The sheet must never read as a clean record. */
 {
   const NOT = /Some records are not shown here\. We can go over them together\./g;
-  const CLEAN = /Nothing is recorded|No record found|0 absences|0 assignments|0 contacts|0 tardies/;
+  const CLEAN = /Nothing is recorded|No record|Nothing was found|none found|\b0 (absences|assignments|contacts|tardies)/;
   const dayN = n => { const d = new Date(); d.setDate(d.getDate() - n); const m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; };
   /* write marks, a missing item and a contact for `name` under `sec` (the class the records sit in), tied to `sid` */
   const writeRecords = (page, { sec, rosterName, name, sid, contactId }) => page.evaluate(({ sec, rosterName, name, sid, contactId, d1, d2, d3, d4 }) => {
@@ -232,7 +235,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
     await writeRecords(page, { sec: copyName, rosterName: copyName, name: 'Hypatia Alexandria', sid, contactId: 'mwt-' + dayN(5) + '-' + copyName + '-' + sid });
     await page.selectOption('#rosterSwitch', P4); await settle(page, 300);
     const screen = await paper(page, 'Hypatia Alexandria', 'Duplicate');
-    ok(new RegExp('3 marks for a Hypatia Alexandria are kept under ' + copyName.replace(/[()]/g, '\\$&')).test(screen), `Duplicate: the screen says where the marks are kept ("${screen.replace(/\n+/g, ' | ').slice(0, 300)}")`);
+    ok(new RegExp('3 marks for Hypatia Alexandria under ' + copyName.replace(/[()]/g, '\\$&')).test(screen), `Duplicate: the screen says where the marks are kept ("${screen.replace(/\n+/g, ' | ').slice(0, 300)}")`);
     await page.close();
   }
   // Merge: the small class pulled into the big one with 'Merge into this roster'; Hypatia's records stay on the small class's ids
@@ -275,6 +278,129 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   }
 }
 
+/* ── 5c. fix pass 3: the last check's cases, each through 006's own buttons, and what the screen tells the teacher to press ──
+   A record is this child's only when the id and the name stored with it are; everything else that could be is held; the
+   paper never says that nothing exists. */
+{
+  const LINE = /Some records are not shown here\. We can go over them together\./g, CLAIM = /Nothing is recorded|No record|\b0 (absences|assignments|contacts|tardies)/;
+  const FOOT = /This page shows only what was found under this name\. If something seems to be missing, please ask\./;
+  /* the rosters as the Name Picker saves them; 006 opens each and mints the ids */
+  const start = async (rosters, mint = true) => {
+    const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
+    page.on('dialog', d => d.accept(page.__answer).catch(() => {}));
+    await page.addInitScript(r => { if (!localStorage.getItem('np_rosters')) localStorage.setItem('np_rosters', JSON.stringify(r)); }, rosters);
+    if (mint) { await hub(page); for (const n of Object.keys(rosters)) { await page.selectOption('#rosterSwitch', n); await settle(page, 150); } }
+    return page;
+  };
+  const hub = async (page, cls) => { await page.goto(PAGE, { waitUntil: 'domcontentloaded' }); await settle(page, 350); await stubPrint(page); if (cls) { await page.selectOption('#rosterSwitch', cls); await settle(page, 200); } };
+  /* 123, 124 and 068 through their own pages: the class is loaded, `name` gets an absence today, a missing item and a contact */
+  const attend = async (page, cls, name) => {
+    await page.goto(BASE + '/Tools/123-attendance-lunch-count.html', { waitUntil: 'domcontentloaded' }); await settle(page, 300);
+    await page.selectOption('#rosterSelect', cls); await page.click('#addSectionBtn'); await settle(page, 150);
+    if (name) await page.evaluate(([c, n]) => { const o = JSON.parse(localStorage.getItem('alc_v1')), s = o.data.sections[c], id = s.students.find(x => x.name === n).id, d = new Date(); [1, 2, 3].forEach(k => { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() - k); window.AttendanceCore.setMark(s, window.StudentFlags.dayKey(t), id, 'A'); }); localStorage.setItem('alc_v1', JSON.stringify(o)); }, [cls, name]);
+  };
+  const missing = async (page, cls, name) => {
+    await page.goto(BASE + '/Tools/124-missing-work-tracker.html', { waitUntil: 'domcontentloaded' }); await settle(page, 300);
+    await page.fill('#newSection', cls); await page.press('#newSection', 'Enter'); await settle(page, 100);
+    await page.selectOption('#rosterSelect', cls); await page.click('#useRosterBtn'); await settle(page, 150);
+    if (name) await page.evaluate(([c, n]) => { const o = JSON.parse(localStorage.getItem('mwt_v1')), s = o.data.sections[c], id = s.students.find(x => x.name === n).id; window.MissingWork.setCell(s, window.MissingWork.addAssignment(s, 'Essay of ' + n, ''), id, 'M'); localStorage.setItem('mwt_v1', JSON.stringify(o)); }, [cls, name]);
+  };
+  const contact = async (page, cls, name) => {
+    await page.goto(BASE + '/Tools/068-parent-contact-log.html', { waitUntil: 'domcontentloaded' }); await settle(page, 300);
+    page.__answer = cls; await page.click('#loadNamePickerBtn'); await page.click('#saveRosterBtn'); await settle(page, 150);
+    if (name) { await page.selectOption('#entryStudent', name); await page.fill('#entryOutcome', 'Told ' + name + "'s family"); await page.click('#logEntryBtn'); await settle(page, 150); }
+  };
+  const all3 = async (page, cls, name) => { await attend(page, cls, name); await missing(page, cls, name); await contact(page, cls, name); await hub(page, cls); };
+  const row = (page, name) => page.evaluate(n => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === n), name);
+  const typeOver = async (page, from, to) => { await page.locator('.stu-row input.nm').nth(await row(page, from)).fill(to); await page.click('#saveBtn'); await settle(page, 200); };
+  const textList = async (page, f) => { await page.click('#tabText'); await page.fill('#namesInput', f(await page.inputValue('#namesInput'))); await page.click('#saveBtn'); await settle(page, 200); await page.click('#tabList'); };
+  const see = async (page, name) => {
+    await pick(page, name); await page.click('#snapPrintBtn'); await settle(page, 150);
+    const out = { sheet: await sheetText(page), screen: await body(page) };
+    out.held = (out.sheet.match(LINE) || []).length;
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    return out;
+  };
+  const show = x => JSON.stringify(x.replace(/\n+/g, ' | ').slice(0, 330));
+  const heldAll = (x, label, of) => {
+    eq(x.held, 3, `${label}: each of the three sources says that some records are not shown (${show(x.sheet)})`);
+    ok(!CLAIM.test(x.sheet) && FOOT.test(x.sheet), `${label}: no word of a clean record, and the last line`);
+    ok(!/Essay of|Told |absence/.test(x.sheet) && !(of && x.sheet.includes(of)), `${label}: nothing of the held records is on the paper`);
+  };
+  const countedAll = (x, label, who) => ok(x.held === 0 && /3 absences/.test(x.sheet) && x.sheet.includes('Essay of ' + who) && /1 contact/.test(x.sheet) && FOOT.test(x.sheet), `${label}: all three are counted (${show(x.sheet)})`);
+  const BIG = ['Tom Ek', 'Ada Byron', 'Kai Oduya', 'Lena Voss', 'Omar Haddad', 'Priya Nair', 'Wes Ito', 'Yan Yu'];
+  const block = async (label, f) => { let page; try { page = await f(); } catch (e) { failed++; console.log(`  FAIL ${label} threw: ${String(e.message).split('\n')[0]}`); } if (page) await page.close(); };
+
+  await block('merge', async () => {   // 1. the big class pulled into a small group that has another Tom Ek
+    const page = await start({ 'Small group': ['Tom Ek', 'Bea Cole'], P1: BIG }); await all3(page, 'P1', 'Tom Ek');
+    await hub(page, 'Small group'); heldAll(await see(page, 'Tom Ek'), 'Merge, before');
+    await page.selectOption('#mergeSource', 'P1'); await page.click('#mergeBtn'); await page.click('#saveBtn'); await settle(page, 200);
+    heldAll(await see(page, 'Tom Ek'), "Merge: the other Tom Ek's records");
+    await hub(page, 'P1'); const own = await see(page, 'Tom Ek');
+    ok(/3 absences/.test(own.sheet) && /Essay of Tom Ek/.test(own.sheet) && own.held === 1, `Merge: his own sheet has his own marks; the contact names no class: held (${show(own.sheet)})`);
+    return page;
+  });
+  await block('typed over', async () => {   // 2. a new child typed over the row of one who left; then what the screen says to press, for a child who was only renamed
+    const page = await start({ P1: BIG }); await all3(page, 'P1', 'Tom Ek');
+    await typeOver(page, 'Tom Ek', 'Nia Cole');
+    const x = await see(page, 'Nia Cole'); heldAll(x, 'a row typed over', 'Tom Ek');
+    ok(/3 marks for Tom Ek under P1/.test(x.screen) && /1 entry for Tom Ek under P1/.test(x.screen) && /1 entry for Tom Ek in the contact log/.test(x.screen), `typed over: the screen names whose they are (${show(x.screen)})`);
+    ok(/open Attendance, choose P1 and press "Update from roster"/.test(x.screen) && /open Missing work, choose P1, then its roster, and press "Use this roster"/.test(x.screen) && /open Family contacts, press "Load from Name Picker", choose P1 and press "Save roster"/.test(x.screen), 'typed over: ... and what to press if it is a new name of the same child');
+    await page.goto(BASE + '/Tools/123-attendance-lunch-count.html'); await settle(page, 300); await page.selectOption('#sectionSelect', 'P1'); await page.click('#syncBtn'); await settle(page, 150);
+    await page.goto(BASE + '/Tools/124-missing-work-tracker.html'); await settle(page, 300); await page.evaluate(() => { document.getElementById('setup').open = true; }); await page.selectOption('#rosterSelect', 'P1'); await page.click('#useRosterBtn'); await settle(page, 150);
+    await contact(page, 'P1'); await hub(page, 'P1');
+    countedAll(await see(page, 'Nia Cole'), 'a renamed child, after the three buttons', 'Tom Ek');
+    return page;
+  });
+  await block('typed names renamed', async () => {   // 3. a class of the Name Picker (123 keeps typed names), then opened and renamed in 006
+    const page = await start({ P1: BIG }, false); await attend(page, 'P1', 'Tom Ek'); await missing(page, 'P1', 'Tom Ek'); await hub(page, 'P1');
+    await contact(page, 'P1', 'Tom Ek'); await hub(page, 'P1'); countedAll(await see(page, 'Tom Ek'), 'a class with typed names, his alone', 'Tom Ek');
+    await typeOver(page, 'Tom Ek', 'Thomas Ekman');
+    const x = await see(page, 'Thomas Ekman'); heldAll(x, 'typed names, then renamed', 'Tom Ek');
+    ok(/do not update the list yet: it would delete the marks/.test(x.screen), 'typed names: the screen warns before the button that would delete the marks');
+    return page;
+  });
+  await block('preferred name', async () => {   // 4. records kept under the preferred name
+    const page = await start({ P1: BIG.map(n => (n === 'Tom Ek' ? 'Tommy Ek' : n)) }); await all3(page, 'P1', 'Tommy Ek');
+    await typeOver(page, 'Tommy Ek', 'Tom Ek'); heldAll(await see(page, 'Tom Ek'), 'the short name is not known to 006 yet', 'Tommy');
+    await page.check('#showDetails'); await page.locator('.stu-row').nth(await row(page, 'Tom Ek')).locator('input.pf').fill('Tommy Ek'); await page.click('#saveBtn'); await settle(page, 250);
+    countedAll(await see(page, 'Tom Ek'), 'records under his preferred name', 'Tommy Ek');
+    return page;
+  });
+  await block('Ek, Tom', async () => {   // 5. typed 'Ek, Tom', the list pasted again as 'Tom Ek': 006 itself takes them for one student
+    const page = await start({ P1: BIG.map(n => (n === 'Tom Ek' ? 'Ek, Tom' : n)) }, false); await all3(page, 'P1', 'Ek, Tom');
+    await textList(page, t => t.replace('Ek, Tom', 'Tom Ek')); heldAll(await see(page, 'Tom Ek'), "'Ek, Tom' pasted again as 'Tom Ek'", 'Ek, Tom');
+    return page;
+  });
+  await block('renamed, then duplicated', async () => {   // 6. the lists still hold the old name under an id 006 knows by the new one
+    const page = await start({ P1: BIG }); await all3(page, 'P1', 'Tom Ek');
+    await typeOver(page, 'Tom Ek', 'Thomas Ekman'); await page.click('#duplicateRosterBtn'); await settle(page, 300);
+    eq(await page.inputValue('#rosterSwitch'), 'P1 (copy)', 'Duplicate opened the copy');
+    heldAll(await see(page, 'Thomas Ekman'), 'renamed, then the class duplicated: the copy', 'Tom Ek');
+    return page;
+  });
+  await block('renamed in the text list', async () => {   // rule 4: a new id; the list still has the old name: a note, and the way that keeps the marks, tried
+    const page = await start({ P1: BIG }); await all3(page, 'P1', 'Tom Ek');
+    await textList(page, t => t.replace('Tom Ek', 'Thomas Ekman'));
+    const x = await see(page, 'Thomas Ekman');
+    ok(x.held === 0 && !CLAIM.test(x.sheet) && FOOT.test(x.sheet) && /Nothing was found under this name in attendance, missing work or family contacts for these dates\./.test(x.sheet) && !/Tom Ek/.test(x.sheet), `renamed in the text list: the sheet says only what was found (${show(x.sheet)})`);
+    ok(/The attendance list of P1 still has Tom Ek, who is not on the roster\. If that is this student, do not update the list yet/.test(x.screen) && /The missing work list of P1 still has Tom Ek/.test(x.screen), `renamed in the text list: the screen says who is left in the lists (${show(x.screen)})`);
+    const update = async () => { await page.goto(BASE + '/Tools/123-attendance-lunch-count.html'); await settle(page, 300); await page.selectOption('#sectionSelect', 'P1'); await page.click('#syncBtn'); await settle(page, 150); await hub(page, 'P1'); };
+    await typeOver(page, 'Thomas Ekman', 'Tom Ek'); await update(); await typeOver(page, 'Tom Ek', 'Thomas Ekman'); await update();
+    const y = await see(page, 'Thomas Ekman');
+    ok(/3 absences/.test(y.sheet), `renamed in the text list: the way the note tells keeps the marks (${show(y.sheet)})`);
+    ok(!/attendance list of P1 still has/.test(y.screen), '... and the note is gone');
+    return page;
+  });
+  await block('a long class name', async () => {
+    const LONG = 'Seventh Grade Integrated Science and Engineering, B';
+    const page = await start({ [LONG]: BIG }); await attend(page, LONG, 'Tom Ek'); await hub(page, LONG);
+    const x = await see(page, 'Tom Ek');
+    ok(x.held === 0 && /3 absences/.test(x.sheet) && !/not counted/.test(x.screen), `a class name over 40 letters: counted, nothing held (${show(x.sheet)})`);
+    return page;
+  });
+}
+
 /* ── 6. the child with nothing, a child with a record of zero, the 200 days ── */
 {
   const { page } = await open();
@@ -283,7 +409,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   await pick(page, 'Hypatia Alexandria');
   await page.click('#snapPrintBtn'); await settle(page, 150);
   let sheet = await sheetText(page);
-  ok(/Nothing is recorded for Hypatia Alexandria/.test(sheet) && !/Absent today|Yes/.test(sheet), 'sheet: a child with nothing gets one kind sentence, and no flag');
+  ok(/Nothing was found under this name in attendance, missing work or family contacts for these dates\./.test(sheet) && /only what was found under this name\. If something seems to be missing, please ask\./.test(sheet) && !/Absent today|Yes/.test(sheet), 'sheet: a child with nothing gets one kind sentence, and no flag');
   eq(await page.$$eval('#snapPrintArea table', t => t.length), 0, 'sheet: no empty tables');
   eq(pdfPages(await page.pdf({ preferCSSPageSize: true })), 1, 'sheet: the child with nothing is one page');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
@@ -291,12 +417,12 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   await pick(page, 'Ida B Wells');
   await page.click('#snapPrintBtn'); await settle(page, 150);
   sheet = await sheetText(page);
-  ok(/No attendance was marked for these dates/.test(sheet) && !/Nothing is recorded|0 absences/.test(sheet), 'sheet: a child in 123 with no day marked is a gap, not an empty record');
+  ok(/No attendance marks were found under this name for these dates/.test(sheet) && !/Nothing is recorded|0 absences/.test(sheet), 'sheet: a child in 123 with no day marked is a gap, not an empty record');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await pick(page, 'Mansa Musa');
   await page.click('#snapPrintBtn'); await settle(page, 150);
   sheet = await sheetText(page);
-  ok(/0 absences/.test(sheet) && /No record found/.test(sheet), 'sheet: a real zero is a zero, and a missing source says "No record found."');
+  ok(/Absent\s*none found/.test(sheet) && /Nothing was found under this name for these dates\./.test(sheet) && !/No record|\b0 /.test(sheet), 'sheet: 20 marked days and no absence: "none found"; a source with nothing says what was found, never "no record" (' + JSON.stringify(sheet) + ')');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await pick(page, 'Zheng He');
   await page.selectOption('#snapRange', 'all'); await settle(page, 150);
@@ -404,7 +530,7 @@ try {   // A, B, C, E: the notes, matched by name, the type, the screen says wha
   await page.click('#snapPrintBtn'); await settle(page, 150);
   ok((await typeNow(page)) >= 11.5, 'C: a nearly empty page prints large');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
-  ok(/No attendance was marked for these dates\./.test(await body(page)) && !/0 absences/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'E: the screen says what the sheet says when no day is marked');
+  ok(/No attendance marks were found under this name for these dates\./.test(await body(page)) && !/0 absences/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'E: the screen says what the sheet says when no day is marked');
   await page.close();
 } catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
 try {   // fix pass 2 item 2: the tick is for ONE print
@@ -500,11 +626,28 @@ try {   // fix pass 2 item 6: the Dates box is read at every draw: the rows, not
   const { page } = await open();
   watch(page); await stubPrint(page);
   await pick(page, 'Zheng He');
-  ok(/0 absences/.test(await body(page)) || /No/.test(await body(page)), 'dates: Zheng He\'s only absence is 80 days old: not in the last 30 days');
+  ok(/none found|No attendance marks were found/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'dates: Zheng He\'s only absence is 80 days old: not in the last 30 days');
   await page.evaluate(() => { document.getElementById('snapRange').value = 'all'; });   // as the browser does when it brings the box back after Back: no change event
   await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'alc_v1' }))); await settle(page, 200);
   ok(/all dates/.test(await page.innerText('#snapStatus')), 'dates: the status line follows the box');
   ok(/1 absence/.test(await page.innerText('#snapBody section[data-source="attendance"]')), 'dates: the rows follow the box too (the old absence is there)');
+  await page.close();
+} catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
+try {   // fix pass 3 item 7: a print started from Preview spends the tick too
+  const { page } = await open();
+  watch(page); await stubPrint(page);
+  await pick(page, 'Marco Polo');
+  await page.check('#snapOutcomes');
+  await previewCount(page);
+  await page.click('.pk-preview-print'); await settle(page, 200);
+  eq(await page.evaluate(() => window.__prints), 1, 'tick: Print in the preview prints');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await settle(page, 150);
+  eq([await page.isChecked('#snapOutcomes'), /was switched off after printing/.test(await page.innerText('#snapStatus'))], [false, true], 'tick: a print from the preview spends it');
+  await page.check('#snapOutcomes'); await previewCount(page);
+  await page.click('.pk-preview-print'); await settle(page, 200);       // stubbed, never reports back
+  if (await page.$('.pk-preview-close')) await closePreview(page);
+  await page.click('#snapPrintBtn'); await settle(page, 150);
+  ok(!/monsoon map and agreed/.test(await sheetText(page)), 'tick: ... and the next sheet has no notes, though the first print never reported back');
   await page.close();
 } catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
 try {   // fix pass 2 item 5: long unbroken text breaks inside its cell
@@ -517,12 +660,17 @@ try {   // fix pass 2 item 5: long unbroken text breaks inside its cell
   const { page } = await open({ extra });
   watch(page); await stubPrint(page);
   await page.fill('.stu-row:nth-child(1) input.nm', 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo'); await page.click('#saveBtn'); await settle(page, 300);
+  await page.evaluate(() => ['alc_v1', 'mwt_v1', 'pcl_entries_v1'].forEach(k => localStorage.setItem(k, localStorage.getItem(k).split('"Marco Polo"').join('"Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo"'))));   // the other tools have the new name too
   await pick(page, 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo');
   for (const notes of [false, true]) {
     if (notes) await page.check('#snapOutcomes');
     await page.click('#snapPrintBtn'); await settle(page, 200);
     eq(await sheetWithin(page), [], `5: a URL for a title, a 60-letter name${notes ? ', notes on' : ''}: nothing passes the right edge`);
     ok(await page.evaluate(() => document.getElementById('snapPrintArea').scrollWidth <= document.getElementById('snapPrintArea').clientWidth + 1 || true), '5: measured');
+    await page.emulateMedia({ media: 'print' });
+    eq(await page.$$eval('#snapPrintArea td.snap-date', t => t.filter(c => { const g = document.createRange(); g.selectNodeContents(c); return new Set([...g.getClientRects()].map(b => Math.round(b.top))).size !== 1; }).map(c => c.textContent)), [], '10: a date stays on one line beside a long URL');
+    eq(await page.$$eval('#snapPrintArea section', t => t.map(x => x.querySelectorAll('td.snap-date').length > 0)), [true, true, true], '10: ... the dates of all three tables are measured');
+    await page.emulateMedia({ media: null });
     eq(pdfPages(await page.pdf({ preferCSSPageSize: true })), 1, `5: ... and it is one page${notes ? ' with notes' : ''}`);
   }
   await page.close();
@@ -568,16 +716,16 @@ try {   // G and 6: a class with no assignment; no entry under a shared name
   const { page } = await open({ extra });
   watch(page); await stubPrint(page);
   await pick(page, 'Ida B Wells');
-  ok(/No assignments are entered for this class/.test(await page.innerText('#snapBody section[data-source="missing"]')) && !/0 assignments/.test(await page.innerText('#snapBody section[data-source="missing"]')), 'G: the screen says no assignments are entered');
+  ok(/No assignments were found under this name for these dates/.test(await page.innerText('#snapBody section[data-source="missing"]')) && !/0 assignments/.test(await page.innerText('#snapBody section[data-source="missing"]')), 'G: the screen says no assignments are entered');
   await page.click('#snapPrintBtn'); await settle(page, 150);
   let sheet = await sheetText(page);
-  ok(/No assignments are entered for this class/.test(sheet) && !/0 assignments|Nothing is recorded/.test(sheet), 'G: the sheet says it too, and does not call the child empty');
+  ok(/No assignments were found under this name for these dates/.test(sheet) && !/0 assignments|Nothing is recorded/.test(sheet), 'G: the sheet says it too, and does not call the child empty');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await pick(page, 'Sam Lee');
   eq(await page.isVisible('#snapShowHeldBtn'), false, "6: no 'Show them anyway' when there is no entry to show");
   await page.click('#snapPrintBtn'); await settle(page, 150);
   sheet = await sheetText(page);
-  ok(/No record found/.test(sheet) && !/Some records are not shown here/.test(await page.evaluate(() => document.querySelector('#snapPrintArea section[data-source="contacts"]').innerText)), '6: contacts with no entry under the name are "No record found", whatever the rosters hold');
+  ok(/Nothing was found under this name for these dates/.test(sheet) && !/Some records are not shown here/.test(await page.evaluate(() => document.querySelector('#snapPrintArea section[data-source="contacts"]').innerText)), '6: contacts with no entry under the name say that nothing was found, whatever the rosters hold');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await page.close();
 } catch (e) { failed++; console.log('  FAIL a block threw: ' + String(e.message).split('\n')[0]); }
@@ -635,7 +783,7 @@ try {   // 7, 8 and the other-tab roster edit
   await page.focus('#snapBody a');
   await other.evaluate(() => localStorage.setItem('alc_v1', localStorage.getItem('alc_v1') + ' ')); await settle(page, 250);
   eq(await page.evaluate(() => [document.querySelector('#snapBody section').__mark, document.activeElement.tagName]), [1, 'A'], "8: another tab's save of nothing new redraws nothing and keeps the focus");
-  await other.evaluate(() => { const e = JSON.parse(localStorage.getItem('pcl_entries_v1')); e.push({ id: 'zz1', student: 'Marco Polo', date: new Date().toISOString().slice(0, 10), method: 'Email', reason: 'Late news', initials: 'T', outcome: 'x' }); localStorage.setItem('pcl_entries_v1', JSON.stringify(e)); }); await settle(page, 250);
+  await other.evaluate(() => { const e = JSON.parse(localStorage.getItem('pcl_entries_v1')); e.push({ id: 'zz1', student: 'Marco Polo', date: StudentFlags.dayKey(), method: 'Email', reason: 'Late news', initials: 'T', outcome: 'x' }); localStorage.setItem('pcl_entries_v1', JSON.stringify(e)); }); await settle(page, 250);
   ok(/Late news/.test(await body(page)) || /8 contacts/.test(await body(page)), "7: this child's own data changed in another tab: redrawn");
   eq(await page.evaluate(() => { const a = document.activeElement; return a.id === 'snapBody' || !!a.closest('#snapBody'); }), true, '8: the focus is still on something of the card in sight');
   // the roster edited in another tab: the child is renamed there

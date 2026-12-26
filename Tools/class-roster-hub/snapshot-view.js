@@ -147,7 +147,7 @@
     }
     if (res.source === 'contacts' && res.ambiguous) {
       if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;
-      else if (!o.showHeld && res.canShow > 0) s.canShowHeld = true;   // only when there is an entry to show
+      else if (res.canShow > 0) s.canShowHeld = true;   // only when there is an entry to show
     }
     var total = typeof res.total === 'number' ? res.total : rows.length;
     if (total > rows.length) s.more = '+' + (total - rows.length) + ' more';
