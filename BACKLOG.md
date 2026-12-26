@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 104 · `print-kit.js` 104 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 2 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -9595,35 +9595,18 @@ five tools.
 
 #### Major Features
 
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; (b) and (c) are open).** The readers
-  are built and tested but nothing calls them yet: `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)`
-  and `collect(ctx, who)` in `_shared/student-snapshot.js` (`ctx = { read(key), today, range }`, `range` null or
-  `{from, to}`; `who = { id, name, rosterName }` as `Roster.getStudents` gives it, never the preferred name;
-  `StudentSnapshot.rangeFor('30d'|'year'|'all', today)` gives the range, and a marked error `{error:'range'}` for a bad
-  kind or date, which the readers refuse). A result is `{ source, tool, label, href, matchedBy, ambiguous, range, note,
-  summary: [[label, value]], columns, rows, total, teacherOnly, followUpsDue? }` of plain strings. **What (b) must do with
-  it:** show `note` whenever it is not '' (nothing found, something held back, a name found but not matched, 123's 200
-  days); print "matched by name" when `matchedBy === 'name'` (the record was found by name, not by an id); print `total`
-  beside the capped rows ("last 10 of 15") and use `columns` for the headings; never put a result with `teacherOnly`
-  (flags: do not cold call, absent) on a sheet a family sees; when `ambiguous` is true `summary`/`rows` hold only what
-  is proved by id (often nothing). A section label sits in each attendance and missing row.
-  **Also for (b):** `noteTeacherOnly` notes (they name a class) stay off a family's sheet. Two classes that are copies of each
-  other (5+ shared names and 80% of the larger) hold the same children, so A/B-day copies are not held back; an advisory
-  drawn from several classes is not a copy and IS held back for contacts: the card should offer the teacher a "show them
-  anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
-  entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
-  `np_rosters` no longer lists.
-  **(b) open:** the card in 006 (student and range pickers, one `<section>` per result with `textContent`, headings linking
-  to `href`, the projector-mode rule A2, the print through PrintKit, `smoke-snapshot.mjs`). It must stay out of
-  `shareableRoster`, the CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093, awaiting verification; (c) is open).** The readers
+  `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
+  `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
+  **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
+  hold; `smoke-snapshot.mjs`, `smoke-snapshot-ticks.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
+  prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `result.groups` are the questions on the screen and `ctx.include` the ticked ones, for the sheet. It stays out of `shareableRoster`, the
+  CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  **Done, a tick for the teacher (fix pass 4, v1092):** where the stores cannot say whose a record is, the card lists it (name as stored, list, class, dates, what) with a tick, "These are about <name>. Print them too.", off after every print, student, range, reload, Back and change of the records, never kept. Family contacts (068 goes by name) never print without their tick, counted or not. The card no longer sends the teacher to a button of another tool.
+  **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
   **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
-  with the same wrong-student rules (an id beats a name; a name found but not accepted is said, never zero; two same-name
-  students hold the source back; a roster or orphan elsewhere holding the name under another id holds back name-only data).
-  **Known limits, not detectable from the data:** 123's own `syncStudents` moves the marks of a student who left to a new
-  student of the same name; a typed name (123 `n:`, 124 `s1`, 068) of a child who left, when the roster was then made
-  again and nothing keeps the old id; two children of one name in 068 when no roster any longer holds the name.
-  Part (a) suite: `npm run test:snapshot-readers`.
-  Known limits: a different new child of the same name added to each copy of a class counts as one child (2 of 28,960 random asks); `noteTeacherOnly` covers the whole note, so part (b) prints the 200-day sentence itself.
+  under the same rule (the table in the module's header).
+  Reader suite: `npm run test:snapshot-readers`.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
   stable id by the eight tools that call `Roster.trackRenames`, and the dependency hint says which
@@ -14071,6 +14054,8 @@ an instructor physically present.
 
 ### 068 — Parent/Guardian Contact Log
 
+- **Open (found by AI-497):** loading a renamed class ("Load from Name Picker") moves the entries of ANOTHER class's child of the same name to the renamed child. Steps: P1 and P2 each have a Tom Ek; log a contact for P2's; rename P1's to Tom Ekman in 006; load P1 in 068: the entry now says Tom Ekman. 068 keeps no class or id on an entry.
+
 *`Tools/068-parent-contact-log.html`.*
 
 #### Major Features
@@ -15356,6 +15341,8 @@ v722): see HISTORY.*
 
 ### 123 — Attendance & Lunch Count
 
+- **Open, 123 and 124 (found by AI-497):** "Update from roster" (123) and "Use this roster" (124) delete the marks of every name that is no longer on the roster without asking (a child renamed in 006's text list gets a new id and loses them). They should say whose marks would go, and ask.
+
 *`Tools/123-attendance-lunch-count.html`, support in `Tools/attendance-lunch-count/`.*
 
 - Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
@@ -15364,6 +15351,8 @@ v722): see HISTORY.*
 
 
 ### 124 — Missing-Work Tracker
+
+- **Open (found by AI-497):** "Use this roster" deletes marks without asking: see 123's section.
 
 *`Tools/124-missing-work-tracker.html`, support in `Tools/missing-work-tracker/`.*
 
