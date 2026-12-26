@@ -328,8 +328,9 @@ try {
     const avg = await rp.evaluate(() => { const W = window.WaveModel, s = window.we.state; return [{ x: 1.01, y: 1.01 }, { x: 3.01, y: 2.51 }, { x: 4.41, y: 0.71 }, { x: 5.01, y: 3.01 }, { x: 2.11, y: 3.51 }].map(p => W.meanSquare(p.x, p.y, s.sd, s.sl)); });
     ok(a.every((v, i) => Math.abs(v - avg[i]) < 0.01), `4. each cell is the average of the height squared over a cycle, 1 + cos(2 pi delta / lambda) (${a.map(v => v.toFixed(2))} vs ${avg.map(v => v.toFixed(2))})`);
     const mm = await rp.evaluate(() => [...document.querySelectorAll('#sources text.we-s')].map(t => t.textContent));
-    ok(mm.includes('moves most') && mm.includes('still') && mm.includes('average') && mm.includes('adds') && mm.includes('cancels'), `4. its key says what the light and dark mean: ${mm}`);
+    ok(mm.includes('moves most') && mm.includes('still') && mm.some(t => /^average swing/.test(t)) && mm.includes('adds') && mm.includes('cancels'), `4. its key says what the light and dark mean: ${mm}`);
     eq(await rp.evaluate(() => document.querySelectorAll('#bands path').length), 11, '4. and the lines are there');
+    ok(/how much the water swings, on average/.test(await rp.evaluate(() => document.getElementById('sceneNote').textContent)), '4. and a plain sentence says what the average is of: how much the water swings, on average (the scene note)');
     if (SHOTS) await rp.screenshot({ path: path.join(SHOTS, `sources-reduced-1280x720${DEJAVU}.png`) });
     eq(rp.__errs, [], '4. no errors');
     await rp.close();

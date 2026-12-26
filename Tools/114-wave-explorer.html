@@ -665,7 +665,8 @@
       keyText(KEYX + 62, 216, 'distances', 'keyDist');
     }
     if (reduced) {
-      swatch(298, 1, STOPS_AVG, 'moves most', 'swLots'); swatch(341, 0, STOPS_AVG, 'still', 'swStill'); keyText(KEYX, 384, 'average', 'keyAvg');
+      /* the colors are an average over a cycle; the sentence that says so in plain words is in the note below the picture */
+      keyText(KEYX, 259, 'average swing:', 'keyAvg'); swatch(298, 1, STOPS_AVG, 'moves most', 'swLots'); swatch(341, 0, STOPS_AVG, 'still', 'swStill');
     } else {
       swatch(298, 1, STOPS_WATER, 'crest', 'swCrest'); swatch(341, 0.5, STOPS_WATER, 'still water', 'swStill'); swatch(384, 0, STOPS_WATER, 'trough', 'swTrough');
     }
@@ -887,9 +888,15 @@
       : sc === 'sources' ? 'A pool seen from above with two sources in step, the water light at crests and dark at troughs, solid lines where the ripples add, dashed lines where they cancel, and a marked point P'
       : which === 'standing' ? 'A string fixed at both ends at a wall, a standing wave with nodes marked by squares and antinodes by circles'
       : 'A string fixed at both ends at a wall, with a pulse bouncing back and forth');
-    sceneNote.textContent = sceneWords(which);
+    sceneNote.textContent = sceneWords(which) + (which === 'sources' && SimKit.motion.reduced() ? AVG_WORDS : '');
     sceneNote.hidden = sc === 'travelling';
   }
+  /* with motion reduced, the colors of Two sources are an average: say in plain words what it is an average of */
+  var AVG_WORDS = ' Motion is reduced, so the colors show how much the water swings, on average: light where it swings the most, dark where it stays still.';
+  function noteWords() {
+    if (isSources()) sceneNote.textContent = sceneWords('sources') + (SimKit.motion.reduced() ? AVG_WORDS : '');
+  }
+  SimKit.motion.onChange(function () { noteWords(); });
   var SCENE_WORDS = {
     sources: 'Two sources in step make a crest at the same moment. Here each ripple is drawn the same size everywhere. Real ripples get smaller as they spread, and the nearer source\u2019s is then bigger than the farther one\u2019s, so far from the middle they do not cancel completely. Where a crest meets a crest, the ripples add and the water moves the most. Where a crest meets a trough, they cancel and the water stays still there: no energy is lost, it goes to the places where they add. Ripples pass through each other and do not bounce off each other. They add where one source is a whole number of wavelengths (0, 1, 2 ...) farther than the other, and cancel where it is half a wavelength more than that. The note for P: within 0.05 of a whole number of wavelengths, adds; within 0.05 of a half more (0.5, 1.5 ...), cancels; else in between.',
     pulses: 'Waves pass through each other and do not bounce off each other. Where two pulses overlap, add their heights (a trough counts as negative). A crest and a trough of equal size make the string flat for an instant, but nothing is lost: both pulses carry on, with the same shape, size and speed as before.',
