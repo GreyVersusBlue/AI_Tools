@@ -3,6 +3,7 @@
 // The worlds are built with the tools' own code (roster.js, alc-core.js, mw-core.js, contact-log.js) and the operations 006
 // has: Merge, Duplicate, remove and add, a row typed over, a row or the text list renamed, a CSV import with Replace or Add, the
 // Name Picker, a preferred name, archive and restore (student, class), delete, move, a device import, 068's Load and Save.
+//   (d) the sheet: with no tick no contact prints, and what is left out is said; with a tick exactly that group more, and nothing else.
 //   (a) no counted record is another child's, but for the header's LIMITS (each one is recognised by what is stored);
 //   (b) a record of this child's is counted, or held, or nothing stored links it to them (found by a walk written here);
 //   (c) nothing on the paper says or implies that nothing exists.
@@ -18,7 +19,7 @@ const norm = s => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
 const words = s => norm(s).split(/[\s.,;]+/).filter(Boolean).sort().join('|');
 
 /* ---------- the rule table, row by row ---------- */
-export function tableCases({ SS, ok, eq }) {
+export function tableCases({ SS, ok, eq, src }) {
   const R = SS.readers, NOTHING = SS.NOTHING;
   const rec = (id, name, preferred = '') => ({ id, name, preferred, say: '' });
   const mach = (map, extra = {}) => ({
@@ -33,7 +34,7 @@ export function tableCases({ SS, ok, eq }) {
   const D30 = SS.rangeFor('30d', TODAY);
   const TOM = { id: 'idtom', name: 'Tom Ek', preferred: '', rosterName: 'P1' }, D = '2026-12-02', FAR = '2026-03-02';
   const P1 = [rec('idtom', 'Tom Ek'), rec('idbea', 'Bea Lund')];
-  const A = (o, w = TOM, r) => R.attendance(ctx(o, r), w), M = (o, w = TOM, r) => R.missing(ctx(o, r), w), C = (o, w = TOM, r, more) => R.contacts(ctx(o, r, more), w);
+  const A = (o, w = TOM, r, more) => R.attendance(ctx(o, r, more), w), M = (o, w = TOM, r, more) => R.missing(ctx(o, r, more), w), C = (o, w = TOM, r, more) => R.contacts(ctx(o, r, more), w);
   const st = x => [x.matchedBy, x.rows.length, x.heldCount];          // how, how many, how many held
   const COUNT = ['id', 1, 0], NAME = ['name', 1, 0], HELD = [null, 0, 1], NONE = [null, 0, 0];
   const both = (secs, w, want, msg, map = { P1 }, extra = {}, r = null) => {   // 123 and 124 follow one rule
@@ -117,48 +118,80 @@ export function tableCases({ SS, ok, eq }) {
   eq(st(C(o([['Tom Ek', '']]), TOM, D30)), NAME, '068: an undated entry is in any range');
   eq(st(C(o([['Tom Ek', FAR]]), TOM, D30)), NONE, '068: an entry outside the dates is not counted');
 
-  // 006's 'Show them anyway'
-  let c = C(o([['Tom Ek', D], ['Tom Ek', D, mw('idoth')]], null, { P1, P2: [other] }));
-  eq([c.heldCount, c.canShow, !!c.heldShown, c.rows.length], [2, 1, false, 0], 'show anyway: two held, one of them can be shown');
-  c = C(o([['Tom Ek', D], ['Tom Ek', D, mw('idoth')]], null, { P1, P2: [other] }), TOM, null, { showHeld: true });
-  eq([c.heldShown, c.rows.length, c.matchedBy, c.heldCount, c.keptNote], [true, 1, 'name', 2, '2 entries for Tom Ek in the contact log, which names no class, may be about another student. 1 entry logged for another student of the name is not shown.'], 'show anyway: an entry tied to another student is never shown; what was held is still held');
-  eq(C(o([['Tom Ek', D]], null, { P1, P2: [other] }), TOM, null, { showHeld: 'yes' }).rows.length, 0, 'show anyway: only the boolean true');
-  eq(!!C(o([['Tom Ek', D]]), TOM, null, { showHeld: true }).heldShown, false, 'show anyway: nothing held, nothing changed');
+  // what the teacher is asked: the groups, and what a tick prints
+  const inc = (src, ...keys) => ({ include: { [src]: Object.fromEntries(keys.map(k => [k, true])) } }), heads = q => q.groups.map(g => g.head);
+  let c = C(o([['Tom Ek', D], ['Tom Ek', '2026-12-04', mw('idoth')], ['Tom Ek', '2026-12-05', mw('idtom')]], null, { P1, P2: [other] }));
+  eq([heads(c), c.groups.map(g => [g.counted, g.n]), c.heldCount, c.rows.length], [['1 entry for Tom Ek, logged for P1', '1 entry for Tom Ek', '1 entry for Tom Ek, logged for P1'], [[true, 1], [false, 1], [false, 1]], 2, 1], 'asked: the counted contacts first, then one group for each name, class and id');
+  const three = o([['Tom Ek', D], ['Tom Ek', '2026-12-04', mw('idoth', 'P2')], ['Tom Ek', '2026-12-05', mw('idtom')]], null, { P1, P2: [other] }), key = n => C(three).groups[n].key;
+  eq(heads(C(three))[2], '1 entry for Tom Ek, logged for P2', 'asked: the class an entry was logged for is said');
+  c = C(three, TOM, null, { include: {} });
+  eq([c.asked, c.rows.length, c.included, c.heldCount, c.note], [true, 0, 0, 3, ''], 'sheet: with no tick no contact is on it, counted or held, and all are said to be left out');
+  eq([0, 1, 2].map(n => C(three, TOM, null, inc('contacts', key(n))).rows.map(x => x[0])), [['2026-12-05'], [D], ['2026-12-04']], 'sheet: a tick puts that group on it and no other');
+  c = C(three, TOM, null, inc('contacts', key(0), key(1), key(2)));
+  eq([c.rows.length, c.total, c.heldCount, c.included], [3, 3, 0, 3], 'sheet: all ticked: nothing is left out');
+  eq([C(three, TOM, null, { include: { contacts: { [key(1)]: 'yes' } } }).rows.length, C(three, TOM, null, { include: { contacts: null } }).rows.length, C(three, TOM, null, { include: { attendance: { [key(1)]: true } } }).rows.length], [0, 0, 0], 'sheet: only the boolean true, under its own source');
+  eq(heads(C(o([['Tom Ek', D], ['Tom Ek', D, mw('idtom')], ['Tom Ek', D, mw('idtom')]]))), ['3 entries for Tom Ek, 2 of them logged for P1'], 'asked: an ordinary child has one group, the class said where one is stored');
+  eq(heads(C(o([['Tom Ek', D, mw('idtom', 'OldClass')]]))), ['1 entry for Tom Ek, logged for OldClass'], 'asked: a class nobody knows any more is said as it is stored');
+  eq(C(o([['Tom Ek', D], ['Tommy Ek', D]]), { ...TOM, preferred: 'Tommy Ek' }).groups.map(g => g.head), ['1 entry for Tom Ek', '1 entry for Tommy Ek'], 'asked: his two names are two groups');
+  {
+    const six = o([1, 2, 3, 4, 5, 6].map(n => ['Tom Ek', '2026-12-0' + n, mw('idx' + n, 'K' + n)])), q = C(six);
+    eq([q.groups.length, q.moreGroups, q.heldCount], [4, 2, 6], 'asked: at most four groups of a source; how many more there are is said');
+    const fifth = JSON.stringify(['held', 'tom ek', 'K5', 'idx5']);
+    eq([C(six, TOM, null, inc('contacts', q.groups[3].key)).rows.length, C(six, TOM, null, inc('contacts', fifth)).rows.length], [1, 0], 'sheet: a group that is not offered cannot be ticked');
+    const lists = Object.fromEntries([1, 2, 3, 4, 5].map(n => ['X' + n, ['X' + n, [tom('idx' + n)], [[D, 'idx' + n]]]])), a5 = A({ ...mach({ P1 }), ...alc(lists) });
+    eq([a5.groups.length, a5.moreGroups, A({ ...mach({ P1 }), ...alc(lists) }, TOM, null, inc('attendance', JSON.stringify(['X5', 'idx5']))).rows.length], [4, 1, 0], '123: the same');
+  }
+  {   // 123 and 124: a ticked group is counted with the rest
+    const secs = { P1: ['P1', [tom('idtom')], [[D, 'idtom'], ['2026-12-03', 'idtom', 'P']]], 'P1 (copy)': ['P1 (copy)', [tom('idold')], [['2026-12-05', 'idold', 'T'], ['2026-12-06', 'idold', 'P']]], Z: ['P9', [tom('idz')], [['2026-12-07', 'idz', 'E']]] };
+    const oa = { ...mach({ P1 }), ...alc(secs) }, q = A(oa);
+    eq([heads(q), q.groups.map(g => g.rows), q.heldCount], [['2 marks for Tom Ek under P1 (copy), 1 of them present', '1 mark for Tom Ek under Z, a list of P9'], [[['2026-12-05', 'Tardy']], [['2026-12-07', 'Excused']]], 2], '123: a group for each list and id, as it is stored');
+    let t = A(oa, TOM, null, { include: {} });
+    eq([t.rows.length, t.heldCount, t.included], [1, 2, 0], '123: with no tick, what is proved');
+    t = A(oa, TOM, null, inc('attendance', q.groups[0].key));
+    eq([t.rows, t.summary, t.total, t.sectionCount, t.heldCount, t.included], [[['2026-12-05', 'Tardy', 'P1 (copy)'], [D, 'Absent', 'P1']],
+      [['P1: Absent', '1 absence'], ['P1: Tardy', '0 tardies'], ['P1: Excused', '0 days excused'], ['P1: Days marked', '2'], ['P1 (copy): Absent', '0 absences'], ['P1 (copy): Tardy', '1 tardy'], ['P1 (copy): Excused', '0 days excused'], ['P1 (copy): Days marked', '2']], 2, 2, 1, 1], '123: one ticked: that one with the rest, the other still held');
+    eq(A(oa, TOM, null, inc('attendance', q.groups[0].key, q.groups[1].key)).heldCount, 0, '123: both ticked: nothing is left out');
+    const om = { ...mach({ P1 }), ...mwt({ P1: ['P1', [tom('idtom')], [[D, 'idtom', 'M', 'Own']]], G: ['P7', [tom('idold')], [['2026-12-05', 'idold', 'M', 'Lab'], ['2026-12-06', 'idold', 'L', 'Late'], ['2026-12-06', 'idold', 'E', 'Exc']]] }) }, qm = M(om);
+    eq([heads(qm), qm.groups[0].rows], [['2 entries for Tom Ek under G, a list of P7'], [['Lab', '2026-12-05', 'Missing'], ['Late', '2026-12-06', 'Turned in late']]], '124: what is missing and what came late; excused is neither');
+    t = M(om, TOM, null, inc('missing', qm.groups[0].key));
+    eq([t.rows, t.summary.map(x => x[1]), t.heldCount], [[['Own', D, 'P1'], ['Lab', '2026-12-05', 'G']], ['1 assignment', '0 assignments', '1 assignment', '1 assignment'], 0], '124: ticked: counted with the rest');
+    // two ids of his in one list: added up once, a day marked the same under both is one day
+    const dup = { ...mach({ P1: [rec('idtom', 'Tom Ek'), rec('idbea', 'Bea Lund')] }), ...alc({ P1: ['P1', [tom('idtom'), tom('idold')], [[D, 'idtom'], [D, 'idold'], ['2026-12-05', 'idold']]] }) };
+    t = A(dup, TOM, null, inc('attendance', A(dup).groups[0].key));
+    eq([t.summary, t.rows, t.sectionCount], [[['Absent', '2 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '2']], [['2026-12-05', 'Absent', 'P1'], [D, 'Absent', 'P1']], 1], '123: two ids in one list are one line of numbers; the same day is not counted twice');
+    // his own list has no mark: beside a ticked one it says nothing
+    const bare = { ...mach({ P1 }), ...alc({ P1: ['P1', [tom('idtom')], []], Old: ['Old', [tom('idold')], [[D, 'idold']]] }) };
+    t = A(bare, TOM, null, inc('attendance', A(bare).groups[0].key));
+    eq([t.sectionCount, t.summary[0]], [1, ['Absent', '1 absence']], '123: a list with no mark of his is left out beside a ticked one');
+    const far = { ...mach({ P1 }), ...alc({ P1: ['P1', [tom('idold')], [['2026-05-01', 'idold'], ['2026-06-09', 'idold']]] }) };
+    eq([A(far).groups[0].n, A(far, TOM, null, inc('attendance', A(far).groups[0].key)).rows.length, /counts start on 2026-06-08/.test(A(far).note)], [1, 1, true], '123: the list on the screen is what a tick prints, past the 200 days too');
+    const wide = 'A class name that is longer than forty letters, ', cutTwo = { ...mach({ P1 }), ...alc({ [wide + 'A']: ['P1', [tom('idtom')], [[D, 'idtom']]], [wide + 'B']: ['P1', [tom('idtom')], [[D, 'idtom']]] }) };
+    eq(new Set(A(cutTwo).summary.map(x => x[0])).size, 8, '123: two lists whose names are cut alike keep their own lines');
+  }
 
-  // the teacher's sentences
+  // the teacher's sentences: whose name and class it is, never what to press
   const Aa = (secs, w, map = { P1 }, extra = {}) => A({ ...mach(map), ...extra, ...alc(secs) }, w), Mm = (secs, w, map = { P1 }) => M({ ...mach(map), ...mwt(secs) }, w);
   let r = Aa({ P1: ['P1', [tom('idtom')], [[D, 'idtom'], ['2026-12-03', 'idtom', 'T']]] }, NIA, { P1: over });
-  eq(r.keptNote, '2 marks for Tom Ek under P1 are not counted here: they may be another student\u2019s. If Tom Ek is an earlier name of this student, open Attendance, choose P1 and press "Update from roster".', 'words: his id with another name, in his own class: what to press');
-  r = Mm({ G1: ['P1', [tom('idtom')], [[D, 'idtom']]] }, NIA, { P1: over });
-  eq(r.keptNote, '1 entry for Tom Ek under G1 is not counted here: it may be another student\u2019s. If Tom Ek is an earlier name of this student, open Missing work, choose G1, then its roster, and press "Use this roster".', 'words: the same in 124');
+  eq(heads(r), ['2 marks for Tom Ek under P1'], 'words: his id with another name: the name as it is stored');
+  eq(heads(Aa({ P1: ['P1', [tom('idtom'), ['idtom', 'Bo Tran']], [[D, 'idtom', 'P'], ['2026-12-03', 'idtom', 'P']]] }, TOM)), ['2 marks for Tom Ek and Bo Tran under P1, all present'], 'words: one id on two names: both; days present are said');
   eq([r.note, C(o([['Tom Ek', D]], null, { P1, P2: [other] })).note, Aa({}, TOM).note], ['', '', NOTHING], 'words: "nothing was found" never stands beside something held');
-  ok(!/press/.test(Mm({ G1: ['P1', [tom('idtom'), ['s2', 'Bea Lund']], [[D, 'idtom']]] }, NIA, { P1: over }).keptNote), 'words: not in a 124 list with typed names: its update would delete their marks');
-  r = Aa({ P1: ['P1', [tom('idold')], [[D, 'idold']]] }, TOM);
-  ok(/If they are this student\u2019s, open Attendance, choose P1 and press "Update from roster"\.$/.test(r.keptNote), 'words: his name under an id the class no longer has: 123\'s update moves the marks');
-  ok(!/press/.test(Mm({ P1: ['P1', [tom('idold')], [[D, 'idold']]] }, TOM).keptNote), 'words: 124\'s update would delete them: no such advice');
-  ok(!/press/.test(Aa({ P2: ['P2', [tom('idoth')], [[D, 'idoth']]] }, TOM, { P1, P2: [other] }).keptNote), 'words: a list of another class: nothing to press');
-  ok(!/press/.test(Aa({ P1: ['P1', [tom('idtom'), tom('idold')], [[D, 'idold']]] }, TOM).keptNote), 'words: he is in the list already: the update would delete the other marks');
-  ok(!/press/.test(Aa({ P1: ['P1', [['idtom', 'Tommy Ek'], tom('idold')], [[D, 'idold']]] }, { ...TOM, preferred: 'Tommy Ek' }).keptNote), 'words: ... also when his own line has the preferred name');
-  ok(!/press/.test(Aa({ P1: ['P1', [tom('idold'), tom('idold2')], [[D, 'idold']]] }, TOM).keptNote), 'words: two of the name: the update moves neither');
-  r = Aa({ P1: ['P1', [tom('n:tom ek')], [[D, 'n:tom ek']]] }, NIA, { P1: over }, { pcl_idnames_v1: { roster: 'P1', ids: { idtom: 'Tom Ek' } } });
-  ok(/do not update the list yet: it would delete the marks\. Type Tom Ek over the name on this roster and save, open Attendance/.test(r.keptNote), 'words: an old typed name: the way that keeps the marks');
-  c = C(o([['Tom Ek', D]], { idtom: 'Tom Ek' }, { P1: over }), NIA);
-  eq(c.keptNote, '1 entry for Tom Ek in the contact log, which names no class, is not counted here: it may be about another student. If Tom Ek is an earlier name of this student, open Family contacts, press "Load from Name Picker", choose P1 and press "Save roster".', 'words: 068: what moves the entries');
-  ok(!/press/.test(C(o([['Tom Ek', D]], { idtom: 'Tom Ek' }, { P1: over, P2: [other] }), NIA).keptNote), 'words: 068: not when another child has that name: it would move theirs too');
-  eq([r.noteTeacherOnly, r.ambiguous, c.noteTeacherOnly, A(mach({ P1 })).noteTeacherOnly], [true, true, true, false], 'words: a sentence that names somebody is the teacher\'s only');
+  eq(M({ ...mach({ P1 }), ...mwt({ P1: ['P1', [tom('idtom')], []], G: ['P7', [tom('idold')], [[D, 'idold']]] }) }).note, '', 'words: "no assignments were found" never stands beside something held');
+  eq([r.noteTeacherOnly, r.ambiguous, A(mach({ P1 })).noteTeacherOnly], [true, true, false], 'words: what is held is the teacher\'s only');
+  ok(!/press|Update from roster|Use this roster|Save roster|Load from/i.test(src.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'words: no sentence of the module sends the teacher to a button that can delete marks');
   const LONG = 'Seventh Grade Integrated Science and Engineering, B day';
   r = Aa({ [LONG]: [LONG, [tom('idtom')], [[D, 'idtom']]] }, { ...TOM, rosterName: LONG }, { [LONG]: P1 });
-  eq([r.heldCount, r.keptNote, r.rows.length, r.rows[0][2].length], [0, '', 1, 41], 'a class name over 40 letters is cut for the page and never compared cut');
+  eq([r.heldCount, r.groups.length, r.rows.length, r.rows[0][2].length], [0, 0, 1, 41], 'a class name over 40 letters is cut for the page and never compared cut');
 
-  ok(/press "Update from roster"/.test(Aa({ [LONG]: [LONG, [tom('idold')], [[D, 'idold']]] }, { ...TOM, rosterName: LONG }, { [LONG]: P1 }).keptNote), 'a class name over 40 letters is his own class still');
+  eq([C(three).asked, C(three).heldCount], [false, 2], 'asked: without include it is the screen: not a result to print');
 
   // a name left in the list of his class (rule 4): a note, not held
   const THOM = { id: 'idnew', name: 'Thomas Ekman', preferred: '', rosterName: 'P1' }, now = [rec('idnew', 'Thomas Ekman'), rec('idbea', 'Bea Lund')], list = [tom('idtom'), ['idbea', 'Bea Lund']];
   r = Aa({ P1: ['P1', list, [[D, 'idtom'], [D, 'idbea']]] }, THOM, { P1: now });
   eq(st(r).concat(r.note, r.noteTeacherOnly), [null, 0, 0, NOTHING, true], 'left: not held');
-  eq(r.leftNote, 'The attendance list of P1 still has Tom Ek, who is not on the roster. If that is this student, do not update the list yet: it would delete the marks. Type Tom Ek over the name on this roster and save, open Attendance, choose P1 and press "Update from roster", then put the name back, save, and update the list once more.', 'left: the words');
+  eq(r.leftNote, 'The attendance list of P1 still has Tom Ek, who is not on the roster.', 'left: the words');
   r = Mm({ P1: ['P1', list, [[D, 'idtom']]] }, THOM, { P1: now });
-  eq([r.heldCount, r.leftNote], [0, 'The missing work list of P1 still has Tom Ek, who is not on the roster. If that is this student, look there: the marks are not counted here.'], 'left: 124');
+  eq([r.heldCount, r.leftNote], [0, 'The missing work list of P1 still has Tom Ek, who is not on the roster.'], 'left: 124');
+  eq(Aa({ [LONG]: [LONG, list, [[D, 'idtom']]] }, { ...THOM, rosterName: LONG }, { [LONG]: now }).leftNote.length > 60, true, 'left: a class name over 40 letters is his own class still');
   eq(Aa({ P1: ['P1', list, [[D, 'idbea']]] }, THOM, { P1: now }).leftNote, '', 'left: a name with no mark is not worth a note');
   eq(Aa({ P1: ['P1', [['n:bea lund', 'Bea Lund']], [[D, 'n:bea lund']]] }, THOM, { P1: now }).leftNote, '', 'left: a typed name that is on the roster is not left behind');
   eq(Aa({ P1: ['P1', list.concat([['idnew', 'Thomas Ekman']]), [[D, 'idtom']]] }, THOM, { P1: now }).leftNote, '', 'left: he is in the list himself');
@@ -257,8 +290,8 @@ export function walk(pairs, id, names) {
 
 /* The property. -> counts; every breach is a FAIL line with the world that made it. */
 export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
-  const count = { sheets: 0, counted: 0, held: 0, unlinked: 0, noted: 0, limit: 0 }, used = {}, CLAIM = /nothing is recorded|no record|no data|nothing recorded|(^|[^0-9])0 (absence|tard|day|assign|contact|excused)/i;
-  let wrong = 0, silent = 0, claims = 0, vague = 0;
+  const count = { sheets: 0, counted: 0, held: 0, unlinked: 0, noted: 0, limit: 0, ticks: 0, more: 0 }, used = {}, CLAIM = /nothing is recorded|no record|no data|nothing recorded|(^|[^0-9])0 (absence|tard|day|assign|contact|excused)/i;
+  let wrong = 0, silent = 0, claims = 0, vague = 0, unasked = 0, inexact = 0, unsaid = 0;
   const say = (kind, seed, n, x, src, more, w) => console.log(`  FAIL ${kind} world #${seed} ${x.name} (kid ${x.k}) on ${n}, ${src}: ${more}\n    ${w.log.join('; ')}`);
   for (let seed = from; seed <= to; seed++) {
     const w = makeWorld(seed, SITE); Object.assign(used, w.used);
@@ -279,6 +312,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
           if (shown && !his) {
             // the header's LIMITS, by what is stored: his id (or a typed name) with his name on it, and no other id or class with that name anywhere
             const byRule = mine.includes(norm(a.name)) && (typed(a.id) ? !pairs.some(([i, nm]) => i !== '#' + s.id && nm === words(a.name)) : a.id === s.id);
+            if (byRule && q.source === 'contacts') return;       // on the screen only: the teacher is asked (d)
             if (byRule) count.limit++; else { wrong++; say('(a) another child\'s record is counted:', seed, n, x, q.source, JSON.stringify([a.tag, a.id, a.name]), w); }
           }
           if (shown && his) count.counted++;
@@ -289,13 +323,33 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
           }
         });
       });
-      const m = SV.model(res, { audience: 'print', today: TODAY, rangeKind: 'all' }), text = JSON.stringify([m.nothingText, m.sections.map(y => [y.none, y.summary, y.keepNote])]);
+      // (d) the sheet as 006 builds it, from what is ticked
+      const CAP = { attendance: 200, missing: 200, contacts: 200 }, paper = include => { const q = SS.collect({ read: k => w.get(k, null), today: TODAY, range: null, maxRows: CAP, include }, who), pm = SV.model(q, { audience: 'print', today: TODAY, rangeKind: 'all', caps: CAP });
+        return Object.fromEntries(['attendance', 'missing', 'contacts'].map(k => { const y = pm.sections.find(z => z.source === k) || { rows: [], notComplete: false }; return [k, { rows: y.rows.map(z => z[k === 'contacts' ? 2 : 0]).sort(), line: y.notComplete }]; })); };
+      const bare = paper({}), tags = (q, rows) => rows.map(y => (q.source === 'missing' ? (y[2] === 'Turned in late' ? null : y[0]) : q.source === 'contacts' ? y[2] : SV.formatDate(y[0], TODAY))).filter(Boolean);
+      if (bare.contacts.rows.length) { unasked++; say('(d) a contact prints unasked:', seed, n, x, 'contacts', JSON.stringify(bare.contacts), w); }
+      const everything = {};
+      res.slice(1).forEach(q => {
+        const own = q.source === 'contacts' ? [] : tags(q, q.rows), there = q.groups.length > 0;
+        if (bare[q.source].line !== there || (there ? bare[q.source].rows.length : String(bare[q.source].rows) !== String(own.sort()))) { unsaid++; say('(d) with no tick, what is left out is not said:', seed, n, x, q.source, JSON.stringify(bare[q.source]), w); }
+        everything[q.source] = Object.fromEntries(q.groups.map(g => [g.key, true])); count.more += q.moreGroups;
+        q.groups.forEach(g => {
+          count.ticks++;
+          const p1 = paper({ [q.source]: { [g.key]: true } }), want = own.concat(tags(q, g.rows)).sort(), rest = q.groups.length + q.moreGroups > 1;
+          const same = ['attendance', 'missing', 'contacts'].every(k => k === q.source || JSON.stringify(p1[k]) === JSON.stringify(bare[k]));
+          if (String(p1[q.source].rows) !== String(want) || p1[q.source].line !== rest || !same) { inexact++; say('(d) a tick does not print exactly its group:', seed, n, x, q.source, JSON.stringify([g.head, p1, want]), w); }
+        });
+      });
+      const full = paper(everything);
+      res.slice(1).forEach(q => { const want = (q.source === 'contacts' ? [] : tags(q, q.rows)).concat(...q.groups.map(g => tags(q, g.rows))).sort(); if (String(full[q.source].rows) !== String(want) || full[q.source].line !== q.moreGroups > 0) { inexact++; say('(d) all ticked is not all printed:', seed, n, x, q.source, JSON.stringify([full[q.source], want]), w); } });
+      const m = SV.model(SS.collect({ read: k => w.get(k, null), today: TODAY, range: null, include: {} }, who), { audience: 'print', today: TODAY, rangeKind: 'all' }), text = JSON.stringify([m.nothingText, m.sections.map(y => [y.none, y.summary, y.keepNote])]);
       if (CLAIM.test(text)) { claims++; console.log(`  FAIL (c) world #${seed}: the paper claims a clean record: ${text.slice(0, 200)}`); }
       if (!/may|only what was found/.test(m.foot)) vague++;
     }
   }
   ok(wrong === 0, `(a) no counted record is another child's (${count.sheets} sheets of ${to - from + 1} worlds; ${count.limit} at the header's limits)`);
   ok(silent === 0, `(b) every record of the child's is counted (${count.counted}), held (${count.held}) or tied to nothing (${count.unlinked}, of them ${count.noted} with a note on the screen)`);
+  ok(unasked === 0 && unsaid === 0 && inexact === 0, `(d) no tick: no contact on paper and every gap said; ${count.ticks} ticks: exactly the group ticked, and nothing else`);
   ok(claims === 0 && vague === 0, '(c) nothing on the paper says that nothing exists, and every sheet ends with the line that says so');
   return { ...count, ops: Object.keys(used).length };
 }
