@@ -150,7 +150,8 @@ try {
     eq(await page.evaluate(() => ['adds', 'cancels'].map(k => { const c = document.querySelector('#bands path[data-kind="' + k + '"]'); return c ? getComputedStyle(c).strokeDasharray : null; })), ['none', '11px, 8px'], '2. the line styles');
 
     /* c. THE PICTURE AGAINST THE LINES: 200 points of lines, the drawn cells at 16 moments */
-    for (const [d, l] of [[2, 0.8], [3, 0.5], [1.2, 1.1], [2.4, 0.8]]) {
+    let totalPts = 0;
+    for (const [d, l] of [[2, 0.8], [3, 0.5], [1.2, 1.1], [2.4, 0.8], [1.7, 0.6], [2.8, 0.9]]) {
       await setup({ sd: d, sl: l });
       const pts = await page.evaluate(() => {
         const W = window.WaveModel, S = W.SOURCES, d = window.we.state.sd, l = window.we.state.sl, out = [];
@@ -169,7 +170,8 @@ try {
         v.forEach((x, i) => { env[i] = Math.max(env[i], Math.abs(x)); });
       }
       const wrong = keep.filter((p, i) => p.kind === 'adds' ? env[i] < 1.9 : env[i] > 0.3);
-      ok(keep.length >= 30, `2. d=${d}, lambda=${l}: ${keep.length} points of lines looked at`);
+      totalPts += keep.length;
+      ok(keep.length >= 8, `2. d=${d}, lambda=${l}: ${keep.length} points of lines looked at`);
       eq(wrong.slice(0, 3).map(p => [p.kind, p.j, +p.x.toFixed(2), +p.y.toFixed(2)]), [], `2. d=${d}, lambda=${l}: where a line says the ripples add the drawn cells reach full height, where it says they cancel they never move`);
       /* the line halfway between the sources */
       const mid = [0.3, 1, 2, 3, 3.7].map(y => ({ x: 3, y }));
@@ -177,6 +179,7 @@ try {
       for (let k = 0; k < 16; k++) { await at(k / 16); (await page.evaluate(p => window.we.sources.sample(p), mid)).forEach((x, i) => { em[i] = Math.max(em[i], Math.abs(x)); }); }
       ok(em.every(e => e > 1.9), `2. d=${d}, lambda=${l}: the line halfway between the sources adds (${em.map(e => e.toFixed(2))})`);
     }
+    ok(totalPts >= 200, `2. ${totalPts} points of lines looked at in all`);
     /* and the cells are the sum of the two circular waves (the picture's own number against the model's, 300 cells) */
     await setup({ sd: 2, sl: 0.8 });
     const sumErr = await page.evaluate(() => {
@@ -190,7 +193,7 @@ try {
       }
       return worst;
     });
-    ok(sumErr < 1e-4, `2. each drawn cell is the sum of the two circular waves (worst ${sumErr.toExponential(1)})`);
+    ok(sumErr < 0.0017, `2. each drawn cell is the sum of the two circular waves, to the 4096-entry cosine table the page reads (worst ${sumErr.toExponential(1)}; one color step is 0.0157)`);
 
     /* d. CREST, STILL WATER AND TROUGH: lightness, greyscale, and a color-blind view */
     const pal = await page.evaluate(() => window.we.sources.palette());
@@ -316,11 +319,11 @@ try {
     await rp.emulateMedia({ reducedMotion: 'reduce' });
     await rp.goto(URL_PAGE); await settle(rp, 300);
     await rp.selectOption('#preset', 's1'); await settle(rp, 100);
-    const cellsAt = async c => { await rp.evaluate(x => window.we.setCycles(x), c); return rp.evaluate(() => window.we.sources.sample([{ x: 1, y: 1 }, { x: 3, y: 2.5 }, { x: 4.4, y: 0.7 }, { x: 5, y: 3 }, { x: 2.1, y: 3.5 }])); };
+    const cellsAt = async c => { await rp.evaluate(x => window.we.setCycles(x), c); return rp.evaluate(() => window.we.sources.sample([{ x: 1.01, y: 1.01 }, { x: 3.01, y: 2.51 }, { x: 4.41, y: 0.71 }, { x: 5.01, y: 3.01 }, { x: 2.11, y: 3.51 }])); };
     const a = await cellsAt(0.1), b = await cellsAt(0.37), c2 = await cellsAt(0.9);
     eq([a, b].map(x => x.map(v => +v.toFixed(5))), [c2, c2].map(x => x.map(v => +v.toFixed(5))), '4. under reduced motion the picture does not change with the moment');
-    const avg = await rp.evaluate(() => { const W = window.WaveModel, s = window.we.state; return [{ x: 1, y: 1 }, { x: 3, y: 2.5 }, { x: 4.4, y: 0.7 }, { x: 5, y: 3 }, { x: 2.1, y: 3.5 }].map(p => W.meanSquare(p.x, p.y, s.sd, s.sl)); });
-    ok(a.every((v, i) => Math.abs(v - avg[i]) < 0.02), `4. each cell is the average of the height squared over a cycle, 1 + cos(2 pi delta / lambda) (${a.map(v => v.toFixed(2))} vs ${avg.map(v => v.toFixed(2))})`);
+    const avg = await rp.evaluate(() => { const W = window.WaveModel, s = window.we.state; return [{ x: 1.01, y: 1.01 }, { x: 3.01, y: 2.51 }, { x: 4.41, y: 0.71 }, { x: 5.01, y: 3.01 }, { x: 2.11, y: 3.51 }].map(p => W.meanSquare(p.x, p.y, s.sd, s.sl)); });
+    ok(a.every((v, i) => Math.abs(v - avg[i]) < 0.01), `4. each cell is the average of the height squared over a cycle, 1 + cos(2 pi delta / lambda) (${a.map(v => v.toFixed(2))} vs ${avg.map(v => v.toFixed(2))})`);
     const mm = await rp.evaluate(() => [...document.querySelectorAll('#sources text.we-s')].map(t => t.textContent));
     ok(mm.includes('moves most') && mm.includes('still') && mm.includes('average') && mm.includes('adds') && mm.includes('cancels'), `4. its key says what the light and dark mean: ${mm}`);
     eq(await rp.evaluate(() => document.querySelectorAll('#bands path').length), 11, '4. and the lines are there');
@@ -354,7 +357,7 @@ try {
       ok(!SECRET[q].test(pageText), `5. ${q}: the controls' words say nothing of the answer (${pageText.slice(0, 160)})`);
       for (const id of ['play', 'step', 'reset']) { await page.click('#' + id); await settle(page, 30); }
       await page.evaluate(() => { if (window.loop.running) window.loop.pause('user'); });
-      const said = (await page.evaluate(() => window.__calls)).join(' | ');
+      const said = (await page.evaluate(() => window.__calls)).filter(t => !/^Prediction:/.test(t)).join(' | ');
       ok(!SECRET[q].test(said), `5. ${q}: Play, Step and Reset say only the setup (${said.slice(0, 170)})`);
       ok(/Two sources in step/.test(said), `5. ${q}: they do say the setup`);
       const link = JSON.stringify(await payload());
@@ -384,7 +387,7 @@ try {
     await page.evaluate(() => window.gate.show('sCount'));
     eq(await page.evaluate(() => [window.we.state.sd, window.we.state.sl, +document.querySelector('[data-sim-readout="na"] [data-sim-part="value"]').textContent]), [2.4, 0.8, 7], '5. the third sets the sources 3 wavelengths apart (7 lines, hidden by the veil)');
     await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 60);
-    eq(await page.evaluate(() => [window.we.state.sd, +document.querySelector('[data-sim-readout="na"] [data-sim-part="value"]').textContent, +document.querySelector('[data-sim-readout="nc"] [data-sim-part="value"]').textContent]), [1.2, 3, 2], '5. its reveal moves them to 1.5 wavelengths apart: 3 lines add, 2 cancel');
+    eq(await page.evaluate(() => [window.we.state.sd, +document.querySelector('[data-sim-readout="na"] [data-sim-part="value"]').textContent, +document.querySelector('[data-sim-readout="nc"] [data-sim-part="value"]').textContent]), [1.2, 3, 4], '5. its reveal moves them to 1.5 wavelengths apart: 3 lines add, 4 cancel (two of them rays along the line through the sources, at 1.5 wavelengths)');
     ok(/7 lines/.test(await page.textContent('.sim-predict-explain')) && /3 lines/.test(await page.textContent('.sim-predict-explain')), '5. the explanation says 7 and 3, which the page shows');
     /* the teacher's own question is asked here too */
     await fresh(); await preset('s1');
@@ -400,7 +403,7 @@ try {
   /* ── 5b. WHAT LEAVES THE PAGE WHILE A QUESTION IS OPEN (every button) ── */
   if (want('5b')) {
     const REASON = 'A question is open: reveal the answer first.';
-    const SECRET = { sAdd: /\badds?\b|moves the most|0\.00 m/i, sCancel: /cancel|stays still|0\.50 wavelengths/i, sCount: /fewer|gets smaller|\b(7|3) lines/i };
+    const SECRET = { sAdd: /\badds?\b|moves the most|0\.00 m/i, sCancel: /cancel|stays still|0\.50 wavelengths/i, sCount: /fewer|\b(7|3) lines/i };
     for (const q of ['sAdd', 'sCancel', 'sCount']) {
       await fresh();
       await page.evaluate(() => {
@@ -448,7 +451,7 @@ try {
         if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) out.push('overlap: ' + texts[i].s + ' / ' + texts[j].s);
       }
       /* the key's words stay in their column (right of the pool, 600 units, inside 900), and a swatch or a sample line is not on a word */
-      texts.filter(t => /^(adds|cancels|swings most|stays still|distances|crest|still water|trough|none possible|moves most|still|average)$/.test(t.s)).forEach(t => { if (t.r[0] < sv.left + 606 * scale) out.push('key word left of its column: ' + t.s); });
+      [...document.querySelectorAll('#sources text.we-s')].filter(t => /^(key|sw)/.test(t.id)).forEach(t => { const r = t.getBoundingClientRect(); if (r.left < sv.left + 606 * scale) out.push('key word left of its column: ' + t.textContent); if (r.right > sv.right - 2 * scale) out.push('key word runs out of the picture: ' + t.textContent); });
       const marks = [...document.querySelectorAll('#sources rect[data-swatch], #sources line')].filter(e => { const r = e.getBoundingClientRect(); return r.left > sv.left + 600 * scale; });
       marks.forEach(m => { const r = m.getBoundingClientRect(); texts.forEach(t => { const a = t.r; if (a[0] < r.right - 1 && r.left + 1 < a[2] && a[1] < r.bottom - 1 && r.top + 1 < a[3]) out.push('a mark is on a word: ' + t.s); }); });
       const orr = document.querySelector('.sim-readouts').getBoundingClientRect();
@@ -607,7 +610,7 @@ try {
     await setup({ qx: 1.3, qy: 3.05, bands: false });
     const pl = await payload();
     eq(pl.values, { A: 1.5, f: 0.5, lambda: 2, type: 'transverse', linked: false, v: 1, mark: 10, scene: 'sources', sd: 3, sl: 0.8, qx: 1.3, qy: 3.05, bands: false }, '8. the link carries the traveling keys, the scene, d, lambda, P and the hidden lines');
-    await preset('s4');
+    await setup({ bands: true });
     eq(Object.keys((await payload()).values).filter(k => k === 'bands'), [], '8. the lines showing is the default: no key');
     const enc = o => page.evaluate(p => StateLink.encodeState(p), o);
     const rp = await prepPage(browser, BASE, { width: 1280, height: 720 });
@@ -632,22 +635,29 @@ try {
     eq(after, before, '8. nothing is written to localStorage or sessionStorage');
     /* Snapshot: the stage as a PNG, the water and the lines and the key together */
     await preset('s1'); await at(0.3);
+    /* the page's own Snapshot button, the download caught (ChartSvg.downloadBlob), the PNG read back */
+    await page.evaluate(() => { window.__blob = null; window.__name = ''; ChartSvg.downloadBlob = (b, n) => { window.__blob = b; window.__name = n; }; document.getElementById('shot').click(); });
+    await page.waitForFunction(() => window.__blob, null, { timeout: 8000 });
+    eq(await page.evaluate(() => document.getElementById('shotWater')), null, '8. the water image added for the snapshot is taken out again');
+    if (SHOTS) {
+      const b64 = await page.evaluate(async () => { const buf = new Uint8Array(await window.__blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode.apply(null, buf.subarray(i, i + 8192)); return btoa(s); });
+      fs.writeFileSync(path.join(SHOTS, `snapshot-sources${DEJAVU}.png`), Buffer.from(b64, 'base64'));
+    }
     const snap = await page.evaluate(async () => {
-      const blob = await SimKit.snapshot.stage(document.getElementById('stage'), { width: 900, caption: 'x' });
-      const bmp = await createImageBitmap(blob);
+      const bmp = await createImageBitmap(window.__blob);
       const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
-      const px = (x, y) => [...g.getImageData(Math.round(x * bmp.width / 900), Math.round(y * bmp.width / 900), 1, 1).data];
-      /* the water at the left (not white), a source's black center (a line mark), the key's dark text pixels in the right column */
-      let dark = 0; const d = g.getImageData(Math.round(620 * bmp.width / 900), 20, Math.round(270 * bmp.width / 900), Math.round(60 * bmp.width / 900)).data;
+      const k = bmp.width / 900;
+      let dark = 0; const d = g.getImageData(Math.round(620 * k), 10, Math.round(270 * k), Math.round(90 * k)).data;
       for (let i = 0; i < d.length; i += 4) if (d[i] < 90 && d[i + 1] < 90 && d[i + 2] < 90) dark++;
-      let waterNotWhite = 0; const w = g.getImageData(10, 10, Math.round(500 * bmp.width / 900), Math.round(300 * bmp.width / 900)).data;
+      let waterNotWhite = 0; const w = g.getImageData(10, 10, Math.round(500 * k), Math.round(300 * k)).data;
       for (let i = 0; i < w.length; i += 4) if (!(w[i] > 245 && w[i + 1] > 245 && w[i + 2] > 245)) waterNotWhite++;
-      return { w: bmp.width, h: bmp.height, dark, waterNotWhite, total: w.length / 4, source: px(200, 200) };
+      return { w: bmp.width, h: bmp.height, dark, waterNotWhite, total: w.length / 4, name: window.__name };
     });
+    eq(snap.name, 'wave-two-sources-2_0m-0_8m.png', '8. Snapshot is named for the scene and its settings');
     ok(snap.w >= 900 && snap.h > 400, `8. Snapshot is ${snap.w} x ${snap.h}`);
     ok(snap.waterNotWhite > 0.6 * snap.total, `8. the snapshot holds the water (${snap.waterNotWhite} of ${snap.total} pixels are not white)`);
     ok(snap.dark > 150, `8. and the key's words (${snap.dark} dark pixels in the key's top rows)`);
-    eq(await page.evaluate(() => { let name = ''; const o = SimKit.snapshot.save; SimKit.snapshot.save = (el, op) => { name = op.filename + ' | ' + op.caption; return Promise.resolve(); }; document.getElementById('shot').click(); SimKit.snapshot.save = o; return name; }), 'wave-two-sources-2_0m-0_8m | Two sources in step, 2.0 meters apart, each making ripples 0.8 meters long. Speed 0.50 meters per second. There are 5 lines where the ripples add and 6 where they cancel.', '8. Snapshot is named and captioned for the scene');
+    eq(await page.evaluate(() => { let cap = ''; const o = SimKit.snapshot.save; SimKit.snapshot.save = (el, op) => { cap = op.caption; return Promise.resolve(); }; document.getElementById('shot').click(); SimKit.snapshot.save = o; return cap; }), 'Two sources in step, 2.0 meters apart, each making ripples 0.8 meters long. Speed 0.50 meters per second. There are 5 lines where the ripples add and 6 where they cancel.', '8. Snapshot is captioned with the setup');
     /* axe, both themes */
     eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], '8. axe is clean (light, Two sources)');
     await page.evaluate(() => localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' })));

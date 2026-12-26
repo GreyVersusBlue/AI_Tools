@@ -289,7 +289,7 @@
     for (var xi = 60; xi <= 110; xi++) {
       for (var yi = 6; yi <= 74; yi++) {
         var x = xi * 0.05, y = yi * 0.05, r = readPoint(x, y, d, lambda);
-        var score = Math.max(0, Math.abs(r.dwc - j * 50) - slack) * 1000 + Math.abs(y - yWant) * 10 + Math.abs(r.dwc - j * 50) * 0.05 + Math.abs(x - SOURCES.cx - 0.5) * 0.01;
+        var score = Math.max(0, Math.abs(r.dwc - j * 50) - slack) * 1000 + Math.abs(y - yWant) * 10 + Math.abs(r.dwc - j * 50) * 0.5 + Math.abs(x - SOURCES.cx - 0.5) * 0.01;
         if (score < bestScore) { bestScore = score; best = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, read: r }; }
       }
     }

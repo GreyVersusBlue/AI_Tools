@@ -98,6 +98,7 @@
   #marker:focus { outline: none; }
   #marker:focus-visible .we-ring { stroke: var(--accent); }
   #panel [data-sim-readout="pitch"] > dd { white-space: normal; }
+  body[data-we-scene="sources"] #panel .sim-value { white-space: normal; }
 
   /* The new scenes, fullscreen under 1100 px wide (a 1024 by 768 projector): the column goes under the stage, so while a question is open
      (veiled, then answered) the graph, which is veiled and then only a second picture, makes way: the picture and the answer fit the window. */
@@ -519,6 +520,8 @@
   var STOPS_AVG = [[0, 40, 20, 10], [0.5, 170, 90, 30], [1, 255, 226, 120]];
   var PAL_WATER = ramp(STOPS_WATER), PAL_AVG = ramp(STOPS_AVG);
   function rgbOf(stops, u) { var c = ramp(stops)[Math.round(u * 255)]; return 'rgb(' + (c & 255) + ',' + ((c >> 8) & 255) + ',' + ((c >> 16) & 255) + ')'; }
+  var COS = new Float32Array(4096);
+  for (var ci = 0; ci < 4096; ci++) COS[ci] = Math.cos(2 * Math.PI * ci / 4096);
   function geometry() {
     var key = state.sd + '|' + state.sl;
     if (key === cGeo) return;
@@ -546,14 +549,17 @@
       cellImg = cellCtx.createImageData(NXC, NYC);
       cellU32 = new Uint32Array(cellImg.data.buffer);
     }
-    var n = NXC * NYC, k, T = 2 * Math.PI;
+    var n = NXC * NYC, k;
     if (reduced) {
       for (k = 0; k < n; k++) { var m = cAvg[k]; cVals[k] = m; cellU32[k] = PAL_AVG[Math.round(m * 127.5)]; }
     } else {
+      /* each cell is cos(2 pi (r1 / lambda - c)) + cos(2 pi (r2 / lambda - c)); the cosine is read from a table of 4096 (the table is
+         exact at its entries and no cell is more than 0.0008 off per cosine, under a tenth of one color step), so a frame is 60,000
+         lookups and no trigonometry; 64 is added so the index is never negative (a whole number of turns: no change) (4x throttling made 120,000 cosines too slow for 60 frames a second) */
       for (k = 0; k < n; k++) {
-        var v = Math.cos(T * (cq1[k] - frac)) + Math.cos(T * (cq2[k] - frac));
+        var v = COS[(((cq1[k] - frac + 64) * 4096 + 0.5) | 0) & 4095] + COS[(((cq2[k] - frac + 64) * 4096 + 0.5) | 0) & 4095];
         cVals[k] = v;
-        cellU32[k] = PAL_WATER[Math.round((v + 2) * 63.75)];
+        cellU32[k] = PAL_WATER[((v + 2) * 63.75 + 0.5) | 0];
       }
     }
     cellCtx.putImageData(cellImg, 0, 0);
@@ -612,20 +618,19 @@
         el('text', { x: f1(Math.max(75, Math.min(525, lp.x * PPM))), y: 390, 'text-anchor': 'middle', 'class': 'we-s we-halo', id: 'cancelsLabel' }, srcG, 'cancels');
       }
     }
-    /* the key, in the column to the right of the pool */
-    var y0 = 38;
+    /* the key, in the column to the right of the pool: rows 43 units apart (a line of 30.5 px text is 41 units tall, its box) */
     if (state.bands) {
-      keyLineS(y0, 'we-b-adds', 'we-b-under'); keyText(KEYX + 62, y0, 'adds', 'keyAdds'); keyText(KEYX, y0 + 36, reduced ? 'moves most' : 'swings most', 'keyAddsSub');
-      if (bc.cancels > 0) { keyLineS(y0 + 86, 'we-b-cancels', 'we-b-under'); keyText(KEYX + 62, y0 + 86, 'cancels', 'keyCancels'); keyText(KEYX, y0 + 122, 'stays still', 'keyCancelsSub'); }
-      else { keyText(KEYX, y0 + 86, 'cancels', 'keyCancels'); keyText(KEYX, y0 + 122, 'none possible', 'keyCancelsSub'); }
-      el('line', { x1: KEYX, y1: y0 + 166, x2: KEYX + 50, y2: y0 + 166, 'class': 'we-b-dist-under' }, srcG);
-      el('line', { x1: KEYX, y1: y0 + 166, x2: KEYX + 50, y2: y0 + 166, 'class': 'we-b-dist' }, srcG);
-      keyText(KEYX + 62, y0 + 176, 'distances', 'keyDist');
+      keyLineS(36, 'we-b-adds', 'we-b-under'); keyText(KEYX + 62, 36, 'adds', 'keyAdds'); keyText(KEYX, 79, reduced ? 'moves most' : 'swings most', 'keyAddsSub');
+      if (bc.cancels > 0) { keyLineS(126, 'we-b-cancels', 'we-b-under'); keyText(KEYX + 62, 126, 'cancels', 'keyCancels'); keyText(KEYX, 169, 'stays still', 'keyCancelsSub'); }
+      else { keyText(KEYX, 126, 'cancels', 'keyCancels'); keyText(KEYX, 169, 'none possible', 'keyCancelsSub'); }
+      el('line', { x1: KEYX, y1: 206, x2: KEYX + 50, y2: 206, 'class': 'we-b-dist-under' }, srcG);
+      el('line', { x1: KEYX, y1: 206, x2: KEYX + 50, y2: 206, 'class': 'we-b-dist' }, srcG);
+      keyText(KEYX + 62, 216, 'distances', 'keyDist');
     }
     if (reduced) {
-      swatch(300, 1, STOPS_AVG, 'moves most', 'swLots'); swatch(336, 0, STOPS_AVG, 'still', 'swStill'); keyText(KEYX, 372, 'average', 'keyAvg');
+      swatch(298, 1, STOPS_AVG, 'moves most', 'swLots'); swatch(341, 0, STOPS_AVG, 'still', 'swStill'); keyText(KEYX, 384, 'average', 'keyAvg');
     } else {
-      swatch(300, 1, STOPS_WATER, 'crest', 'swCrest'); swatch(336, 0.5, STOPS_WATER, 'still water', 'swStill'); swatch(372, 0, STOPS_WATER, 'trough', 'swTrough');
+      swatch(298, 1, STOPS_WATER, 'crest', 'swCrest'); swatch(341, 0.5, STOPS_WATER, 'still water', 'swStill'); swatch(384, 0, STOPS_WATER, 'trough', 'swTrough');
     }
   }
   function pointLabelWords(rp) {
@@ -1174,18 +1179,18 @@
         answer: 'double',
         explain: 'Harmonic n has n times the frequency of the first: 2 \u00d7 0.25 = 0.5 hertz, and half the wavelength. The speed stays the same: 0.5 Hz \u00d7 6 m = 3 m/s.' },
       /* Two sources (WS17 part 2): the stage, the lines, the readouts and the scene's words are veiled while one is open */
-      { id: 'sAdd', question: 'Two sources make ripples in step. A spot on the water is exactly the same distance from both sources. There the ripples:',
-        choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'less', label: 'Move the water, but less than one ripple alone' }],
+      { id: 'sAdd', question: 'Two sources make ripples in step. A spot on the water is the same distance from both. There the ripples:',
+        choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'less', label: 'Move the water, but less' }],
         answer: 'add',
-        explain: 'Equal distances mean the two ripples arrive together, crest with crest and trough with trough, so they add. Every spot on the line halfway between the sources is the same distance from both, so that whole line adds.' },
-      { id: 'sCancel', question: 'A spot on the water is half a wavelength farther from one source than from the other. There the ripples:',
-        choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'long', label: 'Make one ripple twice as long' }],
+        explain: 'Equal distances: the ripples arrive together, crest with crest, so they add. The whole line halfway between the sources is like this.' },
+      { id: 'sCancel', question: 'A spot is half a wavelength farther from one source than from the other. There the ripples:',
+        choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'long', label: 'Make a longer ripple' }],
         answer: 'cancel',
-        explain: 'One ripple arrives half a cycle behind the other, so a crest meets a trough and they cancel: the water stays still there. No energy is lost: it goes to the places where the ripples add.' },
-      { id: 'sCount', question: 'Two sources are 3 wavelengths apart. We move them closer, to 1.5 wavelengths apart. The number of lines where the ripples add:',
-        choices: [{ id: 'more', label: 'Gets bigger' }, { id: 'fewer', label: 'Gets smaller' }, { id: 'same', label: 'Stays the same' }],
+        explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add.' },
+      { id: 'sCount', question: 'Two sources are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
+        choices: [{ id: 'more', label: 'Get more' }, { id: 'fewer', label: 'Get fewer' }, { id: 'same', label: 'Stay the same' }],
         answer: 'fewer',
-        explain: 'A spot can be at most as much farther from one source as the sources are apart. At 3 wavelengths apart the difference can be 0, 1, 2 or 3 wavelengths, either way: 7 lines. At 1.5 wavelengths apart it can be 0 or 1: 3 lines.' }
+        explain: 'The difference of the two distances is at most the spacing. 3 wavelengths apart: 0, 1, 2 or 3 wavelengths, either way: 7 lines. 1.5 apart: 0 or 1: 3 lines.' }
     ],
     hide: [svg, ripple, plotCanvas, outs.el, sceneNote],
     loop: loop,
@@ -1280,8 +1285,17 @@
   $('shot').addEventListener('click', function () {
     var name = isSources() ? 'wave-two-sources-' + state.sd.toFixed(1) + 'm-' + state.sl.toFixed(1) + 'm' : state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
       : 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
+    /* The kit draws an SVG on white, over a canvas: the water would be covered. In Two sources the water goes into the SVG as an image for the
+       moment of the snapshot, under the lines, and comes out again. */
+    var wimg = null;
+    if (isSources() && rfit) {
+      wimg = el('image', { x: 0, y: 0, width: POOL_W, height: POOL_H, preserveAspectRatio: 'none', id: 'shotWater' });
+      wimg.setAttribute('href', ripple.toDataURL('image/png'));
+      svg.insertBefore(wimg, svg.firstChild);
+    }
+    var done = function () { if (wimg && wimg.parentNode) wimg.parentNode.removeChild(wimg); };
     SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: describe(), announcer: announcer })
-      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+      .then(done, function (err) { done(); announcer.announce(err.message, { assertive: true }); });
   });
 
   /* ── share: the setup rides in ?sim=; nothing is stored on this device; the tone never travels ── */
