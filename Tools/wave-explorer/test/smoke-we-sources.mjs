@@ -23,7 +23,7 @@ import path from 'node:path';
 
 const PORT = 11630;
 const BASE = `http://127.0.0.1:${PORT}`;
-const URL_PAGE = BASE + '/Tools/114-wave-explorer.html';
+const URL_PAGE = BASE + (process.env.PAGE || '/Tools/114-wave-explorer.html');   // PAGE=<another copy of the page>: to see a test fail on the old one
 const SHOTS = process.env.SHOTS_DIR || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const DEJAVU = /dejavu/i.test(process.env.FONTCONFIG_FILE || '') ? '-dejavu' : '';
@@ -694,6 +694,121 @@ try {
     }
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await cp.close();
+  }
+
+  /* ── 10. THE WORDS 'adds' AND 'cancels' STAND AT THEIR OWN LINES, AND THE SOURCE NUMBERS CLEAR OF THEM (fix pass 1) ──
+     At all 312 settings, on the stage and on the printed key, read from the DRAWN texts and paths (the ink of the text, measured by the
+     canvas in the font in use, and its edging): a word's box touches a line of its own kind, and none of the other kind, no source, no source
+     number, not P (the stage) or a lettered point (the paper), not the other word, and lies inside the pool; a word may be left out, and
+     the key names both styles. Where a source number is on a line, no free place was near it. */
+  if (want(10)) {
+    await fresh();
+    const checker = () => {
+      const cv = document.createElement('canvas').getContext('2d');
+      const ink = (t, halo) => {
+        const cs = t.getAttribute('font-size') ? { size: parseFloat(t.getAttribute('font-size')), weight: t.getAttribute('font-weight') || '400', fam: getComputedStyle(t).fontFamily } : { size: parseFloat(getComputedStyle(t).fontSize), weight: getComputedStyle(t).fontWeight, fam: getComputedStyle(t).fontFamily };
+        cv.font = cs.weight + ' ' + cs.size + 'px ' + cs.fam;
+        const m = cv.measureText(t.textContent), x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y'));
+        const anchor = t.getAttribute('text-anchor') || 'start', x0 = anchor === 'middle' ? x - m.width / 2 : anchor === 'end' ? x - m.width : x;
+        return { x0: x0 - halo, x1: x0 + m.width + halo, y0: y - m.actualBoundingBoxAscent - halo, y1: y + m.actualBoundingBoxDescent + halo };
+      };
+      const poly = d => { const n = d.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number), out = []; for (let i = 0; i + 1 < n.length; i += 2) out.push([n[i], n[i + 1]]); return out; };
+      const gap = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+      /* the least distance from a box to a drawn polyline (every unit along it) */
+      const dist = (b, pts) => {
+        let m = 1e9;
+        for (let i = 0; i < pts.length; i++) {
+          const [x, y] = pts[i], [x2, y2] = pts[i + 1] || pts[i], n = Math.max(1, Math.ceil(Math.hypot(x2 - x, y2 - y)));
+          for (let k = 0; k <= n; k++) m = Math.min(m, gap(b, x + (x2 - x) * k / n, y + (y2 - y) * k / n));
+        }
+        return m;
+      };
+      const overlap = (a, b, pad) => a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.y0 < b.y1 + pad && a.y1 > b.y0 - pad;
+      /* scene: { lines: [{ kind, pts, half }], words: { adds, cancels } (ink boxes or null), numbers: [boxes], sources: [{ x, y, r }], others: [boxes], pool: {w, h} } */
+      return (sc, touch) => {
+        const bad = [], res = { adds: null, cancels: null, numberOnLine: 0 };
+        ['adds', 'cancels'].forEach(k => {
+          const b = sc.words[k]; if (!b) return;
+          const o = k === 'adds' ? 'cancels' : 'adds';
+          if (b.x0 < 0 || b.y0 < 0 || b.x1 > sc.pool.w || b.y1 > sc.pool.h) bad.push(k + ' outside the pool');
+          const own = Math.min(...sc.lines.filter(l => l.kind === k).map(l => dist(b, l.pts) - l.half));
+          if (!(own <= touch)) bad.push(k + ' does not touch a line of its own kind (nearest ' + own.toFixed(1) + ')');
+          sc.lines.filter(l => l.kind === o).forEach(l => { const dd = dist(b, l.pts) - l.half; if (dd <= 0) bad.push(k + ' touches a ' + o + ' line (' + dd.toFixed(1) + ')'); });
+          sc.sources.forEach((s, i) => { if (gap(b, s.x, s.y) <= s.r) bad.push(k + ' touches source ' + (i + 1)); });
+          sc.numbers.forEach((n, i) => { if (overlap(b, n, 0)) bad.push(k + ' touches source number ' + (i + 1)); });
+          sc.others.forEach((n, i) => { if (overlap(b, n, 0)) bad.push(k + ' touches a marked point (' + i + ')'); });
+          if (sc.words[o] && overlap(b, sc.words[o], 0)) bad.push(k + ' touches the other word');
+          res[k] = own < 0 ? 'across' : 'beside';
+        });
+        sc.numbers.forEach((n, i) => {
+          if (n.x0 < 0 || n.y0 < 0 || n.x1 > sc.pool.w || n.y1 > sc.pool.h) bad.push('source number ' + (i + 1) + ' outside the pool');
+          sc.sources.forEach((s, j) => { if (gap(n, s.x, s.y) <= s.r) bad.push('source number ' + (i + 1) + ' touches source ' + (j + 1)); });
+          if (sc.lines.some(l => dist(n, l.pts) - l.half <= 0)) res.numberOnLine++;
+        });
+        return { bad, res };
+      };
+    };
+    const run = async (surface) => page.evaluate(({ surface, src }) => {
+      const check = (new Function('return (' + src + ')()'))();
+      const out = { n: 0, bad: [], addsOut: 0, cancelsOut: 0, beside: 0, across: 0, numOnLine: 0, numbers: 0, samples: {} };
+      const cv = document.createElement('canvas').getContext('2d');
+      const inkOf = (t, halo) => {
+        const fs0 = t.getAttribute('font-size') ? parseFloat(t.getAttribute('font-size')) : parseFloat(getComputedStyle(t).fontSize);
+        const wt = t.getAttribute('font-weight') || getComputedStyle(t).fontWeight;
+        cv.font = wt + ' ' + fs0 + 'px ' + getComputedStyle(t).fontFamily;
+        const m = cv.measureText(t.textContent), x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y')), x0 = x - m.width / 2;
+        return { x0: x0 - halo, x1: x0 + m.width + halo, y0: y - m.actualBoundingBoxAscent - halo, y1: y + m.actualBoundingBoxDescent + halo };
+      };
+      const poly = d => { const n = d.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number), o = []; for (let i = 0; i + 1 < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; };
+      for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10, bands: true, qx: 4.2, qy: 0.8 }));
+        let sc;
+        if (surface === 'stage') {
+          window.we.setCycles(0.3);
+          const S = document.getElementById('sources');
+          const lines = [...S.querySelectorAll('#bands path')].map(p => ({ kind: p.getAttribute('data-kind'), pts: poly(p.getAttribute('d')), half: parseFloat(getComputedStyle(p).strokeWidth) / 2 }));
+          const w = id => { const t = document.getElementById(id); return t && t.parentNode ? inkOf(t, 3) : null; };
+          const px = 420, py = 80;
+          sc = { lines, words: { adds: w('addsLabel'), cancels: w('cancelsLabel') }, numbers: [w('src1'), w('src2')],
+            sources: [...S.querySelectorAll('.we-src')].map(c => ({ x: +c.getAttribute('cx'), y: +c.getAttribute('cy'), r: 14 })),
+            others: [{ x0: px - 17, x1: px + 17, y0: py - 17, y1: py + 17 }, inkOf(document.getElementById('pLabel'), 3)], pool: { w: 600, h: 400 } };
+          const pl = document.getElementById('pLabel'), pg = pl.parentNode, tr = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(pg.getAttribute('transform'));
+          const lb = inkOf(pl, 3), ox = +tr[1], oy = +tr[2];
+          sc.others[1] = { x0: lb.x0 + ox, x1: lb.x1 + ox, y0: lb.y0 + oy, y1: lb.y1 + oy };
+        } else {
+          window.sheet.render();
+          const svg = document.querySelectorAll('#printArea .we-key svg.we-pool-svg')[0];
+          const X = 30, Y = 12, sh = b => b && { x0: b.x0 - X, x1: b.x1 - X, y0: b.y0 - Y, y1: b.y1 - Y };
+          const lines = [...svg.querySelectorAll('path')].map(p => ({ kind: p.getAttribute('stroke-dasharray') ? 'cancels' : 'adds', pts: poly(p.getAttribute('d')).map(q => [q[0] - X, q[1] - Y]), half: parseFloat(p.getAttribute('stroke-width')) / 2 }));
+          const texts = [...svg.querySelectorAll('text')], big = texts.filter(t => t.getAttribute('stroke') === '#fff');
+          const words = { adds: null, cancels: null }, numbers = [], others = [];
+          big.forEach(t => { const tx = t.textContent; const b = sh(inkOf(t, 2.5)); if (tx === 'adds' || tx === 'cancels') words[tx] = b; else if (tx === '1' || tx === '2') numbers.push(b); else others.push(b); });
+          const circles = [...svg.querySelectorAll('circle')];
+          sc = { lines, words, numbers, sources: circles.filter(c => c.getAttribute('r') === '9').map(c => ({ x: +c.getAttribute('cx') - X, y: +c.getAttribute('cy') - Y, r: 10.5 })),
+            others: others.concat(circles.filter(c => c.getAttribute('r') === '6').map(c => ({ x0: +c.getAttribute('cx') - X - 7, x1: +c.getAttribute('cx') - X + 7, y0: +c.getAttribute('cy') - Y - 7, y1: +c.getAttribute('cy') - Y + 7 }))), pool: { w: 600, h: 400 } };
+        }
+        const r = check(sc, surface === "stage" ? 16.6 : 14.6);
+        out.n++; if (!sc.words.adds) out.addsOut++; if (!sc.words.cancels) out.cancelsOut++;
+        if (r.res.adds === 'beside') out.beside++; if (r.res.cancels === 'beside') out.beside++; if (r.res.adds === 'across') out.across++; if (r.res.cancels === 'across') out.across++;
+        out.numOnLine += r.res.numberOnLine; out.numbers += 2;
+        r.bad.forEach(b => out.bad.push(dT / 10 + '/' + lT / 10 + ': ' + b));
+      }
+      return out;
+    }, { surface, src: checker.toString() });
+    for (const surface of ['stage', 'paper']) {
+      const r = await run(surface);
+      eq(r.n, 312, `10. ${surface}: 312 settings read`);
+      eq(r.bad.slice(0, 5), [], `10. ${surface}: at every setting each word touches its own kind of line and nothing else (${r.bad.length} wrong)`);
+      console.log(`  10. ${surface}${DEJAVU}: 'adds' left out at ${r.addsOut}, 'cancels' left out at ${r.cancelsOut} of 312; ${r.beside} words beside their line, ${r.across} across it; ${r.numOnLine} of ${r.numbers} source numbers on a line`);
+      ok(r.addsOut + r.cancelsOut < 130, `10. ${surface}: the words are drawn at most settings (left out: ${r.addsOut} + ${r.cancelsOut})`);
+      ok(r.numOnLine <= 90, `10. ${surface}: the source numbers stand clear of the lines where there is room (${r.numOnLine} of ${r.numbers} on a line)`);
+    }
+    /* the marked point moved over a word moves the word off it */
+    await page.evaluate(() => window.we.apply(window.we.setup({ scene: 'sources', sd: 2, sl: 0.8, bands: true, qx: 4.2, qy: 0.8 })));
+    const where = () => page.evaluate(() => ['addsLabel', 'cancelsLabel'].map(id => { const t = document.getElementById(id); return t && t.parentNode ? [t.getAttribute('x'), t.getAttribute('y')].join(',') : null; }));
+    const w0 = await where();
+    const w1 = await page.evaluate(() => { const t = document.getElementById('cancelsLabel'); const x = parseFloat(t.getAttribute('x')) / 100, y = (parseFloat(t.getAttribute('y')) - 10) / 100; window.we.apply(window.we.setup({ qx: Math.round(x * 20) / 20, qy: Math.round(y * 20) / 20 })); window.we.setCycles(0.3); return [Math.round(x * 20) / 20, Math.round(y * 20) / 20, document.getElementById('cancelsLabel') && document.getElementById('cancelsLabel').parentNode ? [document.getElementById('cancelsLabel').getAttribute('x'), document.getElementById('cancelsLabel').getAttribute('y')].join(',') : null]; });
+    ok(w1[2] !== w0[1], `10. P put on the word 'cancels' (${w1[0]}, ${w1[1]}) moves the word off it (${w0[1]} -> ${w1[2]})`);
   }
 } finally {
   await browser.close();
