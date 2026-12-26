@@ -408,7 +408,7 @@
   var ANCHOR = { adds: [300, 24], cancels: [300, 384] };
   function wordPlaces(kind, d, lambda, o) {
     var by = lineSets(d, lambda), other = kind === 'adds' ? 'cancels' : 'adds', c = o.clear, w = o.word;
-    var gOther = newGrid(), gRaw = newGrid(), gNear = newGrid(), i;
+    var gOther = newGrid(), gRaw = newGrid(), gNear = newGrid();
     markPoints(gOther, by[other], c);
     markPoints(gRaw, by[kind], Math.max(2, c - 2)); markNear(gNear, by[kind], o.touch);
     [0, 1].forEach(function (s) { var sp = sourceAt(s, d); markSquare(gOther, sp.x * 100 - 18, sp.y * 100 - 18, sp.x * 100 + 18, sp.y * 100 + 18); });

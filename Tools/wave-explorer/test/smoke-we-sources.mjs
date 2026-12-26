@@ -707,15 +707,6 @@ try {
   if (want(10)) {
     await fresh();
     const checker = () => {
-      const cv = document.createElement('canvas').getContext('2d');
-      const ink = (t, halo) => {
-        const cs = t.getAttribute('font-size') ? { size: parseFloat(t.getAttribute('font-size')), weight: t.getAttribute('font-weight') || '400', fam: getComputedStyle(t).fontFamily } : { size: parseFloat(getComputedStyle(t).fontSize), weight: getComputedStyle(t).fontWeight, fam: getComputedStyle(t).fontFamily };
-        cv.font = cs.weight + ' ' + cs.size + 'px ' + cs.fam;
-        const m = cv.measureText(t.textContent), x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y'));
-        const anchor = t.getAttribute('text-anchor') || 'start', x0 = anchor === 'middle' ? x - m.width / 2 : anchor === 'end' ? x - m.width : x;
-        return { x0: x0 - halo, x1: x0 + m.width + halo, y0: y - m.actualBoundingBoxAscent - halo, y1: y + m.actualBoundingBoxDescent + halo };
-      };
-      const poly = d => { const n = d.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number), out = []; for (let i = 0; i + 1 < n.length; i += 2) out.push([n[i], n[i + 1]]); return out; };
       const gap = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
       /* the least distance from a box to a drawn polyline (every unit along it) */
       const dist = (b, pts) => {
@@ -883,7 +874,7 @@ try {
     /* the P of this scene is never 'dot': the legend, the axis label, the Data column and title, Step, the link note, the sheet */
     const strs = await page.evaluate(async () => {
       window.we.apply(window.we.setup({ scene: 'sources', sd: 2, sl: 0.8, qx: 4.2, qy: 0.8 })); window.loop.reset(); window.loop.step(30);
-      const all = [], seen = new Set();
+      const all = [];
       const cp = CanvasRenderingContext2D.prototype, of = cp.fillText; cp.fillText = function (t) { all.push(['canvas', String(t)]); return of.apply(this, arguments); };
       window.loop.step(2); cp.fillText = of;
       document.querySelectorAll('body *').forEach(e => {
@@ -909,7 +900,7 @@ try {
   if (want(13)) {
     await fresh();
     const r = await page.evaluate(() => {
-      const bad = []; let n = 0, rules = 0, cells = 0, notes = 0, fades = 0;
+      const bad = []; let n = 0, rules = 0, cells = 0, fades = 0;
       for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
         window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10 })); window.sheet.render(); n++;
         const area = document.getElementById('printArea'), tbs = [...area.querySelectorAll('.sim-sheet-data')];
