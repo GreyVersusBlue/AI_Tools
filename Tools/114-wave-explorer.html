@@ -75,9 +75,10 @@
   .sim-stage { background: var(--card); }
   .sim-stage { width: min(100%, max(480px, calc((100vh - 14rem) * 1.5))); }
 
-  #svg { position: relative; }
+  /* the SVG stays the stage's first child (SimKit's fit measures it); the water is under it by z-index */
+  #svg { position: relative; z-index: 1; }
   /* the pool of Two sources: a canvas under the SVG, the left 600 of its 900 units (3 : 2, like its 300 x 200 cells) */
-  .sim-stage > #ripple { position: absolute; left: 0; top: 0; width: 66.6667%; height: auto; }
+  .sim-stage > #ripple { position: absolute; left: 0; top: 0; z-index: 0; width: 66.6667%; height: auto; }
   #svg text { font-size: 19px; fill: var(--ink); }
   #svg .we-small { font-size: 18px; }
   #svg .we-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
@@ -198,13 +199,13 @@
   <div id="simApp" class="sim-app">
     <div id="stage" class="sim-stage paper-sheet">
       <!-- role="group", not "img": the marked dot takes focus (axe: nested-interactive). -->
-      <canvas id="ripple" hidden role="img" aria-label="A pool seen from above: the water of two ripples, crests light and troughs dark"></canvas>
       <svg id="svg" viewBox="0 0 900 400" role="group" aria-label="A line of 60 dots carrying a wave to the right, with rulers for one wavelength and the amplitude">
         <g id="wave"></g>
         <g id="sources" hidden></g>
         <g id="marker"></g>
         <g id="markerP" hidden></g>
       </svg>
+      <canvas id="ripple" hidden role="img" aria-label="A pool seen from above: the water of two ripples, crests light and troughs dark"></canvas>
       <canvas id="plot" class="sim-plot"></canvas>
     </div>
     <div id="panel" class="sim-side"></div>
@@ -1295,7 +1296,9 @@
       wimg.setAttribute('href', ripple.toDataURL('image/png'));
       svg.insertBefore(wimg, svg.firstChild);
     }
-    var done = function () { if (wimg && wimg.parentNode) wimg.parentNode.removeChild(wimg); };
+    /* (the canvas itself steps aside for the moment: the kit draws the stage's canvases after its SVG, which would cover the lines) */
+    if (wimg) ripple.hidden = true;
+    var done = function () { if (wimg && wimg.parentNode) wimg.parentNode.removeChild(wimg); if (wimg) ripple.hidden = !isSources(); };
     SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: describe(), announcer: announcer })
       .then(done, function (err) { done(); announcer.announce(err.message, { assertive: true }); });
   });
