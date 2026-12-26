@@ -140,6 +140,9 @@
   .we-key { break-before: page; page-break-before: always; font-size: 11pt; }
   .we-key p { margin: 0.08in 0; }
   .we-key svg { display: block; width: 100%; max-width: 7.5in; height: auto; margin: 0 0 0.08in; }
+  /* the pool of Two sources on a sheet is 3 : 2, so it is held to 3.5 in wide (2.4 in tall) to leave the room the table needs */
+  .we-grid svg.we-pool-svg { max-width: 3.5in; }
+  .we-key svg.we-pool-svg { max-width: 5.2in; }
 </style>
 </head>
 <body>
@@ -681,6 +684,7 @@
   ]);
   function sgn(v) { return (v > 0.005 ? '+' : v < -0.005 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' units'; }
   function pulseFmt(v) { return v === 0 ? 'no pulse' : (v > 0 ? 'crest ' : 'trough ') + Math.abs(v).toFixed(1) + ' units'; }
+  var BANDS_LABEL = 'Show the lines where the ripples add and cancel';
   var BANDS_HINT = 'A solid line where the ripples add and a dashed line where they cancel. Hide them to look at the water alone.';
   var sceneNote = document.createElement('p');
   sceneNote.id = 'sceneNote';
@@ -702,7 +706,7 @@
       format: function (v) { return v.toFixed(1); } },
     { type: 'slider', id: 'sl', label: 'Wavelength of each ripple (meters)', min: W.SOURCES.lambda.min, max: W.SOURCES.lambda.max, step: W.SOURCES.lambda.step, value: state.sl, unit: 'm',
       format: function (v) { return v.toFixed(1); } },
-    { type: 'toggle', id: 'bands', label: 'Show the lines where the ripples add and cancel', value: true,
+    { type: 'toggle', id: 'bands', label: BANDS_LABEL, value: true,
       hint: BANDS_HINT },
     { type: 'slider', id: 'A', label: 'Amplitude', min: R.A.min, max: R.A.max, step: R.A.step, value: state.A, unit: 'units',
       format: function (v) { return v.toFixed(1); } },
@@ -1242,6 +1246,10 @@
     if (!asking() && note.textContent === REFUSAL) { note.hidden = true; note.textContent = ''; note.classList.remove('error'); }
     var h = panel.control('parts').querySelector('.sim-hint');
     if (h) h.textContent = asking() ? 'Shows or hides the faint line for each part.' : PARTS_HINT;
+    /* the lines' toggle names no answer while a question is open: not "add", not "cancel" */
+    var bh = panel.control('bands').querySelector('.sim-hint'), bl = panel.control('bands').querySelector('.sim-label');
+    if (bh) bh.textContent = asking() ? 'Shows or hides the lines over the water.' : BANDS_HINT;
+    if (bl) bl.textContent = asking() ? 'Show the lines over the water' : BANDS_LABEL;
   }
   /* the scene's own clock to a moment (a fraction of one run), paused, graph and readouts following */
   function toMoment(frac) {
@@ -1569,38 +1577,39 @@
   var PX0 = 30, PY0 = 12;   // the pool on the sheet: 100 units a meter, 600 by 400, in a 660 by 452 picture
   function poolSvg(opts) {
     var g = document.createElementNS(NS, 'svg');
-    g.setAttribute('viewBox', '0 0 660 452');
+    g.setAttribute('viewBox', '0 0 660 462');
+    g.setAttribute('class', 'we-pool-svg');
     g.setAttribute('role', 'img');
     g.setAttribute('aria-label', opts.alt);
     var i, d = opts.d;
     for (i = 0; i <= 12; i++) el('line', { x1: PX0 + i * 50, y1: PY0, x2: PX0 + i * 50, y2: PY0 + 400, stroke: '#ccc', 'stroke-width': 1 }, g);
     for (i = 0; i <= 8; i++) el('line', { x1: PX0, y1: PY0 + i * 50, x2: PX0 + 600, y2: PY0 + i * 50, stroke: '#ccc', 'stroke-width': 1 }, g);
     el('rect', { x: PX0, y: PY0, width: 600, height: 400, fill: 'none', stroke: '#000', 'stroke-width': 3 }, g);
-    for (i = 0; i <= 6; i++) el('text', { x: PX0 + i * 100, y: PY0 + 416, 'font-size': 12, fill: '#000', 'text-anchor': 'middle' }, g, String(i));
-    for (i = 0; i <= 4; i++) el('text', { x: PX0 - 6, y: PY0 + i * 100 + 4, 'font-size': 12, fill: '#000', 'text-anchor': 'end' }, g, String(i));
-    el('text', { x: PX0 + 600, y: 448, 'font-size': 12, fill: '#000', 'text-anchor': 'end' }, g, 'meters across the pool (0 to 6) and down (0 to 4)');
+    for (i = 0; i <= 6; i++) el('text', { x: PX0 + i * 100, y: PY0 + 424, 'font-size': 20, fill: '#000', 'text-anchor': 'middle' }, g, String(i));
+    for (i = 0; i <= 4; i++) el('text', { x: PX0 - 6, y: PY0 + i * 100 + 7, 'font-size': 20, fill: '#000', 'text-anchor': 'end' }, g, String(i));
+    el('text', { x: PX0 + 600, y: 460, 'font-size': 19, fill: '#000', 'text-anchor': 'end' }, g, 'meters across the pool (0 to 6) and down (0 to 4)');
     if (opts.bands) {
       W.bandList(d, opts.lambda).forEach(function (b) {
         var pts = W.bandPoints(b, d, 0.05).map(function (q) { return f1(PX0 + q.x * 100) + ' ' + f1(PY0 + q.y * 100); });
         el('path', { d: 'M' + pts.join(' L'), fill: 'none', stroke: '#000', 'stroke-width': b.kind === 'adds' ? 3.5 : 2.5, 'stroke-dasharray': b.kind === 'adds' ? '' : '9 6' }, g);
       });
       var lab = function (x, y, t) {
-        el('text', { x: x, y: y, 'font-size': 15, 'font-weight': 700, fill: '#000', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, g, t);
+        el('text', { x: x, y: y, 'font-size': 24, 'font-weight': 700, fill: '#000', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g, t);
       };
-      lab(PX0 + 300, PY0 + 18, 'adds');
+      lab(PX0 + 300, PY0 + 22, 'adds');
       var first = W.bandList(d, opts.lambda).filter(function (b) { return b.kind === 'cancels' && b.j > 0; })[0];
-      if (first) { var fp = W.bandPoints(first, d, 0.05), lp = fp[fp.length - 1]; lab(Math.max(PX0 + 50, Math.min(PX0 + 550, PX0 + lp.x * 100)), PY0 + 394, 'cancels'); }
+      if (first) { var fp = W.bandPoints(first, d, 0.05), lp = fp[fp.length - 1]; lab(Math.max(PX0 + 55, Math.min(PX0 + 545, PX0 + lp.x * 100)), PY0 + 392, 'cancels'); }
     }
     [0, 1].forEach(function (k) {
       var sp = W.sourceAt(k, d), sx0 = PX0 + sp.x * 100, sy0 = PY0 + sp.y * 100;
       el('circle', { cx: sx0, cy: sy0, r: 9, fill: '#fff', stroke: '#000', 'stroke-width': 3 }, g);
       el('circle', { cx: sx0, cy: sy0, r: 3, fill: '#000' }, g);
-      el('text', { x: sx0, y: sy0 - 15, 'font-size': 16, 'font-weight': 700, fill: '#000', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, g, String(k + 1));
+      el('text', { x: sx0, y: sy0 - 15, 'font-size': 26, 'font-weight': 700, fill: '#000', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g, String(k + 1));
     });
     (opts.points || []).forEach(function (q) {
       var cx0 = PX0 + q.x * 100, cy0 = PY0 + q.y * 100;
       el('circle', { cx: cx0, cy: cy0, r: 6, fill: '#000' }, g);
-      el('text', { x: cx0 + 10, y: cy0 - 8, 'font-size': 18, 'font-weight': 700, fill: '#000', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, g, q.label);
+      el('text', { x: cx0 + 10, y: cy0 - 8, 'font-size': 28, 'font-weight': 700, fill: '#000', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g, q.label);
     });
     return g;
   }
@@ -1618,7 +1627,7 @@
       ],
       prompts: [{ label: 'My prediction: where in the pool will the water stay still, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
       tables: [
-        { caption: 'The distances are given. Subtract the smaller from the larger. Divide by the wavelength, ' + lam.toFixed(1) + ' m. A whole number of wavelengths (0, 1, 2 ...): the ripples add. A half more: they cancel. Anything else: in between.',
+        { caption: 'Subtract the smaller distance from the larger, then divide by the wavelength, ' + lam.toFixed(1) + ' m. A whole number (0, 1, 2 ...): adds. A half more: cancels. Else: in between.',
           cols: ['Point', 'To source 1 (m)', 'To source 2 (m)', 'Difference (m)', 'Difference in wavelengths', 'Adds, cancels or in between?'], rows: rows }
       ],
       vocab: sceneWordList()
@@ -1782,7 +1791,15 @@
   });
 
   /* for the suite */
-  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
+  /* the pool's cells, for the suite: the value drawn in the cell that holds (x, y) meters, and the pixels of the canvas there */
+  var sourcesApi = {
+    size: function () { return { nx: NXC, ny: NYC, w: ripple.width, h: ripple.height, shown: !ripple.hidden }; },
+    cell: function (x, y) { var i = Math.min(NXC - 1, Math.max(0, Math.floor(x / W.SOURCES.W * NXC))), j = Math.min(NYC - 1, Math.max(0, Math.floor(y / W.SOURCES.H * NYC))); return cVals[j * NXC + i]; },
+    sample: function (pts) { return pts.map(function (p) { return sourcesApi.cell(p.x, p.y); }); },
+    pixel: function (x, y) { var c = rfit.ctx, k = rfit.dpr, d = c.getImageData(Math.floor(x / W.SOURCES.W * POOL_W * k), Math.floor(y / W.SOURCES.H * POOL_H * k), 1, 1).data; return [d[0], d[1], d[2]]; },
+    palette: function () { return { water: Array.prototype.slice.call(PAL_WATER), avg: Array.prototype.slice.call(PAL_AVG) }; }
+  };
+  window.we = { sources: sourcesApi, state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
 
   loop.reset();
   apply(state);
