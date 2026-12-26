@@ -259,7 +259,9 @@
   .snap-tick label { display: inline; margin: 0; font-weight: 400; }
   .snap-tick input { margin-right: .35rem; }
   .snap-tick-note { margin: 0 0 .6rem; padding: .35rem .5rem; font-size: .8rem; font-weight: 600; color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; }
-  .snap-tick-note[hidden] { display: none; }
+  .snap-ask { margin: .3rem 0 .6rem; padding: .35rem .55rem; border: 1px solid var(--line-strong); border-radius: 6px; }
+  .snap-ask-h { margin: 0 0 .2rem; font-size: .82rem; font-weight: 600; overflow-wrap: anywhere; }
+  .snap-ask .snap-tick { margin: .4rem 0 .1rem; overflow-wrap: anywhere; }
   .snap-status { margin: 0 0 .4rem; font-size: .8rem; color: var(--muted); }
   .snap-status:empty { display: none; }
   #snapBody:focus { outline: none; }
@@ -630,8 +632,6 @@
           <button class="secondary small" id="snapPreviewBtn" type="button" disabled>Preview pages</button>
           <button class="small" id="snapPrintBtn" type="button" disabled>Print snapshot</button>
         </div>
-        <p class="snap-tick"><label><input type="checkbox" id="snapOutcomes" autocomplete="off" disabled> Print what was said in family contacts</label></p>
-        <p class="snap-tick-note" id="snapOutcomesNote" hidden>These notes print word for word. Read them first.</p>
         </div>
         <div id="snapProjector" hidden>
           <p>Hidden while Command Center is in projector mode.</p>
@@ -639,7 +639,7 @@
         </div>
         <p class="snap-status" id="snapStatus" role="status" aria-live="polite"></p>
         <div id="snapBody" tabindex="-1"></div>
-        <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and records that may be another student&rsquo;s, and says where it leaves some out. The notes above are only for you. Read the page before you hand it over.</p>
+        <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and whatever you have not ticked, and says where it leaves records out. A tick is for one print. The notes above are only for you. Read the page before you hand it over.</p>
       </div>
 
       <div class="card">
@@ -2927,11 +2927,12 @@
      storage, the share link, the exports, the device handoff, the roster print, document.title or a file name. Any
      change to the roster or the student wipes the page, the print sheet and an open preview at once. The pages and
      sources are decided in Tools/class-roster-hub/snapshot-view.js (the printed sheet never carries a flag, a note
-     that names a class, or an entry held back as maybe another student's). */
+     for the teacher, or a record held back as maybe another student's, unless the teacher ticked it). The ticks are in SNAP too, for one
+     student and one print: SNAP.seen is what they were given for, and when that is no longer what is stored they are off. */
   var SETTINGS_KEY = 'gvb-command-center:settings';   // 010's: projector true hides the body (decision A2)
-  var SNAP = { picked: null, kind: '30d', showHeld: false, override: false, sig: '#', previewing: null, key: '', tickSpent: false, tickOffNote: false };
+  var SNAP = { picked: null, kind: '30d', ticks: {}, said: false, seen: '', override: false, sig: '#', previewing: null, key: '', tickSpent: false, tickOffNote: '' };
   var snapEls = {};
-  ['snapshotCard', 'snapControls', 'snapStudent', 'snapRange', 'snapBody', 'snapStatus', 'snapOutcomes', 'snapOutcomesNote', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
+  ['snapshotCard', 'snapControls', 'snapStudent', 'snapRange', 'snapBody', 'snapStatus', 'snapProjector', 'snapShowHereBtn', 'snapPrintBtn', 'snapPreviewBtn', 'snapPrintArea']
     .forEach(function (id) { snapEls[id] = document.getElementById(id); });
 
   function snapRead(key) {
@@ -2967,15 +2968,16 @@
     if (dlg) { try { if (dlg.open) dlg.close(); } catch (e) { /* closed already */ } if (dlg.parentNode) dlg.parentNode.removeChild(dlg); }
     if (SNAP.previewing) { SNAP.previewing.then(function (c) { if (c && c.close) c.close(); }); SNAP.previewing = null; }
   }
+  /* Every tick off. `why`: the sentence for the status line, or ''. */
+  function snapTicksOff(why) { SNAP.ticks = {}; SNAP.said = false; SNAP.tickSpent = false; SNAP.tickOffNote = why; }
+  function snapTicked() { return Object.keys(SNAP.ticks).some(function (k) { return Object.keys(SNAP.ticks[k]).length > 0; }); }
   function snapReset() {
-    SNAP.picked = null; SNAP.showHeld = false;
+    SNAP.picked = null; snapTicksOff('');
     snapClosePreview();
     snapClearSheet();
     snapEls.snapStudent.value = '';
     snapEls.snapBody.textContent = '';
     snapEls.snapStatus.textContent = '';
-    snapEls.snapOutcomes.checked = false; snapEls.snapOutcomes.disabled = true; snapEls.snapOutcomesNote.hidden = true;
-    SNAP.tickSpent = false; SNAP.tickOffNote = false;
     snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = true;
     SNAP.key = '';
   }
@@ -2983,19 +2985,15 @@
   function snapKind() { return ({ '30d': '30d', year: 'year', all: 'all' })[snapEls.snapRange.value] || '30d'; }
   function snapRangeWords() { return ({ '30d': 'last 30 days', year: 'this school year', all: 'all dates' })[snapKind()]; }
   function snapVisible(el) { return !!el && el.isConnected && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
-  function snapResults(showHeld, maxRows) {
+  /* sheet true: what may print, that is what is ticked of the groups on the screen. Without it: the teacher's screen, every row. */
+  function snapResults(sheet) {
     var p = SNAP.picked, today = StudentFlags.dayKey();
     SNAP.kind = snapKind();
     var rg = StudentSnapshot.rangeFor(SNAP.kind, today);
     var ctx = { read: snapRead, today: today, range: rg };
-    if (maxRows) ctx.maxRows = maxRows;   // the sheet only: a page with room shows more rows
-    var who = { id: p.id, name: p.name, preferred: p.preferred, rosterName: p.rosterName };
-    var res = StudentSnapshot.collect(ctx, who);
-    if (showHeld) {
-      var held = StudentSnapshot.readers.contacts({ read: snapRead, today: today, range: rg, showHeld: true }, who);
-      res = res.map(function (r) { return r.source === 'contacts' ? held : r; });
-    }
-    return { res: res, today: today, range: rg };
+    if (sheet) { ctx.include = SNAP.ticks; ctx.maxRows = { attendance: SNAP_MAX_T, contacts: Math.round(SNAP_MAX_T * 0.5) }; }   // a page with room shows more rows
+    else ctx.maxRows = { attendance: 200, contacts: 200 };
+    return { res: StudentSnapshot.collect(ctx, { id: p.id, name: p.name, preferred: p.preferred, rosterName: p.rosterName }), today: today, range: rg };
   }
   function snapDraw() {
     var had = snapEls.snapshotCard.contains(document.activeElement);
@@ -3003,15 +3001,22 @@
     snapEls.snapProjector.hidden = !hide;
     snapEls.snapControls.hidden = hide;   // in projector mode not even the child's name or the list of names stays on the screen
     var show = !!p && !hide;
-    snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = snapEls.snapOutcomes.disabled = !show;
-    snapEls.snapOutcomesNote.hidden = !(show && snapEls.snapOutcomes.checked);
+    snapEls.snapPrintBtn.disabled = snapEls.snapPreviewBtn.disabled = !show;
     if (!show) {
-      snapEls.snapBody.textContent = ''; snapEls.snapStatus.textContent = ''; SNAP.key = '';
+      snapEls.snapBody.textContent = ''; snapEls.snapStatus.textContent = ''; SNAP.key = ''; SNAP.seen = '';
+      snapTicksOff('');
       if (!p) snapClearSheet(); else snapClosePreviewAndSheet();
     } else {
-      var r = snapResults(SNAP.showHeld);
-      var status = 'Snapshot of ' + p.name + ', ' + snapRangeWords() + (SNAP.tickOffNote ? '. "Print what was said in family contacts" was switched off after printing.' : '');
-      var m = SnapshotView.model(r.res, { audience: 'screen', today: r.today, showHeld: SNAP.showHeld });
+      var r = snapResults(false);
+      // the ticks were given for these records, as they stood: anything else stored now, and they are off
+      var seen = JSON.stringify([p, SNAP.kind, r.range, r.res.filter(function (x) { return x.source !== 'flags'; })]);
+      if (seen !== SNAP.seen) {
+        if (SNAP.seen !== '') snapClosePreviewAndSheet();
+        if (snapTicked()) snapTicksOff('The records changed, so the ticks are off. Look again before you print.');
+        SNAP.seen = seen;
+      }
+      var status = 'Snapshot of ' + p.name + ', ' + snapRangeWords() + (SNAP.tickOffNote ? '. ' + SNAP.tickOffNote : '');
+      var m = SnapshotView.model(r.res, { audience: 'screen', today: r.today, name: p.name, ticks: SNAP.ticks, said: SNAP.said });
       var key = status + '\u0001' + JSON.stringify(m);
       if (key !== SNAP.key || !snapEls.snapBody.firstChild) {   // nothing is redrawn (or announced) unless this child's page changed
         if (SNAP.key !== '') snapClosePreviewAndSheet();       // the child's data changed under an open preview: it is stale
@@ -3053,46 +3058,46 @@
     var id = snapEls.snapStudent.value, found = null;
     snapCandidates().forEach(function (c) { if (c.id === id) found = c; });
     snapClosePreview(); snapClearSheet();
-    SNAP.showHeld = false;
-    snapEls.snapOutcomes.checked = false;   // what was said in family contacts never carries over to the next child
-    SNAP.tickSpent = false; SNAP.tickOffNote = false;
-    SNAP.key = '';
+    snapTicksOff('');   // no tick carries over to the next child
+    SNAP.key = ''; SNAP.seen = '';
     SNAP.picked = found ? { id: found.id, name: found.name, preferred: found.preferred, rosterName: currentName } : null;
     snapDraw();
   });
   snapEls.snapRange.addEventListener('change', function () {
-    SNAP.kind = snapKind(); SNAP.tickOffNote = false;
-    SNAP.showHeld = false;
+    SNAP.kind = snapKind();
+    snapTicksOff(''); SNAP.seen = '';
     snapClosePreview(); snapClearSheet();
     snapDraw();
   });
-  snapEls.snapOutcomes.addEventListener('change', function () {
-    SNAP.tickOffNote = false; SNAP.tickSpent = false;
-    snapClosePreview(); snapClearSheet();   // the sheet is built again with the tick as it is now
+  snapEls.snapBody.addEventListener('change', function (e) {
+    var t = e.target, src = t && t.getAttribute('data-tick'), key = t && t.getAttribute('data-key'), said = !!t && t.id === 'snapOutcomes';
+    if (!SNAP.picked || snapHidden() || !(src || said)) return;
+    if (SNAP.tickSpent) snapTicksOff('');     // the last print never reported back: its ticks are spent, this one is new
+    SNAP.tickOffNote = '';
+    if (said) SNAP.said = t.checked && Object.keys(SNAP.ticks.contacts || {}).length > 0;
+    else {
+      var on = SNAP.ticks[src] || (SNAP.ticks[src] = {});
+      if (t.checked) on[key] = true; else delete on[key];
+      if (src === 'contacts') SNAP.said = false;     // other contacts will print: whether their words do is asked again
+    }
+    snapClosePreview(); snapClearSheet();   // the sheet is built again with the ticks as they are now
     snapDraw();
-  });
-  snapEls.snapBody.addEventListener('click', function (e) {
-    if (!e.target || e.target.id !== 'snapShowHeldBtn' || !SNAP.picked || snapHidden()) return;
-    SNAP.showHeld = true;
-    snapDraw();
-    var w = snapEls.snapBody.querySelector('[data-snap="held-warning"]');
-    if (w) { w.setAttribute('tabindex', '-1'); w.focus(); }
+    var again = Array.prototype.filter.call(snapEls.snapBody.querySelectorAll('input'), function (i) { return said ? i.id === 'snapOutcomes' : i.getAttribute('data-tick') === src && i.getAttribute('data-key') === key; })[0];
+    if (again) again.focus({ preventScroll: true });
   });
   snapEls.snapShowHereBtn.addEventListener('click', function () { SNAP.override = true; snapDraw(); snapEls.snapStudent.focus(); });
 
   /* The sheet: a letter page through PrintKit into #snapPrintArea (a child of <body>, apart from the roster's #printArea). */
-  /* The tick for what was said in family contacts is for ONE print: after it the tick is off and the status line says so.
-     afterprint does it; where the print is stubbed or never reports back, the next build does. */
+  /* A tick is for ONE print: after it every tick is off and the status line says so. afterprint does it; where the print is
+     stubbed or never reports back, the next build does. */
   function snapTickSpend() {
-    if (!snapEls.snapOutcomes.checked) { SNAP.tickSpent = false; return; }
-    snapEls.snapOutcomes.checked = false;
-    snapEls.snapOutcomesNote.hidden = true;
-    SNAP.tickSpent = false; SNAP.tickOffNote = true;
+    if (!snapTicked()) { SNAP.tickSpent = false; return; }
+    snapTicksOff('The ticks were switched off after printing.');
     snapDraw();
   }
   function snapPrintNow() {
     if (!snapBuildSheet()) return;
-    SNAP.tickSpent = snapEls.snapOutcomes.checked;
+    SNAP.tickSpent = snapTicked();
     window.print();
   }
   function snapAfterPrint() {
@@ -3101,15 +3106,17 @@
   }
   function snapBuildSheet() {
     if (SNAP.tickSpent) snapTickSpend();   // the last print used the tick and never reported back: it is spent
+    var ticked = snapTicked();
     snapSync();
     if (!SNAP.picked || snapHidden()) return false;
-    var r = snapResults(false, { attendance: SNAP_MAX_T, contacts: Math.round(SNAP_MAX_T * 0.5) });   // never with 'Show them anyway': what was held back never reaches paper
+    if (ticked && !snapTicked()) return false;     // the records changed under the ticks: nothing prints until the teacher has looked again
+    var r = snapResults(true);   // of what may be another student's, only what is ticked; of the contacts too
     var p = SNAP.picked, full = function (iso) { return SnapshotView.formatDate(iso, '1900-01-01'); };
     var rangeWords = SNAP.kind === 'all' ? 'All dates' : (SNAP.kind === 'year' ? 'This school year' : 'Last 30 days') +
       (r.range && r.range.from ? ' (' + full(r.range.from) + ' to ' + full(r.range.to) + ')' : '');
     var area = snapEls.snapPrintArea;
     document.getElementById('printArea').classList.remove('active');   // a roster printed earlier leaves its class list switched on: it must not ride along on a child's page
-    var printOutcomes = snapEls.snapOutcomes.checked;
+    var printOutcomes = SNAP.said;
     /* One build of the sheet with the row caps at level t (attendance t rows, missing work 0.8 t, contacts 0.5 t: 10, 8, 5 at t = 10). */
     function build(t, multi) {
       var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, printOutcomes: printOutcomes,

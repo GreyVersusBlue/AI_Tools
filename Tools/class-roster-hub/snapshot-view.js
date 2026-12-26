@@ -4,16 +4,20 @@
    of StudentSnapshot (_shared/student-snapshot.js, read for ONE named student) and decides, in one place, what
    goes to the teacher's screen and what may go on a sheet a family reads:
 
-     model(results, { audience, today, rangeKind, rangeFrom, showHeld }) -> model
-        audience 'screen'  every source, every note (the teacher sees it all), the flags (absent today, do not
-                           cold call), and a 'Show them anyway' button on contacts that were held back.
+     model(results, { audience, today, rangeKind, rangeFrom, name, ticks, said }) -> model
+        audience 'screen'  every source, every note (the teacher sees it all), the flags (absent today, do not cold call), and the
+                           questions: for each group of records the reader could not prove (attendance, missing work), and for every
+                           group of family contacts, the list as it is stored and a tick 'These are about <name>. Print them.' ticks
+                           { source: { key: true } } says which are on; said: the tick for what was said, offered once a contact is ticked.
         audience 'print'   (opts.caps { attendance, missing, contacts } lowers or raises the rows per table; the sheet fits itself to one page with it)
-                           only attendance, missing work and family contacts. NEVER: the flags (teacherOnly), a
-                           note that names a class (noteTeacherOnly), the text of any note but the 200-day one,
-                           a held-back entry, a clean record ('No record', '0 absences'): only what was FOUND (true in every
-                           world: a record can hang on a name nothing ties to this child). A source with anything that may be this child's held back (heldCount) prints ONLY the neutral line
-                           'Some records are not shown here. We can go over them together.', with none of its
-                           numbers (a count that leaves out what was held back would read as a clean record).
+                           Built from results read with ctx.include (the ticks). Only attendance, missing work and family
+                           contacts. NEVER: the flags (teacherOnly), a sentence for the teacher (a group, leftNote), the text of any note but
+                           the 200-day one, a record that is held and not ticked, a contact that is not ticked (a contacts result read without
+                           include prints as held), a clean record ('No record', '0 absences'): only what was FOUND (true in every
+                           world: a record can hang on a name nothing ties to this child). A source with anything left out
+                           (heldCount) prints the neutral line 'Some records are not shown here. We can go over them together.'; with
+                           no tick in that source it prints ONLY that, none of its numbers (a count that leaves out what was held back
+                           would read as a clean record).
                            'Matched by name', the 'Follow-ups due now' count and (unless opts.printOutcomes) what was said in a
                            family contact are the teacher's: screen only.
                            A source with nothing says NO_RECORD; a child with nothing at all gets one sentence and no
@@ -24,7 +28,7 @@
      KEEP_DAYS                              123 keeps 200 days of marks (the suite reads 123's own number)
 
    A section: { source, tool, label, href, byName, notes[], notComplete, none, summary[[k,v]], columns[], rows[[..]],
-                more, canShowHeld, heldWarning, keepNote }. */
+                more, keepNote, ask: null | { warn, lead, after, moreText, said, groups: [{ key, head, columns[], rows[[..]], more, label, on, warn }] } }. */
 (function (root) {
   'use strict';
 
@@ -35,7 +39,12 @@
   var NO_RECORD = 'Nothing was found under this name for these dates.';
   var NOTHING_AT_ALL = 'Nothing was found under this name in attendance, missing work or family contacts for these dates.';
   var FOOT = 'This page shows only what was found under this name. If something seems to be missing, please ask.';
-  var HELD_WARNING = 'Some of these may be about another student';
+  var HELD_WARNING = 'These may be about another student.';
+  var CONTACTS_LEAD = 'The contact log goes by name, so none of these print until you tick them.';
+  var HELD_AFTER = 'Without a tick, the sheet only says that some records are not shown.';
+  var SAID_LABEL = 'Print what was said, too';
+  var SAID_NOTE = 'These notes print word for word. Read them first.';
+  var SCREEN_ROWS = 10;
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PRINT_CAPS = { attendance: 10, missing: 8, contacts: 5 };
   var PER_SECTION = { attendance: 4, missing: 2, contacts: 0 };
@@ -87,7 +96,7 @@
 
   function section(res) {
     return { source: str(res.source), tool: str(res.tool), label: str(res.label), href: str(res.href), byName: res.matchedBy === 'name',
-      notes: [], notComplete: false, lines: false, none: '', summary: [], columns: [], rows: [], more: '', canShowHeld: false, heldWarning: '', keepNote: '' };
+      notes: [], notComplete: false, lines: false, none: '', summary: [], columns: [], rows: [], more: '', keepNote: '', ask: null };
   }
   function hasRecord(res) { return (Array.isArray(res.summary) && res.summary.length > 0) || (Array.isArray(res.rows) && res.rows.length > 0); }
 
@@ -132,27 +141,46 @@
     });
   }
 
+  /* The questions of one source: its groups as they are stored, a tick under each. null when there is nothing to ask. */
+  function askOf(res, o) {
+    var groups = Array.isArray(res.groups) ? res.groups.filter(isObj) : [], src = str(res.source), contacts = src === 'contacts';
+    if (!groups.length) return null;
+    var on = isObj(o.ticks) && isObj(o.ticks[src]) ? o.ticks[src] : {}, warned = false, any = false;
+    var ask = { lead: contacts ? CONTACTS_LEAD : '', after: contacts ? '' : HELD_AFTER, moreText: '', said: null, groups: groups.map(function (g) {
+      var all = fmtRows(src, g.rows, o.today), rows = src === 'attendance' ? all.slice(0, SCREEN_ROWS) : all, total = typeof g.total === 'number' ? g.total : all.length;
+      var is = Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = g.counted !== true && !warned;
+      if (warn) warned = true;
+      if (is) any = true;
+      return { key: str(g.key), head: str(g.head), columns: (Array.isArray(g.columns) ? g.columns : []).map(str), rows: rows, more: total > rows.length ? '+' + (total - rows.length) + ' more' : '',
+        label: 'These are about ' + (str(o.name) || 'this student') + '. Print them' + (g.counted === true ? '.' : ' too.'), on: is, warn: warn ? HELD_WARNING : '' };
+    }) };
+    if (res.moreGroups > 0) ask.moreText = res.moreGroups + ' more ' + (res.moreGroups === 1 ? 'list is' : 'lists are') + ' in ' + str(res.label) + '. Open it to see ' + (res.moreGroups === 1 ? 'it' : 'them') + '.';
+    if (contacts && any) ask.said = { label: SAID_LABEL, on: o.said === true, note: SAID_NOTE };
+    return ask;
+  }
+
   function screenSection(res, o) {
-    var s = section(res), rows = fmtRows(res.source, res.rows, o.today);
+    var s = section(res), rows = fmtRows(res.source, res.rows, o.today), contacts = res.source === 'contacts';
+    s.ask = askOf(res, o);
     if (str(res.note)) s.notes.push(str(res.note));
-    if (str(res.keptNote)) s.notes.push(str(res.keptNote));   // what is held, where, and what mends it: the teacher's words, screen only
     if (str(res.leftNote)) s.notes.push(str(res.leftNote));
     if (res.teacherOnly === true) s.notes.push('Only on your screen: this is never printed.');
     s.summary = (Array.isArray(res.summary) ? res.summary : []).map(function (p) { return [str(p[0]), str(p[0]) === 'Follow-ups due now' ? str(p[1]) : found(str(p[1]))]; });
     s.columns = Array.isArray(res.columns) ? res.columns.map(str) : [];
+    if (contacts) {      // every contact stands in a group, over its tick
+      rows = [];
+      if (s.ask && res.total === 0) s.summary = s.summary.filter(function (p) { return p[0] !== 'Contacts'; });      // never 'none found' over a list of entries
+    }
+    var total = contacts ? 0 : typeof res.total === 'number' ? res.total : rows.length;
+    if (res.source === 'attendance') rows = rows.slice(0, SCREEN_ROWS);
     s.rows = rows;
     if ((res.source === 'attendance' || res.source === 'missing') && res.sectionCount === 1 && s.columns.length === 3) {   // the class column is worth its room only with several classes
       s.columns = s.columns.slice(0, 2);
       s.rows = rows.map(function (r) { return r.slice(0, 2); });
     }
-    if (res.source === 'contacts' && res.ambiguous) {
-      if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;
-      else if (res.canShow > 0) s.canShowHeld = true;   // only when there is an entry to show
-    }
-    var total = typeof res.total === 'number' ? res.total : rows.length;
     if (total > rows.length) s.more = '+' + (total - rows.length) + ' more';
-    if (!hasRecord(res) && !s.notes.length) s.none = NO_RECORD;
-    if (noDayMarked(res)) { s.summary = []; s.none = NO_MARKS; }   // the screen says what the sheet says
+    if (!hasRecord(res) && !s.notes.length && !s.ask) s.none = NO_RECORD;
+    if (noDayMarked(res)) { s.summary = []; s.none = s.ask ? '' : NO_MARKS; }   // the screen says what the sheet says; never 'no marks' over a list of marks
     return s;
   }
 
@@ -160,9 +188,10 @@
     var s = section(res), src = res.source, rest = restOfNote(res);
     s.byName = false;       // 'Matched by name' is for the teacher's screen only
     s.keepNote = src === 'attendance' ? keepSentence(res, o) : '';
+    if (src === 'contacts' && res.asked !== true && (hasRecord(res) || (Array.isArray(res.groups) && res.groups.length > 0))) { s.notComplete = true; return s; }     // nobody was asked: no contact prints
     if (heldBack(res, rest)) {
       s.notComplete = true;     // something that may be this child's is held back: the line, and none of this source's numbers or words
-      return s;
+      if (!(res.included > 0)) return s;     // ... unless the teacher ticked some of it: that prints, under the line for the rest
     }
     if (src === 'attendance' && !hasRecord(res) && /^No attendance is kept for these dates/.test(str(res.note))) return s;   // the keep sentence says it
     if (src === 'missing' && str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 && !(Array.isArray(res.summary) && res.summary.length)) { s.none = NO_ASSIGNMENTS; return s; }
@@ -228,6 +257,32 @@
     t.appendChild(body);
     return t;
   }
+  function tick(doc, box, label, on, set) {
+    var p = el(doc, 'p', 'snap-tick'), l = el(doc, 'label'), i = el(doc, 'input');
+    i.type = 'checkbox'; i.checked = on; i.setAttribute('autocomplete', 'off');
+    set(i);
+    l.appendChild(i); l.appendChild(doc.createTextNode(' ' + label));
+    p.appendChild(l); box.appendChild(p);
+  }
+  function renderAsk(doc, box, s) {
+    if (s.ask.lead) box.appendChild(el(doc, 'p', 'snap-note', s.ask.lead));
+    s.ask.groups.forEach(function (g, n) {
+      if (g.warn) { var w = el(doc, 'p', 'snap-warn', g.warn); w.setAttribute('data-snap', 'held-warning'); box.appendChild(w); }
+      var q = el(doc, 'div', 'snap-ask'), h = el(doc, 'p', 'snap-ask-h', g.head);
+      h.id = 'snapAsk-' + s.source + '-' + n;
+      q.appendChild(h);
+      if (g.rows.length) q.appendChild(table(doc, g.columns, g.rows, 'snap-table', dateCols(s.source)));
+      if (g.more) q.appendChild(el(doc, 'p', 'snap-more', g.more));
+      tick(doc, q, g.label, g.on, function (i) { i.setAttribute('data-tick', s.source); i.setAttribute('data-key', g.key); i.setAttribute('aria-describedby', h.id); });
+      box.appendChild(q);
+    });
+    if (s.ask.moreText) box.appendChild(el(doc, 'p', 'snap-note', s.ask.moreText));
+    if (s.ask.after) box.appendChild(el(doc, 'p', 'snap-note', s.ask.after));
+    if (s.ask.said) {
+      tick(doc, box, s.ask.said.label, s.ask.said.on, function (i) { i.id = 'snapOutcomes'; });
+      if (s.ask.said.on) { var note = el(doc, 'p', 'snap-tick-note', s.ask.said.note); note.id = 'snapOutcomesNote'; box.appendChild(note); }
+    }
+  }
   function render(doc, container, m, kind) {
     var print = kind === 'print';
     container.textContent = '';
@@ -239,7 +294,6 @@
       if (!print && s.href && s.source !== 'flags') { var a = el(doc, 'a', '', s.label); a.href = s.href; h.appendChild(a); } else h.appendChild(doc.createTextNode(s.label));
       if (s.byName) h.appendChild(el(doc, 'span', 'snap-by', 'Matched by name'));
       box.appendChild(h);
-      if (s.heldWarning) { var w = el(doc, 'p', 'snap-warn', s.heldWarning); w.setAttribute('data-snap', 'held-warning'); box.appendChild(w); }
       if (s.notComplete) { var nc = el(doc, 'p', 'snap-notcomplete', NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
       s.notes.forEach(function (n) { box.appendChild(el(doc, 'p', 'snap-note', n)); });
       if (s.none) box.appendChild(el(doc, 'p', 'snap-none', s.none));
@@ -251,15 +305,11 @@
       if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table', dateCols(s.source)));
       if (s.more) box.appendChild(el(doc, 'p', 'snap-more', s.more));
       if (s.keepNote) box.appendChild(el(doc, 'p', 'snap-keep', s.keepNote));
-      if (s.canShowHeld) {
-        var b = el(doc, 'button', 'secondary small', 'Show them anyway');
-        b.type = 'button'; b.id = 'snapShowHeldBtn';
-        box.appendChild(b);
-      }
+      if (s.ask && !print) renderAsk(doc, box, s);
       container.appendChild(box);
     });
     if (m.foot) container.appendChild(el(doc, 'p', 'snap-foot', m.foot));
   }
 
-  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, PRINT_CAPS: PRINT_CAPS };
+  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
