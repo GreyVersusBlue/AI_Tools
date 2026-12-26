@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(HERE, '../../missing-work-tracker/leave-ask.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(HERE, '../alc-core.js'), 'utf8'), ctx);
 const A = ctx.AttendanceCore;
 
@@ -106,24 +107,34 @@ const D = '2026-12-02';
   { // AI-499: without an answer the one who holds a mark stays, after the roster's own
     const k = JSON.parse(JSON.stringify(s)), was = JSON.stringify(s), p = A.syncPlan(k, R2);
     eq(JSON.stringify(k), was, 'syncPlan changes nothing');
-    eq([p.leaving, p.renamed && [p.renamed.from.name, p.renamed.to.name], p.gone, p.full], [[{ id: 's1', name: 'Student 1', marks: 1, lunches: 0, same: '' }], ['Student 1', 'New Nine'], [], false], 'the plan names who would leave, with what, and the one new name');
-    eq(A.syncStudents(k, R2), { added: 1, removed: 0, kept: 1, moved: 0 }, 'no answer: kept');
-    eq([k.students.map(x => x.id), A.markOf(k, D, 's1')], [['s0', 's2', 's9', 's1'], 'A'], '... in the list, with the mark');
-    eq([A.offRoster(k, R2), A.offRoster(k, [])], [{ s1: true }, {}], 'offRoster names the kept one; an empty roster names nobody');
-    eq(A.clean(JSON.parse(JSON.stringify({ v: 1, current: 'P', sections: { P: k } }))).sections.P.students, k.students, 'a kept student is stored like any other');
-    A.removeStudent(k, 's1'); eq([k.students.map(x => x.id), A.markOf(k, D, 's1')], [['s0', 's2', 's9'], ''], 'removeStudent takes the student and the marks');
+    const brief = q => q.pairs.map(x => [x.id, x.from, x.to.id, x.to.name, x.kind]);
+    eq([brief(p), p.leaving, p.gone, p.held.s2], [[['s2', 'Student 2', 's2', 'Renamed Two', 'renamed'], ['s1', 'Student 1', 's9', 'New Nine', 'new']], [], [], { marks: 0, lunches: 1 }], 'the plan names who would leave, and the id that has another name now');
+    const kr = A.syncStudents(k, R2, null, '2026-12-05');
+    eq([kr.kept, kr.removed, kr.moved.length, kr.added], [['Student 2', 'Student 1'], 0, 0, 1], 'no answer: both kept');
+    eq([k.students.map(x => x.id), A.markOf(k, D, 's1'), A.lunchOf(k, D, 's2'), A.lunchOf(k, D, 'k1-s2')], [['s0', 's2', 's9', 'k1-s2', 's1'], 'A', '', 'bag'], '... in the list, with what they hold; the new name on the old id holds nothing');
+    eq([A.outOf(k, R2), A.outOf(k, []), A.outOf(s, R2.slice(0, 1))], [{ 'k1-s2': 'off', s1: 'off' }, { 'k1-s2': 'off', s1: 'off' }, { s1: 'off', s2: 'off' }], 'outOf names the kept, and who the roster does not have');
+    eq(A.outOf(s, []), {}, 'an empty roster names nobody who was not kept'); eq(A.outOf(k, R2.concat({ id: 's1', name: 'Student 1' })).s1, 'back', '... and tells when the id is back');
+    eq(brief(A.syncPlan(k, R2)).length + A.syncPlan(k, R2).leaving.length, 0, 'asked once: the next update has no question');
+    eq(A.clean(plain({ v: 1, current: 'P', sections: { P: k } })).sections.P.students, k.students, 'a kept student is stored with the day'); ok(k.students[4].kept === '2026-12-05', '... of the answer');
+    // not in class: no bulk mark, no count from that day on; the marks from before stay on their day
+    eq([A.markAllPresent(k, '2026-12-05'), A.markAllPresent(plain(s), '2026-12-05', ['s1'])], [['s0', 's2', 's9'], ['s0', 's2']], 'All present marks nobody who was kept');
+    { const o = { off: A.outOf(k, R2), today: '2026-12-05' }; let t = A.totals(k, '2026-12-05', o); eq([t.total, t.here, t.unmarked, t.apart], [3, 3, 0, 0], 'a class of 3 is 3 here');
+      A.setMark(k, '2026-12-05', 's1', 'P'); t = A.totals(k, '2026-12-05', o); eq([t.here, t.apart, /not counted: 1 not on the roster/.test(A.summaryLine(t))], [3, 1, true], 'marked by hand: beside the count, not in it');
+      t = A.totals(k, D, o); eq([t.absent, t.lunch.bag, t.apart], [1, 1, 0], 'on the day before, the marks count as they did');
+      A.setMark(k, '2026-12-05', 's0', 'A'); A.setMark(k, '2026-12-05', 's1', 'A'); eq([A.makeupList(k, '2026-12-05').map(x => x.id), A.makeupList(s, D, { s1: 'off' })], [['s0'], []], 'no slip for one who is not on the roster'); }
+    A.removeStudent(k, 's1'); eq([k.students.map(x => x.id), A.markOf(k, D, 's1')], [['s0', 's2', 's9', 'k1-s2'], ''], 'removeStudent takes the student and the marks');
     const m2 = JSON.parse(JSON.stringify(s));
-    eq(A.syncStudents(m2, R2, { move: { s1: 's9' } }), { added: 0, removed: 0, kept: 0, moved: 1 }, 'the answer "is now": moved');
-    eq([A.markOf(m2, D, 's9'), A.markOf(m2, D, 's1')], ['A', ''], '... the mark is under the new id');
-    const m3 = JSON.parse(JSON.stringify(s)); A.syncStudents(m3, R2, { move: { s1: 's0' } }); eq(A.markOf(m3, D, 's1'), 'A', 'a move onto a student who was already here is refused: kept');
+    eq(A.syncStudents(m2, R2.slice(0, 1).concat(R2[2], { id: 's2', name: 'student 2.' }), { same: { s1: true } }).moved.map(x => x.to.name), ['New Nine'], 'the answer "same student": moved');
+    eq([A.markOf(m2, D, 's9'), A.markOf(m2, D, 's1'), A.lunchOf(m2, D, 's2')], ['A', '', 'bag'], '... the mark is under the new id; a name of the same words needed no question');
+    const m3 = plain(s); A.syncStudents(m3, R2, { same: { s2: true, nobody: true } }); eq([A.lunchOf(m3, D, 's2'), m3.students.map(x => x.name)], ['bag', ['Student 0', 'Renamed Two', 'New Nine', 'Student 1']], 'the ticked one keeps the id, under the new name; the other is kept');
     const id2 = A.blankSection('T'); A.syncStudents(id2, [{ id: 'x1', name: 'Tom Ek' }]); A.setMark(id2, D, 'x1', 'T');
-    eq(A.syncPlan(id2, [{ id: 'y1', name: 'Tom Ek' }]).leaving[0].same, 'y1', 'the same name under another real id is asked about, not assumed');
-    A.syncStudents(id2, [{ id: 'y1', name: 'Tom Ek' }]); eq([A.markOf(id2, D, 'x1'), A.markOf(id2, D, 'y1'), A.offRoster(id2, [{ id: 'y1', name: 'Tom Ek' }])], ['T', '', { x1: true }], '... and stays with the old one until the teacher says so');
+    eq(A.syncPlan(id2, [{ id: 'y1', name: 'Tom Ek' }]).pairs.map(x => [x.kind, x.to.id])[0], ['again', 'y1'], 'the same name under another real id is asked about, not assumed');
+    A.syncStudents(id2, [{ id: 'y1', name: 'Tom Ek' }]); eq([A.markOf(id2, D, 'x1'), A.markOf(id2, D, 'y1'), A.outOf(id2, [{ id: 'y1', name: 'Tom Ek' }])], ['T', '', { x1: 'off' }], '... and stays with the old one until the teacher says so');
     const big = A.blankSection('B'); A.syncStudents(big, [{ id: 'z', name: 'Zed' }]); A.setMark(big, D, 'z', 'P'); const four = Array.from({ length: 400 }, (_, i) => ({ id: 'q' + i, name: 'N' + i }));
     const b4 = JSON.stringify(big); eq([A.syncStudents(big, four).full, JSON.stringify(big) === b4], [true, true], 'no room to keep: nothing changes'); }
-  const r = A.syncStudents(s, R2, { remove: true });
-  eq(r, { added: 1, removed: 1, kept: 0, moved: 0 }, 'sync reports one added and one removed');
-  eq(s.students.map(x => x.name), ['Student 0', 'Renamed Two', 'New Nine'], 'a rename keeps the id; a duplicate id and an id-less record are dropped');
+  const r = A.syncStudents(s, R2, { remove: true, same: { s2: true } });
+  eq([r.added, r.removed, r.kept, r.moved.length, r.left], [1, 1, [], 1, ['Student 1']], 'sync reports one added and one removed');
+  eq(s.students.map(x => x.name), ['Student 0', 'Renamed Two', 'New Nine'], 'a rename that was ticked keeps the id; a duplicate id and an id-less record are dropped');
   eq(A.markOf(s, D, 's1'), '', 'removed on the answer: the marks go too');
   eq(A.lunchOf(s, D, 's2'), 'bag', 'a kept student\'s lunch stays');
 
@@ -134,7 +145,7 @@ const D = '2026-12-02';
   const mv = A.syncStudents(m, [{ id: 'id-1', name: 'Ann  Lee' }, { id: 'id-2', name: 'bo' }, { id: 'id-3', name: 'Twin' }, { id: 'id-4', name: 'Twin' }]);
   eq([A.markOf(m, D, 'id-1'), A.lunchOf(m, D, 'id-2')], ['A', 'hot'], 'a student whose id changed but whose name did not keeps their marks');
   eq([A.markOf(m, D, 'id-3'), A.markOf(m, D, 'id-4')], ['', ''], 'two students with one name are never matched by guess');
-  eq(mv, { added: 2, removed: 1, kept: 1, moved: 0 }, 'the carried students are not counted; the twin with a mark is kept, the one without leaves');
+  eq([mv.added, mv.removed, mv.kept, mv.moved.length], [2, 1, ['Twin'], 0], 'the carried students are not counted; the twin with a mark is kept, the one without leaves');
   eq(Object.keys(m.days[D].a).sort(), ['id-1', 'n:twin'], 'no mark is left under a carried id');
 
   const p = sec(1);

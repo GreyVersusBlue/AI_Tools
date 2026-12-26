@@ -31,11 +31,13 @@
 
      Students come from a saved roster (_shared/roster.js, read only) or are typed, one a line.
      Marks follow the student's id (or, for a roster with no ids, the name), so loading the same
-     names again keeps them. AI-499 (2026-12-26): a new list never drops a mark by itself. When a
-     student who holds marks is not on it (MissingWork.studentsPlan), the page asks (leave-ask.js):
-     keep them in the class (the default, and Escape), say that one is now another name or the same
-     student under a new entry and move the marks, remove them with their marks, or cancel. The
-     stored record keeps its shape; "Not on the roster" is worked out each time the grid is drawn.
+     names again keeps them. AI-499 (2026-12-26): a new list never drops a mark, nor gives it to another
+     name, by itself. The rule and the one question are in leave-ask.js: students who left and names that
+     changed (also over the same id: a row of 006 can be typed over) are asked about together; without a
+     tick or Remove the marks stay with the name they were made for. The answer is carried out only when
+     the stored class and the roster are still what the question said. A kept student has one more field,
+     `kept` (the day): labelled on lists and paper, no slip home, not logged in bulk, not in the names box,
+     and not asked about again.
 
      "Log in Parent Contact Log" appends entries to 068's pcl_entries_v1, ONLY for names already on
      068's own roster (pcl_roster_v1: an entry for any other name would never be shown there), only
@@ -262,6 +264,7 @@
         <button type="button" id="printSlipsBtn">Print slips</button>
       </div>
       <p class="hint">The class list is one table. Slips are two to a page, one for each student with something missing, to hand back or send home.</p>
+      <p class="hint" id="noSlips"></p>
       <div class="row" style="margin-top:.4rem;">
         <div style="flex:0 1 20rem;"><label for="teacherName">Your name, for the notes and slips (saved with this tracker)</label><input type="text" id="teacherName" maxlength="60" autocomplete="off"></div>
       </div>
@@ -293,7 +296,7 @@
   var els = {};
   ['sectionSelect', 'newSection', 'addSectionBtn', 'removeSectionBtn', 'rosterSelect', 'useRosterBtn', 'namesBox', 'useNamesBtn', 'msg',
    'aList', 'newTitle', 'newDue', 'addABtn', 'capNote', 'gridTab', 'listTab', 'gridView', 'listView', 'gridScroll', 'grid', 'gridHead', 'gridBody', 'gridFoot',
-   'gridEmpty', 'sortSel', 'twoPlus', 'summary', 'stuList', 'listEmpty', 'previewClassBtn', 'printClassBtn', 'previewSlipsBtn', 'printSlipsBtn',
+   'gridEmpty', 'sortSel', 'twoPlus', 'summary', 'stuList', 'listEmpty', 'previewClassBtn', 'printClassBtn', 'previewSlipsBtn', 'printSlipsBtn', 'noSlips',
    'teacherName', 'feedNote', 'feedMethod', 'feedDate', 'feedInitials', 'feedBtn', 'feedMsg', 'csvBtn', 'printArea'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -314,9 +317,29 @@
   /* ---------- the document ---------- */
   var doc = M.clean(Store.get(KEY, { default: null }));
   var writing = false;
+  var unsaved = false, blocked = false;
   function persist() {
+    var r;
     writing = true;
-    try { Store.set(KEY, M.clean(doc)); } finally { writing = false; }
+    try { r = Store.set(KEY, M.clean(doc)); } finally { writing = false; }
+    unsaved = !!r && r.ok === false; blocked = !!r && !!r.blocked;
+    return !unsaved;
+  }
+  /* The document as it is stored now: another tab may have marked. False when marks made here could not be stored yet. */
+  function reread() {
+    if (unsaved && !blocked && !persist()) return false;
+    var cur = doc.current;
+    doc = M.clean(Store.get(KEY, { default: null }));
+    if (doc.sections[cur]) doc.current = cur;
+    return true;
+  }
+  /* persist() for an answer: true, or it says what happened. Storage full: what was stored is whole and is shown again. */
+  function saved(tell) {
+    if (persist()) return true;
+    if (!blocked) { unsaved = false; reread(); }
+    renderAll();
+    (tell || say)(blocked ? 'Not saved: this browser blocks storage here, so the change is only on this screen.' : 'The browser could not save this (its storage is full), so nothing was changed.');
+    return false;
   }
   Store.onChange(KEY, function () {
     if (writing) return;
@@ -332,7 +355,7 @@
     clear(els.sectionSelect);
     var names = Object.keys(doc.sections);
     names.forEach(function (n) {
-      var o = node('option', '', n + ' (' + doc.sections[n].students.length + ')');
+      var o = node('option', '', n + ' (' + inClass(doc.sections[n]) + ')');
       o.value = n;
       els.sectionSelect.appendChild(o);
     });
@@ -346,7 +369,7 @@
     els.removeSectionBtn.disabled = !names.length;
     var s = sec();
     els.useRosterBtn.disabled = els.useNamesBtn.disabled = !s;
-    els.namesBox.value = s ? s.students.map(function (x) { return x.name; }).join('\n') : '';
+    els.namesBox.value = s ? s.students.filter(function (x) { return !x.kept; }).map(function (x) { return x.name; }).join('\n') : '';
   }
   els.sectionSelect.addEventListener('change', function () { doc.current = els.sectionSelect.value; persist(); renderAll(); });
   function addSectionNow() {
@@ -365,7 +388,8 @@
     if (!window.confirm('Remove "' + doc.current + '" and every mark in it? This cannot be undone.')) return;
     var gone = doc.current;
     M.removeSection(doc, gone);
-    persist(); renderAll();
+    if (!saved()) return;
+    renderAll();
     say('Removed ' + gone + '.');
   });
 
@@ -374,63 +398,85 @@
     var s = sec();
     var name = picker ? picker.getSelected() : '';
     if (!s || !name) { say('Choose a saved roster first.'); return; }
-    var list = (Roster.getStudents(name) || []).map(function (r) { return { id: r.id, name: r.name }; });
-    if (!list.length) { say(name + ' has no names in it, so nothing was changed.'); return; }
-    replaceStudents(name, list);
+    replaceStudents(doc.current, name, null, '');
   });
-  /* AI-499: nothing a student holds goes without an answer (leave-ask.js). */
-  function marksText(n) { return n + (n === 1 ? ' mark' : ' marks'); }
-  function replaceStudents(roster, list) {
-    var cls = doc.current, s = sec(), plan = M.studentsPlan(s, roster, list);
-    if (!plan.leaving.length) { finish('none'); return; }
-    LeaveAsk.ask({
-      roster: roster, full: plan.full,
-      leaving: plan.leaving.map(function (x) { return { name: x.name, what: marksText(x.marks), same: !!x.same }; }),
-      renamed: plan.renamed ? { from: plan.renamed.from.name, to: plan.renamed.to.name } : null
-    }, finish);
-    function finish(a) {
-      s = doc.sections[cls];      // the page may have read the document again while the question was open
-      if (a === 'cancel' || !s) { say('Nothing was changed.'); return; }
-      var move = {}, moved = 0;
-      plan.leaving.forEach(function (x) {
-        var to = a === 'move' && plan.renamed ? plan.renamed.to.id : a === 'same' ? x.same : '';
-        if (to) { move[x.id] = to; moved++; }
-      });
-      var n = M.setStudents(s, roster, list, { move: move, remove: a === 'remove' });
-      if (n < 0) { say('There is no room to keep everyone, so nothing was changed.'); return; }
-      persist(); renderAll();
-      var kept = s.students.slice(n).map(function (x) { return x.name; }), t = [];
-      t.push(n ? 'Using ' + n + (n === 1 ? ' student' : ' students') + (roster ? ' from ' + roster : '') + '.' : 'No names typed.');
-      if (a === 'move') t.push(plan.renamed.from.name + ' is now ' + plan.renamed.to.name + ', with ' + marksText(plan.renamed.from.marks) + '.');
-      if (a === 'same') t.push('Marks moved to the new entry for ' + moved + (moved === 1 ? ' student.' : ' students.'));
-      if (a === 'remove') t.push('Removed with their marks: ' + plan.leaving.map(function (x) { return x.name; }).join(', ') + '.');
-      if (kept.length) t.push('Kept as well: ' + kept.join(', ') + '.');
+  /* AI-499: no mark goes, or goes to another name, without an answer (leave-ask.js). The question is about the class and
+     the list as they are when it is asked; the answer is carried out only if both still are. */
+  var CHANGED = 'Something changed while this was open, so nothing was done. Please look again.';
+  var FULL = 'This page has marks the browser could not save (its storage is full), so nothing was changed.';
+  function names(l) { return l.length > 6 ? l.slice(0, 5).join(', ') + ' and ' + (l.length - 5) + ' more' : l.join(', '); }
+  function students(roster) { return (Roster.getStudents(roster) || []).map(function (x) { return { id: x.id, name: x.name }; }); }
+  function readUpdate(cls, roster, typed) {
+    if (!reread()) { say(FULL); return null; }
+    var s = doc.sections[cls], u = { s: s, list: typed || students(roster) };
+    if (!s) { renderAll(); say('That class was removed in another tab.'); return null; }
+    if (!typed && !u.list.length) { say(roster + ' has no names in it, so nothing was changed.'); return null; }
+    u.plan = M.studentsPlan(s, roster, u.list);
+    u.seal = LeaveAsk.seal(u.plan, function (id) { return M.record(s, id); });
+    return u;
+  }
+  function replaceStudents(cls, roster, typed, why) {
+    var u = readUpdate(cls, roster, typed);
+    if (!u) return;
+    if (!u.plan.leaving.length && !u.plan.pairs.length) {
+      if (why) { renderAll(); say('Something changed while this was open, so nothing was done. Press the button again.'); } else finish(u, null);
+      return;
+    }
+    LeaveAsk.ask({ roster: roster, plan: u.plan, why: why, max: M.LIMITS.students }, function (a) {
+      if (!a) {
+        var box = els.namesBox.value;
+        reread(); renderAll();
+        if (typed) els.namesBox.value = box;      // what was typed is not lost by Cancel
+        say('Nothing was changed.'); return;
+      }
+      var now = readUpdate(cls, roster, typed);
+      if (!now) return;
+      if (now.seal !== u.seal) { replaceStudents(cls, roster, typed, CHANGED); return; }
+      finish(now, a);
+    });
+    function finish(x, a) {
+      var r = M.setStudents(x.s, roster, x.list, a, todayIso()), held = x.plan.held;
+      if (r.full) { renderAll(); say('There is no room to keep everybody, so nothing was changed.'); return; }
+      if (!saved()) return;
+      renderAll();
+      var t = [r.n ? 'Using ' + r.n + (r.n === 1 ? ' student' : ' students') + (roster ? ' from ' + roster : '') + '.' : 'No names typed.'];
+      r.moved.slice(0, 5).forEach(function (p) { t.push('Moved ' + LeaveAsk.what(held[p.id]) + ' to ' + p.to.name + '.'); });
+      if (r.moved.length > 5) t.push('And the marks of ' + (r.moved.length - 5) + ' more.');
+      if (r.left.length) t.push('Removed with the marks: ' + names(r.left) + '.');
+      if (r.kept.length) t.push('Kept, not on the ' + (roster ? 'roster' : 'list') + ': ' + names(r.kept) + '.');
       say(t.join(' '));
     }
   }
   /* The Remove button of a student who is not on the roster. */
-  function takeOff(sid) {
-    var s = sec(), st = s && s.students.filter(function (x) { return x.id === sid; })[0];
-    if (!st) return;
-    var cls = doc.current, k = M.holds(s, sid);
-    function go(a) {
-      if (a !== 'remove' || !doc.sections[cls]) return;
-      M.removeStudent(doc.sections[cls], sid);
-      persist(); renderAll(); els.gridScroll.focus();
-      document.getElementById('gridLive').textContent = 'Removed ' + st.name + (k ? ' and ' + marksText(k) : '') + '.';
+  function takeOff(cls, sid, why) {
+    /* one announcement: the line under the buttons, or the hidden one while that part of the page is folded away */
+    function tell(t) { if (document.getElementById('setup').open) say(t); else document.getElementById('gridLive').textContent = t; }
+    if (!reread()) { tell(FULL); return; }
+    var s = doc.sections[cls], st = s && s.students.filter(function (x) { return x.id === sid; })[0];
+    if (!st || !offOf(s)[sid]) { renderAll(); tell('Something changed in another tab, so nothing was done.'); return; }
+    var was = st.name + M.record(s, sid), held = { marks: M.holds(s, sid) }, what = LeaveAsk.what(held);
+    function go(yes) {
+      reread(); s = doc.sections[cls];
+      if (!yes) { renderAll(); return; }
+      var now = s && s.students.filter(function (x) { return x.id === sid; })[0];
+      if (!now || !offOf(s)[sid] || now.name + M.record(s, sid) !== was) { takeOff(cls, sid, CHANGED); return; }
+      M.removeStudent(s, sid);
+      if (!saved(tell)) return;
+      renderAll(); els.gridScroll.focus();
+      tell('Removed ' + st.name + (what ? ' and ' + what : '') + '.');
     }
-    if (k) LeaveAsk.remove(st.name, marksText(k), go); else go('remove');
+    if (what) LeaveAsk.askRemove({ name: st.name, held: held, why: why }, go); else go(true);
   }
   els.useNamesBtn.addEventListener('click', function () {
     var s = sec();
     if (!s) return;
     var names = els.namesBox.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-    /* a name typed twice is one student, unless the class has two of that name (one kept, one on the roster) */
+    /* a name typed twice is one student, unless the class has two of that name */
     var room = {}, list = [];
     function key(x) { return x.replace(/\s+/g, ' ').trim().toLowerCase(); }
-    s.students.forEach(function (x) { var k = '=' + key(x.name); room[k] = (room[k] || 0) + 1; });
+    s.students.forEach(function (x) { if (x.kept) return; var k = '=' + key(x.name); room[k] = (room[k] || 0) + 1; });
     names.forEach(function (x) { var k = '=' + key(x); if (room[k] === undefined) room[k] = 1; if (room[k]-- > 0) list.push({ id: null, name: x }); });
-    replaceStudents('', list);
+    replaceStudents(doc.current, '', list, '');
   });
 
   /* ---------- assignments ---------- */
@@ -491,8 +537,10 @@
     if (m) btn.setAttribute('data-m', m); else btn.removeAttribute('data-m');
     btn.setAttribute('aria-label', cellLabel(stu, a, m));
   }
-  /* { id: true } for the students of a section who are not on its roster now; {} for typed names */
-  function offOf(s) { return s && s.rosterName ? M.offRoster(s, Roster.getStudents(s.rosterName) || []) : {}; }
+  /* { id: 'off' | 'back' } for the students of a section who are not on its roster now (MissingWork.outOf) */
+  function offOf(s) { return s ? M.outOf(s, s.rosterName ? students(s.rosterName) : []) : {}; }
+  var OFF_WORDS = { off: 'Not on the roster', back: 'On the roster again: press Use this roster' };
+  function inClass(s) { var off = offOf(s); return s.students.filter(function (x) { return !off[x.id]; }).length; }
   function renderGrid() {
     var s = sec();
     clear(els.gridHead); clear(els.gridBody); clear(els.gridFoot);
@@ -520,10 +568,10 @@
       var tr = node('tr'); tr.setAttribute('data-s', stu.id);
       var th = node('th', 'stu', stu.name); th.scope = 'row';
       if (off[stu.id]) {
-        th.appendChild(node('span', 'off', 'Not on the roster'));
+        th.appendChild(node('span', 'off', OFF_WORDS[off[stu.id]]));
         var rb = node('button', 'secondary small', 'Remove'); rb.type = 'button';
-        rb.setAttribute('aria-label', 'Remove ' + stu.name + ', not on the roster, from this class');
-        rb.addEventListener('click', function () { takeOff(stu.id); });
+        rb.setAttribute('aria-label', 'Remove from class: ' + stu.name);
+        rb.addEventListener('click', function () { takeOff(doc.current, stu.id, ''); });
         th.appendChild(rb);
       }
       tr.appendChild(th);
@@ -610,7 +658,7 @@
     var off = offOf(s);
     rows.forEach(function (r) {
       var li = node('li', 'stu-card');
-      var h = node('h3'); h.appendChild(node('span', '', r.name)); if (off[r.id]) h.firstChild.appendChild(node('span', 'off', 'Not on the roster')); h.appendChild(node('span', 'n', r.count + ' missing'));
+      var h = node('h3'); h.appendChild(node('span', '', r.name)); if (off[r.id]) h.firstChild.appendChild(node('span', 'off', OFF_WORDS[off[r.id]])); h.appendChild(node('span', 'n', r.count + ' missing'));
       li.appendChild(h);
       var ul = node('ul');
       r.missing.forEach(function (a) { ul.appendChild(node('li', '', M.itemLine(a))); });
@@ -623,7 +671,10 @@
     });
     renderFeed();
     var any = !!(s && c.studentsWithMissing);
-    els.previewClassBtn.disabled = els.printClassBtn.disabled = els.previewSlipsBtn.disabled = els.printSlipsBtn.disabled = !any;
+    els.previewClassBtn.disabled = els.printClassBtn.disabled = !any;
+    els.previewSlipsBtn.disabled = els.printSlipsBtn.disabled = !(any && slipRows().length);
+    var no = s ? M.classList(s, { sort: 'name' }).filter(function (r) { return off[r.id]; }).map(function (r) { return r.name; }) : [];
+    els.noSlips.textContent = no.length ? 'No slip for ' + names(no) + ': not on the roster. Copy note home is still there for each.' : '';
   }
   function copyLetter(r, li, btn) {
     var text = letterFor(r);
@@ -654,7 +705,7 @@
     var s = sec();
     if (!s) return null;
     return M.contactEntries(s, readContactRoster(), readContactEntries(),
-      { date: els.feedDate.value || todayIso(), method: els.feedMethod.value, initials: els.feedInitials.value, className: className() });
+      { date: els.feedDate.value || todayIso(), method: els.feedMethod.value, initials: els.feedInitials.value, className: className(), off: offOf(s) });
   }
   function renderFeed() {
     var s = sec();
@@ -669,6 +720,7 @@
     else {
       bits.push(n + (n === 1 ? ' student with missing work is' : ' students with missing work are') + ' ready to log.');
       if (plan.already) bits.push(plan.already + ' already logged for this date.');
+      if (plan.apart.length) bits.push('Not on the class roster, so not logged: ' + plan.apart.join(', ') + '.');
       if (plan.notOnRoster.length) bits.push('Not on its roster, so not logged: ' + plan.notOnRoster.join(', ') + '.');
     }
     bits.push('Nothing is added until you press the button. It records that you reached out, by the method you pick, so press it only once you have reached the families of everyone listed.');
@@ -703,7 +755,7 @@
   function subLine(filtered) { return className() + ' · as of ' + longDate(todayIso()) + (filtered ? ' · 2 or more missing' : ''); }
   function buildClassSheet() {
     var s = sec();
-    var rows = M.classList(s, { sort: els.sortSel.value, min: els.twoPlus.checked ? 2 : 1 });
+    var rows = M.classList(s, { sort: els.sortSel.value, min: els.twoPlus.checked ? 2 : 1 }), off = offOf(s);
     clear(els.printArea);
     var sheet = node('div', 'mw-sheet pk-page');
     sheet.appendChild(node('h1', '', 'Missing work'));
@@ -715,16 +767,17 @@
     sheet.appendChild(head);
     rows.forEach(function (r) {
       var row = node('div', 'mw-row');
-      row.appendChild(node('span', 'mw-who', r.name));
+      row.appendChild(node('span', 'mw-who', r.name + (off[r.id] ? ' (not on the roster)' : '')));
       row.appendChild(node('span', 'mw-n', String(r.count)));
       row.appendChild(node('span', 'mw-what', r.missing.map(M.itemLine).join('; ')));
       sheet.appendChild(row);
     });
     els.printArea.appendChild(sheet);
   }
+  /* a student who is not on the roster gets no slip */
+  function slipRows() { var s = sec(); return M.classList(s, { sort: 'name', min: 1, slips: true, off: offOf(s) }); }
   function buildSlips() {
-    var s = sec();
-    var rows = M.classList(s, { sort: 'name', min: 1 });
+    var rows = slipRows();
     PrintKit.renderSet(els.printArea, function (sheet) {
       var r = rows[sheet.n - 1];
       var slip = node('div', 'mw-slip');
@@ -742,6 +795,7 @@
   }
   function build(kind) {
     if (!sec() || !M.counts(sec()).studentsWithMissing) { clear(els.printArea); return false; }
+    if (kind === 'slips' && !slipRows().length) { clear(els.printArea); return false; }
     asked = kind;
     if (kind === 'slips') buildSlips(); else buildClassSheet();
     return true;

@@ -118,8 +118,8 @@
   }
 
   /* ---- following a rename without taking another child's contacts (AI-499) ----
-     068 keeps a student as a NAME, so an entry may follow a rename only when the old name AND the new one can mean
-     nobody but the renamed child. Everyone the machine knows, as [{ id, name, preferred }] (id '' when there is none):
+     068 keeps a student as a NAME, so an entry may follow a rename only when the teacher says it is the same student, and
+     that is offered only when the old name AND the new one can mean nobody but that child. Everyone the machine knows, as [{ id, name, preferred }] (id '' when there is none):
      each class of np_rosters, each record and orphan of crh_students_v1, 006's withdrawn students and its archive.
      `stores` = { <key>: the parsed value or null }. */
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -153,47 +153,89 @@
     return out;
   }
 
-  /* What a changed id map means for the log. before / after = pcl_idnames_v1's ids, { id: name }, before and after
-     Roster.trackRenames; doc = { list: 068's saved names, entries, guardians, bare }; people = everyone().
-     -> { moves: [{ from, to }]                               the name was this child's alone: roster slot, entries and note follow
-          left:  [{ from, to, contacts, guardian }]           somebody else may have the name: nothing moves, the page says so
-          ids }                                               the map to store
-     A name left behind stays contested for good, or the next rename of its other owner would sweep up contacts that
-     may not be theirs. That is kept as one more line of the map, 'was:<id>' (a counter after it for a second one),
-     which every reader and every older build takes for what it is: one more student who has had this name. It goes
-     when nothing is kept under the name any more. */
-  function followRenames(before, after, people, doc) {
-    var ids = {}, moves = [], left = [];
-    var bare = isObj(doc.bare) ? doc.bare : {}, entries = arr(doc.entries), byName = doc.guardians && doc.guardians.byName || {};
+  /* What the roster calls each id now: { id: name }. `classes` = [[{ id, name }]], the class loaded last first. A copy
+     of a class has the same ids: the loaded class counts, else a name that has not changed. */
+  function namesNow(ids, classes) {
+    var out = {};
+    Object.keys(ids).forEach(function (id) {
+      var all = classes.map(function (l) { return arr(l).filter(function (s) { return s && s.id === id; })[0]; });
+      var own = all[0], any = all.filter(Boolean);
+      var same = any.filter(function (s) { return keyOf(s.name) === keyOf(ids[id]); })[0];
+      if (any.length) out[id] = (own || same || any[0]).name;
+    });
+    return out;
+  }
+  /* Whose name has changed since the log last had it. NOTHING IS MOVED HERE: the page shows the pairs and the teacher
+     says which are the same student (AI-499), since another child's name can be typed over a row, which keeps its id.
+     ids = pcl_idnames_v1's { id: name }: the name the records of an id are under; seen = the same with the ids met for
+     the first time (Roster.trackRenames); now = namesNow(); doc = { list: 068's saved names, entries, guardians, bare };
+     people = everyone().
+     -> { pairs: [{ id, key, from, to, contacts, guardian, clash, words }], ids: the map to store }
+        key    the line of the map this is about: the id, or 'now:<id>'
+        clash  somebody else has, or had, the old or the new name: no move is offered, only the note
+        words  the same words (capitals, accents, punctuation, order aside): no question, the load button moves them
+     A name with nothing under it and no place on the saved list just becomes the new one.
+     A name that was answered 'different students' (leaveName) stays contested for good, or the next rename of its other
+     owner would sweep up contacts that may not be theirs. That is kept as one more line of the map, 'was:<id>' (a counter
+     after it for a second one), which every reader and every older build takes for what it is: one more student who has
+     had this name. It goes when nothing is kept under the name any more.
+     While a pair has no answer the id's line keeps the OLD name, and contacts can be logged under the new one: 'now:<id>'
+     remembers that name, so that a second rename asks about them too. */
+  function baseId(key) { return key.slice(0, 4) === 'now:' ? key.slice(4).split(':')[0] : key; }
+  function addLine(ids, kind, id, name) {
+    var tag = kind + id, i = 2;
+    while (ids[tag] !== undefined && ids[tag] !== name) tag = kind + id + ':' + i++;
+    ids[tag] = name;
+  }
+  /* a 'now:' line that says what the id's own line says */
+  function tidy(ids) {
+    Object.keys(ids).forEach(function (k) { if (k.slice(0, 4) === 'now:' && ids[k] === ids[baseId(k)]) delete ids[k]; });
+    return ids;
+  }
+  function renames(ids_, seen, now, people, doc) {
+    var ids = {}, pairs = [], bare = isObj(doc.bare) ? doc.bare : {}, entries = arr(doc.entries), byName = doc.guardians && doc.guardians.byName || {};
     function count(name) { return entries.filter(function (e) { return e && e.student === name; }).length; }
     function note(name) { return Object.prototype.hasOwnProperty.call(byName, name); }
-    Object.keys(after).forEach(function (id) {
-      if (id.slice(0, 4) === 'was:' && !count(after[id]) && !note(after[id])) return;
-      ids[id] = after[id];
+    [seen, ids_].forEach(function (m) {
+      Object.keys(m).forEach(function (id) {
+        if (typeof m[id] !== 'string' || (id.slice(0, 4) === 'was:' && !count(m[id]) && !note(m[id]))) return;
+        ids[id] = m[id];
+      });
     });
+    Object.keys(ids).forEach(function (key) {
+      if (key.slice(0, 4) === 'now:' && (ids[key] === ids[baseId(key)] || (!count(ids[key]) && !note(ids[key]) && !onList(ids[key])))) delete ids[key];
+    });
+    Object.keys(seen).forEach(function (id) { if (keyOf(ids[id]) !== keyOf(seen[id])) addLine(ids, 'now:', id, seen[id]); });
     function shared(id, name) {
       var k = keyOf(name);
-      function other(i, n) { return i !== id && typeof n === 'string' && keyOf(n) === k; }
+      function other(i, n) { return baseId(i) !== id && typeof n === 'string' && keyOf(n) === k; }
       return people.some(function (p) { return other(p.id, p.name) || (p.preferred && other(p.id, p.preferred)); }) ||
         Object.keys(bare).some(function (c) { return arr(bare[c]).some(function (n) { return other('', n); }); }) ||
-        [before, ids].some(function (m) { return Object.keys(m).some(function (i) { return other(i, m[i]); }); });
+        Object.keys(ids).some(function (i) { return other(i, ids[i]); });
     }
     function onList(name) { var k = keyOf(name); return arr(doc.list).filter(function (n) { return keyOf(n) === k; }).length; }
-    Object.keys(before).forEach(function (id) {
-      var from = before[id], to = after[id];
-      if (typeof from !== 'string' || typeof to !== 'string' || keyOf(from) === keyOf(to)) return;
-      var here = onList(from), there = onList(to), k = keyOf(to);
-      var clash = shared(id, from) || shared(id, to) || here > 1 || there > 1 || (here && there) ||
-        (!there && entries.some(function (e) { return e && typeof e.student === 'string' && keyOf(e.student) === k; }));
-      if (!clash) { moves.push({ from: from, to: to }); return; }
-      var n = count(from), g = note(from);
-      if (!n && !g) return;
-      left.push({ from: from, to: to, contacts: n, guardian: g });
-      var tag = 'was:' + id, i = 2;
-      while (ids[tag] !== undefined && ids[tag] !== from) tag = 'was:' + id + ':' + i++;
-      ids[tag] = from;
+    Object.keys(ids).forEach(function (key) {
+      var id = baseId(key), from = ids[key], to = now[id];
+      if (typeof to !== 'string' || from === to) return;
+      var n = count(from), g = note(from), here = onList(from), there = onList(to), k = keyOf(to), respelt = keyOf(from) === k;
+      if (!n && !g) { if (!here) { if (key === id) ids[id] = to; else delete ids[key]; } return; }
+      var clash = shared(id, from) || shared(id, to) || here > 1 || there > 1 || (here && there && !respelt) ||
+        (!there && !respelt && entries.some(function (e) { return e && typeof e.student === 'string' && keyOf(e.student) === k; }));
+      pairs.push({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: !!clash, words: root.LeaveAsk.sameWords(from, to) });
     });
-    return { moves: moves, left: left, ids: ids };
+    return { pairs: pairs, ids: tidy(ids) };
+  }
+  /* The answer 'different students' (or OK on a note), and a guardian note that had to stay behind. -> a new map */
+  function leaveName(ids_, pair) {
+    var ids = movedName(ids_, pair);
+    addLine(ids, 'was:', pair.id, pair.from);
+    return ids;
+  }
+  /* The answer 'same student', once everything is under the new name. -> a new map */
+  function movedName(ids_, pair) {
+    var ids = Object.assign({}, ids_);
+    if (pair.key === pair.id) ids[pair.id] = pair.to; else delete ids[pair.key];
+    return tidy(ids);
   }
   /* The names a loaded class gave without an id (made in the Name Picker, never opened in Class Roster Hub), by class:
      such a child leaves no other trace here once the class changes, and may have contacts. `students` is
@@ -209,19 +251,14 @@
     if (list.length) out[cls] = list; else delete out[cls];
     return out;
   }
-  /* The words for what stayed: { head, lines, how }, or null. */
-  function leftWords(left) {
-    if (!left.length) return null;
-    var n = left.reduce(function (s, x) { return s + x.contacts; }, 0), notes = left.filter(function (x) { return x.guardian; }).length;
-    var what = [n ? n + (n === 1 ? ' contact' : ' contacts') : '', notes ? notes + (notes === 1 ? ' guardian note' : ' guardian notes') : ''].filter(Boolean).join(' and ');
-    return {
-      head: what + (n + notes === 1 ? ' was' : ' were') + ' left under the old name, because another student may have the same name and this log keeps names only.',
-      lines: left.map(function (x) {
-        return x.from + ' (now ' + x.to + '): ' + [x.contacts ? x.contacts + (x.contacts === 1 ? ' contact' : ' contacts') : '', x.guardian ? 'the guardian note' : ''].filter(Boolean).join(' and ');
-      }),
-      how: (n ? 'To change a contact by hand: save the roster, press Edit beside it in Contact history, pick the student and press Save changes.' : '') +
-        (notes ? (n ? ' ' : '') + 'Type a guardian note again under the new name.' : '')
-    };
+  function whatText(p) {
+    return [p.contacts ? p.contacts + (p.contacts === 1 ? ' contact' : ' contacts') : '', p.guardian ? 'the guardian note' : ''].filter(Boolean).join(' and ');
+  }
+  /* The words for one pair */
+  function pairWords(p) {
+    var what = whatText(p);
+    return p.from + ' is now ' + p.to + ' on the roster. ' + what.charAt(0).toUpperCase() + what.slice(1) + (p.contacts + (p.guardian ? 1 : 0) === 1 ? ' is' : ' are') + ' still under ' + p.from + '.' +
+      (p.clash ? ' Another student may have one of these names, so nothing is moved.' + (p.contacts ? ' To change a contact, press Edit beside it.' : '') : '');
   }
 
   root.ContactCore = {
@@ -229,7 +266,7 @@
     isIso: isIso, cleanEntry: cleanEntry, dueFollowUps: dueFollowUps, followState: followState,
     onRoster: onRoster, cleanGuardians: cleanGuardians, setGuardian: setGuardian,
     moveGuardian: moveGuardian, guardianOf: guardianOf,
-    everyone: everyone, followRenames: followRenames, bareNames: bareNames, leftWords: leftWords
+    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ContactCore;
 })(typeof window !== 'undefined' ? window : globalThis);

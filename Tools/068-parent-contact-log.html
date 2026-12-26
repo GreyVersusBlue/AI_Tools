@@ -33,6 +33,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/export.js"></script>
 <script src="../_shared/contact-log.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <script src="parent-contact-log/pcl-core.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -177,11 +178,16 @@
   .row-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
   .empty-state { color: var(--muted); font-size: .9rem; padding: 1.5rem 0; text-align: center; }
 
-  /* AI-499: contacts that did not follow a rename, said once */
-  .left-note:empty { display: none; }
+  /* AI-499: names that changed on the roster while their contacts are under the old one */
+  .left-note[hidden] { display: none; }
   .left-note { border: 2px solid var(--accent-2); border-radius: 8px; background: var(--card-2); padding: .6rem .8rem; margin: .6rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
   .left-note p { margin: 0; }
-  .left-note ul { margin: .4rem 0; padding-left: 1.2rem; max-height: 14rem; overflow: auto; }
+  .left-note ul { margin: 0; padding: 0; list-style: none; max-height: 22rem; overflow: auto; }
+  .left-note li + li { border-top: 1px solid var(--line-strong); margin-top: .6rem; padding-top: .6rem; }
+  .left-note .btnrow { margin: .45rem 0 .1rem; }
+  .left-note .left-more { margin-top: .5rem; color: var(--muted); }
+  .left-said { font-weight: 600; margin: .5rem 0 0; overflow-wrap: anywhere; }
+  .left-said:empty { display: none; }
 
   #printArea { display: none; }
   #printArea [hidden] { display: none !important; }
@@ -232,7 +238,8 @@
           <button class="secondary" id="loadNamePickerBtn">Load from Name Picker</button>
         </div>
         <p class="hint" id="namePickerHint" style="display:none;"></p>
-        <div class="left-note" id="leftNote" role="status" aria-live="polite"></div>
+        <p class="left-said" id="leftSaid" role="status" aria-live="polite"></p>
+        <div class="left-note" id="leftNote" role="group" aria-label="Names that changed on the roster" hidden></div>
       </div>
 
       <div class="card">
@@ -359,7 +366,7 @@
   var GUARDIANS_KEY = 'pcl_guardians_v1';
 
   var els = {};
-  ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','leftNote','rosterList','rosterEmptyMsg','rosterSort',
+  ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','leftSaid','leftNote','rosterList','rosterEmptyMsg','rosterSort',
    'entryStudent','entryDate','entryMethod','entryReason','entryInitials','entryFollowUp','entryOutcome','logEntryBtn','editingHint',
    'followBanner','followBannerText','followShowBtn','filterClass','filterStudent','filterMethod','filterReason','filterFrom','filterTo','clearDateRangeBtn','exportCsvBtn','printAllBtn','entryRows','entriesEmptyMsg','tallyBox',
    'printArea','printTitle','printSub','printSummary','printTable','printNotes','toast'].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -442,8 +449,13 @@
     try { v = JSON.parse(localStorage.getItem(GUARDIANS_KEY) || 'null'); } catch (e) { v = null; }
     guardians = ContactCore.cleanGuardians(v);
   }
+  /* false when the browser refused (storage full or blocked): then what is on the screen is not what is stored */
+  var unsaved = false;
+  function put(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { unsaved = true; return false; }
+  }
   function saveGuardians() {
-    try { localStorage.setItem(GUARDIANS_KEY, JSON.stringify(guardians)); } catch (e) { /* storage full/blocked */ }
+    return put(GUARDIANS_KEY, guardians);
   }
   function saveIdMap() {
     try { localStorage.setItem(IDNAMES_KEY, JSON.stringify(idMap)); } catch (e) { /* storage full/blocked */ }
@@ -458,10 +470,11 @@
      means to this tool's roster and entries is below. Best-effort: a teacher
      who has never opened Class Roster Hub has no ids, so nothing ever moves.
 
-     AI-499: two classes can each have a Tom Ek. Renaming one and loading that
-     class used to move the OTHER one's contacts. Now entries follow only when
-     the old and the new name can mean nobody else (ContactCore.followRenames
-     has the rule); otherwise they stay and the page says so. */
+     AI-499: two classes can each have a Tom Ek, and in 006 another child's name can be typed over a row, which
+     keeps its id. So nothing moves by itself: opening the page renames nothing, and a name that changed on the
+     roster while something is under the old one is shown in a box, each with its own answer. No move is offered
+     where the old or the new name can mean somebody else (ContactCore.renames has the rule). Only a name made of
+     the same words ('Smith, Ada', 'Ada Smith') follows without a question, and only on the load button. */
   function parsed(raw) { try { return JSON.parse(raw || 'null'); } catch (e) { return null; } }
   function rosterStores() {
     return {
@@ -471,39 +484,105 @@
       crh_archive_v1: parsed(localStorage.getItem('crh_archive_v1'))
     };
   }
-  function followRenames(names) {
-    var before = idMap.ids;
-    var tracked = Roster.trackRenames(idMap.roster, names || roster, before);
-    var plan = ContactCore.followRenames(before, tracked.idNames, ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare });
-    idMap.ids = plan.ids;
+  var pairs = [];
+  var CHANGED = 'Something changed while this was open, so nothing was done. Please look again.';
+  var FULL = 'The browser could not save this (its storage is full), so nothing was changed.';
+  /* What is stored now: another tab may have written. False, and nothing read, while something here could not be stored. */
+  function readAll() {
+    if (unsaved) { unsaved = false; saveRoster(); saveEntries(); saveGuardians(); if (unsaved) return false; }
+    loadRoster(); loadEntries(); loadIdMap(); loadGuardians();
+    return true;
+  }
+  function classesNow() {
+    var l = Roster.listRosters(), first = idMap.roster;
+    return [first].concat(l.filter(function (n) { return n !== first; })).map(function (n) { return n ? Roster.getStudents(n) : []; });
+  }
+  /* What changed on the roster since the log last had it. names = a class that is being loaded, or null. Moves nothing. */
+  function findRenames(names) {
+    var seen = Roster.trackRenames(idMap.roster, names || roster, {}).idNames, all = Object.assign({}, seen, idMap.ids);
+    var found = ContactCore.renames(idMap.ids, seen, ContactCore.namesNow(all, classesNow()), ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare });
+    idMap.ids = found.ids; pairs = found.pairs;
     if (names) {
       var bare = ContactCore.bareNames(idMap.bare, idMap.roster, Roster.getStudents(idMap.roster));
       if (Object.keys(bare).length) idMap.bare = bare; else delete idMap.bare;
     }
-    var moved = 0;
-    plan.moves.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
-    sayLeft(plan.left);
-    saveIdMap();
-    if (moved) { saveRoster(); saveEntries(); saveGuardians(); }
-    return moved;
   }
+  /* The same words need no question; on the open page they wait for the load button. */
+  function quiet(p) { return p.words && !p.clash; }
+  function seal(p) { return JSON.stringify([p, entries.filter(function (e) { return e && e.student === p.from; }), guardians.byName[p.from] || null]); }
 
-  /* What stayed under an old name, and how to change it by hand. */
-  function sayLeft(left) {
-    var w = ContactCore.leftWords(left);
-    els.leftNote.textContent = '';
-    if (!w) return;
-    var p = document.createElement('p'), ul = document.createElement('ul'), q = document.createElement('p');
-    p.textContent = w.head; q.textContent = w.how;
-    w.lines.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-    if (w.lines.length > 6) { ul.tabIndex = 0; ul.setAttribute('aria-label', 'Contacts left under an old name'); }
-    els.leftNote.appendChild(p); els.leftNote.appendChild(ul); els.leftNote.appendChild(q);
+  /* Everything an answer changes, or nothing: when one write is refused, those before it are put back. */
+  function saveAll() {
+    var done = [];
+    try {
+      [[ROSTER_KEY, roster], [ENTRIES_KEY, entries], [GUARDIANS_KEY, guardians], [IDNAMES_KEY, idMap]].forEach(function (x) {
+        var was = localStorage.getItem(x[0]), now = JSON.stringify(x[1]);
+        if (was === now || (was === null && (now === '[]' || now === '{"v":1,"byName":{}}'))) return;
+        localStorage.setItem(x[0], now); done.unshift([x[0], was]);
+      });
+      return true;
+    } catch (e) {
+      done.forEach(function (x) { if (x[1] === null) localStorage.removeItem(x[0]); else localStorage.setItem(x[0], x[1]); });
+      readAll(); findRenames(null);
+      return false;
+    }
+  }
+  /* The pair is one student: the entries, the roster slot and the guardian note go along. In memory only. */
+  function movePair(p) {
+    var picked = els.entryStudent.value === p.from;
+    renameStudentData(p.from, p.to);
+    if (Object.prototype.hasOwnProperty.call(guardians.byName, p.from)) idMap.ids = ContactCore.leaveName(idMap.ids, p);   /* the new name has a note already */
+    else idMap.ids = ContactCore.movedName(idMap.ids, p);
+    return picked ? p.to : '';
+  }
+  function answerPair(i, same) {
+    var p = pairs[i], was = seal(p), pick = '', stays;
+    if (!readAll()) { tell(FULL); return; }
+    findRenames(null);
+    var q = pairs.filter(function (x) { return x.key === p.key; })[0];
+    if (!q || seal(q) !== was) { renderAll(); drawPairs(); tell(CHANGED); refocusPair(i); return; }
+    if (same) { pick = movePair(q); stays = guardians.byName[q.from]; } else idMap.ids = ContactCore.leaveName(idMap.ids, q);
+    var ok = saveAll();
+    if (ok) findRenames(null);
+    renderAll(); drawPairs();
+    if (ok && pick && roster.indexOf(pick) !== -1) els.entryStudent.value = pick;
+    var moved = ContactCore.whatText({ contacts: q.contacts, guardian: q.guardian && !stays });
+    tell(!ok ? FULL : same ? (moved ? 'Moved ' + moved + ' to ' + q.to + '.' : '') + (stays ? ' ' + q.to + ' has a guardian note already, so the old one stays under ' + q.from + '.' : '')
+      : 'Left under ' + q.from + '.');
+    refocusPair(i);
+  }
+  function tell(t) { els.leftSaid.textContent = t.trim(); }
+  function refocusPair(i) {
+    var l = els.leftNote.querySelectorAll('li'), li = l[Math.min(i, l.length - 1)];
+    (li ? li.querySelector('[data-pair="leave"]') : els.loadNamePickerBtn).focus();
+  }
+  function drawPairs() {
+    var box = els.leftNote, ul = document.createElement('ul');
+    box.textContent = '';
+    pairs.forEach(function (p, i) {
+      if (quiet(p)) return;
+      var li = document.createElement('li'), t = document.createElement('p'), row = document.createElement('div');
+      t.textContent = ContactCore.pairWords(p); t.id = 'leftPair' + i; row.className = 'btnrow';
+      (p.clash ? [['leave', 'OK']] : [['same', 'Same student: move them'], ['leave', 'Different students: leave them']]).forEach(function (b) {
+        var x = document.createElement('button');
+        x.type = 'button'; x.className = 'secondary small'; x.textContent = b[1]; x.setAttribute('data-pair', b[0]); x.setAttribute('aria-describedby', t.id);
+        x.addEventListener('click', function (ev) { if (ev.detail > 1) return; answerPair(i, b[0] === 'same'); });
+        row.appendChild(x);
+      });
+      li.appendChild(t); li.appendChild(row); ul.appendChild(li);
+    });
+    box.hidden = !ul.childNodes.length;
+    if (box.hidden) return;
+    box.appendChild(ul);
+    if (ul.scrollHeight > ul.clientHeight + 1 && ul.childNodes.length > 1) {
+      var m = document.createElement('p'); m.className = 'left-more'; m.textContent = ul.childNodes.length + ' names, scroll to see all'; box.appendChild(m);
+    }
   }
 
   /** Moves one student's roster slot and every contact entry from `from` to
       `to`. A contact log is a list of events, so two students' entries can sit
-      under one name without either being lost; followRenames() has already made
-      sure that both names are this student's alone. */
+      under one name without either being lost; the teacher has said that this is
+      one student, and both names can mean nobody else. */
   function renameStudentData(from, to) {
     var moved = false;
     var i = roster.indexOf(from);
@@ -520,7 +599,7 @@
     return moved;
   }
   function saveRoster() {
-    try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster)); } catch (e) { /* storage full/blocked */ }
+    return put(ROSTER_KEY, roster);
   }
   function loadEntries() {
     try { entries = JSON.parse(localStorage.getItem(ENTRIES_KEY) || '[]'); } catch (e) { entries = []; }
@@ -532,7 +611,7 @@
     });
   }
   function saveEntries() {
-    try { localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries)); } catch (e) { /* storage full/blocked */ }
+    return put(ENTRIES_KEY, entries);
   }
 
   /* Another page may add entries while this one is open: 124 Missing-Work Tracker's "Log in the
@@ -835,14 +914,21 @@
     if (!chosen || names.indexOf(chosen) === -1) return;
     var studentNames = Roster.getRoster(chosen);
     if (!studentNames.length) return;
+    var fresh = readAll();      // false: something here is not stored yet, so nothing is moved on top of it
     idMap.roster = chosen;
-    var moved = followRenames(studentNames);
-    if (moved) renderAll();
+    findRenames(studentNames);
+    var same = fresh ? pairs.filter(quiet) : [], pick = '', n = 0;
+    same.forEach(function (p) { pick = movePair(p) || pick; });
+    var ok = fresh && saveAll();
+    if (ok) { n = same.length; if (n) findRenames(null); }
+    renderAll(); drawPairs();
+    if (ok && pick && roster.indexOf(pick) !== -1) els.entryStudent.value = pick;
     els.rosterInput.value = studentNames.join('\n');
     els.namePickerHint.style.display = 'block';
     els.namePickerHint.textContent = 'Loaded "' + chosen + '" into the box below — click "Save roster" to keep it.' +
-      (moved ? ' ' + moved + ' student' + (moved === 1 ? '' : 's') +
-        ' renamed in Class Roster Hub — their contact history came with them.' : '');
+      (n ? ' ' + n + ' name' + (n === 1 ? ' is' : 's are') + ' spelled as on the roster now, with their contacts.' : '');
+    var ask = pairs.filter(function (p) { return !quiet(p); }).length;
+    tell(!fresh || (!ok && same.length) ? FULL : ask ? ask + (ask === 1 ? ' name has' : ' names have') + ' changed on the roster. Please look below.' : '');
   });
 
   /* Picking a student sets Method to the way their guardian likes to be reached, when
@@ -891,11 +977,10 @@
         followUp: els.entryFollowUp.value
       }));
     }
-    var wasEditing = !!editingId;
-    saveEntries();
+    var wasEditing = !!editingId, stored = saveEntries();
     resetForm();
     renderAll();
-    showToast(wasEditing ? 'Contact updated.' : 'Contact logged.');
+    showToast(!stored ? 'Not saved: the browser refused it (its storage may be full).' : wasEditing ? 'Contact updated.' : 'Contact logged.');
   });
 
   els.entryOutcome.addEventListener('keydown', function (ev) {
@@ -1059,13 +1144,15 @@
   loadIdMap();
   loadGuardians();
   /* Seeds the id map on first sight of each student, which is what makes the
-     NEXT rename visible. */
-  followRenames();
+     NEXT rename visible. Nothing else is written, and no name is changed. */
+  findRenames(null);
+  if (JSON.stringify(idMap) !== localStorage.getItem(IDNAMES_KEY) && (idMap.roster || Object.keys(idMap.ids).length)) saveIdMap();
   els.rosterInput.value = roster.join('\n');
   fillReasonSelects(); // before resetForm, which needs the options to exist to pick one
   resetForm();
   renderAll();
   presetMethod(); // the student the list opens on
+  drawPairs();
 })();
 </script>
 <script src="../_shared/sw-register.js" defer></script>

@@ -3,15 +3,15 @@
 //
 //   const T = await teacher(browser, BASE);  await T.newClass('P1', ['Tom Ek', ...]);  ...  await T.end();
 //
-// T.answer = 'keep' | 'move' | 'same' | 'remove' | 'cancel' | 'Escape' is what the teacher answers when 123 or 124
-// asks about names that would leave; T.asked holds the text of each question asked.
+// T.answer = 'keep' | 'same' (every tick, then the first button) | 'remove' | 'cancel' | 'Escape' | 'hold' (left open) is what
+// the teacher answers when 123 or 124 asks; T.asked holds the text of each question asked.
 import { prepPage, settle } from '../../board-check/harness.mjs';
 
 const T0 = new Date();
 export const day = n => { const d = new Date(T0.getFullYear(), T0.getMonth(), T0.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 export async function teacher(browser, base, size = { width: 1280, height: 900 }) {
-  const p = await prepPage(browser, base, size);
+  const p = size.page || await prepPage(browser, base, size);
   p.setDefaultTimeout(6000);
   let reply = null;
   p.on('dialog', d => (d.type() === 'prompt' ? d.accept(reply === null ? d.defaultValue() : reply) : d.accept()));
@@ -20,6 +20,9 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
   const T = {
     page: p, answer: 'keep', asked: [], errors: [],
     go,
+    /* a second tab of the same browser: the same hands, the same stores */
+    tab: async () => teacher(browser, base, { page: await p.context().newPage() }),
+    close: () => p.close(),
     read: k => p.evaluate(k => { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && v.data && v.v ? v.data : v; }, k),
 
     /* ---- 006 ---- */
@@ -56,16 +59,23 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
       if (!at('068-')) await go('068-parent-contact-log.html');
       await p.selectOption('#entryStudent', name); await p.fill('#entryOutcome', outcome); await p.click('#logEntryBtn'); await settle(p, 40);
     },
+    /* the answer to one pair of 068's box: 'same' | 'leave' */
+    async pair068(from, answer) {
+      const li = p.locator('#leftNote li', { hasText: from + ' is now ' }).first(); await li.locator('[data-pair="' + answer + '"]').click(); await settle(p, 40);
+      return p.innerText('#leftSaid');
+    },
     entries: async () => Object.fromEntries((await T.read('pcl_entries_v1') || []).map(e => [e.outcome, e.student])),
 
     /* ---- the question of 123 and 124 ---- */
     async reply() {
       if (!await p.$('#leaveAsk[open]')) return '';
       const text = await p.innerText('#leaveAsk'); T.asked.push(text);
+      if (T.answer === 'hold') return text;
       if (T.answer === 'Escape') await p.keyboard.press('Escape');
       else {
+        if (T.answer === 'same') for (const b of await p.$$('#leaveAsk li input, #leaveAsk label:not(.la-all) input')) await b.check();
         const b = await p.$('#leaveAsk [data-answer="' + T.answer + '"]');
-        if (b) await b.click(); else await p.click('#leaveAsk [data-answer="keep"]');
+        if (b && await b.isVisible()) await b.click(); else await p.click('#leaveAsk [data-answer="keep"]');
       }
       await settle(p, 40); return text;
     },

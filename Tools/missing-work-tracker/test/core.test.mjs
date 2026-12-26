@@ -14,11 +14,13 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const ASK = fs.readFileSync(path.join(here, '..', 'leave-ask.js'), 'utf8');
 const SRC = fs.readFileSync(path.join(here, '..', 'mw-core.js'), 'utf8');
 
-function load(src) {
+function load(src, ask = ASK) {
   const ctx = { window: {} };
   vm.createContext(ctx);
+  vm.runInContext(ask, ctx);
   vm.runInContext(src, ctx);
   return ctx.window.MissingWork;
 }
@@ -68,7 +70,7 @@ function suite(M, label) {
     ok(M.addAssignment(s, 'one more', '') === null, 'the 61st is refused');
     ok(M.addAssignment(M.blankSection('y'), '   ', '') === null, 'a blank title is refused');
     const big = Array.from({ length: 450 }, (_, i) => 'Student ' + i);
-    eq(M.setStudents(s, 'x', big), 400, 'at most 400 students');
+    eq(M.setStudents(s, 'x', big).n, 400, 'at most 400 students');
     eq(s.students.length, 400, '...and 400 are kept');
     ok(s.students.every((t, i) => t.id === 's' + (i + 1)), 'a name with no id gets s1, s2, ... by position'); }
 
@@ -77,21 +79,22 @@ function suite(M, label) {
     M.setCell(s, a1, 'k1', 'M'); M.setCell(s, a1, 'k2', 'M');
     const L2 = [{ id: 'k2', name: 'Ben O.' }, { id: 'k9', name: 'New Kid' }];
     { const k = plain(s), was = JSON.stringify(k), p = M.studentsPlan(k, 'Period 3', L2);
-      eq([JSON.stringify(k) === was, p.leaving, p.gone, p.renamed], [true, [{ id: 'k1', name: 'Ana Ruiz', marks: 1, same: '' }], ['k3'], null], 'studentsPlan changes nothing and names who would leave with what');
-      eq([M.setStudents(k, 'Period 3', L2), k.students.map(t => t.id), k.cells[a1]], [2, ['k2', 'k9', 'k1'], { k1: 'M', k2: 'M' }], 'no answer: the one with a mark stays, after the roster; the one without leaves');
-      eq(M.offRoster(k, L2), { k1: true }, 'offRoster names the kept one');
+      eq([JSON.stringify(k) === was, p.leaving, p.gone, p.pairs.map(x => [x.id, x.from, x.to.name, x.kind]), p.held.k1], [true, [{ id: 'k1', name: 'Ana Ruiz' }], ['k3'], [['k2', 'Ben Okafor', 'Ben O.', 'renamed']], { marks: 1 }], 'studentsPlan changes nothing, names who would leave, and the id with another name');
+      eq([M.setStudents(k, 'Period 3', L2, null, '2026-12-05').n, k.students.map(t => t.id), k.cells[a1]], [2, ['k2', 'k9', 'k1-k2', 'k1'], { k1: 'M', 'k1-k2': 'M' }], 'no answer: whoever holds a mark stays, after the roster, the old name apart from the new one; the one without leaves');
+      eq([M.outOf(k, L2), M.outOf(k, [])], [{ 'k1-k2': 'off', k1: 'off' }, { 'k1-k2': 'off', k1: 'off' }], 'outOf names the kept'); { const q = M.studentsPlan(k, 'Period 3', L2); eq([q.pairs, q.leaving], [[], []], 'asked once: the next update has no question'); }
+      eq([M.classList(k).map(x => x.id), M.classList(k, { slips: true }).length, M.contactEntries(k, ['Ana Ruiz', 'Ben Okafor'], [], { date: '2026-12-05' })], [['k1', 'k1-k2'], 0, { add: [], notOnRoster: [], already: 0, apart: ['Ana Ruiz', 'Ben Okafor'] }], 'the kept are in the list, get no slip, and are not logged in bulk');
       eq([M.clean(plain({ sections: { P: k } })).sections.P.students, M.clean(plain({ sections: { P: k } })).sections.P.cells[a1].k1], [plain(k).students, 'M'], 'a kept student is stored like any other');
-      M.removeStudent(k, 'k1'); eq([k.students.length, k.cells[a1]], [2, { k2: 'M' }], 'removeStudent takes the student and the marks');
-      const t = plain(s); M.setStudents(t, 'Period 3', [{ id: 'k9', name: 'Ana Ruiz' }, { id: 'k2', name: 'Ben Okafor' }], { move: { k1: 'k9' } });
+      M.removeStudent(k, 'k1'); eq([k.students.length, k.cells[a1]], [3, { 'k1-k2': 'M' }], 'removeStudent takes the student and the marks');
+      const t = plain(s); M.setStudents(t, 'Period 3', [{ id: 'k9', name: 'Ana Ruiz' }, { id: 'k2', name: 'Ben Okafor' }], { same: { k1: true } });
       eq([t.students.map(x => x.id), t.cells[a1]], [['k9', 'k2'], { k2: 'M', k9: 'M' }], 'the answer "the same student": the mark is under the new id');
-      const u = plain(s); eq(M.studentsPlan(u, 'Period 4', [{ id: null, name: 'Ana Ruiz' }]).leaving.map(x => [x.name, !!x.same]), [['Ana Ruiz', true], ['Ben Okafor', false]], 'from ANOTHER roster the same name with no id is asked about');
+      const u = plain(s); eq(M.studentsPlan(u, 'Period 4', [{ id: null, name: 'Ana Ruiz' }]).pairs.map(x => [x.from, x.kind]), [['Ana Ruiz', 'again']], 'from ANOTHER roster the same name with no id is asked about');
       const y = M.blankSection('P1'); M.setStudents(y, 'P1', ['Tom Ek']); M.setCell(y, M.addAssignment(y, 'W', ''), 's1', 'M');
-      eq([M.studentsPlan(y, 'P2', ['Tom Ek']).leaving.length, M.studentsPlan(y, 'P1', ['Tom Ek']).leaving.length], [1, 0], '... two rosters without ids: asked; the same one again: not');
+      eq([M.studentsPlan(y, 'P2', ['Tom Ek']).pairs.length, M.studentsPlan(y, 'P1', ['Tom Ek']).pairs.length], [1, 0], '... two rosters without ids: asked; the same one again: not');
       const v = plain(s); M.setStudents(v, '', ['Ana Ruiz', 'Ben Okafor', 'Cy Lin']); eq(v.students.map(x => x.id), ['k1', 'k2', 'k3'], 'the same names typed in the box are the same students');
-      const w = plain(s); eq([M.setStudents(w, 'x', Array.from({ length: 400 }, (_, i) => ({ id: 'q' + i, name: 'N' + i }))), JSON.stringify(w) === was], [-1, true], 'no room to keep: nothing changes'); }
-    M.setStudents(s, 'Period 3', L2, { remove: true });
+      const w = plain(s); eq([M.setStudents(w, 'x', Array.from({ length: 400 }, (_, i) => ({ id: 'q' + i, name: 'N' + i }))).full, JSON.stringify(w) === was], [true, true], 'no room to keep: nothing changes'); }
+    M.setStudents(s, 'Period 3', L2, { remove: true, same: { k2: true } });
     eq(s.cells[a1], { k2: 'M' }, 'marks follow the student id; a student removed on the answer takes theirs');
-    eq(s.students.map(t => t.name), ['Ben O.', 'New Kid'], 'a renamed student keeps their id and their marks');
+    eq(s.students.map(t => t.name), ['Ben O.', 'New Kid'], 'a renamed student who was ticked keeps the id and the marks');
     // a roster with no ids, loaded again in another order, keeps each student's marks
     const t2 = M.blankSection('x');
     M.setStudents(t2, 'x', ['Ana Ruiz', 'Ben Okafor', 'Cy Lin']);
@@ -173,8 +176,12 @@ const MUTANTS = [
   ['names with no id are not matched', "if (!id && sameList && q && q.length) id = q.shift();", ""],
   ['no cap on assignments', "section.assignments.length >= LIMITS.assignments) return null;", "false) return null;"],
   ['no cap on students', "if (next.length >= LIMITS.students) return;", ""],
-  ['marks survive a removed student', "if (!stay[sid]) delete row[sid];", ""],
-  ['marks go without an answer', "else if (!asked.remove) kept.push(", "else if (false) kept.push("],
+  ['marks survive a removed student', "s.drop.forEach(function (id) { delete row[id]; });", ""],
+  ['marks go without an answer', "p.leaving.forEach(function (s) { if (a.remove)", "p.leaving.forEach(function (s) { if (true)"],
+  ['another name on the same id is followed', "return norm(t.name) === norm(s.name) ||", "return true ||"],
+  ['a kept student is asked about at every update', "else if (s.kept) out.stay.push(s);", ""],
+  ['a slip for a kept student', "!(opts.slips && (r.kept", "!(opts.slips && (false"],
+  ['a kept student is logged in bulk', "if (kept[r.id]) {", "if (false) {"],
   ['another roster\'s namesake is the same child', "sameList = !roster || roster === section.rosterName", "sameList = true"],
   ['feed ignores 068\'s roster', "if (!theirs) { res.notOnRoster.push(r.name); return; }", "theirs = theirs || r.name;"],
   ['feed ignores existing ids', "if (have[id]) { res.already++; return; }", ""],
@@ -182,9 +189,9 @@ const MUTANTS = [
   ['csv drops marks', "return isMark(k) ? k : ''; }));", "return ''; }));"],
 ];
 for (const [name, from, to] of MUTANTS) {
-  if (!SRC.includes(from)) { console.log('FAIL mutant "' + name + '": its target text is not in mw-core.js'); failures++; continue; }
+  if (!SRC.includes(from) && !ASK.includes(from)) { console.log('FAIL mutant "' + name + '": its target text is not in mw-core.js or leave-ask.js'); failures++; continue; }
   let threw = false, fails = 0;
-  try { fails = suite(load(SRC.replace(from, to)), 'mutant'); } catch (e) { threw = true; }
+  try { fails = suite(load(SRC.replace(from, to), ASK.replace(from, to)), 'mutant'); } catch (e) { threw = true; }
   if (!threw && fails === 0) { console.log('FAIL mutant "' + name + '" survived'); failures++; } else console.log('ok   mutant "' + name + '" is caught');
 }
 
