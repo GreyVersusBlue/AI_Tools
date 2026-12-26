@@ -77,10 +77,10 @@ await block('A1', async () => {   // two children named Tom Ek; one is renamed t
   await w.load068('P1'); await w.load068('P2'); await w.contact('Tom Ek', 4, 'Behavior', 'about the Tom Ek of P2');
   await w.rename('P1', 'Tom Ek', 'Tom Ekman'); await w.load068('P1');
   const x = await w.sheet('P1', 'Tom Ekman');
-  /* since AI-499 068's load leaves the contact under Tom Ek, so nothing of it reaches Tom Ekman's card: until then it was
-     listed here as "1 entry for Tom Ekman", for the teacher to decide, and the sheet had the line OFF */
-  ok(!/Behavior|1 contact|about the Tom/.test(x.paper) && /Nothing was found under this name/.test(x.paper), `A1: another child's contact does not print (${short(x.paper)})`);
-  ok(!/entry for|about the Tom Ek of P2/.test(x.screen), `A1: ... nor is it offered on the screen: 068 left it under Tom Ek (${short(x.screen)})`);
+  ok(!/Behavior|1 contact|about the Tom/.test(x.paper) && x.paper.includes(OFF), `A1: another child's contact does not print (${short(x.paper)})`);
+  /* until AI-499 068's load had put it under Tom Ekman, and it was listed here as "1 entry for Tom Ekman"; now 068 leaves it
+     under Tom Ek and says so, and the card shows it under the name it has */
+  ok(/1 entry for Tom Ek\b/.test(x.screen) && /about the Tom Ek of P2/.test(x.screen), `A1: the teacher sees it, with what was said, before she decides (${short(x.screen)})`);
   await w.end();
 });
 await block('A2', async () => {   // 068 kept by first names; 'Tom' is Tom Ek of P2, and the preferred name of Thomas Berg of P1

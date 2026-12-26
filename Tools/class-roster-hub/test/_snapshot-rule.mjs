@@ -202,7 +202,7 @@ export function tableCases({ SS, ok, eq, src }) {
 /* ---------- random worlds ---------- */
 let SCRIPTS = null;
 function machine(SITE) {
-  SCRIPTS = SCRIPTS || ['_shared/roster.js', '_shared/store.js', '_shared/contact-log.js', 'Tools/attendance-lunch-count/alc-core.js', 'Tools/missing-work-tracker/mw-core.js']
+  SCRIPTS = SCRIPTS || ['_shared/roster.js', '_shared/store.js', '_shared/contact-log.js', 'Tools/missing-work-tracker/leave-ask.js', 'Tools/attendance-lunch-count/alc-core.js', 'Tools/missing-work-tracker/mw-core.js']
     .map(f => new vm.Script(fs.readFileSync(path.join(SITE, f), 'utf8'), { filename: f }));
   const mem = new Map(), ls = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
   const c = { localStorage: ls, console, setTimeout, clearTimeout, addEventListener() {} };

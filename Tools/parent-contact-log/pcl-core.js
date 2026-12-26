@@ -173,7 +173,8 @@
      -> { pairs: [{ id, key, from, to, contacts, guardian, clash, words }], ids: the map to store }
         key    the line of the map this is about: the id, or 'now:<id>'
         clash  somebody else has, or had, the old or the new name: no move is offered, only the note
-        words  the same words (capitals, accents, punctuation, order aside): no question, the load button moves them
+        words  the same words (capitals, accents, punctuation, order aside): no question, the load button moves them, and
+               the place on the saved list too
      A name with nothing under it and no place on the saved list just becomes the new one.
      A name that was answered 'different students' (leaveName) stays contested for good, or the next rename of its other
      owner would sweep up contacts that may not be theirs. That is kept as one more line of the map, 'was:<id>' (a counter
@@ -218,10 +219,13 @@
       var id = baseId(key), from = ids[key], to = now[id];
       if (typeof to !== 'string' || from === to) return;
       var n = count(from), g = note(from), here = onList(from), there = onList(to), k = keyOf(to), respelt = keyOf(from) === k;
-      if (!n && !g) { if (!here) { if (key === id) ids[id] = to; else delete ids[key]; } return; }
+      var words = root.LeaveAsk.sameWords(from, to);
+      if (!n && !g && !here) { if (key === id) ids[id] = to; else delete ids[key]; return; }
+      if (!n && !g && !words) return;
       var clash = shared(id, from) || shared(id, to) || here > 1 || there > 1 || (here && there && !respelt) ||
         (!there && !respelt && entries.some(function (e) { return e && typeof e.student === 'string' && keyOf(e.student) === k; }));
-      pairs.push({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: !!clash, words: root.LeaveAsk.sameWords(from, to) });
+      if (!n && !g && clash) return;
+      pairs.push({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: !!clash, words: words });
     });
     return { pairs: pairs, ids: tidy(ids) };
   }

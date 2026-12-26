@@ -178,7 +178,7 @@ const MUT = [
   ['068 looks at the old name only', 'pcl', 'shared(id, from) || shared(id, to)', 'shared(id, from)'],
   ['068 does not look at the other classes', 'pcl', 'return people.some(', 'return [].some('],
   ['068 forgets the names of a class without ids', 'pcl', "return other('', n); }); }) ||", 'return false; }); }) ||'],
-  ['068 as it was: moves without a question', 'pcl', 'words: root.LeaveAsk.sameWords(from, to)', 'words: true'],
+  ['068 as it was: moves without a question', 'pcl', 'words: words }', 'words: true }'],
   ['123 and 124 as they were: marks go with the name', 'ask', "p.leaving.forEach(function (s) { if (a.remove)", 'p.leaving.forEach(function (s) { if (true)'],
   ['an id is followed whatever its name', 'ask', ON, 'return true || ('],
   ['a near spelling is taken for the same name', 'ask', 'function sameWords(a, b) { return wordsKey(a) === wordsKey(b); }', "function sameWords(a, b) { function v(s) { return wordsKey(s).replace(/[dn]/g, ''); } return v(a) === v(b); }"],

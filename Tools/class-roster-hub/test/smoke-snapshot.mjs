@@ -335,8 +335,9 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
     ok(/3 marks for Tom Ek under P1/.test(x.screen) && /1 entry for Tom Ek under P1/.test(x.screen) && /1 entry for Tom Ek\n/.test(x.screen), `typed over: the screen names whose they are (${show(x.screen)})`);
     ok(!ADVICE.test(x.screen), 'typed over: ... and sends her to no button');
     countedAll(await see(page, 'Nia Cole', ''), 'a renamed child, ticked', 'Tom Ek');
-    await page.goto(BASE + '/Tools/123-attendance-lunch-count.html'); await settle(page, 300); await page.selectOption('#sectionSelect', 'P1'); await page.click('#syncBtn'); await settle(page, 150);
-    await page.goto(BASE + '/Tools/124-missing-work-tracker.html'); await settle(page, 300); await page.evaluate(() => { document.getElementById('setup').open = true; }); await page.selectOption('#rosterSelect', 'P1'); await page.click('#useRosterBtn'); await settle(page, 150);
+    const same = async () => { await page.check('#leaveAsk label input'); await page.click('#leaveAsk [data-answer="keep"]'); await settle(page, 80); };   // since AI-499 both ask whether it is the same student
+    await page.goto(BASE + '/Tools/123-attendance-lunch-count.html'); await settle(page, 300); await page.selectOption('#sectionSelect', 'P1'); await page.click('#syncBtn'); await settle(page, 150); await same();
+    await page.goto(BASE + '/Tools/124-missing-work-tracker.html'); await settle(page, 300); await page.evaluate(() => { document.getElementById('setup').open = true; }); await page.selectOption('#rosterSelect', 'P1'); await page.click('#useRosterBtn'); await settle(page, 150); await same();
     await contact(page, 'P1'); await hub(page, 'P1');
     countedAll(await see(page, 'Nia Cole', 'contacts'), 'a renamed child, after the three buttons', 'Tom Ek');
     return page;

@@ -48,7 +48,7 @@ export async function runReaders({ SITE, SOURCE }) {
     const c = { localStorage: ls, console, Date, JSON, Math, Intl, setTimeout, clearTimeout };
     c.window = c; c.globalThis = c; vm.createContext(c);
     for (const f of ['_shared/roster.js', '_shared/store.js', '_shared/student-flags.js', '_shared/contact-log.js',
-      'Tools/attendance-lunch-count/alc-core.js', 'Tools/missing-work-tracker/mw-core.js']) vm.runInContext(read(f), c, { filename: f });
+      'Tools/missing-work-tracker/leave-ask.js', 'Tools/attendance-lunch-count/alc-core.js', 'Tools/missing-work-tracker/mw-core.js']) vm.runInContext(read(f), c, { filename: f });
     return { c, mem, ls, read: k => { const t = ls.getItem(k); try { return t === null ? null : JSON.parse(t); } catch (e) { return null; } } };
   }
 
