@@ -1350,6 +1350,14 @@
   $('ask').addEventListener('click', ask);
 
   /* ── snapshot: the dots and the graph, the settings as the caption ── */
+  /* The kit draws a caption on one line, 20 px, squeezed to fit if it is longer than the picture is wide: Two sources' is short enough not to be (the speed is
+     in the readouts). */
+  function snapCaption() {
+    if (!isSources()) return describe();
+    var bc = W.bandCounts(state.sd, state.sl);
+    return 'Sources in step, ' + state.sd.toFixed(1) + ' m apart, ripples ' + state.sl.toFixed(1) + ' m long. ' +
+      (bc.cancels > 0 ? bc.adds + ' lines add, ' + bc.cancels + ' cancel.' : 'Only the middle line adds.');
+  }
   $('shot').addEventListener('click', function () {
     var name = isSources() ? 'wave-two-sources-' + state.sd.toFixed(1) + 'm-' + state.sl.toFixed(1) + 'm' : state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
       : 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
@@ -1364,7 +1372,7 @@
     /* (the canvas itself steps aside for the moment: the kit draws the stage's canvases after its SVG, which would cover the lines) */
     if (wimg) ripple.hidden = true;
     var done = function () { if (wimg && wimg.parentNode) wimg.parentNode.removeChild(wimg); if (wimg) ripple.hidden = !isSources(); };
-    SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: describe(), announcer: announcer })
+    SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: snapCaption(), announcer: announcer })
       .then(done, function (err) { done(); announcer.announce(err.message, { assertive: true }); });
   });
 
@@ -1894,7 +1902,7 @@
     pixel: function (x, y) { var c = rfit.ctx, k = rfit.dpr, d = c.getImageData(Math.floor(x / W.SOURCES.W * POOL_W * k), Math.floor(y / W.SOURCES.H * POOL_H * k), 1, 1).data; return [d[0], d[1], d[2]]; },
     palette: function () { return { water: Array.prototype.slice.call(PAL_WATER), avg: Array.prototype.slice.call(PAL_AVG) }; }
   };
-  window.we = { sources: sourcesApi, says: pointSays, state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
+  window.we = { sources: sourcesApi, says: pointSays, snapCaption: snapCaption, state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
 
   loop.reset();
   apply(state);

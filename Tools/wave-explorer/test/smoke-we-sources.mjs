@@ -661,7 +661,7 @@ try {
     ok(snap.w >= 900 && snap.h > 400, `8. Snapshot is ${snap.w} x ${snap.h}`);
     ok(snap.waterNotWhite > 0.6 * snap.total, `8. the snapshot holds the water (${snap.waterNotWhite} of ${snap.total} pixels are not white)`);
     ok(snap.dark > 150, `8. and the key's words (${snap.dark} dark pixels in the key's top rows)`);
-    eq(await page.evaluate(() => { let cap = ''; const o = SimKit.snapshot.save; SimKit.snapshot.save = (el, op) => { cap = op.caption; return Promise.resolve(); }; document.getElementById('shot').click(); SimKit.snapshot.save = o; return cap; }), 'Two sources in step, 2.0 meters apart, each making ripples 0.8 meters long. Speed 0.50 meters per second. There are 5 lines where the ripples add and 6 where they cancel.', '8. Snapshot is captioned with the setup');
+    eq(await page.evaluate(() => { let cap = ''; const o = SimKit.snapshot.save; SimKit.snapshot.save = (el, op) => { cap = op.caption; return Promise.resolve(); }; document.getElementById('shot').click(); SimKit.snapshot.save = o; return cap; }), 'Sources in step, 2.0 m apart, ripples 0.8 m long. 5 lines add, 6 cancel.', '8. Snapshot is captioned with the setup');
     /* axe, both themes */
     eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], '8. axe is clean (light, Two sources)');
     await page.evaluate(() => localStorage.setItem('gvb-a11y-prefs', JSON.stringify({ theme: 'dark' })));
@@ -1013,6 +1013,22 @@ try {
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700);
     const asked = await page.evaluate(() => window.__says.slice());
     ok(asked.every(t => !/ripples (add|cancel)|meters from source/.test(t)), `16. with a question open the keys give nothing away: ${JSON.stringify(asked)}`);
+  }
+
+  /* ── 17. THE SNAPSHOT'S CAPTION IS NOT SQUEEZED (fix pass 1): the kit draws it on one line, 20 px, squeezed if wider than the picture less 24 ── */
+  if (want(17)) {
+    await fresh();
+    const r = await page.evaluate(() => {
+      const cv = document.createElement('canvas').getContext('2d'); cv.font = '20px system-ui, sans-serif';
+      let worst = 0, at = '', n = 0;
+      for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10 })); n++;
+        let cap = ''; const o = SimKit.snapshot.save; SimKit.snapshot.save = (el, op) => { cap = op.caption; return Promise.resolve(); }; document.getElementById('shot').click(); SimKit.snapshot.save = o;
+        const w = cv.measureText(cap).width; if (w > worst) { worst = w; at = dT / 10 + '/' + lT / 10 + ': ' + cap; }
+      }
+      return { n, worst, at };
+    });
+    ok(r.worst <= 900 - 24, `17. the Snapshot's caption is at most 876 px wide at 20 px, at all ${r.n} settings, so it is not squeezed (widest ${r.worst.toFixed(0)}: ${r.at})`);
   }
 } finally {
   await browser.close();
