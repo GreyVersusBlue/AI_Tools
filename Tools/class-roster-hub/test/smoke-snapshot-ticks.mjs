@@ -201,13 +201,14 @@ await block('exactly', async () => {
   const part = src => page.evaluate(s => document.querySelector(`#snapPrintArea section[data-source="${s}"]`).textContent, src);
   const sheets = async () => { await page.click('#snapPrintBtn'); const out = {}; for (const k of Object.keys(OLD)) out[k] = await part(k); await after(page); return out; };
   const bare = await sheets();
+  const numbers = t => t.slice(0, t.includes('DateM') ? t.indexOf('DateM') : t.includes('AssignmentDue') ? t.indexOf('AssignmentDue') : t.length);     // without the rows: how many fit the page may change
   ok(bare.contacts === 'Family contacts' + LINE, `no tick: contacts print the line only (${short(bare.contacts)})`);
   ok(/8 absences/.test(bare.attendance) && /11 assignments/.test(bare.missing), 'no tick: the proved numbers print');
   ['attendance', 'missing'].forEach(k => ok(!bare[k].includes(OLD[k]) && bare[k].includes(LINE) && bare[k].indexOf(LINE) < bare[k].search(/Date|AssignmentDue/) && bare[k].indexOf(LINE) > bare[k].search(/8 absences|11 assignments/), `no tick: ${k}: nothing of the held list, and the line between the numbers and the rows (${short(bare[k])})`));
   for (const k of ['attendance', 'missing']) {
     await tick(page, k); const x = await sheets();
     ok(x[k].includes(OLD[k]) && /Period 2 Geography/.test(x[k]) && OWN[k].test(x[k]) && !x[k].includes(LINE), `${k} ticked: it prints with the rest and the line goes (${short(x[k])})`);
-    ok(Object.keys(OLD).filter(y => y !== k).every(y => x[y] === bare[y]), `${k} ticked: the other sources are as they were`);
+    ok(Object.keys(OLD).filter(y => y !== k).every(y => numbers(x[y]) === numbers(bare[y]) && !x[y].includes(OLD[y])), `${k} ticked: the other sources are as they were`);
   }
   const boxes = page.locator('#snapBody input[data-tick="contacts"]');
   eq(await boxes.count(), 2, 'contacts: one tick for the ones the rule counts, one for the entry of the other class');
