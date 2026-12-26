@@ -279,6 +279,41 @@
     return { r1c: r1c, r2c: r2c, drc: drc, dwc: dwc, kind: kind, r1: r1c / 100, r2: r2c / 100, dr: drc / 100, dw: dwc / 100 };
   }
 
+  /* A point of the 0.05 m grid, right of the middle line, whose SHOWN difference is j half-wavelengths (j >= 0) as nearly as the grid allows,
+     and (among those) closest to height yWant: where the page puts P to show a line. null if j half-wavelengths is more than the spacing. */
+  function pointOnLine(j, d, lambda, yWant, tol) {
+    var slack = tol > 0 ? tol : 2;
+    var dC = cents(d), lC = cents(lambda);
+    if (j * lC > 2 * dC) return null;
+    var best = null, bestScore = Infinity;
+    for (var xi = 60; xi <= 110; xi++) {
+      for (var yi = 6; yi <= 74; yi++) {
+        var x = xi * 0.05, y = yi * 0.05, r = readPoint(x, y, d, lambda);
+        var score = Math.max(0, Math.abs(r.dwc - j * 50) - slack) * 1000 + Math.abs(y - yWant) * 10 + Math.abs(r.dwc - j * 50) * 0.05 + Math.abs(x - SOURCES.cx - 0.5) * 0.01;
+        if (score < bestScore) { bestScore = score; best = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, read: r }; }
+      }
+    }
+    return best;
+  }
+
+  /* The four points A to D of the printed sheet: one on the middle line (adds), one a quarter or a half wavelength off a line (in between), one on the first
+     line where the ripples cancel and one on the second line where they add, each as near as the 0.05 m grid allows to its target; where a line cannot exist
+     (the sources too close for it) the point is another in-between one. Their ORDER (and side of the pool) turns with the settings, so a sheet's answers do not
+     run in the same order every time, and none of the four orders alternates (x, y, x, y). Each is { label, x, y, read, want }. */
+  var SHEET_ORDERS = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]];
+  function sheetPoints(d, lambda) {
+    var dC = cents(d), lC = cents(lambda);
+    var has = function (j) { return j * lC <= 2 * dC; };
+    var t = [{ j: 0, y: 0.8, side: 1 }, { j: 0.5, y: 1.5, side: 1 }, { j: has(1) ? 1 : 0.25, y: 3.3, side: -1 }, { j: has(2) ? 2 : 0.5, y: 2.7, side: 1 }];
+    var made = t.map(function (q) {
+      var P = pointOnLine(q.j, d, lambda, q.y, q.j % 1 === 0 ? 2 : (q.j === 0.5 ? 10 : 5));
+      var x = q.side > 0 || q.j === 0 ? P.x : Math.round((SOURCES.W - P.x) * 100) / 100;
+      return { x: x, y: P.y, read: readPoint(x, P.y, d, lambda), want: q.j };
+    });
+    var order = SHEET_ORDERS[(cents(d) / 10 * 7 + lC / 10 * 3) % 4];
+    return order.map(function (k, i) { var m = made[k]; return { label: 'ABCD'.charAt(i), x: m.x, y: m.y, read: m.read, want: m.want }; });
+  }
+
   /* One run of a scene, in seconds: what `cycles` counts. */
   function sceneSeconds(scene, wmode, n) {
     if (scene === 'pulses') return PULSES.run;
@@ -293,7 +328,7 @@
     pulsesKind: pulsesKind, pulsesFlatNow: pulsesFlatNow, pulsesOverlap: pulsesOverlap,
     wallPulse: wallPulse, wallPeriod: wallPeriod,
     SOURCES: SOURCES, sourceAt: sourceAt, sourceDistances: sourceDistances, twoSourceParts: twoSourceParts, twoSourceSum: twoSourceSum,
-    pathDifference: pathDifference, swing: swing, meanSquare: meanSquare, bandCounts: bandCounts, bandList: bandList, bandPoints: bandPoints, readPoint: readPoint,
+    pathDifference: pathDifference, swing: swing, meanSquare: meanSquare, bandCounts: bandCounts, bandList: bandList, bandPoints: bandPoints, readPoint: readPoint, pointOnLine: pointOnLine, sheetPoints: sheetPoints,
     harmonic: harmonic, standingPartsAtCycles: standingPartsAtCycles, standingAtCycles: standingAtCycles,
     standingEnvelope: standingEnvelope, sceneSeconds: sceneSeconds,
     A0: A0, RANGES: RANGES, D_MAX: D_MAX, GAIN_MAX: GAIN_MAX,

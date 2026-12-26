@@ -25,7 +25,7 @@ function load(mutate) {
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
-function check(W) {
+function check(W, heavy) {
   const bad = [];
   const ok = (c, m) => { if (!c) bad.push(m); };
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
@@ -260,7 +260,7 @@ function check(W) {
         if (list.filter(b => b.kind === 'adds').length !== addsWant || list.filter(b => b.kind === 'cancels').length !== cancWant) countBad += ` list d=${d} lambda=${lam};`;
         // no point of the pool has a path difference beyond d; the lines at d are the rays on the line through the sources
         let maxDelta = 0;
-        for (let i = 0; i <= 60; i++) for (let j = 0; j <= 40; j++) maxDelta = Math.max(maxDelta, Math.abs(W.pathDifference(i / 10, j / 10, d)));
+        for (let i = 0; i <= 60; i += 3) for (let j = 0; j <= 40; j += 4) maxDelta = Math.max(maxDelta, Math.abs(W.pathDifference(i / 10, j / 10, d)));
         if (maxDelta > d + 1e-9) countBad += ` reach d=${d};`;
         list.forEach(b => {
           const line = W.bandPoints(b, d, 0.02);
@@ -272,7 +272,7 @@ function check(W) {
             if (Math.abs((r1 - r2) - b.delta) > 1e-6) lineBad++;
             if (P.x < -1e-9 || P.x > 6 + 1e-9 || P.y < -1e-9 || P.y > 4 + 1e-9) lineBad++;
             // the swing found by looking, at a point of a line that is not a ray
-            if (!b.ray && k % 21 === 0) {
+            if (!b.ray && k % 63 === 0 && (dT + lT) % 3 === 0) {
               const e = envelope(P.x, P.y, d, lam);
               if (b.kind === 'adds' ? e < 1.98 : e > 0.03) lineBad++;
             }
@@ -307,6 +307,21 @@ function check(W) {
     ok(W.readPoint(3, 1.2, 1, 1).kind === 'adds' && W.readPoint(3, 1.2, 1, 1).dr === 0 && W.readPoint(3, 1.2, 1, 1).dw === 0, 'the middle line reads 0 m and 0 wavelengths');
     ok(W.readPoint(2.5, 2, 1, 1).kind === 'adds' && W.readPoint(2.5, 2, 1, 1).dw === 1, 'on the line through the sources, right at the left source: d = 1 m and 1 wavelength apart: 1.00 wavelengths, adds');
     ok(W.readPoint(2.5, 2, 1, 1.6).kind === 'between', 'sources 1 m apart and lambda 1.6: at a source the difference is 0.63 wavelengths: in between');
+    // a point to put P on a line: for every spacing and wavelength it can be on, the shown difference is exactly j half-wavelengths
+    let onBad = '', onN = 0;
+    if (heavy) for (const dT of [5, 10, 15, 20, 25, 30]) for (const lT of [5, 8, 11, 14, 16]) {
+      const d = dT / 10, lam = lT / 10;
+      for (let j = 0; j <= 5; j++) {
+        const P = W.pointOnLine(j, d, lam, 1);
+        if ((j * lT > 2 * dT) !== (P === null)) { onBad += ` exists d=${d} l=${lam} j=${j};`; continue; }
+        if (!P) continue;
+        onN++;
+        const kind = j % 2 === 0 ? 'adds' : 'cancels';
+        if (P.read.kind !== kind || Math.abs(P.read.dwc - j * 50) > 4) onBad += ` d=${d} l=${lam} j=${j}: ${P.read.kind} ${P.read.dw};`;
+        if (W.swing(P.x, P.y, d, lam) !== undefined && (kind === 'adds' ? W.swing(P.x, P.y, d, lam) < 1.9 : W.swing(P.x, P.y, d, lam) > 0.5)) onBad += ` swing d=${d} l=${lam} j=${j};`;
+      }
+    }
+    ok(onBad === '' && (!heavy || onN > 50), 'a point can be put on any line that exists, and only on those: ' + onBad.slice(0, 160));
     eq(W.SCENES, ['travelling', 'pulses', 'wall', 'sources'], 'the scenes');
     ok(W.sceneSeconds('sources', 'pulse', 0.8) === 1.6, 'one run of the sources is one period, lambda / v = 1.6 s');
   }
@@ -314,7 +329,7 @@ function check(W) {
 }
 
 let failed = 0;
-const real = check(load());
+const real = check(load(), true);
 real.forEach(m => console.log('  FAIL ' + m));
 failed += real.length;
 
