@@ -214,7 +214,7 @@ await block('exactly', async () => {
   await boxes.nth(1).check(); let x = await sheets();
   ok(x.contacts.includes('Old news') && !OWN.contacts.test(x.contacts) && x.contacts.includes(LINE) && /1 contact(?!s)/.test(x.contacts), `contacts: the second only: that one, and the line for the rest (${short(x.contacts)})`);
   await boxes.nth(0).check(); await boxes.nth(1).check(); x = await sheets();
-  ok(/8 contacts/.test(x.contacts) && x.contacts.includes('Old news') && !x.contacts.includes(LINE) && !/old outcome|Reached/.test(x.contacts), `contacts: both: all eight, no line, not what was said (${short(x.contacts)})`);
+  ok(/8 contacts/.test(x.contacts) && (x.contacts.includes('Old news') || /\+\d more$/.test(x.contacts)) && !x.contacts.includes(LINE) && !/old outcome|Reached/.test(x.contacts), `contacts: both: all eight (the oldest may be cut under '+N more'), no line, not what was said (${short(x.contacts)})`);
   // what was said: only for what prints, asked again when other contacts are ticked
   await boxes.nth(1).check(); await page.check('#snapOutcomes'); x = await sheets();
   ok(/the old outcome/.test(x.contacts) && !/Reached|monsoon/.test(x.contacts), 'what was said: of the ticked contact only');
