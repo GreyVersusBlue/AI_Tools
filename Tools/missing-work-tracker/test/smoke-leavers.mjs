@@ -131,6 +131,15 @@ await block('124: each answer', async T => {
   eq(byName(await T.marks124('Science'))['Ada Byron'], [2], '... and kept by default');
 });
 
+await block('123: two of one name', async T => {      // the one on the roster is still put on the skip list
+  await T.newClass('P1', P1); await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 1);
+  await T.textList('P1', l => l.filter(x => x !== 'Tom Ek')); await T.textList('P1', l => l.concat('Tom Ek')); await T.sync123('P1');
+  eq(byName(await T.marks123('P1'))['Tom Ek'], [0, 1], 'by default the marks stay with the old Tom Ek, and both are in the class');
+  await T.mark123('P1', 'Tom Ek', 0, 2);
+  const id = (await T.read('crh_students_v1')).rosters.P1.students.find(x => x.name === 'Tom Ek').id;
+  ok(JSON.stringify((await T.read('crh_flags_v1')).flags[id] || {}).includes(day(0)), 'the Tom Ek on the roster, marked absent, is on the skip list');
+});
+
 await block('a double click', async T => {
   await T.newClass('P1', P1); await T.add123('P1'); await T.mark123('P1', 'Ada Byron', 1); await T.textList('P1', l => l.filter(x => x !== 'Ada Byron'));
   await T.go('123-attendance-lunch-count.html');

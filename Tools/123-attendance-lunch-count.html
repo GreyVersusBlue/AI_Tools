@@ -385,9 +385,10 @@
   }
 
   /* ---------- the one write into another tool's key: absent today ---------- */
-  function sameNameCount(section, st) {
+  /* With `off` (offOf): only those who are, like this student, on the roster, or like this one not */
+  function sameNameCount(section, st, off) {
     var k = Roster.normKey(st.name);
-    return section.students.filter(function (x) { return Roster.normKey(x.name) === k; }).length;
+    return section.students.filter(function (x) { return (!off || !off[x.id] === !off[st.id]) && Roster.normKey(x.name) === k; }).length;
   }
   /* { id: true } for the students of a section who are not on its roster now */
   function offOf(section) { return section ? C.offRoster(section, rosterStudents(section.rosterName)) : {}; }
@@ -395,10 +396,11 @@
     return [h.marks ? plural(h.marks, 'mark', 'marks') : '', h.lunches ? plural(h.lunches, 'lunch choice', 'lunch choices') : ''].filter(Boolean).join(' and ');
   }
   function flagId(section, st) {
-    if (offOf(section)[st.id]) return { id: null, why: 'not on this class\u2019s roster' };   /* the name may be another child's elsewhere */
-    if (sameNameCount(section, st) > 1) return { id: null, why: 'another student in this class has the same name' };
+    var off = offOf(section);
+    if (sameNameCount(section, st, off) > 1) return { id: null, why: 'another student in this class has the same name' };
     var id = null;
     try { id = Roster.idFor(Roster.idIndex(), st.name, section.rosterName); } catch (e) { id = null; }
+    if (id && off[st.id]) return { id: null, why: 'not on this class\u2019s roster' };   /* the name is another child's elsewhere */
     return id ? { id: id } : { id: null, why: 'not on a saved roster' };
   }
   function readFlags() {
