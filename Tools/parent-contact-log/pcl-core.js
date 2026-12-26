@@ -196,9 +196,9 @@
     var ids = {}, pairs = [], bare = isObj(doc.bare) ? doc.bare : {}, entries = arr(doc.entries), byName = doc.guardians && doc.guardians.byName || {};
     function count(name) { return entries.filter(function (e) { return e && e.student === name; }).length; }
     function note(name) { return Object.prototype.hasOwnProperty.call(byName, name); }
-    [seen, ids_].forEach(function (m) {
+    [ids_, seen].forEach(function (m) {
       Object.keys(m).forEach(function (id) {
-        if (typeof m[id] !== 'string' || (id.slice(0, 4) === 'was:' && !count(m[id]) && !note(m[id]))) return;
+        if (ids[id] !== undefined || typeof m[id] !== 'string' || (id.slice(0, 4) === 'was:' && !count(m[id]) && !note(m[id]))) return;
         ids[id] = m[id];
       });
     });
