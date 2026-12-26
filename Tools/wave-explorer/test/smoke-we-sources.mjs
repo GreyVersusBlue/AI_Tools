@@ -97,6 +97,9 @@ try {
     ok(sz.nx <= 300 && sz.ny <= 200 && sz.nx * sz.ny > 20000 && sz.shown, `2. the canvas draws ${sz.nx} x ${sz.ny} cells (at most 300 x 200)`);
     eq(await page.evaluate(() => document.getElementById('ripple').getAttribute('data-sim-w') + 'x' + document.getElementById('ripple').getAttribute('data-sim-h')), '600x400', '2. fitted with SimKit.fitCanvas to 600 x 400');
     eq(await page.evaluate(() => [document.getElementById('wave').children[0].children.length, document.getElementById('sources').children.length > 5]), [0, true], '2. the old picture is emptied, the pool\'s is drawn');
+    await preset('pt');
+    eq(await page.evaluate(() => document.getElementById('sources').children.length), 0, '2. leaving the scene empties the pool\'s picture (no stray text in the other scenes\' SVG)');
+    await preset('s1');
     /* the numbers of the default */
     eq([await txt('na'), await txt('nc'), await txt('f'), await txt('v')], ['5', '6', '0.63 Hz', '0.50 m/s'], '2. d = 2, lambda = 0.8: 5 and 6 lines, 0.63 Hz, 0.50 m/s');
 
@@ -443,7 +446,7 @@ try {
       const win = { w: window.innerWidth, h: window.innerHeight };
       const sv = document.getElementById('svg').getBoundingClientRect(), pl = document.getElementById('plot').getBoundingClientRect();
       const scale = sv.width / 900;
-      const texts = [...document.querySelectorAll('#svg text.we-s')].filter(t => t.getBoundingClientRect().width > 0).map(t => { const r = t.getBoundingClientRect(); return { s: t.textContent, r: [r.left, r.top, r.right, r.bottom], px: parseFloat(getComputedStyle(t).fontSize) * scale }; });
+      const texts = [...document.querySelectorAll('#svg text.we-s, #svg text.we-pl')].filter(t => t.getBoundingClientRect().width > 0).map(t => { const r = t.getBoundingClientRect(); return { s: t.textContent, r: [r.left, r.top, r.right, r.bottom], px: parseFloat(getComputedStyle(t).fontSize) * scale }; });
       const out = [];
       texts.forEach(t => { if (t.r[0] < sv.left - 0.5 || t.r[2] > sv.right + 0.5 || t.r[1] < sv.top - 0.5 || t.r[3] > sv.bottom + 0.5) out.push('outside the picture: ' + t.s); });
       for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {

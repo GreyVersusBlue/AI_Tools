@@ -109,7 +109,7 @@
     body:not([data-we-scene="travelling"]) #panel .sim-readouts > [hidden] { display: none; }
   }
   /* the scenes (WS17): stage text 30.5 viewBox px, so 24 px or more drawn at 708 px wide or more (the page's stage at 1024 x 768 is 713 px, at 1280 x 720 it is 740) */
-  #svg text.we-s { font-size: 30.5px; }
+  #svg text.we-s, #svg text.we-pl { font-size: 30.5px; }
   .we-sum { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
   .we-p1 { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 14 9; opacity: 0.8; }
   .we-p2 { fill: none; stroke: #b4400d; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; opacity: 0.9; }
@@ -328,7 +328,7 @@
   el('circle', { cx: 0, cy: 0, r: 26, 'class': 'we-hit' }, markPG);
   el('circle', { cx: 0, cy: 0, r: 17, 'class': 'we-ring' }, markPG);
   el('circle', { cx: 0, cy: 0, r: 11, 'class': 'we-mark' }, markPG);
-  el('text', { x: 18, y: -16, 'class': 'we-s we-halo', id: 'pLabel' }, markPG, 'P');
+  el('text', { x: 18, y: -16, 'class': 'we-pl we-halo', id: 'pLabel' }, markPG, 'P');
 
   function draw(c) {
     var src = isSources();
@@ -833,6 +833,8 @@
     panel.control('A').querySelector('.sim-label').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : 'Amplitude';
     panel.control('phase').querySelector('.sim-label').textContent = which === 'pulses' || which === 'pulse' ? 'Moment in the run' : which === 'sources' ? 'Moment in the ripple cycle' : 'Moment in the wave cycle';
     ripple.hidden = which !== 'sources';
+    /* leaving Two sources: nothing of its picture is left in the page (its words would be text in the traveling wave's SVG) */
+    if (which !== 'sources' && srcG.firstChild) { clear(srcG); ovKey = ''; }
     /* SVG groups have no .hidden property: the attribute does it (and [hidden] is display: none) */
     [[markPG, which !== 'sources'], [srcG, which !== 'sources'], [markG, which === 'sources']].forEach(function (h) {
       if (h[1]) h[0].setAttribute('hidden', ''); else h[0].removeAttribute('hidden');
