@@ -246,7 +246,7 @@ const fx = () => {
 ok(wwG.chains.some(c => c.path.join() === 'group-team-generator,lab-group-role-randomizer,seating-chart'), 'the chain 002 > 022 > 005 is on the page');
 ok(wwG.chains.length <= 30, 'at most thirty chains');
 ok(wwG.edges.filter(e => e.via === 'handoff').length === wwSrc.handoffs.length, 'every handoff is on the page (' + wwSrc.handoffs.length + ')');
-ok(wwG.siteWide.map(s => s.key).sort().join() === 'crh_flags_v1,crh_students_v1,np_rosters,scv_calendar_v1', 'the site-wide box names the four shared keys the tools use');
+ok(wwG.siteWide.map(s => s.key).sort().join() === 'crh_archive_v1,crh_flags_v1,crh_students_v1,np_rosters,scv_calendar_v1', 'the site-wide box names the five shared keys the tools use');
 const wwSrcMut = { ...wwSrc, tools: wwSrc.tools.map(t => t.slug === 'timeline-builder' ? { ...t, reads: [...(t.reads || []), 'gvb-word-lists'] } : t) };
 ok(renderPage(wwPage, buildGraph(wwSrcMut, data), data) !== wwPage, 'mutant: a new reads line makes the committed page stale (what --check catches)');
 ok(throws(() => renderPage(wwPage.replace(WW_END, ''), wwG, data)), 'a works-with.html without its end marker is an error');
