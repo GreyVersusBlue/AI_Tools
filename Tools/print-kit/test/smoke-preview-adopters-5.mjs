@@ -25,6 +25,8 @@
 //   Tools/155-performance-program.html
 //   Tools/154-classroom-library.html
 //   Tools/162-ela-warmup.html
+//   Tools/103-punnett-square-lab.html
+//   Tools/164-trade-ppf.html
 
 import { runPart } from './_preview-adopters.mjs';
 

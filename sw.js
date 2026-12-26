@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1070';
+const CACHE_VERSION = 'v1087';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -630,6 +630,10 @@ const PRECACHE_URLS = [
   "Tools/145-supply-and-demand.html",
   "Tools/supply-demand-simulator/sds-model.js",
   "Tools/supply-demand-simulator/sds-scenarios.js",
+  "Tools/164-trade-ppf.html",
+  "Tools/trade-ppf/ppf-model.js",
+  "Tools/trade-ppf/ppf-presets.js",
+  "Tools/trade-ppf/ppf-sheet.js",
   "Tools/146-natural-selection.html",
   "Tools/natural-selection/ns-model.js",
   "Tools/147-virtual-lab-bench.html",

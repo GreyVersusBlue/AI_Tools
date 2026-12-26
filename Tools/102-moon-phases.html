@@ -42,6 +42,17 @@
      circles to shade). No marker-end anywhere (SimKit's copy keeps one since AI-132; none
      was needed).
 
+     THE TIDES VIEW (WS16, AI-495). A View choice at the top of the side column, "Phases" (everything above,
+     unchanged, and the way every old link opens) or "Tides": the same Moon to drag, seen from above with
+     exaggerated water bulges (the Moon's, and the Sun's, smaller and drawn in a different line style; what
+     is filled is their sum), the label Spring tides / Neap tides / In between, and under it the day's tide
+     graph for an invented harbor. THE MOON IS HELD WHERE IT IS AT NOON for the 24 hours of the graph: e is
+     the angle at noon, and the 12.42 hours of the Moon's wave already carry the Moon's own drift of about
+     12 degrees a day (Tools/moon-phases/mp-model.js, THE TIDES, says why in full). One model serves the
+     picture, the graph, the readout and the words; the highs and lows are found from the curve itself.
+     The label answers the Tides predict questions, so it is veiled with the readouts while one is open.
+     With Phases chosen nothing here is drawn, read or sent that was not before.
+
      It always opens paused; time passes only when the teacher asks for it. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -97,10 +108,40 @@
   .sim-stage { width: min(100%, max(480px, calc((100vh - 12.5rem) * 1.5))); }
   #panel [data-sim-readout="eclipse"] > dd, #panel [data-sim-readout="up"] > dd, #panel [data-sim-readout="height"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
 
+  /* the Tides view: its text is 28 units in a 900 by 520 picture, 24.3 px drawn at the smallest width the page gives it (771 px) */
+  #tides, #tideLabel { pointer-events: none; }
+  #svg .tt { font-size: 28px; }
+  #svg .tt-big { font-size: 40px; font-weight: 700; }
+  #svg .tt-r { text-anchor: end; }
+  .mp-sunball { fill: #ffd34d; }
+  .mp-tide-orbit { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; }
+  .mp-land { fill: #6f8f5a; stroke: var(--ink); stroke-width: 2; }
+  .mp-water { fill: #8fc3f0; stroke: var(--ink); stroke-width: 4; }
+  .mp-bulge-moon { fill: none; stroke: #1f5f9e; stroke-width: 3; }
+  .mp-bulge-sun { fill: none; stroke: #8a5f00; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
+  .mp-tide-axis { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .mp-tide-grid { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }   /* the stage is a paper sheet: its tokens are the light ones in either theme */
+  .mp-tide-mid { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 14 8; }
+  .mp-tide-total { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+  .mp-tide-moon { fill: none; stroke: #1f5f9e; stroke-width: 3.5; stroke-dasharray: 14 8; }
+  .mp-tide-sun { fill: none; stroke: #8a5f00; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
+  .mp-tide-high { fill: var(--ink); stroke: var(--ink); stroke-width: 3; }
+  .mp-tide-low { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  #panel [data-sim-readout="tide"] > dd, #panel [data-sim-readout="range"] > dd, #panel [data-sim-readout="highs"] > dd, #panel [data-sim-readout="lows"] > dd,
+  #panel [data-sim-readout="tidewords"] > dd { flex-basis: 100%; font-size: 1.1rem; white-space: normal; }
+  .mp-viewrow { display: flex; align-items: center; gap: 0.6rem; }
+  .mp-viewrow label { font-size: 1.1rem; font-weight: 600; }
+  .mp-viewrow select { flex: 1 1 auto; min-height: 44px; font-size: 1.1rem; }
+  .mp-tide-note { margin: 0; font-size: 1.1rem; line-height: 1.4; color: var(--ink); }
+
   /* the eight circles on the sheet */
   .mp-circles { margin: 0 0 0.14in; break-inside: avoid; }
   .mp-circles ol { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.06in 0.1in; margin: 0.06in 0 0; padding: 0; list-style: none; }
   .mp-circles li { text-align: center; font-size: 9.5pt; }
+  .mp-tidegraph { margin: 0 0 0.1in; break-inside: avoid; }
+  .mp-sheetgraph svg { display: block; width: 100%; max-width: 4.8in; height: auto; margin: 0 auto; }
+  .mp-key { break-before: page; page-break-before: always; font-size: 11pt; }
+  .mp-key p { margin: 0.08in 0; }
   .mp-circle { display: block; width: 0.72in; height: 0.72in; margin: 0 auto 0.04in; border: 2px solid #000; border-radius: 50%; }
   .mp-namebox { display: block; min-height: 0.24in; margin-top: 0.03in; border: 1px solid #000; }
 </style>
@@ -126,6 +167,9 @@
       <option value="lunar">Lunar eclipse</option>
       <option value="tilt">No eclipse: the tilt is why</option>
       <option value="flat">If the orbit were flat</option>
+      <option value="spring">Tides at full moon</option>
+      <option value="neap">Tides at first quarter</option>
+      <option value="phasesview">Back to Phases</option>
     </select>
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step a day</button>
@@ -146,6 +190,7 @@
       <!-- role="group", not "img": the Moon takes focus (axe: nested-interactive). -->
       <svg id="svg" viewBox="0 0 900 600" role="group" aria-label="The Sun's light, Earth and the Moon seen from above, the Moon as seen from Earth, and the orbit seen from the side">
         <g id="space"></g>
+        <g id="tides"><g id="tideLive"></g><g id="tideLabel"></g></g>
         <g id="moon"></g>
         <g id="sky"></g>
         <g id="side"></g>
@@ -153,6 +198,7 @@
     </div>
     <div id="panel" class="sim-side"></div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -164,6 +210,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="moon-phases/mp-model.js"></script>
@@ -176,6 +226,7 @@
   var RAD = Math.PI / 180;
   var DAYS_PER_SECOND = 1;            // Let time pass: one day per second of loop time at 1x
   var svg = $('svg'), spaceG = $('space'), moonG = $('moon'), skyG = $('sky'), sideG = $('side'), panelEl = $('panel');
+  var tidesG = $('tides'), tideLiveG = $('tideLive'), tideLabelG = $('tideLabel');
 
   /* the geometry of the picture */
   var EARTH = { x: 330, y: 285 }, ORBIT_R = 170, EARTH_R = 34, MOON_R = 20;
@@ -183,7 +234,10 @@
   var SIDE = { x: 735, y: 468, r: 118, lift: 4 };   // the side view draws heights 4 times bigger
 
   /* the setup (what a link carries) */
-  var state = { e: 90, nu: 90, tilted: true, south: false };
+  var state = { e: 90, nu: 90, tilted: true, south: false, view: 'phases' };
+  /* the Tides view moves Earth and shrinks the orbit, to leave the right of the picture for the day's graph */
+  var PHASE_GEOM = { x: 330, y: 285, r: 170 }, TIDE_GEOM = { x: 248, y: 200, r: 100 };
+  function setGeom(tides) { var g = tides ? TIDE_GEOM : PHASE_GEOM; EARTH.x = g.x; EARTH.y = g.y; ORBIT_R = g.r; }
 
   function el(name, attrs, parent, text) {
     var n = document.createElementNS(NS, name);
@@ -235,6 +289,14 @@
   /* ── the whole picture from the state ── */
   function draw() {
     var e = state.e, nu = state.nu, tilted = state.tilted;
+    var tides = state.view === 'tides';
+    setGeom(tides);
+    [spaceG, skyG, sideG].forEach(function (g) { g.style.display = tides ? 'none' : ''; });
+    tidesG.style.display = tides ? '' : 'none';
+    svg.setAttribute('viewBox', tides ? '0 0 900 520' : '0 0 900 600');
+    svg.setAttribute('aria-label', tides ? 'Earth and the Moon seen from above with the water bulging toward the Moon and the Sun, and a graph of the day\u2019s tide at Gull Harbor'
+      : 'The Sun\'s light, Earth and the Moon seen from above, the Moon as seen from Earth, and the orbit seen from the side');
+    if (tides) { drawTides(); return; }
     var ecl = M.eclipse(e, nu, tilted);
 
     /* space view */
@@ -308,6 +370,109 @@
     readouts(ecl);
     handle.setPosition({ x: Math.round(M.wrap360(e)) % 360, y: 0 });
   }
+
+  /* ── the Tides view: Earth and its water seen from above, the Moon and the Sun's direction, and the day's graph ── */
+  var TIDE_WATER = 60, TIDE_LAND = 27;           // the water's mean radius and the land's, in picture units
+  var D0 = M.DAY_START;                         // the day shown runs from D0 (3 a.m.) to D0 + 24
+  var TICK_NAMES = { 3: '3 am', 9: '9 am', 15: '3 pm', 21: '9 pm', 27: '3 am' };
+  var GX0 = 516, GX1 = 846, GY0 = 44, GY1 = 300, GMID = 172, GPERM = 80;   // the graph's frame, and units per meter
+  function gx(t) { return GX0 + (GX1 - GX0) * (t - D0) / 24; }
+  function gy(h) { return GMID - GPERM * h; }
+  /* a closed outline round Earth, r(a) = TIDE_WATER * fn(a), a in degrees from the Sun like e */
+  function bulgePath(fn) {
+    var pts = [];
+    for (var a = 0; a < 360; a += 4) {
+      var rr = TIDE_WATER * fn(a);
+      pts.push(f(EARTH.x - rr * Math.cos(a * RAD)) + ' ' + f(EARTH.y + rr * Math.sin(a * RAD)));
+    }
+    return 'M' + pts.join(' L') + 'Z';
+  }
+  function curvePath(fn) {
+    var pts = [];
+    for (var t = D0; t <= D0 + 24.0001; t += 0.25) pts.push(f(gx(t)) + ' ' + f(gy(fn(t))));
+    return 'M' + pts.join(' L');
+  }
+  /* the label's two lines, said once for the stage, the readout and the announcement */
+  function rangeWords(e) {
+    var k = M.tideKind(e);
+    return k === 'spring' ? 'The range is big' : k === 'neap' ? 'The range is small' : 'The range is changing';
+  }
+  function drawTides() {
+    var e = state.e, day = M.tideDay(e);
+    clear(tideLiveG); clear(tideLabelLive);
+    /* the Sun, far off to the left, and the Moon's orbit */
+    el('circle', { cx: -30, cy: 200, r: 64, 'class': 'mp-sunball' }, tideLiveG);
+    el('text', { x: 8, y: 112, 'class': 'tt' }, tideLiveG, 'Sun');
+    el('text', { x: 8, y: 30, 'class': 'tt' }, tideLiveG, M.phaseName(e));
+    el('circle', { cx: EARTH.x, cy: EARTH.y, r: ORBIT_R, 'class': 'mp-tide-orbit' }, tideLiveG);
+    /* the water: the sum, then each pull's own bulge, told apart by line style as well as colour */
+    el('path', { d: bulgePath(function (a) { return M.bulgeFactor(a, e); }), 'class': 'mp-water', id: 'tideWater' }, tideLiveG);
+    /* the graph's own line styles: the Sun's part dotted, the Moon's part dashed, the total (the filled water) solid */
+    el('path', { d: bulgePath(function (a) { return M.bulgeSunOnly(a); }), 'class': 'mp-tide-sun', id: 'tideBulgeSun' }, tideLiveG);
+    el('path', { d: bulgePath(function (a) { return M.bulgeMoonOnly(a, e); }), 'class': 'mp-tide-moon', id: 'tideBulgeMoon' }, tideLiveG);
+    el('circle', { cx: EARTH.x, cy: EARTH.y, r: TIDE_LAND, 'class': 'mp-land' }, tideLiveG);
+    /* the Moon (the handle) and its name, set clear of its body */
+    var mp = onOrbit(e, ORBIT_R);
+    moonG.setAttribute('transform', 'translate(' + f(mp.x) + ' ' + f(mp.y) + ')');
+    var ux = -Math.cos(e * RAD), uy = Math.sin(e * RAD);
+    el('text', { x: f(mp.x + ux * 72), y: f(mp.y + uy * 46), 'text-anchor': 'middle', 'dominant-baseline': 'central', id: 'tideMoonName', 'class': 'tt mp-halo' }, tideLiveG, 'Moon');
+
+    /* the graph: height of the water at Gull Harbor over the 24 hours, the Moon's part, the Sun's part and the sum */
+    el('text', { x: 450, y: 34, 'class': 'tt' }, tideLiveG, 'One day at Gull Harbor');
+    [3, 9, 15, 21, 27].forEach(function (h) {
+      el('line', { x1: f(gx(h)), y1: GY0, x2: f(gx(h)), y2: GY1, 'class': 'mp-tide-grid' }, tideLiveG);
+      el('text', { x: f(gx(h)), y: GY1 + 29, 'text-anchor': 'middle', 'class': 'tt tt-xnum' }, tideLiveG, TICK_NAMES[h]);
+    });
+    el('line', { x1: GX0, y1: f(GMID), x2: GX1, y2: f(GMID), 'class': 'mp-tide-mid' }, tideLiveG);
+    [[1, '1 m'], [0, '0'], [-1, '\u22121']].forEach(function (p) {
+      el('text', { x: GX0 - 10, y: f(gy(p[0]) + 10), 'class': 'tt tt-r tt-ynum' }, tideLiveG, p[1]);
+    });
+    el('path', { d: 'M' + GX0 + ' ' + GY0 + ' L' + GX0 + ' ' + GY1 + ' L' + GX1 + ' ' + GY1, 'class': 'mp-tide-axis' }, tideLiveG);
+    el('text', { x: f((GX0 + GX1) / 2), y: GY1 + 65, 'text-anchor': 'middle', 'class': 'tt' }, tideLiveG, 'time of day');
+    el('path', { d: curvePath(function (h) { return M.tideSun(h); }), 'class': 'mp-tide-sun', id: 'tideSunCurve' }, tideLiveG);
+    el('path', { d: curvePath(function (h) { return M.tideMoon(h, e); }), 'class': 'mp-tide-moon', id: 'tideMoonCurve' }, tideLiveG);
+    el('path', { d: curvePath(function (h) { return M.tideHeight(h, e); }), 'class': 'mp-tide-total', id: 'tideCurve' }, tideLiveG);
+    day.highs.forEach(function (p) { el('circle', { cx: f(gx(p.t)), cy: f(gy(p.h)), r: 8, 'class': 'mp-tide-high', 'data-min': p.min }, tideLiveG); });
+    day.lows.forEach(function (p) { el('circle', { cx: f(gx(p.t)), cy: f(gy(p.h)), r: 8, 'class': 'mp-tide-low', 'data-min': p.min }, tideLiveG); });
+
+    /* the key, under the graph */
+    function sample(x, y, cls) { el('line', { x1: x, y1: y - 10, x2: x + 54, y2: y - 10, 'class': cls }, tideLiveG); }
+    sample(450, 410, 'mp-tide-total'); el('text', { x: 518, y: 410, 'class': 'tt' }, tideLiveG, 'Total');
+    sample(450, 446, 'mp-tide-moon'); el('text', { x: 518, y: 446, 'class': 'tt' }, tideLiveG, 'Moon\u2019s part');
+    sample(450, 482, 'mp-tide-sun'); el('text', { x: 518, y: 482, 'class': 'tt' }, tideLiveG, 'Sun\u2019s part');
+    el('circle', { cx: 752, cy: 400, r: 8, 'class': 'mp-tide-high' }, tideLiveG);
+    el('text', { x: 772, y: 410, 'class': 'tt' }, tideLiveG, 'high');
+    el('circle', { cx: 752, cy: 436, r: 8, 'class': 'mp-tide-low' }, tideLiveG);
+    el('text', { x: 772, y: 446, 'class': 'tt' }, tideLiveG, 'low');
+
+    /* the words under the picture: the label and the range (veiled with the question), then the two notes */
+    el('text', { x: 16, y: 398, 'class': 'tt-big', id: 'tideLabelText' }, tideLabelLive, day.label);
+    el('text', { x: 16, y: 434, 'class': 'tt', id: 'tideRangeText' }, tideLabelLive, rangeWords(e));
+    el('text', { x: 16, y: 468, 'class': 'tt' }, tideLiveG, 'Bulges exaggerated');
+    el('text', { x: 16, y: 502, 'class': 'tt' }, tideLiveG, 'Gull Harbor is invented');
+
+    readouts(M.eclipse(e, state.nu, state.tilted));
+    tideReadouts(day);
+    handle.setPosition({ x: Math.round(M.wrap360(e)) % 360, y: 0 });
+  }
+  function tideReadouts(day) {
+    var e = state.e;
+    outs.setText('tide', day.label);
+    outs.setText('range', day.range === null ? 'No full day of tides' : M.meters(day.range) + '. ' + rangeWords(e) + '.');
+    outs.setText('highs', M.tideTimesWords(day, 'high'));
+    outs.setText('lows', M.tideTimesWords(day, 'low'));
+    outs.setText('tidewords', M.tideKindWords(e));
+  }
+  var tideLabelLive = tideLabelG;
+  /* is a question open and not yet answered? Then the label is the answer, and nothing says it. */
+  function asking() { return !!gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
+  function tideDescribe() {
+    var e = state.e, day = M.tideDay(e);
+    if (asking()) return M.phaseName(e) + '. The tides are hidden until the answer is shown.';
+    var s = M.phaseName(e) + ': ' + day.label + '. ' + rangeWords(e) + ': ' + (day.range === null ? '' : M.meters(day.range).replace(' m', ' meters') + ' from the lowest low to the highest high. ');
+    s += day.highs.length + (day.highs.length === 1 ? ' high tide' : ' high tides') + ' and ' + day.lows.length + (day.lows.length === 1 ? ' low tide' : ' low tides') + ' in the 24 hours.';
+    return s;
+  }
   function sidePoint(a) {
     var h = M.height(a, state.nu, state.tilted) * RAD;   // radians; sin is near enough to h at 5 degrees
     return { x: SIDE.x - SIDE.r * Math.cos(a * RAD), y: SIDE.y - SIDE.r * Math.sin(h) * SIDE.lift };
@@ -343,7 +508,12 @@
     { id: 'day', label: 'Day of the cycle', format: function (v) { return v.toFixed(1); } },
     { id: 'up', label: 'Rise and set' },
     { id: 'height', label: 'Angle above or below the Earth-Sun plane' },
-    { id: 'eclipse', label: 'Eclipse' }
+    { id: 'eclipse', label: 'Eclipse' },
+    { id: 'tide', label: 'Tides' },
+    { id: 'range', label: 'Range (lowest low to highest high)' },
+    { id: 'highs', label: 'High tides (24 hours)' },
+    { id: 'lows', label: 'Low tides (24 hours)' },
+    { id: 'tidewords', label: 'In words' }
   ]);
   var panel = window.panel = SimKit.controls(panelEl, [
     { type: 'slider', id: 'e', label: 'Moon position (degrees round its orbit from the Sun)', min: 0, max: 359, step: 1, value: state.e, unit: '°',
@@ -383,14 +553,41 @@
     state.nu = Math.max(0, Math.min(180, next.nu));
     state.tilted = !!next.tilted;
     state.south = !!next.south;
+    state.view = next.view === 'tides' ? 'tides' : 'phases';
     panel.setValues({ e: Math.round(state.e) % 360, nu: Math.round(state.nu), tilt: state.tilted ? 'real' : 'none', obs: state.south ? 'south' : 'north' }, { silent: true });
+    $('view').value = state.view;
     panel.disable('nu', !state.tilted, 'A flat orbit has no node.');
+    showView();
     draw();
     lastKind = M.eclipse(state.e, state.nu, state.tilted).kind;
     if (how) live.announce(how);
   }
-  function setup(changes) { return Object.assign({ e: state.e, nu: state.nu, tilted: state.tilted, south: state.south }, changes); }
+  function setup(changes) { return Object.assign({ e: state.e, nu: state.nu, tilted: state.tilted, south: state.south, view: state.view }, changes); }
+  /* The side column for the view chosen: the Phases rows and controls, or the Tides rows (Phases is as it always was). */
+  var PHASE_ROWS = ['phase', 'lit', 'deg', 'day', 'up', 'height', 'eclipse'], TIDE_ROWS = ['tide', 'range', 'highs', 'lows', 'tidewords'];
+  var PHASE_CONTROLS = ['tilt', 'nu', 'obs', 'goEclipse'];
+  /* the View choice: the top of the side column (the toolbar is full on a 1920 screen, and fullscreen shows the column) */
+  var viewRow = document.createElement('div');
+  viewRow.className = 'mp-viewrow';
+  var viewLabel = document.createElement('label'); viewLabel.htmlFor = 'view'; viewLabel.textContent = 'View';
+  var viewSel = document.createElement('select'); viewSel.id = 'view';
+  [['phases', 'Phases'], ['tides', 'Tides']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; viewSel.appendChild(op); });
+  viewRow.appendChild(viewLabel); viewRow.appendChild(viewSel);
+  panelEl.insertBefore(viewRow, panelEl.firstChild);
+  var tideNote = document.createElement('p');
+  tideNote.className = 'mp-tide-note';
+  tideNote.id = 'tideNote';
+  tideNote.textContent = 'Water bulges on both sides of Earth: the Moon’s pull is stronger on the near side and weaker on the far side than at the middle, which stretches the water both ways. Earth turns once a day through both bulges, so the harbor passes a high, a low, a high and a low. Gull Harbor is invented, and real tides depend on the coast, so real times differ. The Moon is shown where it is at noon; it moves about 12 degrees in a day, so on average high tide comes about 50 minutes later each day.';
+  panelEl.appendChild(tideNote);
+  function showView() {
+    var tides = state.view === 'tides';
+    PHASE_ROWS.forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = tides; });
+    TIDE_ROWS.forEach(function (id) { var r = outs.el.querySelector('[data-sim-readout="' + id + '"]'); if (r) r.hidden = !tides; });
+    PHASE_CONTROLS.forEach(function (id) { var c = panel.el.querySelector('[data-sim-control="' + id + '"]'); if (c) c.hidden = tides; });
+    tideNote.hidden = !tides;
+  }
   function describe() {
+    if (state.view === 'tides') return tideDescribe();
     var ecl = M.eclipse(state.e, state.nu, state.tilted);
     return M.phaseName(state.e) + ', ' + Math.round(M.litFraction(state.e) * 100) + ' percent lit. ' + eclipseWords(ecl);
   }
@@ -404,6 +601,14 @@
     else if (id === 'obs') apply(setup({ south: v === 'south' }), v === 'south' ? 'Seen from the Southern Hemisphere.' : 'Seen from the Northern Hemisphere.');
     else if (id === 'time') { if (v) loop.play(); else loop.pause('user'); }
   });
+  $('view').addEventListener('change', function () { setView(this.value); });
+  /* Phases or Tides: the same Moon, the same angle; only what is drawn and said changes. */
+  function setView(v) {
+    var tides = v === 'tides';
+    if ((state.view === 'tides') === tides) return;
+    apply(setup({ view: tides ? 'tides' : 'phases' }));
+    live.announce((tides ? 'Tides view. ' : 'Phases view. ') + describe());   // after the change, so it describes the new view
+  }
 
   /* ── the Moon, dragged round its orbit; a slider of its angle to the keyboard ── */
   function angleFrom(ev) {
@@ -453,7 +658,8 @@
       draw();
       var kind = M.eclipse(state.e, state.nu, state.tilted).kind;
       if (kind !== lastKind) {
-        if (kind !== 'none') live.announce(kind === 'solar' ? 'Solar eclipse.' : 'Lunar eclipse.');
+        /* an eclipse is said in Phases only: the Tides view has none to show */
+        if (kind !== 'none' && state.view !== 'tides') live.announce(kind === 'solar' ? 'Solar eclipse.' : 'Lunar eclipse.');
         lastKind = kind;
       }
     }
@@ -488,13 +694,18 @@
     solar: { e: 0, nu: 5, tilted: true, say: 'Solar eclipse setup.' },
     lunar: { e: 180, nu: 170, tilted: true, say: 'Lunar eclipse setup.' },
     tilt: { e: 0, nu: 90, tilted: true, say: 'New moon, with the node line at right angles to the Sun’s line.' },
+    spring: { e: 180, nu: 90, tilted: true, view: 'tides', say: 'Tides: the Moon is full.' },
+    neap: { e: 90, nu: 90, tilted: true, view: 'tides', say: 'Tides: the Moon is at first quarter.' },
+    phasesview: { e: 90, nu: 90, tilted: true, view: 'phases', say: 'Phases view. First quarter.' },
     flat: { e: 0, nu: 90, tilted: false, say: 'If the orbit were flat, every new moon and full moon would be an eclipse. The real orbit is tilted, so this does not happen every month: eclipses come only a few times a year.' }
   };
   function preset(id) {
     var p = PRESETS[id];
     if (!p) return;
     loop.pause('user');
-    apply(setup({ e: p.e, nu: p.nu, tilted: p.tilted }));
+    /* the eclipse setups are Phases; the two tides setups open Tides, Back to Phases closes it; the four phases keep the view chosen */
+    var view = p.view || (/^(solar|lunar|tilt|flat)$/.test(id) ? 'phases' : state.view);   // the two Tides presets and Back to Phases say their own
+    apply(setup({ e: p.e, nu: p.nu, tilted: p.tilted, view: view }));
     live.announce(p.say + ' ' + (id === 'flat' ? '' : describe()));
   }
   $('preset').addEventListener('change', function () { preset(this.value); this.value = ''; });
@@ -513,26 +724,49 @@
       { id: 'eclipse', question: 'The Moon passes between the Sun and Earth every month, at new moon. Is there a solar eclipse every month?',
         choices: [{ id: 'yes', label: 'Yes, every month' }, { id: 'no', label: 'No, never' }, { id: 'some', label: 'Only in some months' }],
         answer: 'some',
-        explain: 'The Moon’s orbit is tilted about 5 degrees, so most months the new moon passes above or below the Sun as seen from Earth. A solar eclipse happens only when a new moon comes near a node, where the orbit crosses the Earth-Sun plane. On screen now the nodes are a quarter-turn from the Sun, so this new moon passes about 5 degrees below the Sun: no eclipse this month.' }
+        explain: 'The Moon’s orbit is tilted about 5 degrees, so most months the new moon passes above or below the Sun as seen from Earth. A solar eclipse happens only when a new moon comes near a node, where the orbit crosses the Earth-Sun plane. On screen now the nodes are a quarter-turn from the Sun, so this new moon passes about 5 degrees below the Sun: no eclipse this month.' },
+      /* the two Tides questions (asked only with Tides chosen): the label is the answer, so it is veiled until the reveal */
+      { id: 'tspring', question: 'The Moon is full. Are the tides spring tides or neap tides?',
+        choices: [{ id: 'spring', label: 'Spring tides' }, { id: 'neap', label: 'Neap tides' }, { id: 'season', label: 'It depends on the season' }],
+        answer: 'spring',
+        explain: 'At full moon the Sun’s and the Moon’s water bulges line up and add: the highest highs, the lowest lows, the biggest range. That is a spring tide, and it has nothing to do with the season.' },
+      { id: 'tneap', question: 'The Moon is at first quarter. Are the tides spring tides or neap tides?',
+        choices: [{ id: 'spring', label: 'Spring tides' }, { id: 'neap', label: 'Neap tides' }, { id: 'season', label: 'It depends on the season' }],
+        answer: 'neap',
+        explain: 'At first quarter the Moon’s bulge and the Sun’s bulge are at right angles and work against each other, so the range between high and low is the smallest. That is a neap tide.' }
     ],
-    hide: [skyG, sideG, outs.el],
+    hide: [skyG, sideG, tideLabelG, outs.el],
     loop: loop,
     announcer: live,
     onShow: function (prompt) {
-      if (prompt.id === 'side') apply(setup({ e: 90, south: false }));
-      else if (prompt.id === 'eclipse') apply(setup({ e: 0, nu: 90, tilted: true }));
+      if (prompt.id === 'side') apply(setup({ e: 90, south: false, view: 'phases' }));
+      else if (prompt.id === 'eclipse') apply(setup({ e: 0, nu: 90, tilted: true, view: 'phases' }));
+      else if (prompt.id === 'tspring') apply(setup({ e: 180, view: 'tides' }));
+      else if (prompt.id === 'tneap') apply(setup({ e: 90, view: 'tides' }));
     },
     onReveal: function (res) {
       if (res.prompt === 'rise') apply(setup({ e: 180 }));
+      else if (res.prompt === 'tspring') apply(setup({ e: 180, view: 'tides' }));
+      else if (res.prompt === 'tneap') apply(setup({ e: 90, view: 'tides' }));
     }
   });
   panelEl.insertBefore(gate.el, panel.el);
-  function ask() { if (gate.open === null || gate.revealed) gate.next(); }
+  /* The next question for the view chosen: three about the Phases, two about the Tides, then the teacher's own. With Phases
+     chosen the order is the one it always was. */
+  var PHASE_ASKS = ['side', 'rise', 'eclipse'], TIDE_ASKS = ['tspring', 'tneap'], askedIn = { phases: -1, tides: -1 };
+  function ask() {
+    if (!(gate.open === null || gate.revealed)) return;
+    var ids = (state.view === 'tides' ? TIDE_ASKS : PHASE_ASKS).slice();
+    if (gate.custom()) ids.push('custom');
+    var at = (askedIn[state.view] + 1) % ids.length;
+    askedIn[state.view] = at;
+    gate.show(ids[at]);
+  }
   $('ask').addEventListener('click', ask);
 
   /* ── snapshot: a PNG of the picture, the readouts as its caption ── */
   $('shot').addEventListener('click', function () {
-    var name = 'moon-' + M.phaseName(state.e).toLowerCase().replace(/\s+/g, '-') + '-' + Math.round(state.e);
+    var name = (state.view === 'tides' ? 'moon-tides-' : 'moon-') + M.phaseName(state.e).toLowerCase().replace(/\s+/g, '-') + '-' + Math.round(state.e);
     SimKit.snapshot.save(svg, { filename: name, caption: describe(), announcer: live })
       .catch(function (err) { live.announce(err.message, { assertive: true }); });
   });
@@ -541,7 +775,11 @@
   var note = $('shareNote');
   var link = window.simState = SimKit.state({
     tool: 'moon-phases',
-    get: function () { return { e: Math.round(state.e) % 360, nu: Math.round(state.nu), tilted: state.tilted, south: state.south }; },
+    get: function () {
+      var v = { e: Math.round(state.e) % 360, nu: Math.round(state.nu), tilted: state.tilted, south: state.south };
+      if (state.view === 'tides') v.view = 'tides';   // Phases adds nothing to the link, so an old link and a new Phases link are the same
+      return v;
+    },
     set: function (clean) { loop.pause('user'); apply(clean, 'Opened a shared setup. ' + describe()); },
     validate: function (v) {
       if (typeof v.e !== 'number' || !isFinite(v.e)) return null;
@@ -549,13 +787,14 @@
         e: M.wrap360(Math.round(v.e)) % 360,
         nu: typeof v.nu === 'number' && isFinite(v.nu) ? SimKit.clamp(Math.round(v.nu), 0, 180) : 90,
         tilted: v.tilted !== false,
-        south: v.south === true
+        south: v.south === true,
+        view: v.view === 'tides' ? 'tides' : 'phases'
       };
     },
     title: 'Share this Moon',
     noun: 'this setup',
     filename: 'moon-phases',
-    note: 'The Moon’s position, the node line, the tilt and the observer travel in the link.',
+    note: 'The Moon’s position, the node line, the tilt and the observer travel in the link, and so does the Tides view when it is chosen.',
     onMessage: function (text, isError) {
       note.textContent = text || '';
       note.hidden = !text;
@@ -580,7 +819,7 @@
 
   /* ── print: the observation sheet ── */
   var CIRCLE_DAYS = [0, 45, 90, 135, 180, 225, 270, 315];
-  function buildSheet() {
+  function buildPhasesSheet() {
     var e = state.e;
     var sheet = SimKit.observationSheet({
       title: 'Moon phase observation sheet',
@@ -616,7 +855,115 @@
     sheet.insertBefore(box, firstPrompt);
     return sheet;
   }
+  /* ── the Tides sheet: the day's graph to read, a table to fill, and the key on a page of its own ── */
+  var SG = { x0: 58, x1: 622, top: 30, bot: 252, mid: 141, perM: 69.4 };   // the paper graph's frame, in its own 640 by 300 units
+  function sgx(t) { return SG.x0 + (SG.x1 - SG.x0) * (t - D0) / 24; }
+  function sgy(h) { return SG.mid - SG.perM * h; }
+  function sgEl(name, attrs, parent, text) {
+    var n = el(name, attrs, parent, text);
+    return n;
+  }
+  /* The day's graph in black on white, every attribute written on the node (it is printed and never styled by the page). */
+  function sheetGraph(day, e, marked) {
+    var box = document.createElement('div');
+    box.className = 'mp-sheetgraph';
+    var g = sgEl('svg', { viewBox: '0 0 640 300', role: 'img', 'aria-label': 'Graph of the height of the water at Gull Harbor over one day from 3 a.m. to 3 a.m., from about 1.5 meters below the middle to 1.5 above' }, box);
+    var txt = { 'font-family': 'system-ui, Arial, sans-serif', 'font-size': 15, fill: '#000' };
+    function text(x, y, str, extra) { sgEl('text', Object.assign({ x: x, y: y }, txt, extra || {}), g, str); }
+    text(4, 16, 'One day at Gull Harbor: height of the water, in meters', { 'font-weight': 700 });
+    for (var h = D0; h <= D0 + 24; h++) sgEl('line', { x1: sgx(h), y1: SG.top, x2: sgx(h), y2: SG.bot, stroke: (h - D0) % 6 === 0 ? '#777' : '#ccc', 'stroke-width': (h - D0) % 6 === 0 ? 1.2 : 0.8 }, g);
+    for (var m = -1.5; m <= 1.5001; m += 0.5) {
+      sgEl('line', { x1: SG.x0, y1: sgy(m), x2: SG.x1, y2: sgy(m), stroke: m === 0 ? '#555' : '#ccc', 'stroke-width': m === 0 ? 1.5 : 0.8, 'stroke-dasharray': m === 0 ? '6 4' : '' }, g);
+      text(SG.x0 - 6, sgy(m) + 5, (m < 0 ? '\u2212' : '') + Math.abs(m).toFixed(1), { 'text-anchor': 'end' });
+    }
+    for (var t = D0; t <= D0 + 24; t += 3) text(t === D0 + 24 ? 638 : sgx(t), SG.bot + 20, M.clockShort(t), { 'text-anchor': t === D0 + 24 ? 'end' : 'middle' });   // the last one ends inside the picture in a wide font
+    text((SG.x0 + SG.x1) / 2, SG.bot + 42, 'time of day (after midnight on the right)', { 'text-anchor': 'middle' });
+    sgEl('path', { d: 'M' + SG.x0 + ' ' + SG.top + ' L' + SG.x0 + ' ' + SG.bot + ' L' + SG.x1 + ' ' + SG.bot, fill: 'none', stroke: '#000', 'stroke-width': 2 }, g);
+    function curve(fn, attrs) {
+      var pts = [];
+      for (var t2 = D0; t2 <= D0 + 24.0001; t2 += 0.25) pts.push(f(sgx(t2)) + ' ' + f(sgy(fn(t2))));
+      sgEl('path', Object.assign({ d: 'M' + pts.join(' L'), fill: 'none', stroke: '#000' }, attrs), g);
+    }
+    curve(function (t2) { return M.tideHeight(t2, e); }, { 'stroke-width': 3.2, 'stroke-linejoin': 'round' });
+    if (marked) {
+      day.highs.forEach(function (p) { sgEl('circle', { cx: f(sgx(p.t)), cy: f(sgy(p.h)), r: 5.5, fill: '#000', stroke: '#000', 'stroke-width': 2 }, g); });
+      day.lows.forEach(function (p) { sgEl('circle', { cx: f(sgx(p.t)), cy: f(sgy(p.h)), r: 5.5, fill: '#fff', stroke: '#000', 'stroke-width': 2 }, g); });
+    }
+    return box;
+  }
+  function buildTidesSheet() {
+    var e = state.e, day = M.tideDay(e);
+    var sheet = SimKit.observationSheet({
+      title: 'Tides observation sheet',
+      learningGoal: 'Explain why there are two high tides and two low tides in a day, and why the range between high and low changes with the Moon\u2019s phase.',
+      setup: [
+        { label: 'Moon position', value: Math.round(e) % 360 + '\u00b0 round the orbit from the Sun, ' + M.phaseName(e) + ', at noon' },
+        { label: 'The harbor', value: 'Gull Harbor is invented; real tides depend on the coast, so real times differ.' }
+      ],
+      prompts: [
+        { label: 'My prediction: spring tides, neap tides or in between? (circle one)', lines: 1 },
+        { label: 'The range from the highest high to the lowest low is about ______ meters.', lines: 0 },
+        { label: 'Why is the range big or small on this day? Use the Sun, the Moon and the water bulges in your answer.', lines: 2 }
+      ],
+      tables: [{
+        caption: 'Read the graph to the nearest quarter hour. Some days have only three of the four: a curve cut off by the edge of the graph is not a tide.',
+        cols: ['Tide', 'Time of day', 'Height (m)'],
+        rows: [['High tide'], ['High tide'], ['Low tide'], ['Low tide']]
+      }],
+      vocab: ['tide', 'high tide', 'low tide', 'range', 'bulge', 'spring tide', 'neap tide']
+    });
+    var box = document.createElement('section');
+    box.className = 'mp-tidegraph';
+    box.appendChild(sheetGraph(day, e, false));
+    sheet.insertBefore(box, sheet.querySelector('.sim-sheet-prompt'));
+    sheet.className += ' sim-sheet-tight';
+    /* the key: its own page, so the teacher can print the first page alone */
+    var key = document.createElement('section');
+    key.className = 'mp-key';
+    var h1 = document.createElement('h1'); h1.className = 'sim-sheet-title'; h1.textContent = 'Tides observation sheet: answer key'; key.appendChild(h1);
+    var who = document.createElement('p'); who.className = 'sim-sheet-goal';
+    who.textContent = 'Teacher copy. Moon position ' + Math.round(e) % 360 + '\u00b0 (' + M.phaseName(e) + '). Gull Harbor is invented; the tides come from a simple model with no coastline.';
+    key.appendChild(who);
+    key.appendChild(sheetGraph(day, e, true));
+    var tb = document.createElement('table'); tb.className = 'sim-sheet-table sim-sheet-data';
+    var cap = document.createElement('caption'); cap.textContent = 'The day\u2019s tides (filled dots are high tides, open dots are low tides)'; tb.appendChild(cap);
+    var hd = document.createElement('tr'); ['Tide', 'Time of day', 'Height (m)'].forEach(function (c) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = c; hd.appendChild(th); });
+    var thead = document.createElement('thead'); thead.appendChild(hd); tb.appendChild(thead);
+    var body = document.createElement('tbody');
+    day.highs.map(function (p) { return ['High tide', p]; }).concat(day.lows.map(function (p) { return ['Low tide', p]; })).sort(function (a, b) { return a[1].min - b[1].min; }).forEach(function (r) {
+      var tr = document.createElement('tr');
+      [r[0], M.clockOf(r[1].t) + (r[1].t > 24 ? ', after midnight' : ''), M.meters(r[1].h)].forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+      body.appendChild(tr);
+    });
+    tb.appendChild(body); key.appendChild(tb);
+    [['The answer: ', day.label + '. The range from the highest high to the lowest low is ' + (day.range === null ? '' : M.meters(day.range)) + '.'],
+      ['In words: ', M.tideKindWords(e)],
+      ['Why is the range big or small? ', M.tideWhy(e)],
+      ['Why two high tides? ', 'Earth turns once a day through both bulges, one on the Moon\u2019s side and one on the far side, so the harbor passes a high tide, a low tide, a high tide and a low tide.'],
+      ['Highs and lows: ', ['high', 'low'].map(function (w) { var t = M.tideTimesWords(day, w); return (w === 'high' ? 'High: ' : 'Low: ') + t + (/\.$/.test(t) ? '' : '.'); }).join(' ')],
+      ['The bulges: ', 'Water bulges on both sides of Earth, one facing the Moon and one on the far side, because the Moon\u2019s pull is stronger on the near side and weaker on the far side than at the middle of Earth, which stretches the water both ways. The Sun does the same, with a smaller bulge. The two add. The drawing exaggerates the bulges.'],
+      ['Each day: ', 'On average high tide comes about 50 minutes later each day, because the Moon rises later too.']].forEach(function (r) {
+      var p = document.createElement('p'); p.className = 'sim-sheet-goal';
+      var b = document.createElement('strong'); b.textContent = r[0]; p.appendChild(b);
+      p.appendChild(document.createTextNode(r[1]));
+      key.appendChild(p);
+    });
+    sheet.appendChild(key);
+    return sheet;
+  }
+  function buildSheet() { return state.view === 'tides' ? buildTidesSheet() : buildPhasesSheet(); }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02) ── */
+  window.phone = SimKit.remote({
+    title: 'Moon Phases and Eclipses', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), ask: $('ask') },
+    preset: $('preset'),
+    outs: outs, show: ['phase', 'lit', 'deg', 'day', 'up', 'eclipse'],
+    reset: false   // the board has no Reset: a setup is the way back
+    /* The View reaches the phone through "Start from": the two Tides presets open Tides and "Phases view" goes back, so the
+       pad keeps the five commands every sim's remote has (a View command of its own made the shared suite red). */
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
@@ -625,12 +972,13 @@
       p: ask,
       n: function () { moveTo(0); },
       q: function () { moveTo(90); },
-      u: function () { moveTo(180); }
+      u: function () { moveTo(180); },
+      t: function () { setView(state.view === 'tides' ? 'phases' : 'tides'); }   // the View select is at the top of the column
     }
   });
 
   /* for the suite */
-  window.mp = { state: state, apply: apply, preset: preset, draw: draw };
+  window.mp = { state: state, apply: apply, preset: preset, draw: draw, ask: ask, setView: setView };
 
   apply(state);
   showSpeed();

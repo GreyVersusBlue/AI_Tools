@@ -112,6 +112,110 @@ function check(W) {
 
   // the ranges are the spec's
   eq(W.RANGES, { A: { min: 0.5, max: 3, step: 0.1, value: 1.5 }, f: { min: 0.25, max: 2, step: 0.05, value: 0.5 }, lambda: { min: 0.5, max: 4, step: 0.1, value: 2 } }, 'the slider ranges and defaults');
+
+  // ── the scenes (WS17 part 1, AI-496): tested against first principles, not against themselves ──
+  const L = W.STRING.L, P = W.PULSES;
+  const xs = []; for (let x = 0; x <= L + 1e-9; x += 0.1) xs.push(x);
+  const wave2 = (f, x, t, v, h = 1e-3) => ((f(x, t + h) - 2 * f(x, t) + f(x, t - h)) / (h * h)) - v * v * ((f(x + h, t) - 2 * f(x, t) + f(x - h, t)) / (h * h));
+  // two pulses: the curve is the exact sum, at every point and time, whatever the two sizes
+  let sumErr = 0, linErr = 0;
+  for (const [a1, a2] of [[1.5, 1.5], [1.5, -1.5], [2, -1], [-2.5, 0.5], [0, 1], [1, 0]]) {
+    for (let t = 0; t <= 6.4; t += 0.13) for (const x of xs) {
+      const p = W.pulsePartsAt(x, t, a1, a2);
+      const ra = a1 * Math.exp(-(((x - P.xL - 1.5 * t) / 0.45) ** 2)), rb = a2 * Math.exp(-(((x - P.xR + 1.5 * t) / 0.45) ** 2));
+      sumErr = Math.max(sumErr, Math.abs(p.sum - (ra + rb)), Math.abs(p.a - ra), Math.abs(p.b - rb));
+      linErr = Math.max(linErr, Math.abs(W.pulsesSum(x, t, a1, a2) - (W.pulsesSum(x, t, a1, 0) + W.pulsesSum(x, t, 0, a2))));
+    }
+  }
+  ok(sumErr < 1e-12, 'the pulses curve is the sum of the two pulses at every point and time: ' + sumErr);
+  ok(linErr < 1e-12, 'superposition is linear: the sum of (a1, a2) is the sum of (a1, 0) and (0, a2): ' + linErr);
+  ok(near(W.pulsesMeetTime(), 3.2, 1e-12) && near(W.pulsesMeetX(), 3, 1e-12) && near(W.pulsesMeetTime() * 2, P.run, 1e-12), 'the pulses meet at 3.2 s at 3 m, half way through the 6.4 s run');
+  const tm = W.pulsesMeetTime();
+  ok(near(W.pulsesSum(3, tm, 1.5, 1.5), 3, 1e-12), 'crest + crest: 3.0 where they meet (twice one crest)');
+  ok(near(W.pulsesSum(3, tm, 1.5, -1.5), 0, 1e-12) && xs.every(x => Math.abs(W.pulsesSum(x, tm, 1.5, -1.5)) < 1e-12), 'crest + equal trough: flat everywhere at the meeting moment');
+  ok(near(W.pulsesSum(3, tm, 2, -1), 1, 1e-12), 'unequal: 2 + (-1) = 1 where they meet');
+  ok(W.pulsesFlatNow(tm, 1.5, -1.5) && !W.pulsesFlatNow(tm, 2, -1) && !W.pulsesFlatNow(tm, 1.5, 1.5) && !W.pulsesFlatNow(0, 1.5, -1.5) && !W.pulsesFlatNow(tm + 0.5, 1.5, -1.5), 'flat only at the moment an equal crest and trough overlap');
+  ok(W.pulsesFlatNow(tm - 0.005, 1.5, -1.5), 'and a hair either side still counts as flat');
+  ok(W.pulsesOverlap(tm + 0.3, 1.5, -1.5) && !W.pulsesFlatNow(tm + 0.3, 1.5, -1.5), 'a third of a second later they still overlap but it is not flat');
+  ok(!W.pulsesOverlap(0, 1.5, 1.5) && W.pulsesOverlap(tm, 1.5, 1.5) && !W.pulsesOverlap(tm, 0, 1.5) && !W.pulsesOverlap(P.run, 2, 2) && W.pulsesOverlap(tm - 0.4, 2, -1), 'the pulses overlap around the meeting and not at the start or the end');
+  eq([W.pulsesKind(1.5, 1.5), W.pulsesKind(1.5, -1.5), W.pulsesKind(2, -1), W.pulsesKind(-1, -2), W.pulsesKind(0, 1), W.pulsesKind(0, 0)], ['crest-crest-equal', 'crest-trough-equal', 'crest-trough', 'trough-trough', 'one', 'none'], 'pulsesKind names the meeting');
+  // after passing, each has its old shape, size and speed: the left pulse alone, late, is the early one moved on by v t
+  let passErr = 0;
+  for (const x of xs) {
+    const early = W.pulsePartsAt(x, 0, 1.5, -1).a, late = W.pulsePartsAt(x + 1.5 * 2.5, 2.5, 1.5, -1).a;
+    passErr = Math.max(passErr, Math.abs(early - late));
+    const e2 = W.pulsePartsAt(x, 0, 1.5, -1).b, l2 = W.pulsePartsAt(x - 1.5 * 2.5, 2.5, 1.5, -1).b;
+    passErr = Math.max(passErr, Math.abs(e2 - l2));
+  }
+  ok(passErr < 1e-12, 'each pulse alone is the same shape, size and speed before and after the meeting: ' + passErr);
+  { // well after: the string shows the right pulse's size at its own place (nothing was lost or changed)
+    const xa = P.xL + 1.5 * P.run, xb = P.xR - 1.5 * P.run;
+    const t2 = W.pulsesMeetTime() + 1.2, a = P.xL + 1.5 * t2, b = P.xR - 1.5 * t2;
+    ok(near(W.pulsesSum(a, t2, 2, -1), 2, 1e-3) && near(W.pulsesSum(b, t2, 2, -1), -1, 1e-3), 'after passing: the string is 2 where the left pulse is and -1 where the right is: ' + W.pulsesSum(a, t2, 2, -1).toFixed(4) + ', ' + W.pulsesSum(b, t2, 2, -1).toFixed(4));
+    ok(xa > L + 1 && xb < -1, 'and by the end of the run both have left the picture, and at its start they are outside it');
+    ok(Math.abs(W.pulsesSum(0, 0, 2, 2)) < 1e-3 && Math.abs(W.pulsesSum(L, 0, 2, 2)) < 1e-3 && Math.abs(W.pulsesSum(0, P.run, 2, 2)) < 1e-3 && Math.abs(W.pulsesSum(L, P.run, 2, 2)) < 1e-3, 'so the string at the picture\'s edges is flat at the start and the end of the run: a wrap does not jump');
+  }
+  // the wall string is periodic for ever: any number of runs on gives the same string (the images reach only three runs)
+  { let worstRun = 0;
+    for (const k of [1, 3, 4, 10, 1000, 1e6]) for (let t = 0; t < 4; t += 0.37) for (const x of xs) worstRun = Math.max(worstRun, Math.abs(W.wallPulse(x, t + 4 * k, 1.5) - W.wallPulse(x, t, 1.5)));
+    ok(worstRun < 1e-6, 'the wall pulse is the same after 1, 3, 4, 10, 1000 and a million runs: ' + worstRun);
+    ok(Math.max(...xs.map(x => Math.abs(W.wallPulse(x, 4 * 1000 + 1.1, 1.5)))) > 1.3, 'and is still a full-size pulse after 1000 runs'); }
+  // each pulse obeys the wave equation with its own speed (finite differences)
+  let weqErr = 0;
+  for (const t of [0.3, 0.9, 1.7]) for (const x of [1.4, 2.2, 3.1, 4.4]) weqErr = Math.max(weqErr, Math.abs(wave2((xx, tt) => W.pulsesSum(xx, tt, 1.5, -2), x, t, 1.5)));
+  ok(weqErr < 5e-3, 'the sum of the pulses satisfies y_tt = v^2 y_xx at v = 1.5: ' + weqErr);
+  eq([P.v, P.run], [1.5, 6.4], 'pulse speed 1.5 m/s, a run of 6.4 s');
+  // the wall: fixed ends never move; the pulse comes back upside down; the wave equation holds; period 2L/v
+  let endErr = 0;
+  for (let t = 0; t <= 8; t += 0.07) { endErr = Math.max(endErr, Math.abs(W.wallPulse(0, t, 1.5)), Math.abs(W.wallPulse(L, t, 1.5)), Math.abs(W.wallPulse(0, t, -2)), Math.abs(W.wallPulse(L, t, -2))); }
+  ok(endErr < 1e-12, 'the wall points never move: ' + endErr);
+  ok(near(W.wallPeriod(), 4, 1e-12), 'the wall period 2 L / v = 4 s');
+  let perErr = 0;
+  for (let t = 0; t < 4; t += 0.31) for (const x of xs) perErr = Math.max(perErr, Math.abs(W.wallPulse(x, t, 1.5) - W.wallPulse(x, t + 4, 1.5)));
+  ok(perErr < 1e-12, 'after 2 L / v the string is as it was: ' + perErr);
+  { // the incident crest (at 1.2 + 3 t) and its upside-down return: the same size and shape, mirrored through the wall
+    const tb = (L - 1.2) / 3;               // the crest reaches the wall
+    const before = W.wallPulse(L - 1.0, tb - 1 / 3, 1.5), after = W.wallPulse(L - 1.0, tb + 1 / 3, 1.5);
+    ok(near(before, 1.5, 1e-3), 'a crest is 1 m short of the wall, a third of a second before it arrives: ' + before.toFixed(4));
+    ok(near(after, -before, 1e-9), 'and the trough 1 m back from the wall a third of a second after has exactly the opposite height: ' + after.toFixed(4));
+    ok(Math.abs(W.wallPulse(L - 0.5, tb, 1.5)) < 1e-6 && Math.abs(W.wallPulse(L, tb, 1.5)) < 1e-12, 'at the moment the crest reaches the wall the string beside it is flat (the crest and its upside-down image cancel) and the wall point is at 0');
+    ok(W.wallPulse(L - 1.0, tb + 1 / 3, -1.5) > 1.4, 'a trough sent in comes back a crest');
+  }
+  let weq2 = 0;
+  for (const t of [0.3, 1.1, 1.67, 2.9, 3.7]) for (const x of [0.4, 1.3, 2.2, 5.1, 5.7]) weq2 = Math.max(weq2, Math.abs(wave2((xx, tt) => W.wallPulse(xx, tt, 1.5), x, t, 3)));
+  ok(weq2 < 2e-2, 'the wall pulse satisfies y_tt = v^2 y_xx at v = 3: ' + weq2);
+  // standing waves: nodes, antinodes, wavelength 2L/n, frequency n f1, f x lambda = v
+  for (let n = 1; n <= 4; n++) {
+    const h = W.harmonic(n);
+    ok(near(h.lambda, 2 * L / n, 1e-12) && near(h.f, n * 0.25, 1e-12) && near(h.f * h.lambda, 3, 1e-12) && near(h.T * h.f, 1, 1e-12), `harmonic ${n}: wavelength 2L/n, f = n f1 (${h.f}), f x lambda = 3 m/s`);
+    eq([h.loops, h.nodeCount, h.antinodeCount, h.nodes.length, h.antinodes.length], [n, n + 1, n, n + 1, n], `harmonic ${n}: ${n} loops, ${n + 1} nodes, ${n} antinodes`);
+    ok(near(h.nodes[0], 0, 1e-12) && near(h.nodes[n], L, 1e-12), `harmonic ${n}: nodes at both ends`);
+    let still = 0, closed = 0, bounds = 0;
+    for (let c = 0; c < 1; c += 0.0625) {
+      h.nodes.forEach(x => { still = Math.max(still, Math.abs(W.standingAtCycles(x, c, n, 1.5))); });
+      for (const x of xs) { closed = Math.max(closed, Math.abs(W.standingAtCycles(x, c, n, 1.5) - 2 * 1.5 * Math.sin(n * Math.PI * x / L) * Math.cos(2 * Math.PI * c))); bounds = Math.max(bounds, Math.abs(W.standingAtCycles(x, c, n, 1.5)) - W.standingEnvelope(x, n, 1.5)); }
+    }
+    ok(still < 1e-12, `harmonic ${n}: every node stays still at every moment: ${still}`);
+    ok(closed < 1e-12, `harmonic ${n}: the sum of the two travelling waves is 2A sin(n pi x / L) cos(2 pi f t): ${closed}`);
+    ok(bounds < 1e-12, `harmonic ${n}: the string is never beyond its envelope`);
+    h.antinodes.forEach(x => ok(near(W.standingEnvelope(x, n, 1.5), 3, 1e-12) && near(Math.abs(W.standingAtCycles(x, 0, n, 1.5)), 3, 1e-12), `harmonic ${n}: an antinode at ${x} swings by 2A = 3`));
+    // the two travelling waves each have amplitude A and the sum is exactly right + left, with the right one going right
+    const q = W.standingPartsAtCycles(1.1, 0.2, n, 1.5);
+    ok(near(q.sum, q.right + q.left, 1e-15) && Math.max(Math.abs(q.right), Math.abs(q.left)) <= 1.5 + 1e-12, `harmonic ${n}: the sum is right + left, each no more than A`);
+    const k = n * Math.PI / L, vph = 3;   // a crest of `right` moves right at v: right(x + v dt, t + dt) = right(x, t)
+    const r0 = W.standingPartsAtCycles(1.1, 0.2, n, 1.5).right, r1 = W.standingPartsAtCycles(1.1 + vph * 0.05, 0.2 + h.f * 0.05, n, 1.5).right;
+    ok(near(r0, r1, 1e-9), `harmonic ${n}: the right-going part moves right at v`);
+    const l0 = W.standingPartsAtCycles(1.1, 0.2, n, 1.5).left, l1 = W.standingPartsAtCycles(1.1 - vph * 0.05, 0.2 + h.f * 0.05, n, 1.5).left;
+    ok(near(l0, l1, 1e-9), `harmonic ${n}: the left-going part moves left at v (k = ${k.toFixed(3)})`);
+    let w3 = 0;
+    for (const t of [0.2, 0.7]) for (const x of [0.5, 1.7, 3.3, 5.2]) w3 = Math.max(w3, Math.abs(wave2((xx, tt) => W.standingAtCycles(xx, tt * h.f, n, 1.5), x, t, 3, 1e-3)));
+    ok(w3 < 5e-2, `harmonic ${n}: satisfies y_tt = v^2 y_xx: ${w3}`);
+  }
+  eq([W.harmonic(1).f, W.harmonic(2).f / W.harmonic(1).f, W.harmonic(3).f / W.harmonic(1).f, W.harmonic(4).f / W.harmonic(1).f], [0.25, 2, 3, 4], 'frequency is n times the first');
+  eq([W.sceneSeconds('pulses'), W.sceneSeconds('wall', 'pulse', 1), W.sceneSeconds('wall', 'standing', 2), W.sceneSeconds('wall', 'standing', 4), W.sceneSeconds('travelling')], [6.4, 4, 2, 1, 0], 'one run of each scene');
+  eq([W.SCENES, W.HARMONICS.min, W.HARMONICS.max], [['travelling', 'pulses', 'wall'], 1, 4], 'three scenes; harmonics 1 to 4 only');
+  // the travelling wave is untouched by all of this
+  ok(near(W.displacement(0, 0.5, 1, 0.5, 4), -1, 1e-9), 'the travelling wave is as it was');
   return bad;
 }
 
@@ -129,7 +233,20 @@ const MUTANTS = [
   ['the pitch is not scaled', s => s.replace('220 * (f / 0.25)', '220 * f')],
   ['linked does not stop at the end', s => s.replace('if (lambda > R.lambda.max) {', 'if (false) {')],
   ['compressions at phase 0', s => s.replace('c = lambda * (frac + n + 0.5)', 'c = lambda * (frac + n)')],
-  ['period is f', s => s.replace('return 1 / f;', 'return f;')]
+  ['period is f', s => s.replace('return 1 / f;', 'return f;')],
+  ['the pulse sum drops the second pulse', s => s.replace('return { a: a, b: b, sum: a + b };', 'return { a: a, b: b, sum: a };')],
+  ['the left pulse goes right too', s => s.replace('x - PULSES.xR + PULSES.v * t', 'x - PULSES.xR - PULSES.v * t')],
+  ['the pulse speed is 3', s => s.replace('var PULSES = { v: 1.5,', 'var PULSES = { v: 3,')],
+  ['the wall does not turn the pulse over', s => s.replace('- gauss(-x - v * t + 2 * k * L - WALL.x0, WALL.w)', '+ gauss(-x - v * t + 2 * k * L - WALL.x0, WALL.w)')],
+  ['a wall that lets the end move', s => s.replace('2 * k * L - WALL.x0, WALL.w);\n    }\n    return amp * y;', '2 * k * L - WALL.x0, WALL.w) * 0.9;\n    }\n    return amp * y;')],
+  ['the standing wave has one travelling part', s => s.replace('sum: right + left', 'sum: 2 * right')],
+  ['the nodes are every half n', s => s.replace('nodes.push(i * L / n)', 'nodes.push(i * L / (n + 1))')],
+  ['the antinodes are at the nodes', s => s.replace('anti.push((i + 0.5) * L / n)', 'anti.push(i * L / n)')],
+  ['the frequency is the same for every n', s => s.replace('var f = n * v / (2 * L);', 'var f = v / (2 * L);')],
+  ['the wavelength is L over n', s => s.replace('lambda: 2 * L / n,', 'lambda: L / n,')],
+  ['the wave moves the wrong way in the standing parts', s => s.replace('A * Math.sin(k * x - wt), left', 'A * Math.sin(k * x + wt), left')],
+  ['the wall pulse is not taken modulo its period', s => s.replace('t = t - per * Math.floor(t / per);', '')],
+  ['flat is declared at any moment', s => s.replace('< 0.05 * Math.max', '< 5 * Math.max')]
 ];
 for (const [name, fn] of MUTANTS) {
   const got = check(load(fn));

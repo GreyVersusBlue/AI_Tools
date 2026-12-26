@@ -204,6 +204,7 @@
       </div>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/grouping.js"></script>
@@ -216,6 +217,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="natural-selection/ns-model.js"></script>
 <script>
@@ -1066,6 +1071,21 @@
     SimKit.snapshot.save($('stage'), { filename: name, width: 900,
       caption: describe(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02) ── */
+  window.phone = SimKit.remote({
+    title: 'Natural Selection', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    preset: $('preset'),
+    /* two examples, one pad: the readouts of the one on the board (no element named: a question hides both sets) */
+    readouts: [
+      { label: 'Generation', get: function () { return finches() ? fouts.text('fgen') : outs.text('gen'); } },
+      { label: 'Phase', get: function () { return finches() ? fouts.text('fphase') : outs.text('phase'); } },
+      { label: 'Dark moths, or mean beak depth', get: function () { return finches() ? fouts.text('fmean') : outs.text('dark'); } },
+      { label: 'Survived to breed', get: function () { return finches() ? fouts.text('fsurv') : outs.text('survived'); } },
+      { label: 'Bark, or seeds', get: function () { return finches() ? fouts.text('fseeds') : outs.text('bark'); } }
+    ]
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

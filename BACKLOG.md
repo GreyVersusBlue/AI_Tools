@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 163) | `a11y.css` 161 · `sw-register.js` 161 · `a11y.js` 160 · `ink-paper.css` 152 · `base.css` 146 · `print-area.css` 106 · `qr-draw.js` 104 · `print-kit.css` 103 · `print-kit.js` 103 · `stage.js` 99 · `state-link.js` 98 · `share.js` 94 · `store.js` 74 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `webrtc-pair.js` 20 · `school-day.js` 17 · `remote.js` 16 · `remote-channel.js` 15 · `grouping.js` 14 · `sample-data.js` 14 · `projector-remote.js` 12 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 104 · `print-kit.js` 104 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -9595,6 +9595,35 @@ five tools.
 
 #### Major Features
 
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; (b) and (c) are open).** The readers
+  are built and tested but nothing calls them yet: `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)`
+  and `collect(ctx, who)` in `_shared/student-snapshot.js` (`ctx = { read(key), today, range }`, `range` null or
+  `{from, to}`; `who = { id, name, rosterName }` as `Roster.getStudents` gives it, never the preferred name;
+  `StudentSnapshot.rangeFor('30d'|'year'|'all', today)` gives the range, and a marked error `{error:'range'}` for a bad
+  kind or date, which the readers refuse). A result is `{ source, tool, label, href, matchedBy, ambiguous, range, note,
+  summary: [[label, value]], columns, rows, total, teacherOnly, followUpsDue? }` of plain strings. **What (b) must do with
+  it:** show `note` whenever it is not '' (nothing found, something held back, a name found but not matched, 123's 200
+  days); print "matched by name" when `matchedBy === 'name'` (the record was found by name, not by an id); print `total`
+  beside the capped rows ("last 10 of 15") and use `columns` for the headings; never put a result with `teacherOnly`
+  (flags: do not cold call, absent) on a sheet a family sees; when `ambiguous` is true `summary`/`rows` hold only what
+  is proved by id (often nothing). A section label sits in each attendance and missing row.
+  **Also for (b):** `noteTeacherOnly` notes (they name a class) stay off a family's sheet. Two classes that are copies of each
+  other (5+ shared names and 80% of the larger) hold the same children, so A/B-day copies are not held back; an advisory
+  drawn from several classes is not a copy and IS held back for contacts: the card should offer the teacher a "show them
+  anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
+  entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
+  `np_rosters` no longer lists.
+  **(b) open:** the card in 006 (student and range pickers, one `<section>` per result with `textContent`, headings linking
+  to `href`, the projector-mode rule A2, the print through PrintKit, `smoke-snapshot.mjs`). It must stay out of
+  `shareableRoster`, the CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
+  with the same wrong-student rules (an id beats a name; a name found but not accepted is said, never zero; two same-name
+  students hold the source back; a roster or orphan elsewhere holding the name under another id holds back name-only data).
+  **Known limits, not detectable from the data:** 123's own `syncStudents` moves the marks of a student who left to a new
+  student of the same name; a typed name (123 `n:`, 124 `s1`, 068) of a child who left, when the roster was then made
+  again and nothing keeps the old id; two children of one name in 068 when no roster any longer holds the name.
+  Part (a) suite: `npm run test:snapshot-readers`.
+  Known limits: a different new child of the same name added to each copy of a class counts as one child (2 of 28,960 random asks); `noteTeacherOnly` covers the whole note, so part (b) prints the 200-day sentence itself.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
   stable id by the eight tools that call `Roster.trackRenames`, and the dependency hint says which
@@ -15069,14 +15098,15 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 *`Tools/102-moon-phases.html`, support in `Tools/moon-phases/`.*
 
-- Wishlist WS16 (not built): a tides view: the Moon's pull as two bulges, spring and neap tides, a day's tide-height graph.
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. The board has no Reset, so the pad has none. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:moon-remote`.
+- **Built — the Tides view (AI-495, v1085, wishlist WS16).** A View choice, Phases or Tides: the water's two bulges, spring and neap tides, one day's graph at an invented harbor from 3 a.m. to 3 a.m., a sheet with its answer key. Suite `smoke-tides.mjs`: see HISTORY. Open: the View row makes the Phases column 60 px taller ("Rise and set" is below the window at 1024x768 fullscreen only); printing while a question is open still prints the key page. The seven tide words have flashcard definitions in `_shared/sim-vocab.js` since v1086 (they were blank in v1085; `sim-vocab.test.mjs` had not been run).
 
 
 ### 103 — Punnett Square Lab
 
 *`Tools/103-punnett-square-lab.html`.*
 
-- Wishlist WS10 (not built): codominance and multiple alleles (ABO), X-linked traits with offspring shown by sex, and a pedigree view.
+- Wishlist WS10 shipped (AI-492, roan cattle, ABO, X-linked color vision, pedigree). Left: the five older sets' tally table is still 9.8 px; "codominance" is not in the shared word box.
 
 
 ### 104 — Cell Explorer
@@ -15158,11 +15188,14 @@ list G28, v673): see HISTORY.*
 
 ### 114 — Wave Explorer
 
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:wave-remote`.
 - **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Beside Flashcards; change amplitude, frequency or wavelength, measure speed, period or relative energy; a new plan in 059.
 
 *`Tools/114-wave-explorer.html`, support in `Tools/wave-explorer/`.*
 
-- Wishlist WS17 (not built): two-source interference and a wall, standing waves with nodes, and an electromagnetic-spectrum strip.
+- **Built — wishlist WS17 part 1 (AI-496, v1078): a Scene choice with Traveling (unchanged), Two pulses and Wall (a pulse on a string fixed at both ends, and harmonics 1 to 4 as standing waves). See HISTORY. `npm run test:we-scenes`.**
+- **Sim kit (shared, found by AI-496's check, not changed there):** after a keyboard Reveal, focus falls to the body instead of the answer or the next control; worth a look in `SimKit.predict` (every sim with a Predict panel).
+- Wishlist WS17, parts 2 and 3 (not built): two-source interference (top-down ripples, bands that add and cancel) and an electromagnetic-spectrum strip (`we-spectrum.js`; says sound is not on it). Their controls are not on the page.
 - **Built — the Data button (wishlist WS01 part b, AI-377, v917).** One dot's displacement against time (a scatter; the column is named for the marked dot), through `SimKit.mountData`. `npm run test:we-data-smoke`.
 
 
@@ -15281,6 +15314,16 @@ v722): see HISTORY.*
 - **Not built, by the spec:** the teacher's own sentences (only each tool's built-in rows are drawn; a sentence hidden in a tool stays hidden); a phone remote (WE16 has `projector-remote.js`, nothing here asks for it yet).
 - **Next G11 batch (WF04's rerun):** 087's `FRAME_TOOLS` row for 162 and a `CLICK` line in `smoke-frame.mjs`; the home page's `teach-reading` task (AI-331) does not name 162 yet. Not done here: `FRAME_TOOLS` is G11's only.
 - **Not verified:** a real projector, a real printer, a screen reader (the announcement is pinned as text), `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
+
+### 164 — Trade & Opportunity Cost (PPF)
+
+*`Tools/164-trade-ppf.html`, support in `Tools/trade-ppf/` (`ppf-model.js`, `ppf-presets.js`, `ppf-sheet.js`). Wishlist WH19 built (AI-490, v1072). See HISTORY.*
+
+- **Next G11 batch:** 087's `FRAME_TOOLS` row for 164's board (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Not built, by the spec:** a curved (increasing-cost) frontier, and any view on trade policy.
+- **Small, from the last check (12-25):** with equal costs a good's name with ". " in it ("No. 1 cloth") cuts the Gains caption (`split('. ')` in `stepText`); typed goods read "6 fewer cloth" (no way to know a word that has no plural); the Specialize caption's "making less of one good" could add "than with no trade" if there is room.
+- **Open:** a country far larger than the other fully specializes in the model (the world can end with much less of one good, and the page says so); a "keep making both goods" option would be a design of its own.
+- **Not verified:** a real projector, a real printer, a screen reader (the announcements are pinned as text), `test:brand` and `test:theme` (no per-page filter; full runs are not allowed in a parallel batch).
 
 ### 156 — Function Families Grapher
 
@@ -15548,6 +15591,7 @@ position-time and velocity-time graphs (`fm-graphs.js`) and the acceleration tog
 six presets (two with a timed release), the three predict questions, the `?sim=` share link and the printed observation
 sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:forces-remote`. Wishlist WS02 part (c) is not built: the other fifteen sims each add the same call (opt-in per sim), and a `Tools/<folder>/test/smoke-remote.mjs` on `_sim-remote-suite.mjs`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Not verified — the observation sheet on paper.** One page in the preview and in Chromium's PDF for every preset, light
   and dark, both fonts; nothing printed.
@@ -15580,6 +15624,7 @@ family highlight and key, the nine presets, the worksheet through `SimKit.mountP
 
 ### 144 — Energy Skate Ramp
 
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:ramp-remote`.
 - **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel; change start height, friction, mass or place, measure at the lowest point; a new plan in 059.
 
 *`Tools/144-energy-skate-ramp.html`, support in `Tools/energy-skate-ramp/`. Improvement list S17 (science.md "### S17"), all
@@ -15628,6 +15673,10 @@ to fit one page under DejaVu too, with the axis titles and the card's buttons at
   show), the price control, the two switches and the card in the picker; not the Undo list; Share stays shut while a card
   is face down.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — the High school layer** (AI-488, v1083, wishlist WH16): a switch, off at every open, for consumer and producer
+  surplus, a per-unit tax (revenue, who bears it, deadweight loss), a binding control's deadweight loss and elasticity
+  presets that turn a line about E; each area and number can be hidden; no tax with a price control or a card (said why);
+  nothing stored. `sds-hs-model.test.mjs`, `smoke-supply-demand-hs.mjs`: see HISTORY. Open: in fullscreen 'It started at' is not a row (no room at 1024x768; E1, D1 and S1 on the picture show it); about 24 of 372 sweep states (odd markets, taxes at the largest) still leave an area's label off, its row stands beside the chart. Two of them after one shift only, in the default font: supply right + ceiling 30 (producer surplus $312.50) and supply right + floor 67 (deadweight loss $380.25); a second search on a 6 px grid did not find either a place and doubled the slowest press (100 to 200 ms), so it was not kept.
 
 ### 146 — Natural Selection
 
@@ -15644,6 +15693,7 @@ mutation switch (1 in 100 newborns the other colour, either way, whatever the ba
 by the model, the `?sim=` link (example, seed, settings) and the one-page observation sheet with Preview,
 `npm run test:ns-lesson-smoke` (port 9403): see HISTORY. S10 is complete.*
 
+- **Built — the phone remote (wishlist WS02, AI-491, v1067).** A closed "Phone remote" card under the sim, outside `#simApp` (so never in the fullscreen stage), from `SimKit.remote` on `ProjectorRemote`'s panel: Play / Pause, Step, Reset, Start from (the select's own labels), Ask the next question and Reveal the answer, with the readouts on the phone. Each press is the page's own button. While a question is open the phone shows no readout the board hides and every command but Play / Pause and Reveal is refused, with the reason on the phone. Suite `test:selection-remote`.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 - **Built — the Data button (wishlist WS01 part b, AI-377, v917).** Generation against percent dark moths (or mean beak depth, mm, for finches), a line chart. `npm run test:ns-data-smoke`.
 
@@ -16020,6 +16070,10 @@ to fit one page under DejaVu too, with the axis titles and the card's buttons at
   show), the price control, the two switches and the card in the picker; not the Undo list; Share stays shut while a card
   is face down.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+- **Built — the High school layer** (AI-488, v1083, wishlist WH16): a switch, off at every open, for consumer and producer
+  surplus, a per-unit tax (revenue, who bears it, deadweight loss), a binding control's deadweight loss and elasticity
+  presets that turn a line about E; each area and number can be hidden; no tax with a price control or a card (said why);
+  nothing stored. `sds-hs-model.test.mjs`, `smoke-supply-demand-hs.mjs`: see HISTORY. Open: in fullscreen 'It started at' is not a row (no room at 1024x768; E1, D1 and S1 on the picture show it); about 24 of 372 sweep states (odd markets, taxes at the largest) still leave an area's label off, its row stands beside the chart. Two of them after one shift only, in the default font: supply right + ceiling 30 (producer surplus $312.50) and supply right + floor 67 (deadweight loss $380.25); a second search on a 6 px grid did not find either a place and doubled the slowest press (100 to 200 ms), so it was not kept.
 
 ### 146 — Natural Selection
 

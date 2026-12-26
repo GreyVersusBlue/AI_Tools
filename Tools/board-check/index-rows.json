@@ -2181,11 +2181,11 @@
      "href": "Tools/103-punnett-square-lab.html",
      "tool": "punnett-square",
      "added": "2026-12-04",
-     "tags": "science genetics heredity punnett square genotype phenotype allele dominant recessive incomplete dominance snapdragon pea plant mendel probability ratio dihybrid offspring projector printable",
+     "tags": "science genetics heredity punnett square genotype phenotype allele dominant recessive incomplete dominance codominance roan cattle blood type ABO x-linked color vision pedigree snapdragon pea plant mendel probability ratio dihybrid offspring projector printable",
      "filterTags": "projector printable science",
      "per": "103",
      "name": "Punnett Square Lab",
-     "pitch": "Pick each parent's genotype for one trait or two, have the class predict, then fill the Punnett square and make 1, 20 or 100 random offspring to set beside the expected ratio. Pea plants and snapdragons; prints a blank grid with a coin-flip tally.",
+     "pitch": "Pick each parent's genotype for one trait or two, have the class predict, then fill the Punnett square and make 1, 20 or 100 random offspring to set beside the expected ratio. Pea plants, snapdragons, roan cattle, blood types and X-linked color vision, with a pedigree for the last three; prints a blank grid with a coin-flip tally.",
      "comment": "Three to one, give or take a pea.",
      "chips": [
       "projector",
@@ -2195,13 +2195,13 @@
      "grade": "A",
      "gradeTitle": "Comment: three to one, give or take a pea.",
      "icon": "t057",
-     "readme": "Crosses for one trait (pea seed shape, seed color or flower color, complete dominance; snapdragon flower color, incomplete dominance) or two (shape and color): pick each parent's genes, predict (three questions, the class's choice tapped in), then the Punnett square fills as a real table with a drawing in each box, the trait never shown by color alone. Make 1, 20 or 100 offspring, each press a new seeded draw, with a tally of expected and observed counts, a stacked bar of the two and the line \"small samples vary\" under 40. Seven presets (Rr x Rr, test cross, pure parents, dihybrid 9:3:3:1, dihybrid test cross, snapdragon red x white and pink x pink). PNG snapshot, a share link that makes the same offspring, and a printed sheet: a blank grid with the gametes on its edges, a prediction, a 20-row coin-flip tally and a ratio table. On the simulation kit; nothing is stored."
+     "readme": "Crosses for one trait (pea seed shape, seed color or flower color, complete dominance; snapdragon flower color, incomplete dominance) or two (shape and color): pick each parent's genes, predict (three questions, the class's choice tapped in), then the Punnett square fills as a real table with a drawing in each box, the trait never shown by color alone. Make 1, 20 or 100 offspring, each press a new seeded draw, with a tally of expected and observed counts, a stacked bar of the two and the line \"small samples vary\" under 40. Seven presets (Rr x Rr, test cross, pure parents, dihybrid 9:3:3:1, dihybrid test cross, snapdragon red x white and pink x pink). Three more sets on a bigger 24 px stage with real superscripts: roan cattle (codominance, red and white hairs together, not a blend), ABO blood type (three alleles, six genotypes, four types; Rh left out) and X-linked color vision (mother X X, father X Y; ratios for daughters, for sons and for all children; a son is never a carrier), each with its own presets and predict question, and a pedigree view (circles and squares, marriage and sibship lines, generations I to III, one shading convention in the legend; children only what the cross can give, the partner for generation III the teacher's choice, Undo) that prints with the sheet. PNG snapshot, a share link that makes the same offspring, and a printed sheet: a blank grid with the gametes on its edges, a prediction, a 20-row coin-flip tally and a ratio table. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/102-moon-phases.html",
      "tool": "moon-phases",
      "added": "2026-12-04",
-     "tags": "science moon phases eclipse solar lunar orbit tilt node waxing waning crescent gibbous quarter full new moonrise astronomy earth sun simulation projector printable",
+     "tags": "science moon phases eclipse solar lunar orbit tilt node waxing waning crescent gibbous quarter full new moonrise astronomy earth sun tides tide spring neap bulge simulation projector printable",
      "filterTags": "projector printable science",
      "per": "102",
      "name": "Moon Phases & Eclipses",
@@ -2215,13 +2215,13 @@
      "grade": "A",
      "gradeTitle": "Comment: always half lit, never fully understood.",
      "icon": "t059",
-     "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. On the simulation kit; opens paused; nothing is stored."
+     "readme": "A top-down space view (sunlight from the left, Earth, a draggable Moon whose lit half always faces the Sun) beside the Moon as seen from Earth (Northern or Southern Hemisphere) and the orbit seen edge-on: phase name, lit percent, degrees from the Sun, day of the cycle, rise and set times and the Moon's height above the Earth-Sun plane, with an eclipse line. A real 5° tilt and a node line show why most new and full moons miss; presets for the four phases, a solar eclipse, a lunar eclipse, 'the tilt is why' and 'if the orbit were flat'; Next eclipse chance; Let time pass (a day a second, the node turning too); three predict questions, a PNG snapshot and a share link. Prints a one-page observation sheet with eight circles to shade. A View choice switches to Tides: Earth's water bulging toward the Moon and, smaller, the Sun, the label Spring tides, Neap tides or In between, and the day's tide graph for an invented harbor (the Moon's part, the Sun's part and their sum, with the day's highs and lows listed); two predict questions that veil the label, two presets and a Tides sheet with the graph to read and its key on a page of its own. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/114-wave-explorer.html",
      "tool": "wave-explorer",
      "added": "2026-12-05",
-     "tags": "science physics waves wave amplitude frequency wavelength period speed energy transverse longitudinal compression rarefaction sound medium hertz simulation projector printable",
+     "tags": "science physics waves wave amplitude frequency wavelength period speed energy transverse longitudinal compression rarefaction sound medium hertz pulse pulses superposition interference reflection wall fixed end standing node antinode harmonic string simulation projector printable",
      "filterTags": "projector printable science",
      "per": "114",
      "name": "Wave Explorer",
@@ -2234,7 +2234,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the wave arrived; the dots stayed home.",
-     "readme": "Sixty dots carry a travelling wave to the right, as a transverse wave (a rope: up and down) or a longitudinal one (a spring: back and forth, the compressions shaded and one compression and one rarefaction named), with a one-wavelength ruler (and an amplitude ruler on the transverse view) and a note that the dots do not travel. Sliders for amplitude (0.5 to 3 units), frequency (0.25 to 2 Hz) and wavelength (0.5 to 4 m); readouts for the period, the speed v = f × λ and the relative energy (amplitude squared, at the same frequency). Same medium holds the speed, so doubling the frequency halves the wavelength. Drag a marked dot and a graph draws its displacement against time; a moment-in-the-cycle slider scrubs the wave by hand. An optional tone, off at first and made only on its own press, gets higher with the frequency and louder with the amplitude. Five presets, three predict questions, a PNG snapshot, a share link, and a one-page sheet with a sketching grid, a three-setting table and a transverse-versus-longitudinal box. On the simulation kit; opens paused; nothing is stored."
+     "readme": "Sixty dots carry a traveling wave to the right, as a transverse wave (a rope: up and down) or a longitudinal one (a spring: back and forth, the compressions shaded and one compression and one rarefaction named), with a one-wavelength ruler (and an amplitude ruler on the transverse view) and a note that the dots do not travel. Sliders for amplitude (0.5 to 3 units), frequency (0.25 to 2 Hz) and wavelength (0.5 to 4 m); readouts for the period, the speed v = f × λ and the relative energy (amplitude squared, at the same frequency). Same medium holds the speed, so doubling the frequency halves the wavelength. Drag a marked dot and a graph draws its displacement against time; a moment-in-the-cycle slider scrubs the wave by hand. An optional tone, off at first and made only on its own press, gets higher with the frequency and louder with the amplitude. Two more scenes under a Scene choice (Traveling is the one above, unchanged): Two pulses (two pulses meet, add and pass through each other; the strong line is the exact sum, each part drawn faint with its own line style) and Wall (a pulse comes back upside down from a fixed end, and a string fixed at both ends in harmonics 1 to 4 as standing waves, the sum of two traveling waves, with squares for nodes and circles for antinodes). Thirteen presets, nine predict questions (three for each scene), a PNG snapshot, a share link, and a one-page sheet with a sketching grid, a three-setting table and a transverse-versus-longitudinal box, with its own one-page sheet and key for each new scene. On the simulation kit; opens paused; nothing is stored."
     },
     {
      "href": "Tools/126-density-buoyancy.html",
@@ -2927,11 +2927,11 @@
      "href": "Tools/145-supply-and-demand.html",
      "tool": "supply-and-demand",
      "added": "2026-12-07",
-     "tags": "social studies economics supply demand supply and demand market equilibrium price quantity shift demand curve supply curve shortage surplus price ceiling price floor rent control minimum price graph simulation projector scenario cards predict print graph paper answer key",
+     "tags": "social studies economics supply demand supply and demand market equilibrium price quantity shift demand curve supply curve shortage surplus price ceiling price floor rent control minimum price graph simulation projector scenario cards predict print graph paper answer key high school ap economics consumer surplus producer surplus elasticity tax incidence deadweight loss",
      "filterTags": "projector charts social-studies",
      "per": "145",
      "name": "Supply & Demand Simulator",
-     "pitch": "Drag the demand or supply line on the projector and watch the market price and quantity move; add a price ceiling or floor and the shortage or surplus is shaded; 20 scenario cards to predict, then reveal.",
+     "pitch": "Drag the demand or supply line on the projector and watch the market price and quantity move; add a price ceiling or floor and the shortage or surplus is shaded; 20 scenario cards to predict, then reveal. A High school switch adds surplus, a per-unit tax and deadweight loss, and elasticity presets.",
      "comment": "The price is where the lines agree.",
      "chips": [
       "projector",
@@ -2940,7 +2940,7 @@
      ],
      "grade": "A",
      "gradeTitle": "Comment: the price is where the lines agree.",
-     "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Twenty scenario cards (\"A frost destroys much of the orange crop\"): Show card puts the market back at the start and shows the card, the class predicts which line shifts and what happens to price and quantity, and Reveal moves the lines and gives the answer with a one-sentence reason; two cards shift both lines and say which change depends on the sizes, and two are a rent ceiling and a milk price floor. Print a blank graph sheet, the cards to cut apart and an answer key, with a preview. Undo, Reset, a PNG snapshot and fullscreen. On the simulation kit; nothing is stored."
+     "readme": "A supply and demand graph, 0 to 100 on both axes, for the projector. Drag the demand or supply line's handle sideways (or focus it and press Left or Right, or use the steppers): each step shifts the line left or right, which moves it $5 up or down the price axis, and the equilibrium price and quantity move to where the lines cross, with a spoken line such as \"Demand shifted right. Price $52.50, quantity 42.5.\" A shift that would push the equilibrium off the chart is refused. Once a line moves, where the market started stays faintly on the graph (D1, S1, E1). A price ceiling or floor can be dragged up and down; when it binds the gap is shaded and labelled \"Shortage of N\" or \"Surplus of N\". Advanced steppers change the slopes. Twenty scenario cards (\"A frost destroys much of the orange crop\"): Show card puts the market back at the start and shows the card, the class predicts which line shifts and what happens to price and quantity, and Reveal moves the lines and gives the answer with a one-sentence reason; two cards shift both lines and say which change depends on the sizes, and two are a rent ceiling and a milk price floor. Print a blank graph sheet, the cards to cut apart and an answer key, with a preview. Undo, Reset, a PNG snapshot and fullscreen. A High school (9-12) switch, off at every open, shades consumer surplus (under demand, above the price buyers pay) and producer surplus (above supply, below the price sellers keep) with their dollar areas, drawn with different patterns and labelled; adds a per-unit tax of $0 to $30 drawn as a wedge between what buyers pay and what sellers keep, with the tax revenue, who bears it in dollars and per cent, and the deadweight loss; shows the deadweight loss of a binding price ceiling or floor (and says that one that does not bind changes nothing); and has elasticity presets that turn a line about the equilibrium (steeper, flatter, about 1 at E) so only the slope changes, with the elasticity there. Every area and number can be hidden to ask the class first. A tax and a price control, or a scenario card, are not shown together, and the layer says why. On the simulation kit; nothing is stored."
     },
     {
      "href": "Tools/163-redistricting-grid.html",
@@ -2960,6 +2960,25 @@
      "grade": "A",
      "gradeTitle": "Comment: same voters, different maps.",
      "readme": "A made-up grid of voters, each Purple (P) or Orange (O), from 5 by 5 to 10 by 10, for the projector. Pick a district and click or drag to paint it (mouse, pen or touch), or use the keyboard: arrows move, a number key paints that district, Delete erases, Shift with an arrow paints as you move. One drag is one Undo step, and a fast drag leaves no gaps. The page checks the plan as you paint: every voter in a district, every district the same size (exactly equal by default, or within 1 or 2 voters) and in one piece (cells touching only at a corner are not joined). An unfinished or invalid plan shows no seats; it says what is missing and where (\"District 3 is in two pieces\", \"District 2 has 22 voters, needs 20\"). A finished plan shows the votes and the seats side by side (\"60% of voters, 2 of 5 seats\"), a table for each district, and any tie apart, since a tie is nobody's seat. Hide result keeps every seat and winner out of the page so the class can predict first. Three example plans (A, B and C) on one set of 100 voters, 60 Purple and 40 Orange, give Purple 3 seats and Orange 2, Purple 5 and Orange 0 (cracking), and Purple 2 and Orange 3 (packing); Swap Purple and Orange shows the same lesson the other way round. Packing and cracking are explained once each, and the page says that people disagree about which goals matter (equal size, compact shapes, competitive districts, communities, proportional results). Made-up voters, no real place, party or person. Save named plans on this device; a full or blocked browser says so and nothing unread is overwritten. Print a blank grid with the rules and room for the counts, and the three outcomes with a key on a page of its own, with a preview. Fullscreen fits the grid and the readout at 1280 by 720."
+    },
+    {
+     "href": "Tools/164-trade-ppf.html",
+     "tool": "trade-ppf",
+     "added": "2026-12-24",
+     "tags": "social studies economics trade opportunity cost production possibilities frontier ppf comparative advantage absolute advantage specialization specialize gains from trade rate terms of trade worksheet answer key graph projector printable",
+     "filterTags": "projector charts printable social-studies",
+     "per": "164",
+     "name": "Trade & Opportunity Cost (PPF)",
+     "pitch": "Two made-up countries and two goods: draw each frontier, find the opportunity costs, see who has the absolute and the comparative advantage, then specialize, trade at a rate between the costs and see whether both end up beyond their own frontier. Worksheet and key included.",
+     "comment": "The price of anything is what you gave up for it.",
+     "chips": [
+      "projector",
+      "charts",
+      "printable"
+     ],
+     "grade": "A",
+     "gradeTitle": "Comment: the price of anything is what you gave up for it.",
+     "readme": "Two made-up countries and two goods, drawn as two straight production possibilities frontiers from each country's workers and output per worker. Six steps, on the projector or on screen: Frontiers (with the no-trade point, half the workers on each good), Costs (the opportunity cost of each good, exact), Advantage (absolute is more output per worker; comparative is the lower cost; a country can have the absolute advantage in both goods but never the comparative advantage in both), Specialize, Trade (the rate must lie between the two costs: a rate outside is refused with the reason, and at an end one country gains nothing; the amount is limited to what the seller has made) and Gains (the gain is hatched and labelled, and the world totals before and after are shown). Five presets with invented countries, the first with the numbers of the trade negotiation in the role-card generator, one where a country is better at both goods, one with equal costs and no gain, or your own whole numbers. Every comparison uses exact fractions. A worksheet with a table, two blank graphs and questions, and an answer key on its own page from the same numbers. It says what the model leaves out (the cost of moving goods, who inside a country gains or loses) and that the straight line is a simplification. Stores your own numbers and the step only."
     }
    ]
   },
@@ -3491,7 +3510,8 @@
   "debate-round-runner",
   "angle-relationships",
   "growing-patterns",
-  "redistricting-grid"
+  "redistricting-grid",
+  "trade-ppf"
  ],
  "popular": [
   "classroom-timer",

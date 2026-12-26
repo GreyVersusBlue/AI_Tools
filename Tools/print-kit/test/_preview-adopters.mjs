@@ -443,9 +443,10 @@ export const PARTS = {
   2: ['049', '064', '092', '097', '118', '120', '121', '098', '100', '107', '108', '117', '090', '141', '146', '147', '150', '126', '143'],
   3: ['076', '051', '070', '018', '096', '133', '122', '129', '109', '137', '082', '138', '159', '160', '102', '139', '013', '163'],
   4: ['077', '019', '017', '046', '130', '135', '136', '123', '099', '113', '124', '151', '144', '088', '047', '048', '153', '158', '161'],
-  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162'],
+  5: ['042', '043', '073', '093', '131', '125', '083', '119', '145', '149', '152', '156', '128', '005', '155', '154', '162', '164', '103'],
 };
 
+const PAGES_103 = [2, 2, 2, 3];
 export const TOOLS = [
   {
     // 063 (AI-299): portrait Letter; the worksheet, and the answer key on a second page when ticked.
@@ -1651,6 +1652,23 @@ export const TOOLS = [
     ],
   },
   {
+    // 164 (AI-490, WH19): portrait Letter; the worksheet (a table, two blank graphs, questions with answer lines) and the answer
+    // key on a page of its own, each with its Preview. The scenario on the board is the one printed; a scenario with equal
+    // costs has no trade questions.
+    n: '164', file: '164-trade-ppf.html', piece: '.ppf-sheet h3, .ppf-sheet table, .ppf-sheet .gbox, .ppf-sheet .tq, .ppf-sheet .ka', paper: LETTER, several: true,
+    wiring: [/PrintKit\.preview\(\{ trigger: previewBtn, onPrint: function \(\) \{ printBtn\.click\(\); \}, onClose: function \(\) \{ built = false; \} \}\)/],
+    buttons: [
+      { preview: 'previewWBtn', print: 'printWBtn', what: ' worksheet', label: 'Preview worksheet' },
+      { preview: 'previewKBtn', print: 'printKBtn', what: ' answer key', label: 'Preview answer key' },
+    ],
+    store: s => [['ppf_settings_v1', JSON.stringify({ v: 1, data: { preset: s.preset, custom: null, step: 0, rate: null, lots: null } })]],
+    states: [
+      { name: 'grain and machines', preset: 'grain-machines', pages: [2, 2] },
+      { name: 'one country better at both', preset: 'better-at-both', pages: [2, 2] },
+      { name: 'equal costs (no trade questions)', preset: 'equal-costs', pages: [2, 1] },
+    ],
+  },
+  {
     // 084 (AI-268, G21 part B): four printables, a Preview button in front of each: the stems poster (one landscape
     // page), the observer sheets (a page an outer-circle student, else one), the reflection half-sheets (two a page)
     // and the participation table. The prep sheet keeps the page's own @page rule.
@@ -1883,6 +1901,26 @@ export const TOOLS = [
     states: [
       { name: 'a full Moon (preset full)', preset: 'full', pages: [1] },
       { name: 'a solar eclipse (preset solar)', preset: 'solar', pages: [1] },
+      { name: 'the Tides sheet and its key (preset spring, AI-495)', preset: 'spring', pages: 2 },
+    ],
+  },
+  {
+    // 103 (AI-492, fix pass 2): a sim on the kit's SimKit.mountPrint (one Preview and one Print button, wired by the kit, so the page
+    // itself calls no PrintKit.preview), portrait Letter. Nothing is stored; `after` sets the cross through the page's own setCross
+    // (the newer sets: cattle coat, ABO, X-linked) and, for the pedigree, picks the view and adds a child.
+    n: '103', file: '103-punnett-square-lab.html', kit: true, piece: KIT_PIECE, paper: LETTER,
+    buttons: [{ preview: 'preview', print: 'print', what: '' }],
+    wiring: [KIT_WIRING],
+    store: () => [],
+    after: async (page, s) => {
+      if (s.cross) await page.evaluate(c => window.pn.setCross(Object.assign({ filled: false, draws: [] }, c)), s.cross);
+      if (s.pedigree) { await page.check('[data-sim-control="view"] input[value="pedigree"]'); await page.click('[data-sim-control="addKid"] button'); }
+    },
+    states: [
+      { name: 'a seed-shape cross (the older sets)', cross: { set: 'shape', p1: 'Rr', p2: 'Rr' }, pages: [PAGES_103[0]] },
+      { name: 'ABO, type A x type B (raised letters on the grid)', cross: { set: 'abo', p1: 'Ai', p2: 'Bi' }, pages: [PAGES_103[1]] },
+      { name: 'cattle coat, roan x roan', cross: { set: 'roan', p1: 'RW', p2: 'RW' }, pages: [PAGES_103[2]] },
+      { name: 'color vision, carrier mother x father with typical vision, with its pedigree', cross: { set: 'xlinked', p1: 'Bb', p2: 'BY' }, pedigree: true, pages: [PAGES_103[3]] },
     ],
   },
   {

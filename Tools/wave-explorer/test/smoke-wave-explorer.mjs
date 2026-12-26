@@ -143,7 +143,7 @@ try {
   await page.focus('#marker');
   await page.keyboard.press('ArrowRight');
   eq((await st()).mark, 11, 'ArrowRight moves the mark one dot');
-  eq(await page.getAttribute('#marker', 'aria-valuetext'), 'Dot 11 of 60, 1 metres along', 'and says where it is');
+  eq(await page.getAttribute('#marker', 'aria-valuetext'), 'Dot 11 of 60, 1 meters along', 'and says where it is');
   await page.keyboard.press('Shift+ArrowRight');
   eq((await st()).mark, 16, 'Shift+ArrowRight is five dots');
   await page.keyboard.press('Home');

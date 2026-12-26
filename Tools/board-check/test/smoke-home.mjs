@@ -468,7 +468,7 @@ try {
     await settle(cp, 300);
     const cc = await cp.evaluate(() => Object.fromEntries([...document.querySelectorAll('#rows .cat[data-cat]:not(.cat-pinned)')].map(d => [d.dataset.cat, [+d.querySelector('.cat-count').textContent.match(/\d+/)[0], [...d.querySelectorAll('a.row')].map(a => a.dataset.tool)]])));
     const n = k => cc[k] && cc[k][0];
-    check(n('science') === 27 && n('ela') === 26 && n('social-studies') === 22 && n('scheduling-subs') === 10 && n('assessment-grading') === 7, 'category counts are 27 / 26 / 22 / 10 / 7 (163 is the 22nd social studies row): ' + ['science', 'ela', 'social-studies', 'scheduling-subs', 'assessment-grading'].map(n).join(' / '));
+    check(n('science') === 27 && n('ela') === 26 && n('social-studies') === 23 && n('scheduling-subs') === 10 && n('assessment-grading') === 7, 'category counts are 27 / 26 / 23 / 10 / 7 (163 and 164 are the 22nd and 23rd social studies rows): ' + ['science', 'ela', 'social-studies', 'scheduling-subs', 'assessment-grading'].map(n).join(' / '));
     check(cc.science[1].includes('states-of-matter') && cc['social-studies'][1].includes('supply-and-demand') && cc['scheduling-subs'][1].includes('packet-builder') && !cc.ela[1].includes('states-of-matter'), '139, 145 and 090 are in their registry blocks');
     await cp.context().close();
     const np = await prepPage(browser, base, { width: 360, height: 800 });
