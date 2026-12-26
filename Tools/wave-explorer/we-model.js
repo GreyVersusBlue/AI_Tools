@@ -365,7 +365,7 @@
     if (lineMemo.key === key) return lineMemo.by;
     var list = bandList(d, lambda), by = { adds: [], cancels: [] };
     list.forEach(function (b) {
-      var pts = bandPoints(b, d, 0.04), i, k;
+      var pts = bandPoints(b, d, 0.01), i, k;
       /* a line near level has its points far apart in x: points are added along it, never more than 3 units apart */
       for (i = 0; i < pts.length; i++) {
         by[b.kind].push(pts[i]);

@@ -18,6 +18,9 @@ const SRC = fs.readFileSync(path.join(site, 'Tools/wave-explorer/we-model.js'), 
 function load(mutate) {
   let src = SRC;
   if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
+  /* the unmutated model runs in this realm (a vm context is ten times slower, and the 312 settings of the words' rules would take minutes);
+     a mutant runs in its own context, which is enough to be caught */
+  if (!mutate) { const w = {}; new Function('window', src)(w); return w.WaveModel; }
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx);
   return ctx.WaveModel;
@@ -325,12 +328,12 @@ function check(W, heavy) {
     {
       const o = { num: { w: 30, h: 34, up: 28 }, word: { w: 100, h: 32, up: 28 }, clear: 7, touch: 16 };
       const gap = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
-      const nearest = (b, pts) => { let m = 1e9; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i + 1] || p, n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 100)); for (let k = 0; k <= n; k++) m = Math.min(m, gap(b, (p.x + (q.x - p.x) * k / n) * 100, (p.y + (q.y - p.y) * k / n) * 100)); } return m; };
+      const nearest = (b, lines) => { let m = 1e9; for (const pts of lines) for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i + 1] || p, n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 100)); for (let k = 0; k <= n; k++) m = Math.min(m, gap(b, (p.x + (q.x - p.x) * k / n) * 100, (p.y + (q.y - p.y) * k / n) * 100)); } return m; };
       let wBad = '', wN = 0, out = 0, numOn = 0;
       for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
-        if (!heavy && (dT * 12 + lT) % 7 !== 0) continue;
+        if (!heavy && (dT * 12 + lT) % 61 !== 0) continue;
         const d = dT / 10, lam = lT / 10, r = W.wordSpots(d, lam, o), by = { adds: [], cancels: [] };
-        W.bandList(d, lam).forEach(b => { by[b.kind].push(...W.bandPoints(b, d, 0.01)); });
+        W.bandList(d, lam).forEach(b => { by[b.kind].push(W.bandPoints(b, d, 0.01)); });
         const boxes = {};
         for (const k of ['adds', 'cancels']) {
           const w = r[k]; if (!w) { out++; continue; }
