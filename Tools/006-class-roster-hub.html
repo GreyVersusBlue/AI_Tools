@@ -253,6 +253,7 @@
   .snap-sum dd { margin: 0; font-weight: 600; text-align: right; }
   .snap-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin: .2rem 0; }
   .snap-table th, .snap-table td { border-top: 1px solid var(--line); padding: .2rem .35rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .snap-table td.snap-date { white-space: nowrap; }   /* a date stays on one line, on screen and paper */
   .snap-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: none; }
   .snap-tick { margin: 0 0 .3rem; font-size: .85rem; }
   .snap-tick label { display: inline; margin: 0; font-weight: 400; }
@@ -283,7 +284,6 @@
   #snapPrintArea.snap-sheet .snap-table { font-size: 1em; margin: .1rem 0; }
   #snapPrintArea.snap-sheet .snap-table th, #snapPrintArea.snap-sheet .snap-table td { border: 1px solid #666; padding: .05rem .3rem; color: #000; }
   #snapPrintArea.snap-sheet .snap-table th { font-size: 1em; }
-  #snapPrintArea.snap-sheet .snap-sec[data-source="attendance"] td:first-child, #snapPrintArea.snap-sheet .snap-sec[data-source="contacts"] td:first-child { white-space: nowrap; }   /* a date stays on one line */
   #snapPrintArea.snap-sheet .snap-nothing { font-size: 1.1em; margin: .6rem 0; }
   #snapPrintArea.snap-sheet .snap-foot { font-size: 1em; margin: .4rem 0 0; color: #000; }
   /* nothing on the sheet is under the base type (9 pt at the smallest), and a long unbroken word (a web address, a 60-letter name) breaks inside its cell */
@@ -639,7 +639,7 @@
         </div>
         <p class="snap-status" id="snapStatus" role="status" aria-live="polite"></p>
         <div id="snapBody" tabindex="-1"></div>
-        <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and anything that could belong to another student, and says so where something is missing.</p>
+        <p class="hint" id="snapPrintHint" style="margin:.5rem 0 0;">The printed page leaves out flags and records that may be another student&rsquo;s, and says where it leaves some out. The notes above are only for you. Read the page before you hand it over.</p>
       </div>
 
       <div class="card">
@@ -2948,7 +2948,7 @@
     try { saved = Roster.getStudents(currentName); } catch (e) { saved = []; }
     saved.forEach(function (r) {
       if (!r || !r.id || !r.name) return;
-      if (students.some(function (w) { return w.id === r.id && w.name === r.name; })) out.push({ id: r.id, name: r.name });
+      if (students.some(function (w) { return w.id === r.id && w.name === r.name; })) out.push({ id: r.id, name: r.name, preferred: r.preferred || '' });
     });
     return out;
   }
@@ -2989,7 +2989,7 @@
     var rg = StudentSnapshot.rangeFor(SNAP.kind, today);
     var ctx = { read: snapRead, today: today, range: rg };
     if (maxRows) ctx.maxRows = maxRows;   // the sheet only: a page with room shows more rows
-    var who = { id: p.id, name: p.name, rosterName: p.rosterName };
+    var who = { id: p.id, name: p.name, preferred: p.preferred, rosterName: p.rosterName };
     var res = StudentSnapshot.collect(ctx, who);
     if (showHeld) {
       var held = StudentSnapshot.readers.contacts({ read: snapRead, today: today, range: rg, showHeld: true }, who);
@@ -3044,6 +3044,7 @@
       });
     }
     if (SNAP.picked && !(currentName === SNAP.picked.rosterName && cand.some(function (c) { return c.id === SNAP.picked.id && c.name === SNAP.picked.name; }))) snapReset();
+    if (SNAP.picked) SNAP.picked.preferred = cand.filter(function (c) { return c.id === SNAP.picked.id; })[0].preferred;   // as it is saved now
     sel.value = SNAP.picked ? SNAP.picked.id : '';
     snapDraw();
   }
@@ -3056,7 +3057,7 @@
     snapEls.snapOutcomes.checked = false;   // what was said in family contacts never carries over to the next child
     SNAP.tickSpent = false; SNAP.tickOffNote = false;
     SNAP.key = '';
-    SNAP.picked = found ? { id: found.id, name: found.name, rosterName: currentName } : null;
+    SNAP.picked = found ? { id: found.id, name: found.name, preferred: found.preferred, rosterName: currentName } : null;
     snapDraw();
   });
   snapEls.snapRange.addEventListener('change', function () {
@@ -3111,7 +3112,7 @@
     var printOutcomes = snapEls.snapOutcomes.checked;
     /* One build of the sheet with the row caps at level t (attendance t rows, missing work 0.8 t, contacts 0.5 t: 10, 8, 5 at t = 10). */
     function build(t, multi) {
-      var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, name: p.name, printOutcomes: printOutcomes,
+      var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, printOutcomes: printOutcomes,
         caps: { attendance: t, missing: Math.max(1, Math.round(t * 0.8)), contacts: Math.max(1, Math.round(t * 0.5)) } });
       area.textContent = '';
       var head = document.createElement('div');
@@ -3182,7 +3183,7 @@
   window.addEventListener('pageshow', function () { snapStart(); setTimeout(snapStart, 0); });
   els.stuList.addEventListener('input', function (e) { if (e.target && e.target.classList && e.target.classList.contains('nm')) snapSync(); });
   /* Another tab: Command Center's projector switch, or a tool this page reads. */
-  var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY];
+  var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY, ARCHIVE_KEY, ROSTER_ARCHIVE_KEY];
   window.addEventListener('storage', function (e) {
     if (e.key !== null && SNAP_KEYS.indexOf(e.key) < 0) return;
     if (snapProjector() && (e.key === SETTINGS_KEY || e.key === null)) { SNAP.override = false; snapClosePreviewAndSheet(); }

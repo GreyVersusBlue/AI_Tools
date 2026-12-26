@@ -4,19 +4,20 @@
    of StudentSnapshot (_shared/student-snapshot.js, read for ONE named student) and decides, in one place, what
    goes to the teacher's screen and what may go on a sheet a family reads:
 
-     model(results, { audience, today, rangeKind, rangeFrom, showHeld, name }) -> model
+     model(results, { audience, today, rangeKind, rangeFrom, showHeld }) -> model
         audience 'screen'  every source, every note (the teacher sees it all), the flags (absent today, do not
                            cold call), and a 'Show them anyway' button on contacts that were held back.
         audience 'print'   (opts.caps { attendance, missing, contacts } lowers or raises the rows per table; the sheet fits itself to one page with it)
                            only attendance, missing work and family contacts. NEVER: the flags (teacherOnly), a
                            note that names a class (noteTeacherOnly), the text of any note but the 200-day one,
-                           a held-back entry. A source with anything that may be this child's held back (heldCount) prints ONLY the neutral line
+                           a held-back entry, a clean record ('No record', '0 absences'): only what was FOUND (true in every
+                           world: a record can hang on a name nothing ties to this child). A source with anything that may be this child's held back (heldCount) prints ONLY the neutral line
                            'Some records are not shown here. We can go over them together.', with none of its
                            numbers (a count that leaves out what was held back would read as a clean record).
                            'Matched by name', the 'Follow-ups due now' count and (unless opts.printOutcomes) what was said in a
                            family contact are the teacher's: screen only.
-                           A source with no record says 'No record found.'; a child with nothing at all gets one
-                           kind sentence instead of three empty tables.
+                           A source with nothing says NO_RECORD; a child with nothing at all gets one sentence and no
+                           empty sections; every sheet ends with FOOT.
 
      render(doc, container, model, kind)    builds the sections into `container` ('screen' or 'print')
      formatDate(iso, todayIso)              'Dec 1' (the year is added when it is not today's year)
@@ -29,10 +30,12 @@
 
   var KEEP_DAYS = 200;
   var NOT_COMPLETE = 'Some records are not shown here. We can go over them together.';
-  var NO_ASSIGNMENTS = 'No assignments are entered for this class.';
-  var NO_MARKS = 'No attendance was marked for these dates.';
-  var NO_RECORD = 'No record found.';
-  var HELD_WARNING = 'These may be about another student of the same name';
+  var NO_ASSIGNMENTS = 'No assignments were found for these dates.';     // the reader's words, pinned to them by the suite
+  var NO_MARKS = 'No attendance marks were found under this name for these dates.';
+  var NO_RECORD = 'Nothing was found under this name for these dates.';
+  var NOTHING_AT_ALL = 'Nothing was found under this name in attendance, missing work or family contacts for these dates.';
+  var FOOT = 'This page shows only what was found under this name. If something seems to be missing, please ask.';
+  var HELD_WARNING = 'Some of these may be about another student';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PRINT_CAPS = { attendance: 10, missing: 8, contacts: 5 };
   var PER_SECTION = { attendance: 4, missing: 2, contacts: 0 };
@@ -66,7 +69,7 @@
     return str(res.note)
       .replace(/Attendance is kept for the last \d+ days: counts start on \d{4}-\d{2}-\d{2}\./, '')
       .replace(/^No attendance is kept for these dates: 123 keeps the last \d+ days, from \d{4}-\d{2}-\d{2}\.$/, '')
-      .replace(/^No data in [A-Za-z ]+ for this student\.$/, '')
+      .replace(NO_RECORD, '')
       .replace(/\s+/g, ' ').trim();
   }
 
@@ -107,6 +110,9 @@
     }
     return '';
   }
+  /* A total of 0 says what was found, never that there was nothing. */
+  function found(v) { return /^0( |$)/.test(v) ? 'none found' : v; }
+  function part(v, words) { return /^0( |$)/.test(v) ? 'no ' + words + ' found' : v; }
   /* A child in several classes: one line per class instead of four rows each, so the sheet stays on one page. */
   function condense(source, summary) {
     var groups = [], idx = {};
@@ -119,9 +125,9 @@
       var v = g.v, parts;
       if (source === 'attendance') {
         var n = v['Days marked'];
-        parts = [v.Absent, v.Tardy, v.Excused, n + (n === '1' ? ' day marked' : ' days marked')];
+        parts = n === '0' ? ['no marks found'] : [part(v.Absent, 'absences'), part(v.Tardy, 'tardies'), part(v.Excused, 'excused days'), n + (n === '1' ? ' day marked' : ' days marked')];
       } else if (v.Missing && !v['Turned in late']) parts = [v.Missing];
-      else parts = [v.Missing + ' missing', v['Turned in late'] + ' turned in late'];
+      else parts = [/^0 /.test(v.Missing) ? 'no missing work found' : v.Missing + ' missing', /^0 /.test(v['Turned in late']) ? 'no late work found' : v['Turned in late'] + ' turned in late'];
       return [g.name, parts.join(', ')];
     });
   }
@@ -129,9 +135,10 @@
   function screenSection(res, o) {
     var s = section(res), rows = fmtRows(res.source, res.rows, o.today);
     if (str(res.note)) s.notes.push(str(res.note));
-    if (str(res.keptNote)) s.notes.push(str(res.keptNote));   // where the held records are kept: the teacher's words, screen only
+    if (str(res.keptNote)) s.notes.push(str(res.keptNote));   // what is held, where, and what mends it: the teacher's words, screen only
+    if (str(res.leftNote)) s.notes.push(str(res.leftNote));
     if (res.teacherOnly === true) s.notes.push('Only on your screen: this is never printed.');
-    s.summary = (Array.isArray(res.summary) ? res.summary : []).map(function (p) { return [str(p[0]), str(p[1])]; });
+    s.summary = (Array.isArray(res.summary) ? res.summary : []).map(function (p) { return [str(p[0]), str(p[0]) === 'Follow-ups due now' ? str(p[1]) : found(str(p[1]))]; });
     s.columns = Array.isArray(res.columns) ? res.columns.map(str) : [];
     s.rows = rows;
     if ((res.source === 'attendance' || res.source === 'missing') && res.sectionCount === 1 && s.columns.length === 3) {   // the class column is worth its room only with several classes
@@ -140,11 +147,11 @@
     }
     if (res.source === 'contacts' && res.ambiguous) {
       if (o.showHeld && res.heldShown) s.heldWarning = HELD_WARNING;
-      else if (!o.showHeld && !(typeof res.heldCount === 'number' && res.heldCount === 0)) s.canShowHeld = true;   // only when there is an entry to show
+      else if (!o.showHeld && res.canShow > 0) s.canShowHeld = true;   // only when there is an entry to show
     }
     var total = typeof res.total === 'number' ? res.total : rows.length;
     if (total > rows.length) s.more = '+' + (total - rows.length) + ' more';
-    if (!hasRecord(res) && !s.notes.length) s.none = 'No data in ' + str(res.label) + ' for this student.';
+    if (!hasRecord(res) && !s.notes.length) s.none = NO_RECORD;
     if (noDayMarked(res)) { s.summary = []; s.none = NO_MARKS; }   // the screen says what the sheet says
     return s;
   }
@@ -159,7 +166,7 @@
     }
     if (src === 'attendance' && !hasRecord(res) && /^No attendance is kept for these dates/.test(str(res.note))) return s;   // the keep sentence says it
     if (src === 'missing' && str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 && !(Array.isArray(res.summary) && res.summary.length)) { s.none = NO_ASSIGNMENTS; return s; }
-    if (!hasRecord(res)) { s.none = NO_RECORD; return s; }
+    if (!hasRecord(res) || (src === 'contacts' && res.total === 0)) { s.none = NO_RECORD; return s; }
     if (noDayMarked(res)) { s.none = NO_MARKS; return s; }   // a record with no marked day is a gap, not a clean record
     var rows = fmtRows(src, res.rows, o.today), cap = (isObj(o.caps) && typeof o.caps[src] === 'number' ? o.caps[src] : PRINT_CAPS[src]) || 8, total = typeof res.total === 'number' ? res.total : rows.length;
     var sections = typeof res.sectionCount === 'number' ? res.sectionCount : (PER_SECTION[src] > 0 && Array.isArray(res.summary) && res.summary.length > PER_SECTION[src] ? 2 : 1);
@@ -173,7 +180,7 @@
       }
     }
     s.lines = sections > 1 && PER_SECTION[src] > 0;   // one line per class: laid out as label and text, not in pairs
-    s.summary = s.lines ? condense(src, sum) : sum;
+    s.summary = s.lines ? condense(src, sum) : sum.map(function (p) { return [p[0], found(p[1])]; });
     // the class a row came from is named only when the child has marks in more than one section; with one, the sheet's header says the class
     if ((src === 'attendance' || src === 'missing') && sections < 2 && cols.length === 3) {
       cols = cols.slice(0, 2);
@@ -191,7 +198,7 @@
   function model(results, opts) {
     var o = isObj(opts) ? opts : {}, print = o.audience === 'print';
     var list = (Array.isArray(results) ? results : []).filter(isObj);
-    var out = { audience: print ? 'print' : 'screen', sections: [], nothing: false, nothingText: '' };
+    var out = { audience: print ? 'print' : 'screen', sections: [], nothing: false, nothingText: '', foot: '' };
     list.forEach(function (res) {
       if (print) {
         if (res.teacherOnly === true || !PRINTED[res.source]) return;   // flags and any source that is not for a family
@@ -200,7 +207,8 @@
     });
     if (print) {
       out.nothing = out.sections.length > 0 && out.sections.every(function (s) { return s.none === NO_RECORD && !s.keepNote; });   // a gap ('no day marked', 'no assignments entered') is said as that, never as an empty record
-      if (out.nothing) out.nothingText = 'Nothing is recorded for ' + (str(o.name) || 'this student') + ' in attendance, missing work or family contacts for these dates.';
+      if (out.nothing) { out.nothingText = NOTHING_AT_ALL; out.sections = []; }
+      out.foot = FOOT;
     }
     return out;
   }
@@ -212,11 +220,11 @@
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
   }
-  function table(doc, columns, rows, cls) {
+  function table(doc, columns, rows, cls, dates) {
     var t = el(doc, 'table', cls), head = el(doc, 'thead'), hr = el(doc, 'tr'), body = el(doc, 'tbody');
     columns.forEach(function (c) { var th = el(doc, 'th', '', c); th.scope = 'col'; hr.appendChild(th); });
     head.appendChild(hr); t.appendChild(head);
-    rows.forEach(function (r) { var tr = el(doc, 'tr'); r.forEach(function (c) { tr.appendChild(el(doc, 'td', '', c)); }); body.appendChild(tr); });
+    rows.forEach(function (r) { var tr = el(doc, 'tr'); r.forEach(function (c, i) { tr.appendChild(el(doc, 'td', dates.indexOf(i) >= 0 ? 'snap-date' : '', c)); }); body.appendChild(tr); });
     t.appendChild(body);
     return t;
   }
@@ -240,7 +248,7 @@
         s.summary.forEach(function (p) { dl.appendChild(el(doc, 'dt', '', p[0])); dl.appendChild(el(doc, 'dd', '', p[1])); });
         box.appendChild(dl);
       }
-      if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table'));
+      if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table', dateCols(s.source)));
       if (s.more) box.appendChild(el(doc, 'p', 'snap-more', s.more));
       if (s.keepNote) box.appendChild(el(doc, 'p', 'snap-keep', s.keepNote));
       if (s.canShowHeld) {
@@ -250,7 +258,8 @@
       }
       container.appendChild(box);
     });
+    if (m.foot) container.appendChild(el(doc, 'p', 'snap-foot', m.foot));
   }
 
-  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, HELD_WARNING: HELD_WARNING, PRINT_CAPS: PRINT_CAPS };
+  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -9,8 +9,7 @@
      readers.*, collect()   ONE NAMED STUDENT. They return that student's own rows (dates, titles, outcomes),
                             so they are for 006's student snapshot (a teacher's screen and a printed sheet)
                             and for nothing else. Never 010, never 087's class screen, never a share link, an
-                            export, a handoff or a URL. Nothing in the repo calls them yet (WG01 part b is the
-                            first caller).
+                            export, a handoff or a URL.
 
    API
 
@@ -40,89 +39,81 @@
                     { error: 'range', from: null, to: null }, which every reader refuses; it is never "all dates".
      StudentSnapshot.normName(s)    the same function as Roster.normKey (_shared/roster.js)
 
-       ctx = { read(key), today, range, maxRows? }
+       ctx = { read(key), today, range, maxRows?, showHeld? }
          maxRows { attendance, contacts }  raises the rows returned beyond the default 10 and 5 (never lowers; total is unchanged)
+         showHeld true  contacts only (006's 'Show them anyway', the teacher's screen, never printed): the held entries
+                        are shown too, but for those tied to another student's id. heldShown true, matchedBy 'name'.
          range   null / undefined = every date; { from, to } = 'YYYY-MM-DD' text, both ends included, either
                  end may be null (open). A range with an end that is not a real date, or the marked error, makes
                  the reader give an empty result whose note says so (never "all dates" by accident).
-       who = { id, name, rosterName }   the roster record of one student, as Roster.getStudents gives it:
-                 id (a '' or missing id is allowed: that student is found by name only), name (never the
-                 preferred name), rosterName (the np_rosters name of the class they are on).
+       who = { id, name, preferred, rosterName }   the roster record of one student, as Roster.getStudents gives it, and
+                 the np_rosters name of the class they are on. A '' or missing id: found by name only.
 
-       keptNote   (fix pass 2) the teacher's sentence for records held under this child's name, naming where they are kept ('3 marks
-                  for a Tom Ek are kept under A day (copy) and are not counted here.'); screen only, never printed, '' when none.
+       WHOSE RECORD IS IT (fix pass 3: one strict rule, nothing inferred from class lists that look alike)
+
+         HIS NAME   = the full or the preferred name 006 has for him NOW, compared with normName (case and spaces
+                      do not matter; accents and punctuation do).
+         ALONE      = nobody else, past or present, has that name (in either word order, 'Ek, Tom' = 'Tom Ek') as a full
+                      or preferred name: no other id and no second row in any roster, record, orphan or archive of 006, in
+                      any 123 or 124 list, or in 068's map; and no typed name in a 123 / 124 list of another class.
+         LINKED     = the names and ids that what is stored ties to him, followed to the end: his id, his two names (in either
+                      word order), every name that 006, a 123 / 124 list or 068's map has under a linked id, every id
+                      that has a linked name there. Two namesakes are linked: nobody can say whose is whose.
+
+         what is stored                                                        | what becomes of it
+         ----------------------------------------------------------------------+------------------------------------
+         123, 124: marks under his id, HIS NAME beside it in that list         | COUNTED (any section, by id)
+         123, 124: a typed name ('n:tom ek', 's1'), HIS NAME, a list of his    | COUNTED when the name is ALONE
+                   own class (a class made in the Name Picker has no ids)      |   ('Matched by name'), else HELD
+         068: an entry whose own id carries his id, HIS NAME on it             | COUNTED (by id)
+         068: an entry with a name only (all that 068 writes itself), HIS NAME | COUNTED when the name is ALONE, else HELD
+         his id with another name beside it (renamed, or the row typed over)   | HELD, until 123, 124 or 068 has the
+                                                                               |   new name
+         anything else under a LINKED id or name: a namesake, a copy or merged | HELD
+                   class, a class made again, an old name, a list of no class  |
+         any of these with every date outside the range                        | neither (an undated one is in range)
+         a list of his own class holds a name that is on no roster, and he is  | neither: leftNote, on the screen only
+                   not in that list (a rename that gave a new id, or a child   |   (as often a new child beside one
+                   who left)                                                   |   who left)
+         no name and no id in common                                           | neither: nothing stored links them
+         a late item with no due date, under a range; an excused item (124)    | neither (never a count here)
+
+       HELD is said, never guessed: heldCount > 0, the sheet prints one neutral line, keptNote tells the teacher.
+       LIMITS, where nothing stored tells two children apart: a row typed over with another child's name after 123, 124
+       or 068 was brought up to date (they then hold the new name with the old marks; 123's update also moves the marks of a
+       child who left to a new one of the same name); a typed name whose first owner left no trace anywhere.
 
        result = { source, tool, label, href, matchedBy, ambiguous, range, note, summary, columns, rows, total,
                   teacherOnly, ...extra }
          source     'flags' | 'attendance' | 'missing' | 'contacts'
          tool       '006' | '123' | '124' | '068'      label  the heading        href  the tool's page file name
-         matchedBy  'id' | 'name' | null. 'name' means the record was found by the student's NAME, not an id: part (b)
-                    prints "matched by name" beside it. null: nothing found, or nothing could be shown.
-         ambiguous  true when something that might be this student's was HELD BACK because it could be another's.
-                    summary and rows then hold only what is proved by id (often nothing), and note says what was held
+         matchedBy  'id' | 'name' | null. 'name': something counted hangs on the name alone. null: nothing counted.
+         heldCount  (123, 124, 068) how many lists or entries are HELD. Absent (an error result): treat it as held.
+         ambiguous  heldCount > 0
+         canShow    (068) how many held entries showHeld would show (those not tied to another student's id)
+         keptNote   the teacher's sentences on what is held: how many, under which name and class, and what to do where a
+                    button of the other tool really mends it. Screen only. '' when nothing is.
+         leftNote   (123, 124) the sentence on a name left in the list of the class (the table). Screen only.
          range      text saying what dates were used ('All dates', 'From 2026-11-27 to 2026-12-25'), or '' for flags
-         note       plain sentences for the page, or '': nothing found, something held back, a record found under the
-                    name but not matched, a range cut short. Show it whenever it is not ''.
-         summary    [[label, value], ...] strings. EMPTY, never zeros, when a record exists that could not be matched.
+         note       plain sentences that name nobody: NOTHING ('Nothing was found under this name for these dates.'), the
+                    200 days, no assignment entered, a range not understood.
+         summary    [[label, value], ...] strings. EMPTY, never zeros, when nothing is counted.
          columns    the names of the cells of a row (['Date', 'Mark', 'Section'] ...), [] for flags
          rows       [[...], ...] strings, capped (below)      total  how many rows there were before the cap
          teacherOnly  true for flags: for the teacher's own screen, not for a sheet a family sees
-         noteTeacherOnly  true when `note` names a class or section (held back, found, 'Also on P3'): keep it off a
-                    family's sheet. Notes that name nobody (an edited entry, the 200 days) are false.
-         heldCount  (123, 124, 068) how many sections or entries that MAY be this student's were held back and are not in
-                    the numbers: 0 means nothing was held back (a namesake known to be another student, an entry tied to
-                    another id, no record at all). Absent (an old result or an error result): treat it as held back.
+         noteTeacherOnly  true when keptNote or leftNote is not ''
          sectionCount  (123, 124) how many sections the numbers come from; summary labels carry '<section>: ' when it is more than one.
-                    124 with no assignment at all in the dates says 'No assignments are entered for this class.' in
-                    its note and has an empty summary (a gap, never '0 assignments').
+                    124 with no assignment at all in the dates says NO_ASSIGNMENTS in its note and has an empty summary.
          attendance rows [date, 'Absent' | 'Tardy' | 'Excused', section], the last 10 non-present days, newest first.
                     Excused is its own count and is never called absent. 123 keeps only the last 200 days (the
                     number is read in the suite from 123's own code): when the range starts before the oldest day
                     kept and the store reaches back to the limit, counts start on the cutoff, and note and range say so.
          missing    rows [title, due date or 'No due date', section], missing items by due date. A missing item with no
                     due date stays under any range; a LATE item with no due date is counted only for all dates.
-                    Excused is not counted.
-         contacts   ctx.showHeld === true (006's 'Show them anyway', teacher's screen only, never printed): when the name is shared
-                    (ambiguous) the entries under the name are shown too, matchedBy 'name', heldShown true, and the
-                    'only entries tied by id' note is left out; an entry tied to ANOTHER student's id is still never shown.
-                    rows [date, method, reason, outcome], the last 5 in the range, newest first, outcome cut at
-                    120 characters (whole characters) plus an ellipsis. extra: followUpsDue (a number, or null
-                    when no entry carries a follow-up date; not limited by the range).
-
-       MATCHING (a wrong student is the worst fault, so every doubt means "hold it back and say so"):
-         123, 124   the section student with who.id, in ANY section whatever its class is now called (ids are random
-                    per student; a class renamed in 006 or a child moved keeps its id), each section labelled; else
-                    the one student of the same normalized name, only in a section of the same rosterName, and only
-                    when that student's id is not another student's real id, and only when no other roster (or
-                    orphan record) on the machine holds the name under another id (a COPY of this class, below, does
-                    not count). Two same-name students in a
-                    section: that section is ambiguous (held back, named in the note; sections matched by id stay).
-                    A name found but not accepted (another real id: a class made again or a student who left; a
-                    typed name in a section of no class; a section of another class) is said in the note, never
-                    shown, and never turned into zero counts.
-         copies     two classes are copies (A/B days, a duplicated class) when they share at least 5 normalized names and at
-                    least 80% of the LARGER one's names: the same name in both is one child, no clash, and a section of
-                    the copy that holds the child under the copy's id is shown (labelled). Only the two classes asked
-                    about, never chained. A name that stands twice in one class stays a clash. An advisory drawn from
-                    several classes is not a copy: held back (part (b) offers 'show them anyway', on screen only).
-         068        entries name the student as text only: pcl_idnames_v1.ids[who.id] (follows a rename) else who.name,
-                    normalized. If ANY roster (np_rosters, crh_students_v1 students or orphans) holds that name under
-                    another id or without an id in another class, or a second id in the map has it: ambiguous, no
-                    rows ('Also on <class>: the contact log keeps names only ...'). The same id in another roster is
-                    no clash. An entry whose own id is 124's 'mwt-<date>-<class>-<student id>' with ANOTHER real
-                    student id is left out and not counted; with this student's id it is shown even when the name
-                    is ambiguous. 068's Edit can change an entry's student and keep its id: an entry is this student's by its
-                    id ONLY IF its name is this student's too; otherwise it is held back (a note that names no one). The
-                    student whose name it now bears judges it by the name (the id's owner has another name).
-                    A class deleted in the Name Picker (gone from np_rosters) holds no one.
-         flags      by id only.
-         Names are compared with normName: case and runs of spaces do not matter; accents and punctuation DO (José
-         is not Jose). The preferred name is never used.
-
-       KNOWN LIMITS (cannot be told from the stored data): 123 itself moves the marks of a student who left to a
-       new student of the same name (syncStudents); a typed name (123 'n:', 124 's1', 068) of a child who left, then
-       a new child of that name after the roster was made again with no trace of the old id; two children of one name
-       in different classes in 068 when neither roster holds the name any more. */
+         contacts   rows [date, method, reason, outcome], the last 5 in the range, newest first, outcome cut at
+                    120 characters (whole characters) plus an ellipsis. followUpsDue (a number, or null
+                    when no counted entry carries a follow-up date; not limited by the range).
+         flags      by id only. */
 (function (root) {
   'use strict';
 
@@ -278,7 +269,8 @@
   /* 123 prunes any day older than today - 200 days when its page opens (alc-core prune(), KEEP_DAYS in 123's page);
      the suite pins this number to those two. */
   var ALC_KEEP_DAYS = 200;
-  var NO_ASSIGNMENTS = 'No assignments are entered for this class.';
+  var NO_ASSIGNMENTS = 'No assignments were found for these dates.';
+  var NOTHING = 'Nothing was found under this name for these dates.';
 
   var SOURCES = {
     flags:      { tool: '006', label: 'Flags',               href: '006-class-roster-hub.html',     columns: [] },
@@ -298,236 +290,180 @@
     return r;
   }
   function noData(source, rangeStr) {
-    return blankResult(source, rangeStr, 'No data in ' + SOURCES[source].label + ' for this student.');
+    return blankResult(source, rangeStr, NOTHING);
   }
   function badRange(source) {
     return blankResult(source, '', 'The date range was not understood, so nothing is shown from ' + SOURCES[source].label + '.');
   }
   function listOf(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 
-  /* who, cleaned: strings only; id '' when there is none. */
+  /* A name in any word order, as 006 itself pairs 'Ek, Tom' with 'Tom Ek' (Roster.tokenKey): used for DOUBT only (who else
+     has the name, what is held), never to count a record. */
+  function tok(s) {
+    var n = normName(s);
+    return n.replace(/[.,;]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ') || n;
+  }
+  /* who, cleaned: strings only; id '' when there is none. names { normalized: true }: the full and the preferred name */
   function cleanWho(who) {
     if (!isObj(who)) return null;
-    var id = typeof who.id === 'string' && who.id.length <= MAX_ID ? who.id : '';
-    var name = typeof who.name === 'string' ? who.name : '';
-    var roster = typeof who.rosterName === 'string' ? plain(who.rosterName) : '';
-    if (!id && !normName(name)) return null;
-    return { id: id, nameKey: normName(name), rosterName: roster, display: plain(name) };
+    var id = typeof who.id === 'string' && who.id.length <= MAX_ID ? who.id : '', names = Object.create(null);
+    [who.name, who.preferred].forEach(function (n) { if (normName(n)) names[normName(n)] = true; });
+    if (!id && !normName(who.name)) return null;
+    return { id: id, nameKey: normName(who.name), names: names, rosterName: plain(who.rosterName), display: plain(who.name) };
   }
   /* An id that stands for a name (123's 'n:<name>', 124's 's1', or none), not for a student of 006's roster. */
   function nameKeyedId(id) { return typeof id !== 'string' || id === '' || id.slice(0, 2) === 'n:' || /^s\d{1,6}$/.test(id); }
+  function realId(id) { return nameKeyedId(id) ? '' : id; }
+  function arr(v) { return Array.isArray(v) ? v : []; }
 
-  /* What the machine knows of its rosters, read once per reader call: np_rosters (who is on a class) and
-     crh_students_v1 (the ids; students and orphan records). When np_rosters is readable it decides which classes
-     exist (a class deleted in the Name Picker leaves its records behind in crh_students_v1 and is ignored); when it
-     is not, the records are all there is. -> { rosters: { name: { names: [normalized, with repeats], set, recs } },
-     owners: { id: { name, rosters } } } */
-  function machine(ctx) {
-    var np = readDoc(ctx, 'np_rosters'), cr = readDoc(ctx, 'crh_students_v1');
-    var lists = isObj(np) ? np : {}, recs = isObj(cr) && isObj(cr.rosters) ? cr.rosters : {};
-    var live = Object.keys(lists).length ? lists : recs, out = { rosters: Object.create(null), owners: Object.create(null) };
-    Object.keys(live).forEach(function (r) {
-      var rec = isObj(recs[r]) ? recs[r] : {}, students = Array.isArray(rec.students) ? rec.students : [], orphans = Array.isArray(rec.orphans) ? rec.orphans : [];
-      var names = [], set = Object.create(null), list = [];
-      function add(n) { var k = normName(n); if (k) { names.push(k); set[k] = true; } }
-      if (Array.isArray(lists[r])) lists[r].forEach(add);
-      students.forEach(function (st) {
-        if (!isObj(st)) return;
-        if (!Array.isArray(lists[r])) add(st.name);
-        else if (!set[normName(st.name)]) add(st.name);
-        list.push({ id: typeof st.id === 'string' ? st.id : '', name: normName(st.name), orphan: false });
-      });
-      orphans.forEach(function (st) { if (isObj(st)) list.push({ id: typeof st.id === 'string' ? st.id : '', name: normName(st.name), orphan: true }); });
-      out.rosters[r] = { names: names, set: set, recs: list };
-      list.forEach(function (x) {
-        if (!x.id) return;
-        var o = out.owners[x.id] || (out.owners[x.id] = { name: x.name, rosters: [] });
-        o.rosters.push(r);
+  /* Everyone the machine knows, one row per place a name stands: { id ('' = none), t, p (the same for the preferred name, or
+     ''), cls, at: 'roster' | 'record' (off the class, or a class that is gone) | 'list' | 'map' }, and `on` { class: { t: how often } }. */
+  function everyone(ctx) {
+    var out = { rows: [], on: Object.create(null) };
+    function add(id, name, pref, cls, at) { if (tok(name) || tok(pref)) out.rows.push({ id: realId(id), t: tok(name), p: tok(pref), cls: plain(cls), at: at }); }
+    var np = readDoc(ctx, 'np_rosters'), cr = readDoc(ctx, 'crh_students_v1'), lists = isObj(np) ? np : {}, recs = isObj(cr) && isObj(cr.rosters) ? cr.rosters : {};
+    Object.keys(recs).forEach(function (r) {
+      if (!isObj(recs[r])) return;
+      var live = isObj(np) ? {} : null;
+      if (live) arr(lists[r]).forEach(function (n) { live[tok(n)] = true; });
+      arr(recs[r].students).forEach(function (st) { if (isObj(st)) add(st.id, st.name, st.preferred, r, !live || own(live, tok(st.name)) ? 'roster' : 'record'); });
+      arr(recs[r].orphans).forEach(function (st) { if (isObj(st)) add(st.id, st.name, st.preferred, r, 'record'); });
+    });
+    var had = Object.create(null);
+    out.rows.forEach(function (x) { if (x.at === 'roster') { had[x.cls + '\u0001' + x.t] = true; if (!isObj(np)) count(x.cls, x.t); } });
+    function count(cls, t) { var c = out.on[cls] || (out.on[cls] = Object.create(null)); c[t] = (c[t] || 0) + 1; }
+    Object.keys(lists).forEach(function (r) {
+      arr(lists[r]).forEach(function (n) {
+        if (!tok(n)) return;
+        count(plain(r), tok(n));
+        if (!had[plain(r) + '\u0001' + tok(n)]) add('', n, '', r, 'roster');     // on the class, no record yet
       });
     });
-    return out;
-  }
-  /* Two classes that are copies of each other hold the same children (A/B-day copies, a duplicated class): they share at
-     least 5 names and at least 80% of the LARGER one's names. Only the two asked about, never chained. */
-  function isCopy(mach, a, b) {
-    var A = mach.rosters[a], B = mach.rosters[b];
-    if (!A || !B || a === b) return false;
-    var na = Object.keys(A.set), nb = Object.keys(B.set), inter = 0;
-    na.forEach(function (k) { if (B.set[k]) inter++; });
-    return inter >= 5 && inter * 5 >= 4 * Math.max(na.length, nb.length);
-  }
-  function machRoster(mach, r) { return mach.rosters[r] ? mach.rosters[r].names : []; }
-  function countOf(list, key) { var n = 0; list.forEach(function (k) { if (k === key) n++; }); return n; }
-
-  /* An id that is only on copies of the student's class, where the name stands once: the same child under the copy's id */
-  function copyTwin(mach, owner, w, key) {
-    return !!owner && owner.name === key && owner.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName) && countOf(machRoster(mach, r), key) < 2; }) &&
-      countOf(machRoster(mach, w.rosterName), key) < 2;
-  }
-
-  /* Who else on this machine holds the name: the classes that list it under another id, or without an id in another
-     class, or twice in one class. The same id in another class (a moved student, a handoff copy) is the same student;
-     a class that is a COPY of the student's own holds the same children, so the same name there is the same child
-     (unless the name stands twice in either). -> sorted class names. A student who left may leave an orphan record. */
-  function otherHolders(mach, key, w) {
-    var out = {}, own = mach.rosters[w.rosterName];
-    Object.keys(mach.rosters).forEach(function (r) {
-      var R = mach.rosters[r];
-      var left = R.recs.some(function (x) { return x.orphan && x.name === key; });   // a child who left that class but whose record is kept
-      if (!R.set[key] && !left) return;
-      var twice = countOf(R.names, key) > 1;
-      if (twice) { out[plain(r)] = true; return; }
-      if (r !== w.rosterName && own && isCopy(mach, r, w.rosterName) && countOf(own.names, key) < 2) return;
-      var studentsWith = 0;
-      function consider(id, orphan) {
-        var me = id !== '' ? id === w.id : (!orphan && r === w.rosterName);
-        if (!me && w.id === '' && !orphan && r === w.rosterName) me = true;
-        if (!me) out[plain(r)] = true;
-      }
-      R.recs.forEach(function (x) { if (!x.orphan && x.name === key) { studentsWith++; consider(x.id, false); } });
-      if (!studentsWith && R.set[key]) consider('', false);
-      R.recs.forEach(function (x) { if (x.orphan && x.name === key) consider(x.id, true); });
-    });
-    return Object.keys(out).sort();
-  }
-
-  /* Find the student in one 123/124 section:
-       { how: 'id' | 'name' | 'ambiguous' | 'found' | 'none', sid }
-     'found' = the name is there but the record cannot be accepted as this student (another real id, a section of
-     another class), which is said to the teacher, never shown and never counted as zero. */
-  function matchSection(section, w) {
-    var students = section.students, secRoster = plain(section.rosterName);
-    var byId = [], same = [], i, st;
-    for (i = 0; i < students.length; i++) {
-      st = students[i];
-      if (!isObj(st)) continue;
-      if (w.id && st.id === w.id) byId.push(st);
-      if (w.nameKey && normName(st.name) === w.nameKey) same.push(st);
+    var arch = readDoc(ctx, 'crh_archived_students'), old = readDoc(ctx, 'crh_archive_v1');
+    if (isObj(arch)) Object.keys(arch).forEach(function (r) { arr(arch[r]).forEach(function (n) { add('', n, '', r, 'record'); }); });
+    function snap(x) {
+      if (!isObj(x)) return;
+      arr(x.students).forEach(function (st) { if (isObj(st)) add(st.id, st.name, st.preferred, x.name, 'record'); });
+      var has = Object.create(null);
+      arr(x.students).forEach(function (st) { if (isObj(st)) has[tok(st.name)] = true; });
+      arr(x.names).concat(arr(x.archivedStudents)).forEach(function (n) { if (!has[tok(n)]) add('', n, '', x.name, 'record'); });
+      arr(x.rosters).forEach(snap);          // a year of an older version: rosters inside
     }
-    if (byId.length > 1) return { how: 'ambiguous' };
-    if (byId.length === 1) return { how: 'id', sid: byId[0].id };    // an id is random per student: any section, whatever its class is called now
-    if (!same.length) return { how: 'none' };
-    if (secRoster !== w.rosterName) return { how: 'found', sid: same[0].id };
-    if (same.length > 1) return { how: 'ambiguous' };
-    if (typeof same[0].id !== 'string' || same[0].id === '') return { how: 'found' };
-    if (w.id && !nameKeyedId(same[0].id)) return { how: 'found', sid: same[0].id };
-    return { how: 'name', sid: same[0].id };
-  }
-
-  /* The sections of a doc that hold this student:
-       { list: [{ name, section, sid, how }], held: [section names held back as ambiguous],
-         found: [section names], other: [sections where another live student has this name],
-         clash: [other rosters holding the name] }
-     A name-only match is also held back when another roster (or an orphan) holds the name under another id. */
-  function matchSections(ctx, doc, w, needs) {
-    var out = { list: [], held: [], found: [], other: [], clash: [] };
-    if (!isObj(doc) || !isObj(doc.sections)) return out;
-    var mach = null, holders = null;
-    Object.keys(doc.sections).forEach(function (name) {
-      var s = doc.sections[name];
-      if (!isObj(s) || !Array.isArray(s.students) || !needs(s)) return;
-      var m = matchSection(s, w), label = cut(name, 40);
-      if (m.how === 'name' || (m.how === 'found' && m.sid && !nameKeyedId(m.sid))) {
-        if (mach === null) mach = machine(ctx);
-      }
-      if (m.how === 'name') {
-        if (holders === null) holders = otherHolders(mach, w.nameKey, w);
-        if (holders.length) { m = { how: 'ambiguous' }; out.clash = holders; }
-      } else if (m.how === 'found' && m.sid && !nameKeyedId(m.sid)) {
-        // another real id that the machine knows as a live student of another class, same name: in all
-        // likelihood the other child. It is said, as another student's (a small class kept twice looks just the same). A copy of this class holds the same child: say it.
-        var own = mach.owners[m.sid];
-        if (own && own.name === w.nameKey) {
-          var copies = own.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName); });
-          if (!own.rosters.some(function (r) { return r === w.rosterName || isCopy(mach, r, w.rosterName); })) { out.other.push(label); return; }
-          if (copies && countOf(machRoster(mach, w.rosterName), w.nameKey) < 2) m = { how: 'copy', sid: m.sid };   // a copy of this class: the same child (the name stands once)
-        }
-      }
-      if (m.how === 'ambiguous') out.held.push(label);
-      else if (m.how === 'found') out.found.push(label);
-      else if (m.how !== 'none') out.list.push({ name: label, section: s, sid: m.sid, how: m.how });
-    });
-    return out;
-  }
-  /* 'id' when every section is tied by id or is a copy of the student's class and one is tied by id; else 'name' */
-  function howOf(list) {
-    return list.every(function (m) { return m.how === 'id' || m.how === 'copy'; }) && list.some(function (m) { return m.how === 'id'; }) ? 'id' : 'name';
-  }
-
-  /* The notes that explain what is held back or not matched. */
-  function heldNote(label, m) {
-    var t = 'More than one student could be this one in ' + listOf(m.held) + ', so ' + (m.held.length === 1 ? 'that section is' : 'those sections are') +
-      ' held back from ' + label + '.';
-    if (m.clash.length) t = 'Another student with this name is on ' + listOf(m.clash) + ', so records kept under the name alone in ' + listOf(m.held) + ' are held back from ' + label + '.';
-    return t;
-  }
-  function foundNote(m) {
-    var t = [];
-    if (m.found.length) t.push('A record under this name was found in ' + listOf(m.found) + ' but could not be matched to this student.');
-    if (m.other.length) t.push('Another student entry with this name is in ' + listOf(m.other) + '; it is not counted here.');
-    return t.join(' ');
-  }
-  /* The result for a 123/124 reader when no section can be shown. */
-  function nothingShown(source, rs, m, hc, w) {
-    var kept = keptNote(source, hc, w);
-    if (m.held.length) { var r = blankResult(source, rs, heldNote(SOURCES[source].label, m)); r.ambiguous = true; r.noteTeacherOnly = true; r.heldCount = hc.n; r.keptNote = kept; return r; }
-    if (m.found.length || m.other.length) { var f = blankResult(source, rs, foundNote(m)); f.noteTeacherOnly = true; f.heldCount = hc.n; f.keptNote = kept; return f; }
-    if (hc.n) { var h = blankResult(source, rs, ''); h.noteTeacherOnly = true; h.heldCount = hc.n; h.keptNote = kept; return h; }
-    var nd = noData(source, rs); nd.heldCount = 0; return nd;
-  }
-  /* Of the matched sections, those that may be shown: when any section is held back only the id matches stay. */
-  function shown(m) { return m.held.length ? m.list.filter(function (h) { return h.how === 'id' || h.how === 'copy'; }) : m.list; }
-
-  /* NO GUESSING WHOSE THEY ARE (fix pass 2). Whatever record in the chosen dates sits under this child's name (or their id)
-     and is not counted as this child's is HELD, whichever id it hangs on: an orphan, a copy, a merged class, a known
-     namesake, a section matched only by name while another is held. An undated one counts too; one outside the dates does
-     not (the same rule as for the shown ones). `kind` 'attendance' | 'missing'; `shownSids` { section name: the sid shown }
-     -> { n: sections holding such records, records, where: [labels] }. */
-  function heldScan(kind, doc, w, rg, shownSids, needs) {
-    var out = { n: 0, records: 0, where: [] };
-    if (!isObj(doc) || !isObj(doc.sections)) return out;
-    Object.keys(doc.sections).forEach(function (name) {
-      var s = doc.sections[name];
-      if (!isObj(s) || !Array.isArray(s.students) || !needs(s)) return;
-      var skip = own(shownSids, name) ? shownSids[name] : null, seen = {}, count = 0, due = {};
-      if (kind === 'missing') (Array.isArray(s.assignments) ? s.assignments : []).forEach(function (a) { if (isObj(a) && typeof a.id === 'string') due[a.id] = a.due; });
-      s.students.forEach(function (st) {
-        if (!isObj(st)) return;
-        var sid = st.id;
-        if (!((w.id && sid === w.id) || (w.nameKey && normName(st.name) === w.nameKey))) return;
-        if (skip !== null && sid === skip) return;
-        var key = typeof sid === 'string' ? sid : '';
-        if (key === '' || own(seen, key)) return;
-        seen[key] = true;
-        if (kind === 'attendance') {
-          Object.keys(s.days).forEach(function (date) {
-            var d = s.days[date];
-            if (isIso(date) && !inRange(rg, date)) return;
-            if (isObj(d) && isObj(d.a) && own(d.a, key) && d.a[key]) count++;
-          });
-        } else {
-          Object.keys(s.cells).forEach(function (aid) {
-            var row = s.cells[aid];
-            if (!isObj(row) || !own(row, key) || !row[key]) return;
-            if (isIso(due[aid]) && !inRange(rg, due[aid])) return;
-            count++;
-          });
-        }
+    if (isObj(old)) { arr(old.rosters).forEach(snap); arr(old.years).forEach(snap); }
+    ['alc_v1', 'mwt_v1'].forEach(function (key) {
+      var doc = readDoc(ctx, key);
+      if (isObj(doc) && isObj(doc.sections)) Object.keys(doc.sections).forEach(function (name) {
+        var s = doc.sections[name], twice = Object.create(null);
+        if (isObj(s)) arr(s.students).forEach(function (st) {
+          if (!isObj(st)) return;
+          add(st.id, st.name, '', s.rosterName, twice[tok(st.name)] ? 'twice' : 'list');
+          twice[tok(st.name)] = true;
+        });
       });
-      if (count) { out.n++; out.records += count; out.where.push(cut(name, 40)); }
+    });
+    var map = readDoc(ctx, 'pcl_idnames_v1');
+    if (isObj(map) && isObj(map.ids)) Object.keys(map.ids).forEach(function (id) { add(id, map.ids[id], '', '', 'map'); });
+    return out;
+  }
+  /* LINKED (header): { ids, toks } */
+  function linked(all, w) {
+    var L = { ids: Object.create(null), toks: Object.create(null) }, more = true;
+    if (w.id) L.ids[w.id] = true;
+    Object.keys(w.names).forEach(function (n) { L.toks[tok(n)] = true; });
+    while (more) {
+      more = false;
+      all.rows.forEach(function (x) {
+        if (!x.id || !x.t || !!L.ids[x.id] === !!L.toks[x.t]) return;
+        L.ids[x.id] = L.toks[x.t] = more = true;
+      });
+    }
+    return L;
+  }
+  /* ALONE (header): nobody but this student has the name */
+  function alone(all, w, name) {
+    var t = tok(name);
+    if (all.on[w.rosterName] && all.on[w.rosterName][t] > 1) return false;
+    return !all.rows.some(function (x) {
+      if (x.t !== t && x.p !== t) return false;
+      if (x.id && w.id) return x.id !== w.id;
+      if (x.at === 'list') return x.id !== '' || x.cls !== w.rosterName;      // a typed name in a list of his own class is his
+      return !(x.at === 'roster' && x.cls === w.rosterName);                  // on his class with no id, or he has none: himself
+    });
+  }
+
+  /* What the 123 / 124 doc holds for him. `count(section, sid)` = how many records of that id lie in the dates.
+       -> { list: [{ name, section, sid, how: 'id' | 'name' }] to count, held: [{ name, n, who, fix }], left: [{ name, who }] } */
+  function matchSections(all, doc, w, needs, count) {
+    var out = { list: [], held: [], left: [] }, L = linked(all, w);
+    if (!isObj(doc) || !isObj(doc.sections)) return out;
+    Object.keys(doc.sections).forEach(function (name) {
+      var s = doc.sections[name];
+      if (!isObj(s) || !Array.isArray(s.students) || !needs(s)) return;
+      var mine = plain(s.rosterName) === w.rosterName, label = cut(name, 40), by = Object.create(null), touched = false;
+      s.students.forEach(function (st) { if (isObj(st) && typeof st.id === 'string' && st.id) (by[st.id] || (by[st.id] = [])).push(plain(st.name)); });
+      Object.keys(L.ids).forEach(function (id) { if (!by[id]) by[id] = []; });     // marks left under an id the list no longer has
+      Object.keys(by).forEach(function (sid) {
+        var names = by[sid], isHis = names.length > 0 && names.every(function (n) { return w.names[normName(n)]; }), typed = nameKeyedId(sid);
+        if (names.length && !(L.ids[sid] || names.some(function (n) { return L.toks[tok(n)]; }))) return;
+        if (names.length) touched = true;
+        if (isHis && sid === w.id) { out.list.push({ name: label, section: s, sid: sid, how: 'id' }); return; }
+        if (isHis && typed && mine && alone(all, w, names[0])) { out.list.push({ name: label, section: s, sid: sid, how: 'name' }); return; }
+        var n = count(s, sid);
+        if (n) out.held.push({ name: label, n: n, who: names.filter(function (x) { return !w.names[normName(x)]; })[0] || names[0] || w.display, sid: sid, mine: mine,
+          hasOwn: !!(w.id && by[w.id] && by[w.id].length), once: s.students.filter(function (x) { return isObj(x) && normName(x.name) === normName(names[0]); }).length === 1,
+          typed: s.students.some(function (x) { return isObj(x) && nameKeyedId(x.id); }) });
+      });
+      if (!mine || touched) return;
+      Object.keys(by).forEach(function (sid) {
+        var n = by[sid][0], on = all.on[w.rosterName] || {};
+        if (!n || on[tok(n)] || all.rows.some(function (x) { return x.at === 'roster' && x.id && x.id === sid; }) || !count(s, sid)) return;
+        out.left.push({ name: label, who: n });
+      });
     });
     return out;
   }
-  function shownSidMap(list) {
-    var o = Object.create(null);
-    list.forEach(function (h) { if (typeof h.sid === 'string' && h.sid) o[h.name] = h.sid; });
-    return o;
+
+  /* ---- the teacher's sentences (screen only) ---- */
+  function some(list, max) { return listOf(list.length > max ? list.slice(0, max).concat([(list.length - max) + ' more']) : list); }
+  function press(kind, h) {
+    return kind === 'attendance' ? 'open Attendance, choose ' + h.name + ' and press "Update from roster"' : 'open Missing work, choose ' + h.name + ', then its roster, and press "Use this roster"';
   }
-  /* The teacher's sentence for what is held: 'N marks for a Tom Ek are kept under A day (copy).' (screen only) */
-  function keptNote(kind, hc, w) {
-    if (!hc.n) return '';
-    var what = kind === 'attendance' ? pl(hc.records, 'mark') : pl(hc.records, 'entry', 'entries');
-    return what + ' for a ' + (w.display || 'student of this name') + ' ' + (hc.records === 1 ? 'is' : 'are') + ' kept under ' + listOf(hc.where) + ' and ' + (hc.records === 1 ? 'is' : 'are') + ' not counted here.';
+  /* Only what really mends it: 123's and 124's update keep the marks of an id the class still has and take its new name; 123's (not
+     124's) also moves the marks of an id the class no longer has to the student of the same name. Any other update DELETES them
+     (124's: also the marks of a typed name). */
+  function fixFor(kind, all, w, h) {
+    var gone = !all.rows.some(function (x) { return x.at === 'roster' && x.cls === w.rosterName && x.id && x.id === h.sid; });
+    if (!h.mine || !w.id) return '';
+    if (h.sid === w.id) return kind === 'missing' && h.typed ? '' : 'If ' + h.who + ' is an earlier name of this student, ' + press(kind, h) + '.';
+    if (kind !== 'attendance' || h.hasOwn || !h.once || !gone) return '';
+    if (normName(h.who) === w.nameKey) return 'If they are this student’s, ' + press(kind, h) + '.';
+    return !w.names[normName(h.who)] && !(all.on[w.rosterName] || {})[tok(h.who)] ? back(w, h) : '';
+  }
+  function back(w, h) {
+    return 'If that is this student, do not update the list yet: it would delete the marks. Type ' + h.who + ' over the name on this roster and save, ' + press('attendance', h) + ', then put the name back, save, and update the list once more.';
+  }
+  function heldNote(kind, all, w, held) {
+    if (!held.length) return '';
+    var unit = kind === 'attendance' ? ['mark'] : ['entry', 'entries'], n = 0, fixes = [];
+    held.forEach(function (h) { n += h.n; var f = fixFor(kind, all, w, h); if (f && fixes.indexOf(f) < 0) fixes.push(f); });
+    return some(held.map(function (h) { return pl(h.n, unit[0], unit[1]) + ' for ' + h.who + ' under ' + h.name; }), 4) +
+      (n === 1 ? ' is' : ' are') + ' not counted here: ' + (n === 1 ? 'it' : 'they') + ' may be another student’s.' + (fixes.length ? ' ' + fixes[0] : '');
+  }
+  function leftNote(kind, w, left) {
+    if (!left.length) return '';
+    var many = left.length > 1, names = some(left.map(function (x) { return x.who; }), 4);
+    return 'The ' + (kind === 'attendance' ? 'attendance' : 'missing work') + ' list of ' + left[0].name + ' still has ' + names + ', who ' + (many ? 'are' : 'is') + ' not on the roster. ' +
+      (kind !== 'attendance' ? 'If ' + (many ? 'one of them' : 'that') + ' is this student, look there: the marks are not counted here.'
+        : many ? 'If one of them is this student, the marks are not counted here, and updating that list would delete them.' : back(w, left[0]));
+  }
+  function howOf(list) { return list.every(function (m) { return m.how === 'id'; }) ? 'id' : 'name'; }
+  function tellHeld(res, kind, all, w, m) {
+    res.heldCount = m.held.length;
+    res.ambiguous = m.held.length > 0;
+    res.keptNote = heldNote(kind, all, w, m.held);
+    res.leftNote = leftNote(kind, w, m.left);
+    res.noteTeacherOnly = !!(res.keptNote || res.leftNote);
+    return res;
   }
 
   /* ctx.maxRows { attendance, contacts } may RAISE the rows a reader returns (the printed sheet fills a page that has room);
@@ -560,10 +496,15 @@
     var w = cleanWho(who);
     if (!rg.ok) return badRange('attendance');
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('attendance', rangeText(rg));
-    var adoc = readDoc(ctx, 'alc_v1'), aneeds = function (s) { return isObj(s.days); };
-    var m = matchSections(ctx, adoc, w, aneeds);
-    var list = shown(m), hc = heldScan('attendance', adoc, w, rg, shownSidMap(list), aneeds);
-    if (!list.length) return nothingShown('attendance', rangeText(rg), m, hc, w);
+    var all = everyone(ctx), asked = rg;
+    var m = matchSections(all, readDoc(ctx, 'alc_v1'), w, function (s) { return isObj(s.days); }, function (s, sid) {
+      return Object.keys(s.days).filter(function (date) {
+        var d = s.days[date];
+        return isObj(d) && isObj(d.a) && own(d.a, sid) && d.a[sid] && (!isIso(date) || inRange(asked, date));
+      }).length;
+    });
+    var list = m.list;
+    if (!list.length) return tellHeld(noData('attendance', rangeText(rg)), 'attendance', all, w, m);
     // 123 keeps only the last ALC_KEEP_DAYS days (it prunes the rest when its page opens). When the range starts
     // before the oldest day kept and that day is at the limit, the days before it are gone, not zero: the counts
     // start at the cutoff and the note and the range words say so.
@@ -571,7 +512,7 @@
     if (rg.to !== null && rg.to < cutoff) {     // wholly before what 123 keeps: nothing there, which is not zero
       var gone = blankResult('attendance', rangeText(rg), 'No attendance is kept for these dates: 123 keeps the last ' + ALC_KEEP_DAYS + ' days, from ' + cutoff + '.');
       gone.matchedBy = howOf(list);
-      return gone;
+      return tellHeld(gone, 'attendance', all, w, m);
     }
     list.forEach(function (h) {
       Object.keys(h.section.days).forEach(function (d) { if (isIso(d) && (oldest === '' || d < oldest)) oldest = d; });
@@ -602,16 +543,9 @@
     rows.sort(function (x, y) { return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
     res.total = rows.length;
     res.rows = rows.slice(0, rowCap(ctx, 'attendance', 10));
-    var notes = [];
-    if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Attendance', m)); }
-    if (m.found.length || m.other.length) notes.push(foundNote(m));
-    res.keptNote = keptNote('attendance', hc, w);
-    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0 || hc.n > 0;
-    res.heldCount = hc.n;
     res.sectionCount = list.length;
-    if (keepNote) notes.push(keepNote);
-    res.note = notes.join(' ');
-    return res;
+    res.note = keepNote;
+    return tellHeld(res, 'attendance', all, w, m);
   }
 
   /* ---- 124 missing work ---- */
@@ -621,10 +555,17 @@
     if (!rg.ok) return badRange('missing');
     var rs = rangeText(rg), open = rg.from === null && rg.to === null;
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('missing', rs);
-    var mdoc = readDoc(ctx, 'mwt_v1'), mneeds = function (s) { return Array.isArray(s.assignments) && isObj(s.cells); };
-    var m = matchSections(ctx, mdoc, w, mneeds);
-    var list = shown(m), hc = heldScan('missing', mdoc, w, rg, shownSidMap(list), mneeds);
-    if (!list.length) return nothingShown('missing', rs, m, hc, w);
+    var all = everyone(ctx);
+    var m = matchSections(all, readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); }, function (s, sid) {
+      var due = Object.create(null);
+      s.assignments.forEach(function (a) { if (isObj(a) && typeof a.id === 'string') due[a.id] = a.due; });
+      return Object.keys(s.cells).filter(function (aid) {
+        var row = s.cells[aid];
+        return isObj(row) && own(row, sid) && row[sid] && (!isIso(due[aid]) || inRange(rg, due[aid]));
+      }).length;
+    });
+    var list = m.list;
+    if (!list.length) return tellHeld(noData('missing', rs), 'missing', all, w, m);
     var res = blankResult('missing', rs), rows = [], multi = list.length > 1;
     res.matchedBy = howOf(list);
     var entered = 0;
@@ -646,7 +587,7 @@
       var pre = multi ? hit.name + ': ' : '';
       entered += here;
       // a class with no assignment in these dates has nothing to be missing from: that is a gap, never "0 assignments"
-      if (!here) res.summary.push([pre + 'Missing', 'No assignments entered']);
+      if (!here) res.summary.push([pre + 'Missing', 'no assignments found']);
       else res.summary.push([pre + 'Missing', pl(miss, 'assignment')], [pre + 'Turned in late', pl(late, 'assignment')]);
     });
     if (!entered) res.summary = [];
@@ -655,16 +596,9 @@
       return dx < dy ? -1 : dx > dy ? 1 : (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
     });
     res.rows = rows; res.total = rows.length;
-    var notes = [];
-    if (m.held.length) { res.ambiguous = true; notes.push(heldNote('Missing work', m)); }
-    if (m.found.length || m.other.length) notes.push(foundNote(m));
-    res.keptNote = keptNote('missing', hc, w);
-    res.noteTeacherOnly = m.held.length > 0 || m.found.length > 0 || m.other.length > 0 || hc.n > 0;
-    res.heldCount = hc.n;
     res.sectionCount = list.length;
-    if (!entered) notes.unshift(NO_ASSIGNMENTS);
-    res.note = notes.join(' ');
-    return res;
+    if (!entered) res.note = NO_ASSIGNMENTS;
+    return tellHeld(res, 'missing', all, w, m);
   }
 
   /* 124 writes a contact entry's id as 'mwt-<date>-<class>-<student id>': the student id is what follows the last '-'. */
@@ -682,75 +616,39 @@
     if (!rg.ok) return badRange('contacts');
     var rs = rangeText(rg);
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('contacts', rs);
-    var key = w.nameKey, how = 'name', ids = readDoc(ctx, 'pcl_idnames_v1');
-    ids = isObj(ids) && isObj(ids.ids) ? ids.ids : null;
-    if (ids && w.id && own(ids, w.id) && normName(ids[w.id])) { key = normName(ids[w.id]); how = 'id'; }
-    if (!key) return noData('contacts', rs);
-    // 068 keeps NAMES only, so the name must belong to this student alone on the whole machine
-    var mach = machine(ctx), haveRosters = Object.keys(mach.rosters).length > 0;
-    var liveDup = false, staleDup = false;
-    if (ids) Object.keys(ids).forEach(function (id) {
-      if (id === w.id || normName(ids[id]) !== key) return;
-      var ow = mach.owners[id];
-      if (ow && ow.rosters.every(function (r) { return r !== w.rosterName && isCopy(mach, r, w.rosterName); }) && countOf(machRoster(mach, w.rosterName), key) < 2) return;   // a copy of this class: the same child
-      if (!haveRosters || ow) liveDup = true; else staleDup = true;    // a map entry no roster knows any more is a class made again, not a second student
-    });
-    var clash = otherHolders(mach, key, w);
-    var ambiguous = liveDup || clash.length > 0;
-    var today = isIso(ctx.today) ? ctx.today : localIso(Date.now());
-    var raw = readDoc(ctx, 'pcl_entries_v1'), list = Array.isArray(raw) ? raw : [], mine = [], total = 0, any = false, due = 0, i, e, sid, onlyId = true;
-    var edited = 0, unknown = 0, heldBack = 0;
-    // an entry in the chosen dates (an undated one is always in): the only ones that can be held
-    function inDates(en) { return rg.from === null && rg.to === null ? true : (isIso(en.date) ? inRange(rg, en.date) : true); }
-    var showHeld = isObj(ctx) && ctx.showHeld === true;   // 006's 'Show them anyway' (screen only): entries under the name are shown although another student may share it
-    for (i = 0; i < list.length; i++) {
-      e = list[i];
-      if (!isObj(e)) continue;
-      sid = entryStudentId(e);
-      var nameOk = normName(e.student) === key, proof = false;
-      if (sid && w.id && !nameKeyedId(sid)) {
-        if (sid === w.id) {
-          if (!nameOk) { edited++; continue; }          // 068's Edit changed the name and kept the id: not this child's any more
-          proof = true;
-        } else {
-          var owner = mach.owners[sid];
-          if (owner && owner.name !== normName(e.student)) { /* the entry was edited to this name: judged by the name like any */ }
-          else if (nameOk && copyTwin(mach, owner, w, key)) proof = true;   // logged from the B-day copy of this class: this child
-          else { if (nameOk && inDates(e)) { if (owner) heldBack++; else unknown++; } continue; }   // tied to another real id: not counted, but held when it bears this name (a copy, a merged class, a namesake)
-        }
-      }
-      if (!proof) {
-        if (!nameOk) {
-          if (key !== w.nameKey && normName(e.student) === w.nameKey && inDates(e)) heldBack++;   // the contact list knows this child under another name: the entries under the name on the roster are held
-          continue;
-        }
-        if (ambiguous && !showHeld) { if (inDates(e)) heldBack++; continue; }
-        if (staleDup) { if (inDates(e)) unknown++; continue; }
-        onlyId = false;
-      }
-      total++;
+    var all = everyone(ctx), L = linked(all, w), map = readDoc(ctx, 'pcl_idnames_v1'), mapped = isObj(map) && isObj(map.ids) && w.id && own(map.ids, w.id) ? map.ids[w.id] : '';
+    var today = isIso(ctx.today) ? ctx.today : localIso(Date.now()), showHeld = ctx.showHeld === true;
+    var res = blankResult('contacts', rs), mine = [], any = false, due = 0, byName = false, held = Object.create(null), solo = Object.create(null);
+    res.heldCount = 0; res.canShow = 0; res.keptNote = '';
+    arr(readDoc(ctx, 'pcl_entries_v1')).forEach(function (e, i) {
+      if (!isObj(e)) return;
+      var sid = realId(entryStudentId(e)), key = normName(e.student), his = !!w.names[key], dated = !isIso(e.date) || inRange(rg, e.date);
+      var counted = his && (sid ? sid === w.id : (own(solo, key) ? solo[key] : (solo[key] = alone(all, w, key))));
+      if (!counted) {
+        if (!dated || !((sid && L.ids[sid]) || L.toks[tok(e.student)])) return;
+        res.heldCount++;
+        var name = plain(e.student) || w.display;
+        held[name] = (held[name] || 0) + 1;
+        if (sid && sid !== w.id) return;             // tied to another student's id: never shown
+        res.canShow++;
+        if (!showHeld) return;
+        byName = true;
+      } else if (!sid && normName(mapped) !== key) byName = true;
       if (isIso(e.followUp)) { any = true; if (e.followUp <= today && e.followDone !== true) due++; }
-      if (rg.from === null && rg.to === null ? true : inRange(rg, e.date)) mine.push({ i: i, e: e });
-    }
-    var res = blankResult('contacts', rs), notes = [];
-    if (ambiguous) {
-      res.ambiguous = true;
-      if (clash.length) { notes.push('Also on ' + listOf(clash) + ': the contact log keeps names only, so these entries cannot be told apart.'); res.noteTeacherOnly = true; }
-      else notes.push('Two students on the contact list share this name, so the entries under it cannot be told apart.');
-      if (total && !showHeld) notes.push('Only entries tied to this student by id are shown; the rest are held back.');
-      if (showHeld) res.heldShown = true;
-    }
-    if (edited) notes.push(pl(edited, 'contact entry', 'contact entries') + ' made for this student now ' + (edited === 1 ? 'carries' : 'carry') + ' a different name, so ' + (edited === 1 ? 'it is' : 'they are') + ' held back.');
-    if (unknown && !ambiguous) notes.push('A record under this name was found in Family contacts but could not be matched to this student.');
-    res.note = notes.join(' ');
-    res.heldCount = heldBack + edited + unknown;   // entries that may be this child's and are not shown; 0 means nothing was held back
+      if (dated) mine.push({ i: i, e: e });
+    });
     if (res.heldCount) {
-      var cn = pl(heldBack + unknown, 'entry', 'entries') + ' for a ' + (w.display || 'student of this name') + ' ' + (heldBack + unknown === 1 ? 'is' : 'are') + ' kept in the contact log, which names no class, and ' + (heldBack + unknown === 1 ? 'is' : 'are') + ' not counted here.';
-      if (heldBack + unknown) { res.keptNote = cn; res.noteTeacherOnly = true; }
+      res.ambiguous = res.noteTeacherOnly = true;
+      res.heldShown = showHeld && res.canShow > 0;
+      res.keptNote = some(Object.keys(held).map(function (n) { return pl(held[n], 'entry', 'entries') + ' for ' + n; }), 4) + ' in the contact log, which names no class, ' +
+        (res.heldCount === 1 ? 'is' : 'are') + ' not counted here: ' + (res.heldCount === 1 ? 'it' : 'they') + ' may be about another student.';
+      // 068 moves its entries to a new name when the class is loaded there, unless the class still has the old name
+      if (mapped && normName(mapped) !== w.nameKey && !w.names[normName(mapped)] && held[plain(mapped)] && !(all.on[w.rosterName] || {})[normName(mapped)] && alone(all, w, mapped))
+        res.keptNote += ' If ' + plain(mapped) + ' is an earlier name of this student, open Family contacts, press "Load from Name Picker", choose ' + w.rosterName + ' and press "Save roster".';
     }
-    if (!total) return notes.length || res.heldCount ? res : Object.assign(noData('contacts', rs), { followUpsDue: null, heldCount: 0 });
+    if (!mine.length && !any) { res.note = NOTHING; return res; }
     res.followUpsDue = any ? due : null;
-    res.matchedBy = (how === 'id' || onlyId) && !(ambiguous && showHeld) ? 'id' : 'name';
+    res.matchedBy = byName ? 'name' : 'id';
     res.summary.push(['Contacts', pl(mine.length, 'contact')]);
     if (any) res.summary.push(['Follow-ups due now', String(due)]);
     mine.sort(function (x, y) {
@@ -781,5 +679,7 @@
   api.collect = collect;
   api.rangeFor = rangeFor;
   api.normName = normName;
+  api.NOTHING = NOTHING;
+  api.NO_ASSIGNMENTS = NO_ASSIGNMENTS;
   root.StudentSnapshot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
