@@ -901,6 +901,39 @@ try {
     });
     eq(strs, [], "12. nothing this scene shows, says, sends or prints calls P a 'dot'");
   }
+
+  /* ── 13. THE SHEET STATES THE RULE THE KEY USES, AND THE NOTE SAYS THE RIPPLES FADE IN LIFE (fix pass 1) ── */
+  if (want(13)) {
+    await fresh();
+    const r = await page.evaluate(() => {
+      const bad = []; let n = 0, rules = 0, cells = 0, notes = 0, fades = 0;
+      for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10 })); window.sheet.render(); n++;
+        const area = document.getElementById('printArea'), tbs = [...area.querySelectorAll('.sim-sheet-data')];
+        const cap = tbs[0].querySelector('caption').textContent;
+        /* the rule as the student's page prints it: read from the text, applied to the key's printed numbers */
+        const m = /Within ([\d.]+) of a whole number: adds\. Within ([\d.]+) of a half more \(0\.5, 1\.5 \.\.\.\): cancels\. Else: in between\./.exec(cap);
+        if (!m || m[1] !== m[2]) { bad.push(['rule text', dT, lT, cap]); continue; }
+        rules++;
+        const tol = parseFloat(m[1]);
+        [...tbs[1].querySelectorAll('tbody tr')].forEach(tr => {
+          const c = [...tr.children].map(td => td.textContent.trim()), dw = Math.round(parseFloat(c[4]) * 100), f = (dw % 100) / 100, eps = 1e-9;
+          const want = (f <= tol + eps || f >= 1 - tol - eps) ? 'adds' : (Math.abs(f - 0.5) <= tol + eps) ? 'cancels' : 'in between';
+          cells++; if (c[5] !== want) bad.push(['cell', dT, lT, c.join('|'), want]);
+        });
+        const text = area.textContent;
+        if (/real ripples get smaller as they spread, so far from the middle they do not cancel completely/i.test(text)) fades++;
+      }
+      const note = document.getElementById('sceneNote').textContent, k = note.indexOf('Real ripples get smaller');
+      return { n, rules, cells, bad: bad.slice(0, 3), nbad: bad.length, fades, noteAt: k, noteRule: /within 0\.05 of a whole number/.test(note) && /half more \(0\.5, 1\.5 \.\.\.\)/.test(note) };
+    });
+    eq(r.n, 312, '13. 312 sheets built');
+    eq(r.rules, 312, '13. every student page prints the rule: within 0.05 of a whole number adds, of a half more cancels, else in between');
+    eq(r.bad, [], `13. every key cell is what the printed rule says of the printed difference (${r.cells} cells, ${r.nbad} differ)`);
+    eq(r.fades, 312, '13. every sheet says the ripples get smaller as they spread, so far from the middle they do not cancel completely');
+    ok(r.noteAt >= 0 && r.noteAt < 300, `13. the scene's note says it near its top (at character ${r.noteAt})`);
+    ok(r.noteRule, '13. the scene\'s note states the same rule');
+  }
 } finally {
   await browser.close();
   server.close();

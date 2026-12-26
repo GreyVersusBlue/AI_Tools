@@ -891,7 +891,7 @@
     sceneNote.hidden = sc === 'travelling';
   }
   var SCENE_WORDS = {
-    sources: 'Two sources in step make a crest at the same moment. Where a crest meets a crest, the ripples add and the water moves the most. Where a crest meets a trough, they cancel and the water stays still there: no energy is lost, it goes to the places where they add. Ripples pass through each other and do not bounce off each other. They add where one source is a whole number of wavelengths (0, 1, 2 ...) farther than the other, and cancel where it is half a wavelength more than that. Real ripples fade as they spread; here each is drawn the same size.',
+    sources: 'Two sources in step make a crest at the same moment. Here each ripple is drawn the same size everywhere. Real ripples get smaller as they spread, and the nearer source\u2019s is then bigger than the farther one\u2019s, so far from the middle they do not cancel completely. Where a crest meets a crest, the ripples add and the water moves the most. Where a crest meets a trough, they cancel and the water stays still there: no energy is lost, it goes to the places where they add. Ripples pass through each other and do not bounce off each other. They add where one source is a whole number of wavelengths (0, 1, 2 ...) farther than the other, and cancel where it is half a wavelength more than that. The note for P: within 0.05 of a whole number of wavelengths, adds; within 0.05 of a half more (0.5, 1.5 ...), cancels; else in between.',
     pulses: 'Waves pass through each other and do not bounce off each other. Where two pulses overlap, add their heights (a trough counts as negative). A crest and a trough of equal size make the string flat for an instant, but nothing is lost: both pulses carry on, with the same shape, size and speed as before.',
     pulse: 'The wall is a fixed end: the point at the wall never moves. A pulse that reaches it comes back upside down (a crest becomes a trough). The pulse is reflected: it comes back upside down, because the end of the string cannot move.',
     standing: 'A node is a point that stays still. An antinode is where the string moves the most. The strong line is the sum of two traveling waves of equal amplitude, one going right and one going left. Harmonic n has n loops, n + 1 nodes and n antinodes; its wavelength is 2 \u00d7 6 m \u00f7 n and its frequency is n times the first.'
@@ -1703,11 +1703,11 @@
       learningGoal: 'See where two ripples add, where they cancel, and why.',
       setup: [
         { label: 'Sources', value: 'Two, in step, ' + d.toFixed(1) + ' m apart, in a pool 6 m by 4 m' },
-        { label: 'Ripples', value: lam.toFixed(1) + ' m long (one wavelength), speed ' + two(W.SOURCES.v) + ' m/s' }
+        { label: 'Ripples', value: lam.toFixed(1) + ' m long (one wavelength), speed ' + two(W.SOURCES.v) + ' m/s. Each is drawn the same size everywhere; real ripples get smaller as they spread, so far from the middle they do not cancel completely.' }
       ],
       prompts: [{ label: 'My prediction: where in the pool will the water stay still, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
       tables: [
-        { caption: 'Larger distance minus smaller, divided by the wavelength (' + lam.toFixed(1) + ' m): a whole number adds, a half more cancels, else in between.',
+        { caption: 'Larger distance minus smaller, divided by the wavelength (' + lam.toFixed(1) + ' m). Within 0.05 of a whole number: adds. Within 0.05 of a half more (0.5, 1.5 ...): cancels. Else: in between.',
           cols: ['Point', 'To source 1 (m)', 'To source 2 (m)', 'Difference (m)', 'Difference in wavelengths', 'Adds, cancels or in between?'], rows: rows }
       ],
       vocab: sceneWordList()
