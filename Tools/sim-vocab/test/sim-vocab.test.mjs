@@ -63,9 +63,9 @@ for (const [slug, file] of Object.entries(PAGES)) {
     ok(!/[\n\t]/.test(d) && d === d.trim(), `${slug}/${r.term}: one clean line`);
   }
 }
-eq(V.list('density-buoyancy').length + V.list('forces-and-motion').length + V.list('wave-explorer').length, 25, 'the three wired pages: 6 + 6 + 13 (114 also defines the words of its new scenes\' sheets)');
+eq(V.list('density-buoyancy').length + V.list('forces-and-motion').length + V.list('wave-explorer').length, 29, 'the three wired pages: 6 + 6 + 17 (114 also defines the words of its new scenes\' sheets)');
 eq(Object.values(PAGES).length, 7, 'seven literal lists');
-eq(V.slugs().reduce((n, s) => n + V.list(s).length, 0), 67, 'sixty-seven definitions in all (seven for the scenes of 114, seven for the tides of 102)');
+eq(V.slugs().reduce((n, s) => n + V.list(s).length, 0), 71, 'seventy-one definitions in all (eleven for the scenes of 114, seven for the tides of 102)');
 
 /* The lookups. */
 eq(V.define('density-buoyancy', 'DENSITY'), V.list('density-buoyancy')[0].definition, 'define() ignores case');
@@ -74,7 +74,7 @@ eq(V.define('density-buoyancy', 'nonsense'), '', 'an unknown word has no definit
 eq(V.define('no-such-sim', 'density'), '', 'an unknown sim has none');
 eq(V.list('no-such-sim'), [], 'and no list');
 const a = V.list('wave-explorer'); a[0].definition = 'changed'; a.pop();
-eq(V.list('wave-explorer').length, 13, 'list() hands back a copy');
+eq(V.list('wave-explorer').length, 17, 'list() hands back a copy');
 ok(V.list('wave-explorer')[0].definition !== 'changed', 'a copy of each row too');
 const es = V.entries('wave-explorer', ['frequency', 'FREQUENCY', ' ', 'zzz', { term: 'medium', definition: 'My own.' }, null, 7]);
 eq(es.map(r => r.term), ['frequency', 'zzz', 'medium', '7'], 'entries(): a repeat (any case) once, blanks dropped, order kept');

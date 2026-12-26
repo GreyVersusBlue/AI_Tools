@@ -70,8 +70,8 @@ try {
   eq(await page.textContent('#step'), 'Step 1/8 cycle', 'its Step button');
   eq(await page.evaluate(() => document.getElementById('plan').hidden), false, 'Plan an experiment is there');
   eq(await page.evaluate(() => document.getElementById('sceneNote').hidden), true, 'no scene words');
-  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] [data-sim-part="option"], [data-sim-control="scene"] input')].length), 3, 'the Scene choice has three options');
-  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] .sim-label, [data-sim-control="scene"] label')].map(l => l.textContent.trim()).filter(Boolean)), ['Scene', 'Traveling', 'Two pulses', 'Wall'], 'named Traveling, Two pulses, Wall');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] [data-sim-part="option"], [data-sim-control="scene"] input')].length), 4, 'the Scene choice has four options (Two sources is part 2 of the row)');
+  eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] .sim-label, [data-sim-control="scene"] label')].map(l => l.textContent.trim()).filter(Boolean)), ['Scene', 'Traveling', 'Two pulses', 'Wall', 'Two sources'], 'named Traveling, Two pulses, Wall, Two sources');
   eq(await page.evaluate(() => [...document.querySelectorAll('#preset option')].slice(0, 6).map(o => o.value)), ['', 'gentle', 'big', 'fast', 'sound', 'medium'], 'the old presets come first, in their order');
 
   /* a link made before the scenes (no scene) opens as it did; an unknown scene is the travelling wave */

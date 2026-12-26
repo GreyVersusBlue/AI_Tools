@@ -1981,6 +1981,8 @@ export const TOOLS = [
     states: [
       { name: 'a gentle wave (preset gentle)', preset: 'gentle', pages: [1] },
       { name: 'a sound wave (preset sound)', preset: 'sound', pages: [1] },
+      /* AI-498: Two sources has a pool picture, a table of distances and a key on its own page: two pages */
+      { name: 'two sources (preset s1), the sheet and its answer key', preset: 's1', pages: [2] },
     ],
   },
   {

@@ -92,11 +92,14 @@ try {
       pAfter: s => s.scene === 'pulses' && s.p1 === 2 && s.p2 === -2,
       wFlip: s => s.scene === 'wall' && s.wmode === 'pulse' && s.w1 > 0,
       wLoops: s => s.scene === 'wall' && s.wmode === 'standing' && s.harm === 3,
-      wFreq: s => s.scene === 'wall' && s.wmode === 'standing' && s.harm === 2
+      wFreq: s => s.scene === 'wall' && s.wmode === 'standing' && s.harm === 2,
+      sAdd: s => s.scene === 'sources',
+      sCancel: s => s.scene === 'sources',
+      sCount: s => s.scene === 'sources' && s.sd === 2.4 && s.sl === 0.8
     })`;
     const ANTI = { wLoops: 3, wFreq: 2 };
     let looked = 0, openAfter = 0, closedAfter = 0;
-    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq']) {
+    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq', 'sAdd', 'sCancel', 'sCount']) {
       await fresh();
       await page.evaluate(() => { window.__calls = []; const o = window.live.announce; window.live.announce = function (t, a) { window.__calls.push(t); return o.call(window.live, t, a); }; });
       await page.evaluate(i => window.gate.show(i), q);
@@ -104,7 +107,7 @@ try {
       const actions = [];
       for (const c of ctrls) {
         if (c === 'wmode' || c === 'harm') for (const v of (c === 'harm' ? ['1', '2', '3', '4'] : ['pulse', 'standing'])) actions.push([c, 'pick', v]);
-        else if (c === 'parts') actions.push([c, 'click']);
+        else if (c === 'parts' || c === 'bands') actions.push([c, 'click']);
         else for (const k of ['ArrowRight', 'ArrowLeft', 'End', 'Home']) actions.push([c, 'key', k]);
       }
       actions.push(['mark', 'key', 'ArrowRight'], ['reset', 'click'], ['step', 'click'], ['play', 'click'], ['slower', 'click']);
@@ -112,9 +115,9 @@ try {
         await page.evaluate(i => { window.gate.close(); window.gate.show(i); window.__calls.length = 0; }, q);
         const before = await page.evaluate(() => JSON.stringify([window.we.state.p1, window.we.state.p2, window.we.state.w1, window.we.state.wmode, window.we.state.harm]));
         if (how === 'pick') await page.check(`[data-sim-control="${c}"] input[value="${v}"]`, { force: true }).catch(() => {});
-        else if (how === 'click' && c === 'parts') await page.click('[data-sim-control="parts"] input');
+        else if (how === 'click' && (c === 'parts' || c === 'bands')) await page.click(`[data-sim-control="${c}"] input`);
         else if (how === 'click') await page.click('#' + c);
-        else if (c === 'mark') { await page.focus('#marker'); await page.keyboard.press(v); }
+        else if (c === 'mark') { await page.focus(q.startsWith('s') ? '#markerP' : '#marker'); await page.keyboard.press(v); }
         else { await page.focus(`[data-sim-control="${c}"] input`); await page.keyboard.press(v); }
         await page.evaluate(() => { if (window.loop.running) window.loop.pause('user'); });
         const r = await page.evaluate(({ q, PREMISE }) => {
@@ -154,7 +157,9 @@ try {
   const noteNow = () => page.evaluate(() => { const n = document.getElementById('shareNote'); return n.hidden ? '' : n.textContent; });
   if (want(3)) {
     const SECRET = { pAdd: /twice|4\.0 units|double/i, pCancel: /flat|zero|0\.00 units/i, pAfter: /same shape|carry on|keeps moving/i, wFlip: /upside|trough/i,
-      wLoops: /3 antinodes|antinodes? (is|are|:)? ?3|four nodes|4 nodes/i, wFreq: /0\.50|0\.5 ?hertz|0\.5 Hz|twice the/i };
+      wLoops: /3 antinodes|antinodes? (is|are|:)? ?3|four nodes|4 nodes/i, wFreq: /0\.50|0\.5 ?hertz|0\.5 Hz|twice the/i,
+      /* Two sources (AI-498): what the answers say; the kit's announcement of the question itself is not counted */
+      sAdd: /\badds?\b|moves the most|0\.00 m|same distance/i, sCancel: /cancel|stays still|0\.50 wavelengths|half a wavelength/i, sCount: /fewer|\b(7|3) lines|\b(7|3) wavelengths/i };
     const WALKED = [];
     for (const q of Object.keys(SECRET)) {
       await fresh(); await spies();
@@ -162,6 +167,9 @@ try {
       /* the hint under "Show each part" names no answer */
       const hint = await page.evaluate(() => { const h = document.querySelector('[data-sim-control="parts"] .sim-hint'); return h ? h.textContent : null; });
       if (hint !== null) ok(!/added|two parts/i.test(hint) && !SECRET[q].test(hint), `3. ${q}: the Show each part hint is neutral while it is open: "${hint}"`);
+      /* the hint and the label of the lines' toggle name neither add nor cancel while a question is open */
+      const bl = await page.evaluate(() => { const c = document.querySelector('[data-sim-control="bands"]'); return c ? c.textContent : null; });
+      if (bl !== null) ok(!/add|cancel/i.test(bl) && !SECRET[q].test(bl), `3. ${q}: the lines' toggle names neither add nor cancel while it is open: "${bl}"`);
       /* walk every button: the toolbar's, the menus' that open, the phone's, the sheet builder, the link */
       const buttons = ['shot', 'print', 'preview', 'words', 'plan', 'data', 'share', 'full', 'ask'];
       const refusedNow = {};
@@ -183,14 +191,14 @@ try {
       const out = (await page.evaluate(() => window.__out)).join(' | ') + ' ' + JSON.stringify(await page.evaluate(() => window.simState.payload())) + ' ' + JSON.stringify(await page.evaluate(() => window.phone && window.phone.state ? window.phone.state() : ''));
       ok(!SECRET[q].test(out), `3. ${q}: nothing sent, copied, saved, shared or printed carries the answer (${out.slice(0, 200)})`);
       ok(!/handoff|snapshot|^print|open /.test((await page.evaluate(() => window.__out)).filter(t => !/^clipboard/.test(t)).join(' ')), `3. ${q}: no hand-off, snapshot or print went out at all (${(await page.evaluate(() => window.__out)).join(' | ').slice(0, 120)})`);
-      const said = (await page.evaluate(() => window.__calls)).join(' | ');
+      const said = (await page.evaluate(() => window.__calls)).filter(t => !/^Prediction:/.test(t)).join(' | ');
       ok(!SECRET[q].test(said), `3. ${q}: nothing said gives the answer (${said.slice(0, 150)})`);
       /* the phone's Start from is the same select and closes the question (the kit refuses it on the phone itself) */
       await page.click('.sim-predict-actions button >> text=Reveal');
       const hint2 = await page.evaluate(() => { const h = document.querySelector('[data-sim-control="parts"] .sim-hint'); return h ? h.textContent : null; });
       if (hint2 !== null) ok(/added/.test(hint2), `3. ${q}: after the reveal the hint is the full one again`);
     }
-    ok(WALKED.length === 6 * 8, '3. every button was walked for every question: ' + WALKED.length);
+    ok(WALKED.length === 9 * 8, '3. every button was walked for every question: ' + WALKED.length);
     console.log('  3. the list: shot, print, preview, words refused; data disabled by the kit; plan hidden in the scenes; share and the phone carry the setup only (no answer); ' + WALKED.filter(w => /refused/.test(w)).length + ' refusals seen');
   }
   if (want(4)) {
@@ -249,7 +257,7 @@ try {
 
   /* ── 5. THE STEP, FROM ONE NUMBER ── */
   if (want(5)) {
-    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
+    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's2', 's5']) {
       await fresh(); await spies(); await preset(id);
       const label = await page.textContent('#step');
       const c0 = await page.evaluate(() => window.we.cycles());
@@ -357,7 +365,7 @@ try {
     const readme = fs.readFileSync(new URL('../../../README.md', import.meta.url), 'utf8').split('\n').filter(l => l.includes('`Tools/114-wave-explorer.html`'));
     ok(readme.length === 1 && !BRIT.test(readme[0]), '9. the README row for 114 uses American spelling' + (BRIT.test(readme[0]) ? ': ' + readme[0].match(BRIT)[0] : ''));
     const seen = [];
-    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq']) {
+    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq', 'sAdd', 'sCancel', 'sCount']) {
       await fresh();
       await page.evaluate(i => window.gate.show(i), q);
       seen.push(await page.evaluate(() => document.querySelector('.sim-predict').textContent));
@@ -365,7 +373,7 @@ try {
       seen.push(await page.evaluate(() => document.querySelector('.sim-predict').textContent));
     }
     await fresh();
-    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
+    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's2', 's3', 's4', 's5']) {
       await preset(id);
       seen.push(await page.evaluate(() => { window.sheet.render(); return document.getElementById('bar').innerText + ' ' + document.getElementById('simApp').innerText + ' ' + document.getElementById('printArea').textContent + ' ' + [...document.querySelectorAll('#bar [aria-label], #simApp [aria-label], #bar option')].map(e => e.getAttribute('aria-label') + ' ' + e.textContent).join(' '); }));
     }
@@ -378,7 +386,7 @@ try {
     for (const [w, h] of [[1024, 768], [1280, 720], [1920, 1080]]) {
       const pp = await prepPage(browser, BASE, { width: w, height: h });
       await pp.goto(URL_PAGE); await settle(pp, 300);
-      for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4']) {
+      for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's3', 's4']) {
         await pp.selectOption('#preset', id); await settle(pp, 60);
         await pp.evaluate(() => window.we.moment(0.5));
         const r = await pp.evaluate(() => {
