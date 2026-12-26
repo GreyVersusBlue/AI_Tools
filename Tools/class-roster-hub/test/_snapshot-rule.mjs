@@ -241,7 +241,7 @@ export function makeWorld(seed, SITE) {
 }
 
 /* What the stores tie to an id and its names, walked over pairs read straight from the stored text (apart from the module's own). */
-function pairsOf(w) {
+export function pairsOf(w) {
   const pairs = [], real = i => typeof i === 'string' && i && !/^n:/.test(i) && !/^s\d{1,6}$/.test(i), push = (i, n) => { if (real(i) && n) pairs.push(['#' + i, words(n)]); };
   const rs = w.get('crh_students_v1', { rosters: {} }).rosters; Object.values(rs).forEach(e => e.students.concat(e.orphans).forEach(x => push(x.id, x.name)));
   w.get('crh_archive_v1', { rosters: [] }).rosters.forEach(s => s.students.forEach(x => push(x.id, x.name)));
@@ -249,7 +249,7 @@ function pairsOf(w) {
   Object.entries(w.get('pcl_idnames_v1', { ids: {} }).ids).forEach(([i, n]) => push(i, n));
   return pairs;
 }
-function walk(pairs, id, names) {
+export function walk(pairs, id, names) {
   const seen = new Set(['#' + id, ...names.map(words)]), todo = [...seen];
   while (todo.length) { const at = todo.pop(); pairs.forEach(([a, b]) => { const to = a === at ? b : b === at ? a : null; if (to && !seen.has(to)) { seen.add(to); todo.push(to); } }); }
   return seen;
