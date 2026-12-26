@@ -9595,6 +9595,9 @@ five tools.
 
 #### Major Features
 
+- Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
+  id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
+  when the text list is saved (the token match runs before the exact names of the others are taken).
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093, awaiting verification; (c) is open).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
@@ -14074,8 +14077,9 @@ an instructor physically present.
   Log and Behavior & Points Tracker's daily history. (partly shipped: 009's site-wide year rollover, with `pcl_entries_v1` and `pcl_idnames_v1` declared student data, clears it, v302-v304; left: a dated export of the log made from 068 itself)
 
 - **Fixed (AI-499, v1094; found by AI-497):** loading a renamed class moved the contacts of ANOTHER class's child of the same name.
-  Contacts now follow a rename only when the old and the new name can mean nobody else; otherwise they stay and 068 says so once. The rule and
-  its limits are in `ContactCore.followRenames` (`pcl-core.js`). Still true: an entry keeps no class and no id, so a child who is on
+  Nothing moves by itself now: a name that changed on the roster is shown in a box with an answer for each (same student, different
+  students), and no move is offered when the old or the new name can mean somebody else. The rule and its limits are in
+  `ContactCore.renames` (`pcl-core.js`). Still true: an entry keeps no class and no id, so a child who is on
   two rosters under two ids has to be moved by hand; true sections (above) would end that.
 
 #### Moonshot / North Star
@@ -15347,7 +15351,10 @@ v722): see HISTORY.*
 
 - Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
 - **Fixed, 123 and 124 (AI-499, v1094; found by AI-497):** "Update from roster" (123) and "Use this roster" / "Use these names" (124) deleted
-  the marks of every name no longer on the list without a word. They now ask (`missing-work-tracker/leave-ask.js`); keeping is the default.
+  the marks of every name no longer on the list without a word, and gave them to whoever's name was typed over the row in 006. They
+  now ask (`missing-work-tracker/leave-ask.js`); keeping the marks with the name they were made for is the default.
+- Open: two tabs of 123 overwrite each other's marks outside that question (the last one to tap wins).
+- Open: 010's "with 2+ missing" (`_shared/student-snapshot.js`, `attention`) counts a student who was kept in 124 but is not on the roster.
 
 
 ### 124 — Missing-Work Tracker

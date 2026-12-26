@@ -986,9 +986,10 @@
            it with the rest. This tool is the one adopter of trackRenames that
            needed a key of its own — the other seven have a per-class state
            object to hang the map on and did not add a key.
-           AI-499: `ids` may also hold 'was:<id>' lines (a name left contested), and a `bare`
+           AI-499: `ids` may also hold 'was:<id>' lines (a name left contested) and 'now:<id>' lines (the
+           new name while the teacher has not said whether it is the same student), and a `bare`
            field { class: [name] } the names a class gave without an id. An older build keeps the
-           first and drops the second. */
+           lines and drops the field. */
         { k: 'pcl_idnames_v1', student: true },
         { k: 'pcl_roster_v1', student: true },
       ],

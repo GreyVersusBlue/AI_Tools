@@ -514,15 +514,17 @@
   /* Everything an answer changes, or nothing: when one write is refused, those before it are put back. */
   function saveAll() {
     var done = [];
+    function write(key, value) {
+      var was = localStorage.getItem(key), now = JSON.stringify(value);
+      if (was === now || (was === null && (now === '[]' || now === '{"v":1,"byName":{}}'))) return;
+      localStorage.setItem(key, now); done.unshift([key, was]);
+    }
+    function back(key, was) { if (was === null) localStorage.removeItem(key); else localStorage.setItem(key, was); }
     try {
-      [[ROSTER_KEY, roster], [ENTRIES_KEY, entries], [GUARDIANS_KEY, guardians], [IDNAMES_KEY, idMap]].forEach(function (x) {
-        var was = localStorage.getItem(x[0]), now = JSON.stringify(x[1]);
-        if (was === now || (was === null && (now === '[]' || now === '{"v":1,"byName":{}}'))) return;
-        localStorage.setItem(x[0], now); done.unshift([x[0], was]);
-      });
+      write(ROSTER_KEY, roster); write(ENTRIES_KEY, entries); write(GUARDIANS_KEY, guardians); write(IDNAMES_KEY, idMap);
       return true;
     } catch (e) {
-      done.forEach(function (x) { if (x[1] === null) localStorage.removeItem(x[0]); else localStorage.setItem(x[0], x[1]); });
+      done.forEach(function (d) { back(d[0], d[1]); });
       readAll(); findRenames(null);
       return false;
     }
