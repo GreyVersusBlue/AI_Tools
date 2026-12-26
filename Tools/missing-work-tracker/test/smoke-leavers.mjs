@@ -172,6 +172,40 @@ await block('sizes', async T => {
   }
 });
 
+/* A random term through the real buttons of all four tools. Children are objects here; the answers are the ones that
+   lose nothing (keep, Escape, cancel), so at the end every record must be there and be its own child's.
+   records-fuzz.test.mjs does the same with the cores, thousands of steps and every answer. SEEDS=<n> for more. */
+const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+for (let seed = 1; seed <= (+process.env.SEEDS || 4); seed++) await block('random term ' + seed, async T => {
+  const r = rng(seed * 7919), pick = a => a[Math.floor(r() * a.length)], POOL = ['Tom Ek', 'Ada Byron', 'Kai Oduya', 'Tom Ekman', 'Ada King', 'Bea Cole'];
+  const cls = {}, owner = {}, rec = [], did = []; let n = 0;
+  const kid = name => ({ was: [name], name });
+  const learn = async c => { (await T.read('crh_students_v1')).rosters[c].students.forEach(s => { const k = cls[c].find(x => x.name === s.name); if (k && !owner[s.id]) owner[s.id] = k; }); };
+  for (const c of ['P1', 'P2']) { cls[c] = POOL.filter(() => r() < 0.6).slice(0, 4).map(kid); if (cls[c].length < 2) cls[c] = [kid('Tom Ek'), kid('Ada Byron')]; await T.newClass(c, cls[c].map(x => x.name)); await learn(c); await T.add123(c); }
+  await T.add124('Science');
+  const free = c => pick(POOL.filter(x => !cls[c].some(k => k.name === x)));
+  const act = {
+    async row(c) { const k = pick(cls[c]), to = free(c); if (!to) return; await T.rowRename(c, k.name, to); k.name = to; k.was.push(to); },
+    async text(c) { const k = pick(cls[c]), to = free(c); if (!to) return; const from = k.name; k.name = to; k.was.push(to); await T.textList(c, swap(from, to)); },
+    async another(c) { const k = pick(cls[c]), m = k.name; await T.textList(c, l => l.filter(x => x !== m)); await T.textList(c, l => l.concat(m)); cls[c] = cls[c].filter(x => x !== k).concat(kid(m)); },
+    async att(c) { await T.sync123(c); if (T.answer === 'cancel') return; const k = pick(cls[c]), d = ++n; await T.mark123(c, k.name, d, 3); rec.push(['123', c, day(d), k]); },
+    async miss(c) { await T.use124('Science', c); if (T.answer === 'cancel') return; const k = pick(cls[c]), t = 'Work ' + (++n); await T.mark124('Science', k.name, t); rec.push(['124', 'Science', t, k]); },
+    async call(c) { await T.load068(c); const k = pick(cls[c]), t = 'call ' + (++n); await T.log068(k.name, t); rec.push(['068', '', t, k]); },
+  };
+  for (let i = 0; i < 16; i++) {
+    const a = pick(['row', 'row', 'text', 'another', 'att', 'att', 'miss', 'miss', 'call', 'call']), c = pick(['P1', 'P2']);
+    T.answer = pick(['keep', 'keep', 'Escape', 'cancel']); did.push(a + ' ' + c + ' ' + T.answer); await act[a](c); if (a !== 'att' && a !== 'miss' && a !== 'call') await learn(c);
+  }
+  const alc = await T.read('alc_v1'), mw = (await T.read('mwt_v1')).sections.Science, calls = await T.entries(), bad = [];
+  rec.forEach(([tool, c, key, k]) => {
+    if (tool === '068') { if (!k.was.includes(calls[key])) bad.push(`${key} of ${k.was} is under ${calls[key]}`); return; }
+    const cells = tool === '123' ? (alc.sections[c].days[key] || { a: {} }).a : mw.cells[(mw.assignments.find(x => x.title === key) || {}).id] || {};
+    const ids = Object.keys(cells);
+    if (ids.length !== 1 || owner[ids[0]] !== k) bad.push(`${tool} ${key} of ${k.was}: ${ids.map(x => owner[x] && owner[x].was)}`);
+  });
+  eq(bad, [], `random term ${seed}: ${rec.length} records, each still its child's (${did.join(', ')})`);
+});
+
 console.log(`\nsmoke-leavers: ${passed} passed, ${failed} failed`);
 await browser.close(); server.close();
 process.exit(failed ? 1 : 0);
