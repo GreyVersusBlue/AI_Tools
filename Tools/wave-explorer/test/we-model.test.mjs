@@ -18,6 +18,9 @@ const SRC = fs.readFileSync(path.join(site, 'Tools/wave-explorer/we-model.js'), 
 function load(mutate) {
   let src = SRC;
   if (mutate) { const o = mutate(src); if (o === src) throw new Error('mutant changed nothing'); src = o; }
+  /* the unmutated model runs in this realm (a vm context is ten times slower, and the 312 settings of the words' rules would take minutes);
+     a mutant runs in its own context, which is enough to be caught */
+  if (!mutate) { const w = {}; new Function('window', src)(w); return w.WaveModel; }
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx);
   return ctx.WaveModel;
@@ -25,7 +28,7 @@ function load(mutate) {
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
-function check(W) {
+function check(W, heavy) {
   const bad = [];
   const ok = (c, m) => { if (!c) bad.push(m); };
   const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
@@ -213,14 +216,155 @@ function check(W) {
   }
   eq([W.harmonic(1).f, W.harmonic(2).f / W.harmonic(1).f, W.harmonic(3).f / W.harmonic(1).f, W.harmonic(4).f / W.harmonic(1).f], [0.25, 2, 3, 4], 'frequency is n times the first');
   eq([W.sceneSeconds('pulses'), W.sceneSeconds('wall', 'pulse', 1), W.sceneSeconds('wall', 'standing', 2), W.sceneSeconds('wall', 'standing', 4), W.sceneSeconds('travelling')], [6.4, 4, 2, 1, 0], 'one run of each scene');
-  eq([W.SCENES, W.HARMONICS.min, W.HARMONICS.max], [['travelling', 'pulses', 'wall'], 1, 4], 'three scenes; harmonics 1 to 4 only');
+  eq([W.SCENES, W.HARMONICS.min, W.HARMONICS.max], [['travelling', 'pulses', 'wall', 'sources'], 1, 4], 'four scenes; harmonics 1 to 4 only');
   // the travelling wave is untouched by all of this
   ok(near(W.displacement(0, 0.5, 1, 0.5, 4), -1, 1e-9), 'the travelling wave is as it was');
+  // ── two sources, from above (AI-498): first principles, not the model's own words ──
+  {
+    const D = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2);
+    // the picture's height is the exact sum of two circular waves, written out here from the coordinates
+    let worst = 0;
+    for (let i = 0; i < 400; i++) {
+      const x = (i * 37 % 600) / 100, y = (i * 91 % 400) / 100, c = (i * 13 % 100) / 100, d = 0.5 + (i % 26) / 10, lam = 0.5 + (i % 12) / 10;
+      const r1 = D(x, y, 3 - d / 2, 2), r2 = D(x, y, 3 + d / 2, 2);
+      const want = Math.cos(2 * Math.PI * (r1 / lam - c)) + Math.cos(2 * Math.PI * (r2 / lam - c));
+      worst = Math.max(worst, Math.abs(W.twoSourceSum(x, y, c, d, lam) - want));
+      const q = W.twoSourceParts(x, y, c, d, lam);
+      worst = Math.max(worst, Math.abs(q.a + q.b - q.sum));
+    }
+    ok(worst < 1e-9, 'the two-source height is the sum of the two circular waves: ' + worst);
+    ok(near(W.sourceAt(0, 2).x, 2, 1e-12) && near(W.sourceAt(1, 2).x, 4, 1e-12) && W.sourceAt(0, 2).y === 2, 'the sources sit either side of the middle, 3 m across, 2 m up');
+    // the swing over a whole cycle, found by looking at 64 moments, is 2 |cos(pi delta / lambda)|
+    const envelope = (x, y, d, lam) => { let m = 0; for (let k = 0; k < 64; k++) m = Math.max(m, Math.abs(W.twoSourceSum(x, y, k / 64, d, lam))); return m; };
+    let envWorst = 0;
+    for (let i = 0; i < 300; i++) {
+      const x = (i * 53 % 600) / 100, y = (i * 29 % 400) / 100, d = 0.5 + (i % 26) / 10, lam = 0.5 + (i % 12) / 10;
+      envWorst = Math.max(envWorst, Math.abs(envelope(x, y, d, lam) - W.swing(x, y, d, lam)));
+    }
+    ok(envWorst < 0.03, 'the most the water moves is 2 |cos(pi delta / lambda)| (found by looking at 64 moments): ' + envWorst);
+    ok(near(W.meanSquare(1, 1, 2, 0.8), (() => { let t = 0; for (let k = 0; k < 400; k++) t += W.twoSourceSum(1, 1, k / 400, 2, 0.8) ** 2; return t / 400; })(), 1e-6), 'the average of h squared over a cycle is 1 + cos(2 pi delta / lambda)');
+    // the line halfway between always adds, at every spacing and wavelength
+    let mid = 0;
+    for (let d = 0.5; d <= 3.0001; d += 0.1) for (let lam = 0.5; lam <= 1.6001; lam += 0.1) for (const y of [0, 0.7, 2, 3.9]) mid = Math.max(mid, Math.abs(envelope(3, y, d, lam) - 2));
+    ok(mid < 0.01, 'the line halfway between the sources adds (swing 2) at every setting: ' + mid);
+    // every line drawn is where the path difference is what it says, adds lines swing 2, cancels lines swing 0, and
+    // the counts are what the spacing and the wavelength allow (from the slider grid, in tenths, and from the pool itself)
+    let lines = 0, lineBad = 0, countBad = '', pts = 0;
+    for (let dT = 5; dT <= 30; dT++) {
+      for (let lT = 5; lT <= 16; lT++) {
+        const d = dT / 10, lam = lT / 10;
+        const list = W.bandList(d, lam), cnt = W.bandCounts(d, lam);
+        // first principles: the path difference runs from -d to d (triangle inequality, reached on the line through the sources),
+        // so m lambda is possible if and only if |m| lambda <= d, and (m + 1/2) lambda if and only if |m + 1/2| lambda <= d
+        let addsWant = 0, cancWant = 0;
+        for (let m = -40; m <= 40; m++) { if (Math.abs(m) * lT <= dT) addsWant++; if (Math.abs(2 * m + 1) * lT <= 2 * dT) cancWant++; }
+        if (cnt.adds !== addsWant || cnt.cancels !== cancWant) countBad += ` d=${d} lambda=${lam}: ${cnt.adds}/${cnt.cancels} want ${addsWant}/${cancWant};`;
+        if (list.filter(b => b.kind === 'adds').length !== addsWant || list.filter(b => b.kind === 'cancels').length !== cancWant) countBad += ` list d=${d} lambda=${lam};`;
+        // no point of the pool has a path difference beyond d; the lines at d are the rays on the line through the sources
+        let maxDelta = 0;
+        for (let i = 0; i <= 60; i += 3) for (let j = 0; j <= 40; j += 4) maxDelta = Math.max(maxDelta, Math.abs(W.pathDifference(i / 10, j / 10, d)));
+        if (maxDelta > d + 1e-9) countBad += ` reach d=${d};`;
+        list.forEach(b => {
+          const line = W.bandPoints(b, d, 0.02);
+          lines++;
+          if (line.length < 10) { lineBad++; return; }
+          for (let k = 0; k < line.length; k += 7) {
+            pts++;
+            const P = line[k], r1 = D(P.x, P.y, 3 - d / 2, 2), r2 = D(P.x, P.y, 3 + d / 2, 2);
+            if (Math.abs((r1 - r2) - b.delta) > 1e-6) lineBad++;
+            if (P.x < -1e-9 || P.x > 6 + 1e-9 || P.y < -1e-9 || P.y > 4 + 1e-9) lineBad++;
+            // the swing found by looking, at a point of a line that is not a ray
+            if (!b.ray && k % 63 === 0 && (dT + lT) % 3 === 0) {
+              const e = envelope(P.x, P.y, d, lam);
+              if (b.kind === 'adds' ? e < 1.98 : e > 0.03) lineBad++;
+            }
+          }
+        });
+      }
+    }
+    ok(countBad === '', 'the number of lines is what the spacing and wavelength allow, at every slider setting:' + countBad.slice(0, 200));
+    ok(lineBad === 0 && lines > 1000 && pts > 3000, 'every drawn line is a path difference of m or m + 1/2 wavelengths, inside the pool: bad ' + lineBad + ' of ' + pts);
+    eq([W.bandCounts(2, 0.8).adds, W.bandCounts(2, 0.8).cancels, W.bandCounts(2.4, 0.8).adds, W.bandCounts(2.4, 0.8).cancels], [5, 6, 7, 6], 'd = 2, lambda = 0.8 has 5 + 6 lines (d / lambda = 2.5, the last cancels line is a ray); d = 2.4 has 7 + 6');
+    eq([W.bandCounts(0.5, 1.6).adds, W.bandCounts(0.5, 1.6).cancels], [1, 0], 'sources much closer than a wavelength: only the middle line, and no cancels line at all');
+    eq([W.bandCounts(0.5, 0.5).adds, W.bandCounts(0.5, 0.5).cancels, W.bandCounts(3, 0.5).adds], [3, 2, 13], 'exactly one wavelength apart: the two rays add; 3 m / 0.5 m: 13 adds lines');
+    // the numbers beside a marked point, made from the shown distances: a student who subtracts and divides gets what is shown
+    let rp = 0, kinds = { adds: 0, cancels: 0, between: 0 }, swingBad = 0;
+    for (let i = 0; i < 6000; i++) {
+      const x = (i * 7 % 121) * 0.05, y = (i * 11 % 81) * 0.05, d = 0.5 + (i % 26) / 10, lam = 0.5 + (i * 3 % 12) / 10;
+      const r = W.readPoint(x, y, d, lam);
+      const r1 = D(x, y, 3 - d / 2, 2), r2 = D(x, y, 3 + d / 2, 2);
+      if (Math.abs(r.r1 - Math.round(r1 * 100) / 100) > 1e-9 || Math.abs(r.r2 - Math.round(r2 * 100) / 100) > 1e-9) rp++;
+      if (Math.abs(r.dr - Math.abs(r.r1 - r.r2)) > 1e-9) rp++;
+      if (Math.abs(r.dw - Math.round(100 * Math.round(r.dr * 100) / Math.round(lam * 100)) / 100) > 1e-9) rp++;
+      kinds[r.kind]++;
+      const sw = W.swing(x, y, d, lam);
+      if (r.kind === 'adds' && sw < 1.9) swingBad++;
+      if (r.kind === 'cancels' && sw > 0.5) swingBad++;
+      if (r.kind === 'between' && (sw < 0.2 || sw > 1.99)) swingBad++;
+    }
+    ok(rp === 0, 'the shown difference is the difference of the shown distances, and the shown wavelengths their quotient: ' + rp);
+    ok(swingBad === 0, 'adds, cancels and in between agree with how much the water moves, 6000 points: ' + swingBad);
+    ok(kinds.adds > 100 && kinds.cancels > 100 && kinds.between > 1000, 'every kind of point turns up: ' + JSON.stringify(kinds));
+    ok([0, 0.7, 2, 3.9].every(y => W.readPoint(3, y, 2, 0.8).kind === 'adds'), 'every point of the line halfway between the sources reads: adds')
+    ok(W.readPoint(3, 1.2, 1, 1).kind === 'adds' && W.readPoint(3, 1.2, 1, 1).dr === 0 && W.readPoint(3, 1.2, 1, 1).dw === 0, 'the middle line reads 0 m and 0 wavelengths');
+    ok(W.readPoint(2.5, 2, 1, 1).kind === 'adds' && W.readPoint(2.5, 2, 1, 1).dw === 1, 'on the line through the sources, right at the left source: d = 1 m and 1 wavelength apart: 1.00 wavelengths, adds');
+    ok(W.readPoint(2.5, 2, 1, 1.6).kind === 'between', 'sources 1 m apart and lambda 1.6: at a source the difference is 0.63 wavelengths: in between');
+    // a point to put P on a line: for every spacing and wavelength it can be on, the shown difference is exactly j half-wavelengths
+    let onBad = '', onN = 0;
+    if (heavy) for (const dT of [5, 10, 15, 20, 25, 30]) for (const lT of [5, 8, 11, 14, 16]) {
+      const d = dT / 10, lam = lT / 10;
+      for (let j = 0; j <= 5; j++) {
+        const P = W.pointOnLine(j, d, lam, 1);
+        if ((j * lT > 2 * dT) !== (P === null)) { onBad += ` exists d=${d} l=${lam} j=${j};`; continue; }
+        if (!P) continue;
+        onN++;
+        const kind = j % 2 === 0 ? 'adds' : 'cancels';
+        if (P.read.kind !== kind || Math.abs(P.read.dwc - j * 50) > 4) onBad += ` d=${d} l=${lam} j=${j}: ${P.read.kind} ${P.read.dw};`;
+        if (W.swing(P.x, P.y, d, lam) !== undefined && (kind === 'adds' ? W.swing(P.x, P.y, d, lam) < 1.9 : W.swing(P.x, P.y, d, lam) > 0.5)) onBad += ` swing d=${d} l=${lam} j=${j};`;
+      }
+    }
+    ok(onBad === '' && (!heavy || onN > 50), 'a point can be put on any line that exists, and only on those: ' + onBad.slice(0, 160));
+    // the words 'adds' and 'cancels' and the source numbers (fix pass 1): at all 312 settings, by distances to the drawn points of the lines
+    {
+      const o = { num: { w: 30, h: 34, up: 28 }, word: { w: 100, h: 32, up: 28 }, clear: 7, touch: 16 };
+      const gap = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+      const nearest = (b, lines) => { let m = 1e9; for (const pts of lines) for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i + 1] || p, n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 100)); for (let k = 0; k <= n; k++) m = Math.min(m, gap(b, (p.x + (q.x - p.x) * k / n) * 100, (p.y + (q.y - p.y) * k / n) * 100)); } return m; };
+      let wBad = '', wN = 0, out = 0, numOn = 0;
+      for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
+        if (!heavy && (dT * 12 + lT) % 61 !== 0) continue;
+        const d = dT / 10, lam = lT / 10, r = W.wordSpots(d, lam, o), by = { adds: [], cancels: [] };
+        W.bandList(d, lam).forEach(b => { by[b.kind].push(W.bandPoints(b, d, 0.01)); });
+        const boxes = {};
+        for (const k of ['adds', 'cancels']) {
+          const w = r[k]; if (!w) { out++; continue; }
+          const b = boxes[k] = { x0: w.x, y0: w.y, x1: w.x + w.w, y1: w.y + w.h }, other = k === 'adds' ? 'cancels' : 'adds'; wN++;
+          if (!(nearest(b, by[k]) <= o.touch)) wBad += ` ${d}/${lam} ${k} not at its line;`;
+          if (!(nearest(b, by[other]) >= o.clear - 0.5)) wBad += ` ${d}/${lam} ${k} on a ${other} line;`;
+          { const own = nearest(b, by[k]), oth = by[other].length ? nearest(b, by[other]) : 1e9; if (!(oth >= own * 1.8 && oth >= own + 10)) wBad += ` ${d}/${lam} ${k}: its own line is not clearly the nearest (${own.toFixed(0)} against ${oth.toFixed(0)});`; }
+          if (b.x0 < 0 || b.y0 < 0 || b.x1 > 600 || b.y1 > 400) wBad += ` ${d}/${lam} ${k} outside;`;
+          for (let i = 0; i < 2; i++) { const s = W.sourceAt(i, d), n = r.numbers[i]; if (gap(b, s.x * 100, s.y * 100) < 12) wBad += ` ${d}/${lam} ${k} on source ${i + 1};`; if (b.x0 < n.x + n.w && b.x1 > n.x && b.y0 < n.y + n.h && b.y1 > n.y) wBad += ` ${d}/${lam} ${k} on number ${i + 1};`; }
+        }
+        if (boxes.adds && boxes.cancels && boxes.adds.x0 < boxes.cancels.x1 && boxes.adds.x1 > boxes.cancels.x0 && boxes.adds.y0 < boxes.cancels.y1 && boxes.adds.y1 > boxes.cancels.y0) wBad += ` ${d}/${lam} the words overlap;`;
+        r.numbers.forEach(n => { if (!n.clear) numOn++; else if (nearest({ x0: n.x, y0: n.y, x1: n.x + n.w, y1: n.y + n.h }, by.adds.concat(by.cancels)) < o.clear - 0.5) wBad += ` ${d}/${lam} a number marked clear is on a line;`; });
+      }
+      ok(wBad === '' && wN > (heavy ? 450 : 50), `the words stand at their own line and clear of all else at 312 settings (${wN} words, ${out} left out): ${wBad.slice(0, 200)}`);
+      ok(heavy ? (out < 80 && numOn < 90) : true, `few words are left out (${out}) and few numbers stand on a line (${numOn})`);
+      // the marked point on a word moves the word
+      const w0 = W.wordSpots(2, 0.8, o).cancels, w1 = W.wordSpots(2, 0.8, Object.assign({ avoid: [{ x0: w0.x, y0: w0.y, x1: w0.x + w0.w, y1: w0.y + w0.h }] }, o)).cancels;
+      ok(!w1 || w1.x !== w0.x || w1.y !== w0.y, 'a marked point on the word moves it (or leaves it out)');
+      // the lines are thinner as they crowd, and the edging covers at most 42% of the gap between neighbors
+      let wid = '';
+      for (let lT = 5; lT <= 16; lT++) { const w = W.lineWidths(lT / 10); if (!(w.under <= 0.42 * w.gap + 0.1 && w.adds >= 2 && w.cancels >= 2 && w.under > w.adds && w.adds >= w.cancels)) wid += ` ${lT / 10}:${JSON.stringify(w)}`; }
+      ok(wid === '' && W.lineWidths(1.6).under === 8 && W.lineWidths(1.6).adds === 3.5, 'line widths: ' + wid);
+    }
+    eq(W.SCENES, ['travelling', 'pulses', 'wall', 'sources'], 'the scenes');
+    ok(W.sceneSeconds('sources', 'pulse', 0.8) === 1.6, 'one run of the sources is one period, lambda / v = 1.6 s');
+  }
   return bad;
 }
 
 let failed = 0;
-const real = check(load());
+const real = check(load(), true);
 real.forEach(m => console.log('  FAIL ' + m));
 failed += real.length;
 
@@ -246,6 +390,18 @@ const MUTANTS = [
   ['the wavelength is L over n', s => s.replace('lambda: 2 * L / n,', 'lambda: L / n,')],
   ['the wave moves the wrong way in the standing parts', s => s.replace('A * Math.sin(k * x - wt), left', 'A * Math.sin(k * x + wt), left')],
   ['the wall pulse is not taken modulo its period', s => s.replace('t = t - per * Math.floor(t / per);', '')],
+  ['the second source is left out of the sum', s => s.replace('return { a: a, b: b, sum: a + b };\n  }\n  function twoSourceSum', 'return { a: a, b: b, sum: a };\n  }\n  function twoSourceSum')],
+  ['the second source is in the wrong place', s => s.replace('(i === 0 ? -d / 2 : d / 2)', '(i === 0 ? -d / 2 : d / 3)')],
+  ['the sources are not in step', s => s.replace('Math.cos(TAU * (r.r2 / lambda - c))', 'Math.cos(TAU * (r.r2 / lambda - c) + 0.5)')],
+  ['adds and cancels swapped', s => s.replace("kind: j % 2 === 0 ? 'adds' : 'cancels'", "kind: j % 2 === 0 ? 'cancels' : 'adds'")],
+  ['one more line than can exist', s => s.replace('var dC = cents(d), lC = cents(lambda), jMax = Math.floor(2 * dC / lC), out = [];', 'var dC = cents(d), lC = cents(lambda), jMax = Math.floor(2 * dC / lC) + 1, out = [];')],
+  ['the counts forget the ray', s => s.replace('var jMax = Math.floor(2 * dC / lC), m', 'var jMax = Math.floor((2 * dC - 1) / lC), m')],
+  ['the hyperbola is too wide', s => s.replace('var b = Math.sqrt(d * d / 4 - a * a);', 'var b = Math.sqrt(d * d / 3 - a * a);')],
+  ['the difference is of the unrounded distances', s => s.replace('drc = Math.abs(r1c - r2c)', 'drc = Math.round(Math.abs(r.r1 - r.r2) * 100 + 0.4)')],
+  ['a window twice as wide', s => s.replace('window: 5,', 'window: 12,')],
+  ['the swing is not halved', s => s.replace('Math.cos(Math.PI * pathDifference(x, y, d) / lambda)', 'Math.cos(Math.PI * pathDifference(x, y, d) / lambda / 2)')],
+  ['a word is not kept off the other kind of line', s => s.replace('markPoints(gOther, by[other], c);', 'markPoints(gOther, by[other], 0);')],
+  ['the edging stays as wide as it was', s => s.replace('under: r1(Math.min(8, 0.42 * gapU))', 'under: 8')],
   ['flat is declared at any moment', s => s.replace('< 0.05 * Math.max', '< 5 * Math.max')]
 ];
 for (const [name, fn] of MUTANTS) {
