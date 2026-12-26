@@ -17,7 +17,9 @@
                            world: a record can hang on a name nothing ties to this child). A source with anything left out
                            (heldCount) prints what is proved or ticked, and directly under its numbers, before the rows, the neutral line
                            'Some records are not shown here. We can go over them together.', so that no number reads as complete;
-                           with nothing proved or ticked it prints ONLY the line, never a zero or 'nothing was found'.
+                           with nothing proved or ticked it prints ONLY the line, never a zero or 'nothing was found'. Family contacts
+                           with none ticked say 'Calls and messages home are not listed on this page.' instead; with some ticked and
+                           some not, the neutral line.
                            'Matched by name', the 'Follow-ups due now' count and (unless opts.printOutcomes) what was said in a
                            family contact are the teacher's: screen only.
                            A source with nothing says NO_RECORD; a child with nothing at all gets one sentence and no
@@ -34,6 +36,7 @@
 
   var KEEP_DAYS = 200;
   var NOT_COMPLETE = 'Some records are not shown here. We can go over them together.';
+  var CONTACTS_OFF = 'Calls and messages home are not listed on this page.';     // no contact is ticked: true in every world, and an ordinary child's sheet does not sound as if something were kept back
   var NO_ASSIGNMENTS = 'No assignments were found under this name for these dates.';     // the reader's words, pinned to them by the suite
   var NO_MARKS = 'No attendance marks were found under this name for these dates.';
   var NO_RECORD = 'Nothing was found under this name for these dates.';
@@ -286,7 +289,7 @@
     if (s.ask.moreText) box.appendChild(el(doc, 'p', 'snap-note', s.ask.moreText));
     if (s.ask.after) box.appendChild(el(doc, 'p', 'snap-note', s.ask.after));
     if (s.ask.said) {
-      tick(doc, box, s.ask.said.label, s.ask.said.on, function (i) { i.id = 'snapOutcomes'; });
+      tick(doc, box, s.ask.said.label, s.ask.said.on, function (i) { i.id = 'snapOutcomes'; if (s.ask.said.on) i.setAttribute('aria-describedby', 'snapOutcomesNote'); });
       if (s.ask.said.on) { var note = el(doc, 'p', 'snap-tick-note', s.ask.said.note); note.id = 'snapOutcomesNote'; box.appendChild(note); }
     }
   }
@@ -308,7 +311,7 @@
         s.summary.forEach(function (p) { dl.appendChild(el(doc, 'dt', '', p[0])); dl.appendChild(el(doc, 'dd', '', p[1])); });
         box.appendChild(dl);
       }
-      if (s.notComplete) { var nc = el(doc, 'p', 'snap-notcomplete', NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
+      if (s.notComplete) { var nc = el(doc, 'p', s.source === 'contacts' && print && !s.rows.length ? 'snap-none' : 'snap-notcomplete', s.source === 'contacts' && print && !s.rows.length ? CONTACTS_OFF : NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
       if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table', dateCols(s.source)));
       if (s.more) box.appendChild(el(doc, 'p', 'snap-more', s.more));
       if (s.keepNote) box.appendChild(el(doc, 'p', 'snap-keep', s.keepNote));
@@ -318,5 +321,5 @@
     if (m.foot) container.appendChild(el(doc, 'p', 'snap-foot', m.foot));
   }
 
-  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
+  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, CONTACTS_OFF: CONTACTS_OFF, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

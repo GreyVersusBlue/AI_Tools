@@ -87,7 +87,8 @@
        two children of one name when a renamed class is loaded there, so FAMILY CONTACTS NEVER PRINT UNASKED, counted or held: each
        group has its tick. At most four groups of a source are offered (moreGroups: how many are not). What is not ticked is
        said: heldCount > 0, and the sheet prints one neutral line under the numbers of what is proved or ticked (alone when nothing is).
-       LIMITS, where nothing stored tells two children apart and nobody is asked (123 and 124 only):
+       LIMITS, where 123 or 124 themselves no longer tell two children apart and nobody is asked (068 may still hold the old name, and is asked
+       about): everyday steps lead to the first, a new child typed over the row of one who left:
          - a row typed over with another child's name after 123 or 124 was brought up to date: the list then holds the new name
            with the old marks;
          - 123's 'Update from roster' moves the marks of a child who left to a new one of the same name (068's load does the same with its entries,

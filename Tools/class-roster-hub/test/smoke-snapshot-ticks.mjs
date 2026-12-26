@@ -25,7 +25,7 @@ const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label
 const server = await serve(PORT), browser = await launch(), errors = [];
 console.log('Class Roster Hub: Student snapshot, the ticks');
 
-const LINE = 'Some records are not shown here. We can go over them together.', ADVICE = /press |Update from roster|Use this roster|Save roster|Load from/;
+const LINE = 'Some records are not shown here. We can go over them together.', OFF = 'Calls and messages home are not listed on this page.', ADVICE = /press |Update from roster|Use this roster|Save roster|Load from/;
 const dayN = n => { const t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const short = x => JSON.stringify(String(x).replace(/\n+/g, ' | ').slice(0, 420));
 const TICKS = '#snapBody input[data-tick]';
@@ -77,7 +77,7 @@ await block('A1', async () => {   // two children named Tom Ek; one is renamed t
   await w.load068('P1'); await w.load068('P2'); await w.contact('Tom Ek', 4, 'Behavior', 'about the Tom Ek of P2');
   await w.rename('P1', 'Tom Ek', 'Tom Ekman'); await w.load068('P1');
   const x = await w.sheet('P1', 'Tom Ekman');
-  ok(!/Behavior|1 contact|about the Tom/.test(x.paper) && x.paper.includes(LINE), `A1: another child's contact, moved to this name by 068, does not print (${short(x.paper)})`);
+  ok(!/Behavior|1 contact|about the Tom/.test(x.paper) && x.paper.includes(OFF), `A1: another child's contact, moved to this name by 068, does not print (${short(x.paper)})`);
   ok(/1 entry for Tom Ekman/.test(x.screen) && /about the Tom Ek of P2/.test(x.screen), `A1: the teacher sees it, with what was said, before she decides (${short(x.screen)})`);
   await w.end();
 });
@@ -86,7 +86,7 @@ await block('A2', async () => {   // 068 kept by first names; 'Tom' is Tom Ek of
   await w.newClass('P1', ['Thomas Berg', 'Ada Byron', 'Kai Oduya']); await w.newClass('P2', ['Tom Ek', 'Bea Cole', 'Cy Dunn']); await w.preferred('P1', 'Thomas Berg', 'Tom');
   await w.type068(['Tom', 'Bea', 'Cy']); await w.contact('Tom', 4, 'Behavior', 'about Tom Ek');
   const x = await w.sheet('P1', 'Thomas Berg');
-  ok(!/Behavior|1 contact|about Tom Ek/.test(x.paper) && x.paper.includes(LINE), `A2: a contact under a first name does not print unasked (${short(x.paper)})`);
+  ok(!/Behavior|1 contact|about Tom Ek/.test(x.paper) && x.paper.includes(OFF), `A2: a contact under a first name does not print unasked (${short(x.paper)})`);
   ok(/1 entry for Tom\b(?! Ek)/.test(x.screen) && /about Tom Ek/.test(x.screen), `A2: the screen lists it under the name it was logged for (${short(x.screen)})`);
   await w.end();
 });
@@ -98,7 +98,7 @@ await block('A3', async () => {   // following the card for one child deleted th
   const kept = () => w.page.evaluate(() => (localStorage.getItem('alc_v1').match(/"A"/g) || []).length + (localStorage.getItem('mwt_v1').match(/"M"/g) || []).length), before = await kept();
   const x = await w.sheet('P1', 'Thomas Ek'), a = await w.sheet('P1', 'Ada Byron-King');
   ok(!ADVICE.test(x.screen) && !ADVICE.test(a.screen), `A3: no sentence sends the teacher to a button that deletes another child's marks (${short(x.screen)})`);
-  eq((x.paper.match(/Some records are not shown here/g) || []).length, 3, 'A3: a renamed child: each source says that some records are not shown');
+  eq((x.paper.match(/Some records are not shown here|Calls and messages home are not listed/g) || []).length, 3, 'A3: a renamed child: each source says that some records are not shown');
   const t = await w.sheet('P1', 'Thomas Ek', true);
   ok(t.n === 3 && /1 absence/.test(t.paper) && /Tom essay/.test(t.paper) && /Behavior/.test(t.paper) && !t.paper.includes(LINE) && !/Ada/.test(t.paper), `A3: the ticks print his, and no other child's (${short(t.paper)})`);
   ok(/The attendance list of P1 still has Ada Byron, who is not on the roster\./.test(a.screen), `A3: the note for the other child, without advice (${short(a.screen)})`);
@@ -112,7 +112,7 @@ await block('C1', async () => {   // a new term: the class duplicated and the or
   await w.hub('P1'); await w.page.click('#duplicateRosterBtn'); await settle(w.page, 150); await w.hub('P1'); await w.page.click('#deleteRosterBtn'); await w.page.click('#confirmOkBtn'); await settle(w.page, 150);
   await w.load068('P1 (copy)'); await w.contact('Tom Ek', 1, 'Positive news', 'the second call');
   const x = await w.sheet('P1 (copy)', 'Tom Ek');
-  eq((x.paper.match(/Some records are not shown here/g) || []).length, 3, 'C1: not ticked: all three are held');
+  eq((x.paper.match(/Some records are not shown here|Calls and messages home are not listed/g) || []).length, 3, 'C1: not ticked: all three are held');
   const t = await w.sheet('P1 (copy)', 'Tom Ek', true);
   ok(t.n === 3 && /1 absence/.test(t.paper) && /Tom essay/.test(t.paper) && /2 contacts/.test(t.paper) && !t.paper.includes(LINE), `C1: ticked: the marks, the work and both calls print (${t.n} ticks, ${short(t.paper)})`);
   ok(!/Ada|first call|second call/.test(t.paper), "C1: no other child's, and not what was said");
@@ -202,7 +202,7 @@ await block('exactly', async () => {
   const sheets = async () => { await page.click('#snapPrintBtn'); const out = {}; for (const k of Object.keys(OLD)) out[k] = await part(k); await after(page); return out; };
   const bare = await sheets();
   const numbers = t => t.slice(0, t.includes('DateM') ? t.indexOf('DateM') : t.includes('AssignmentDue') ? t.indexOf('AssignmentDue') : t.length);     // without the rows: how many fit the page may change
-  ok(bare.contacts === 'Family contacts' + LINE, `no tick: contacts print the line only (${short(bare.contacts)})`);
+  ok(bare.contacts === 'Family contacts' + OFF, `no tick: contacts print the line only (${short(bare.contacts)})`);
   ok(/8 absences/.test(bare.attendance) && /11 assignments/.test(bare.missing), 'no tick: the proved numbers print');
   ['attendance', 'missing'].forEach(k => ok(!bare[k].includes(OLD[k]) && bare[k].includes(LINE) && bare[k].indexOf(LINE) < bare[k].search(/Date|AssignmentDue/) && bare[k].indexOf(LINE) > bare[k].search(/8 absences|11 assignments/), `no tick: ${k}: nothing of the held list, and the line between the numbers and the rows (${short(bare[k])})`));
   for (const k of ['attendance', 'missing']) {

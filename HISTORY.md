@@ -37,6 +37,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Fix pass 5 (AI-497, v1093; the Operator's decision on the point pass 4 left open).** Attendance and missing work that hold something back now print what is proved (numbers, rows, "+N more"), with "Some records are not shown here. We can go over them together." directly under the numbers, before the rows; before, the line stood alone and a teacher with a known namesake could not print the proved numbers. With nothing proved the line still stands alone, never a zero or "nothing was found". Family contacts are as they were. The screen says "Without a tick, the sheet says that some records are not shown."
 
+**Fourth recheck (independent, 2026-12-26): PASS WITH NOTES** (428 sheets by random real buttons with no tick: no contact, every held record announced; about 340 with ticks: exactly what was ticked), and the Operator's touches: contacts with none ticked say "Calls and messages home are not listed on this page." (every ordinary child's sheet carries it, and the neutral line sounded as if something were kept back); with some ticked and some not the neutral line stays; the header no longer says that nothing stored tells the children of a typed-over row apart (068 may still hold the old name); the warning about what was said is tied to its box.
+
 
 ## AI-495 (selector line code, in-process): wishlist WS16, 102 Moon Phases: the Tides view (`CACHE_VERSION` v1085, above AI-496's v1084 on its branch and main's v1080; no decision numbers)
 

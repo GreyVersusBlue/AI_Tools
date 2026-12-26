@@ -114,7 +114,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
 
   /* ── 4. the sheet for the full student ────────────────────────────── */
   await page.click('#snapPrintBtn'); await settle(page, 100);
-  eq([/Some records are not shown here/.test(await page.innerText('#snapPrintArea section[data-source="contacts"]').catch(() => '')) || /Some records are not shown here/.test(await sheetText(page)), /Check-in|Phone call/.test(await sheetText(page))], [true, false], 'sheet: no contact prints unasked, and the sheet says that some records are not shown');
+  eq([/Calls and messages home are not listed on this page\./.test(await sheetText(page)), /Check-in|Phone call/.test(await sheetText(page))], [true, false], 'sheet: no contact prints unasked, and the sheet says that calls and messages home are not listed');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await tick(page, 'contacts');
   const pages = await previewCount(page);
@@ -173,7 +173,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   eq(order, [true, true, false, 'These are about Sam Lee. Print them too.', '2 entries for Sam Lee'], 'screen: the warning, the list, then the tick, off, with the list as its description');
   await page.click('#snapPreviewBtn'); await settle(page, 600);
   let sheet = await sheetText(page);
-  ok(/Some records are not shown here\. We can go over them together\./.test(sheet) && !/Not complete|ask the teacher|These are about|another student/.test(sheet), "sheet: the teacher's own words for the held back source, and no question");
+  ok(/(Some records are not shown here\. We can go over them together|Calls and messages home are not listed on this page)\./.test(sheet) && !/Not complete|ask the teacher|These are about|another student/.test(sheet), "sheet: the teacher's own words for the held back source, and no question");
   ok(!/Period 4|Civics|Left a message|Sent a reminder|Check-in|names only/.test(sheet), 'sheet: no other class and no entry');
   await closePreview(page);
   await tick(page, 'contacts');
@@ -187,7 +187,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
    Each case is driven through 006's own buttons (Duplicate, Merge, the Name Picker's list changed, Delete), then the
    other tools' records are written the way they stand after it. The sheet must never read as a clean record. */
 {
-  const NOT = /Some records are not shown here\. We can go over them together\./g;
+  const NOT = /Some records are not shown here\. We can go over them together\.|Calls and messages home are not listed on this page\./g;      // the second is the contacts' own line
   const CLEAN = /Nothing is recorded|No record|Nothing was found|none found|\b0 (absences|assignments|contacts|tardies)/;
   const dayN = n => { const d = new Date(); d.setDate(d.getDate() - n); const m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; };
   /* write marks, a missing item and a contact for `name` under `sec` (the class the records sit in), tied to `sid` */
@@ -269,7 +269,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
    A record is this child's only when the id and the name stored with it are; everything else that could be is held; the
    paper never says that nothing exists. */
 {
-  const LINE = /Some records are not shown here\. We can go over them together\./g, CLAIM = /Nothing is recorded|No record|\b0 (absences|assignments|contacts|tardies)/;
+  const LINE = /Some records are not shown here\. We can go over them together\.|Calls and messages home are not listed on this page\./g, CLAIM = /Nothing is recorded|No record|\b0 (absences|assignments|contacts|tardies)/;
   const FOOT = /This page shows only what was found under this name\. If something seems to be missing, please ask\./;
   /* the rosters as the Name Picker saves them; 006 opens each and mints the ids */
   const start = async (rosters, mint = true) => {

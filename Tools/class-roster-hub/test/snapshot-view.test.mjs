@@ -75,6 +75,14 @@ function suite(src) {
   V.render(doc, box, P([att({ ambiguous: true, noteTeacherOnly: true, note: 'x' }), mis(), con()]), 'print');
   const texts = []; const walk = n => { if (n._t) texts.push(n._t); (n.children || []).forEach(walk); }; walk(box);
   ok(texts.includes('Some records are not shown here. We can go over them together.'), 'render: the neutral line is on the sheet');
+  // which section says what: only contacts with none printed have their own line; some ticked and some not: the neutral line, for them too
+  {
+    const said = (m, src) => { const b = doc.createElement('div'); V.render(doc, b, m, 'print'); const at = (m.nothingText ? 1 : 0) + m.sections.findIndex(x => x.source === src), out = []; const go = n => { if (n._t) out.push(n._t); (n.children || []).forEach(go); }; go(b.children[at]); return [out.includes(V.NOT_COMPLETE), out.includes(V.CONTACTS_OFF)]; };
+    const two = P([att({ heldCount: 1 }), mis({ heldCount: 1 }), con({ asked: true, included: 0, heldCount: 2, rows: [], total: 0 })]);
+    eq([said(two, 'attendance'), said(two, 'missing'), said(two, 'contacts')], [[true, false], [true, false], [false, true]], 'render: attendance and missing work say that some records are not shown, contacts that they are not listed');
+    eq(said(P([con({ asked: true, included: 1, heldCount: 1 })]), 'contacts'), [true, false], 'render: one contact group ticked and one not: the neutral line');
+    eq(said(P([con({ asked: true, included: 1, heldCount: 0 })]), 'contacts'), [false, false], 'render: all contacts ticked: no line');
+  }
 
   // 200 days
   m = P([att({ note: 'Attendance is kept for the last 200 days: counts start on 2026-06-08.' }), mis(), con()]);
@@ -262,6 +270,8 @@ const MUTANTS = [
   ['screen zero marked days', "s.summary = []; s.none = s.ask ? '' : NO_MARKS;", ""],
   ['no marks said over a list of marks', "s.none = s.ask ? '' : NO_MARKS;", "s.none = NO_MARKS;"],
   ['none found said over a list of contacts', "if (s.ask && res.total === 0)", "if (false)"],
+  ['the contacts line stands when some print', "print && !s.rows.length ? CONTACTS_OFF", "print ? CONTACTS_OFF"],
+  ['the contacts line stands everywhere', "s.source === 'contacts' && print && !s.rows.length ? CONTACTS_OFF", "print && !s.rows.length ? CONTACTS_OFF"],
   ['contacts print unasked', "if (src === 'contacts' && res.asked !== true &&", "if (false &&"],
   ['the proved rows dropped when something is held', "if (!proved(res)) return s;", "return s;"],
   ['the proved rows dropped until a tick', "if (!proved(res)) return s;", "if (!(res.included > 0)) return s;"],
