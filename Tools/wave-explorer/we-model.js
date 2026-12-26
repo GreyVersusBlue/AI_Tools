@@ -315,6 +315,13 @@
   }
 
 
+  /* the widths of the lines and of their white edging on the stage (pool units): full size where the lines are far apart, thinner as they crowd.
+     Between the sources neighboring lines are lambda / 4 apart (25 lambda units), so the edging covers at most 42% of the water there. */
+  function lineWidths(lambda) {
+    var gapU = 25 * lambda, r1 = function (v) { return Math.round(v * 10) / 10; };
+    return { gap: gapU, under: r1(Math.min(8, 0.42 * gapU)), adds: r1(Math.min(3.5, 0.2 * gapU)), cancels: r1(Math.min(2.5, 0.16 * gapU)) };
+  }
+
   /* ── where the words 'adds' and 'cancels' and the two source numbers stand (AI-498 fix pass 1) ──
      Everything is in pool units (100 to a meter, the pool 600 by 400). A word's box is the ink of the word and its white edging. RULE for a word:
      its box touches a line of its own kind and no line of the other kind, no source, no source number, not the marked point and not the other
@@ -450,7 +457,7 @@
     pulsesKind: pulsesKind, pulsesFlatNow: pulsesFlatNow, pulsesOverlap: pulsesOverlap,
     wallPulse: wallPulse, wallPeriod: wallPeriod,
     SOURCES: SOURCES, sourceAt: sourceAt, sourceDistances: sourceDistances, twoSourceParts: twoSourceParts, twoSourceSum: twoSourceSum,
-    pathDifference: pathDifference, swing: swing, meanSquare: meanSquare, bandCounts: bandCounts, bandList: bandList, bandPoints: bandPoints, readPoint: readPoint, pointOnLine: pointOnLine, sheetPoints: sheetPoints, wordSpots: wordSpots, numberSpots: numberSpots,
+    pathDifference: pathDifference, swing: swing, meanSquare: meanSquare, bandCounts: bandCounts, bandList: bandList, bandPoints: bandPoints, readPoint: readPoint, pointOnLine: pointOnLine, sheetPoints: sheetPoints, wordSpots: wordSpots, lineWidths: lineWidths, numberSpots: numberSpots,
     harmonic: harmonic, standingPartsAtCycles: standingPartsAtCycles, standingAtCycles: standingAtCycles,
     standingEnvelope: standingEnvelope, sceneSeconds: sceneSeconds,
     A0: A0, RANGES: RANGES, D_MAX: D_MAX, GAIN_MAX: GAIN_MAX,

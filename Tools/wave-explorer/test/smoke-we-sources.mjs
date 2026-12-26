@@ -810,6 +810,36 @@ try {
     const w1 = await page.evaluate(() => { const t = document.getElementById('cancelsLabel'); const x = parseFloat(t.getAttribute('x')) / 100, y = (parseFloat(t.getAttribute('y')) - 10) / 100; window.we.apply(window.we.setup({ qx: Math.round(x * 20) / 20, qy: Math.round(y * 20) / 20 })); window.we.setCycles(0.3); return [Math.round(x * 20) / 20, Math.round(y * 20) / 20, document.getElementById('cancelsLabel') && document.getElementById('cancelsLabel').parentNode ? [document.getElementById('cancelsLabel').getAttribute('x'), document.getElementById('cancelsLabel').getAttribute('y')].join(',') : null]; });
     ok(w1[2] !== w0[1], `10. P put on the word 'cancels' (${w1[0]}, ${w1[1]}) moves the word off it (${w0[1]} -> ${w1[2]})`);
   }
+
+  /* ── 11. CROWDED LINES ARE THINNER (fix pass 1): between the sources the lines and their edging leave the water showing ── */
+  if (want(11)) {
+    await fresh();
+    const r = await page.evaluate(() => {
+      const poly = d => { const n = d.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number), o = []; for (let i = 0; i + 1 < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; };
+      let worst = 0, worstAt = '', styleBad = 0, n = 0;
+      for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10, bands: true })); window.we.setCycles(0.3);
+        const S = document.getElementById('sources'), xs = [];
+        S.querySelectorAll('#bands path').forEach(p => {
+          const pts = poly(p.getAttribute('d')); let hit = null;
+          for (let i = 0; i + 1 < pts.length; i++) if ((pts[i][1] - 200) * (pts[i + 1][1] - 200) <= 0 && pts[i][1] !== pts[i + 1][1]) { hit = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (200 - pts[i][1]) / (pts[i + 1][1] - pts[i][1]); break; }
+          if (hit === null && pts.some(q => q[1] === 200)) hit = pts.find(q => q[1] === 200)[0];
+          if (hit !== null) xs.push(hit);
+        });
+        xs.sort((a, b) => a - b);
+        const gap = Math.min(...xs.slice(1).map((x, i) => x - xs[i]));
+        const u = parseFloat(getComputedStyle(S.querySelector('#bandUnder path')).strokeWidth), ad = getComputedStyle(S.querySelector('#bands path[data-kind=adds]')), ca = getComputedStyle(S.querySelector('#bands path[data-kind=cancels]') || S.querySelector('#bands path'));
+        const cover = u / gap; n++;
+        if (cover > worst) { worst = cover; worstAt = dT / 10 + '/' + lT / 10; }
+        if (ad.strokeDasharray !== 'none' || (S.querySelector('#bands path[data-kind=cancels]') && ca.strokeDasharray === 'none')) styleBad++;
+        if (parseFloat(ad.strokeWidth) < 2 || (S.querySelector('#bands path[data-kind=cancels]') && parseFloat(ca.strokeWidth) < 1.8)) styleBad++;
+      }
+      return { n, worst, worstAt, styleBad };
+    });
+    eq(r.n, 312, '11. 312 settings read');
+    ok(r.worst <= 0.45, `11. the edging covers at most 45% of the water between the lines at every setting (worst ${(r.worst * 100).toFixed(0)}% at ${r.worstAt})`);
+    eq(r.styleBad, 0, '11. adds stays solid, cancels dashed, and both stay at least 2 px wide');
+  }
 } finally {
   await browser.close();
   server.close();

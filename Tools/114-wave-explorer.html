@@ -629,10 +629,11 @@
     el('rect', { x: 0, y: 0, width: POOL_W, height: POOL_H, 'class': 'we-pool' }, srcG);
     if (state.bands) {
       var under = el('g', { id: 'bandUnder' }, srcG), lines = el('g', { id: 'bands' }, srcG);
+      var lw = W.lineWidths(state.sl);
       list.forEach(function (b) {
         var pts = W.bandPoints(b, d, 0.02), dd = pointPath(pts);
-        el('path', { d: dd, 'class': 'we-b-under' }, under);
-        el('path', { d: dd, 'class': 'we-b-' + b.kind, 'data-kind': b.kind, 'data-j': b.j }, lines);
+        el('path', { d: dd, 'class': 'we-b-under', style: 'stroke-width:' + lw.under + 'px' }, under);
+        el('path', { d: dd, 'class': 'we-b-' + b.kind, 'data-kind': b.kind, 'data-j': b.j, style: 'stroke-width:' + lw[b.kind] + 'px' }, lines);
       });
     }
     var dl = el('g', { id: 'dists' }, srcG);
