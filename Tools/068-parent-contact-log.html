@@ -177,6 +177,12 @@
   .row-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
   .empty-state { color: var(--muted); font-size: .9rem; padding: 1.5rem 0; text-align: center; }
 
+  /* AI-499: contacts that did not follow a rename, said once */
+  .left-note:empty { display: none; }
+  .left-note { border: 2px solid var(--accent-2); border-radius: 8px; background: var(--card-2); padding: .6rem .8rem; margin: .6rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+  .left-note p { margin: 0; }
+  .left-note ul { margin: .4rem 0; padding-left: 1.2rem; max-height: 14rem; overflow: auto; }
+
   #printArea { display: none; }
   #printArea [hidden] { display: none !important; }
   @media print {
@@ -226,6 +232,7 @@
           <button class="secondary" id="loadNamePickerBtn">Load from Name Picker</button>
         </div>
         <p class="hint" id="namePickerHint" style="display:none;"></p>
+        <div class="left-note" id="leftNote" role="status" aria-live="polite"></div>
       </div>
 
       <div class="card">
@@ -352,7 +359,7 @@
   var GUARDIANS_KEY = 'pcl_guardians_v1';
 
   var els = {};
-  ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','rosterList','rosterEmptyMsg','rosterSort',
+  ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','leftNote','rosterList','rosterEmptyMsg','rosterSort',
    'entryStudent','entryDate','entryMethod','entryReason','entryInitials','entryFollowUp','entryOutcome','logEntryBtn','editingHint',
    'followBanner','followBannerText','followShowBtn','filterClass','filterStudent','filterMethod','filterReason','filterFrom','filterTo','clearDateRangeBtn','exportCsvBtn','printAllBtn','entryRows','entriesEmptyMsg','tallyBox',
    'printArea','printTitle','printSub','printSummary','printTable','printNotes','toast'].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -428,6 +435,7 @@
       roster: (v && typeof v.roster === 'string') ? v.roster : '',
       ids: (v && v.ids && typeof v.ids === 'object') ? v.ids : {}
     };
+    if (v && v.bare && typeof v.bare === 'object') idMap.bare = v.bare;   /* ContactCore.bareNames */
   }
   function loadGuardians() {
     var v = null;
@@ -448,21 +456,54 @@
      at nought, which is the opposite of what a contact log is for.
      _shared/roster.js's trackRenames() does the id bookkeeping; what a rename
      means to this tool's roster and entries is below. Best-effort: a teacher
-     who has never opened Class Roster Hub has no ids, so nothing ever moves. */
+     who has never opened Class Roster Hub has no ids, so nothing ever moves.
+
+     AI-499: two classes can each have a Tom Ek. Renaming one and loading that
+     class used to move the OTHER one's contacts. Now entries follow only when
+     the old and the new name can mean nobody else (ContactCore.followRenames
+     has the rule); otherwise they stay and the page says so. */
+  function parsed(raw) { try { return JSON.parse(raw || 'null'); } catch (e) { return null; } }
+  function rosterStores() {
+    return {
+      np_rosters: parsed(localStorage.getItem('np_rosters')),
+      crh_students_v1: parsed(localStorage.getItem('crh_students_v1')),
+      crh_archived_students: parsed(localStorage.getItem('crh_archived_students')),
+      crh_archive_v1: parsed(localStorage.getItem('crh_archive_v1'))
+    };
+  }
   function followRenames(names) {
-    var tracked = Roster.trackRenames(idMap.roster, names || roster, idMap.ids);
-    idMap.ids = tracked.idNames;
+    var before = idMap.ids;
+    var tracked = Roster.trackRenames(idMap.roster, names || roster, before);
+    var plan = ContactCore.followRenames(before, tracked.idNames, ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare });
+    idMap.ids = plan.ids;
+    if (names) {
+      var bare = ContactCore.bareNames(idMap.bare, idMap.roster, Roster.getStudents(idMap.roster));
+      if (Object.keys(bare).length) idMap.bare = bare; else delete idMap.bare;
+    }
     var moved = 0;
-    tracked.renames.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
+    plan.moves.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
+    sayLeft(plan.left);
     saveIdMap();
     if (moved) { saveRoster(); saveEntries(); saveGuardians(); }
     return moved;
   }
 
+  /* What stayed under an old name, and how to change it by hand. */
+  function sayLeft(left) {
+    var w = ContactCore.leftWords(left);
+    els.leftNote.textContent = '';
+    if (!w) return;
+    var p = document.createElement('p'), ul = document.createElement('ul'), q = document.createElement('p');
+    p.textContent = w.head; q.textContent = w.how;
+    w.lines.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    if (w.lines.length > 6) { ul.tabIndex = 0; ul.setAttribute('aria-label', 'Contacts left under an old name'); }
+    els.leftNote.appendChild(p); els.leftNote.appendChild(ul); els.leftNote.appendChild(q);
+  }
+
   /** Moves one student's roster slot and every contact entry from `from` to
       `to`. A contact log is a list of events, so two students' entries can sit
-      under one name without either being lost — there is nothing here to refuse
-      to merge — but the name is only rewritten where it matched. */
+      under one name without either being lost; followRenames() has already made
+      sure that both names are this student's alone. */
   function renameStudentData(from, to) {
     var moved = false;
     var i = roster.indexOf(from);
@@ -587,6 +628,9 @@
       els.entryStudent.appendChild(opt);
     });
     if (current && roster.indexOf(current) !== -1) els.entryStudent.value = current;
+    /* Editing an entry whose student is not on the list: nobody is picked, rather than the first name,
+       or Save changes would hand the contact to that child. */
+    else if (editingId) els.entryStudent.selectedIndex = -1;
   }
 
   /* The Class filter lists the saved Name Picker rosters. An entry is in a class when
@@ -823,7 +867,7 @@
 
   els.logEntryBtn.addEventListener('click', function () {
     var student = els.entryStudent.value;
-    if (!student) { alert('Add at least one student to the roster first.'); return; }
+    if (!student) { alert(editingId && roster.length ? 'Pick the student this contact is about.' : 'Add at least one student to the roster first.'); return; }
     var outcome = els.entryOutcome.value.trim();
     if (!outcome) { alert('Add a short note about what happened.'); return; }
     if (editingId) {

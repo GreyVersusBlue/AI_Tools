@@ -239,6 +239,7 @@ const totalsText = page => page.$eval('#totals .big', n => n.textContent);
     localStorage.setItem('crh_students_v1', JSON.stringify({ version: 1, rosters: { 'Period 1': { students: names.map((n, i) => ({ id: i < 4 ? 'p1-' + i : 'p1-9', name: n })) } } }));
   });
   await page.click('#tabToday'); await page.click('#syncBtn'); await settle(page, 60);
+  if (await page.$('#leaveAsk[open]')) { await page.click('#leaveAsk [data-answer="remove"]'); await settle(page, 60); }   // AI-499: Eli holds marks, so the page asks
   ok(/1 added, 1 removed/.test(await status(page)), 'Update from roster reports one added, one removed');
   eq(await page.$$eval('.tile .nm', n => n.map(x => x.firstChild.textContent)), ['Ana Reyes', 'Ben Cho', 'Cal Dunn', 'Dee Ellis', 'Hal Ives'], 'the tiles follow the roster');
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('body[data-ready="yes"]'); await settle(page, 80);

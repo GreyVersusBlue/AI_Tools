@@ -91,31 +91,111 @@
 
   function normName(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 
-  /* Replace the section's students, keeping every mark for an id that is still there. A student
-     the roster gave no id (a roster typed into the Name Picker has none) takes the id of the
-     student already here with the same name, so loading the same names again, in any order,
-     keeps their marks; a new one is given 's1', 's2', … Marks for anyone no longer listed go. */
-  function setStudents(section, rosterName, list) {
-    var out = [], used = {}, before = {};
-    section.students.forEach(function (s) { before[normName(s.name)] = s.id; });
+  /* An id this file made for a name ('s1', 's2', ...), not one of Class Roster Hub's. */
+  function isNameId(id) { return /^s\d{1,6}$/.test(String(id)); }
+  /* How many cells one student holds a mark in. */
+  function holds(section, sid) {
+    return Object.keys(section.cells).filter(function (aId) { return isMark(section.cells[aId][sid]); }).length;
+  }
+
+  /* What putting `list` in the place of the section's students would do, WITHOUT doing it (AI-499). `rosterName` is
+     '' for names typed in the box. A student with no id (a typed name, a roster made in the Name Picker) is the one
+     already here with the same name, the first line the first of them, when the names are the box's or come from the
+     roster the section already uses (and then only one with an id of this file's own: a real id is a child of a class that
+     has ids). From another roster the same name may be another child, so it is new and asked about.
+     -> { next      [{ id, name }] with every id settled
+          carry     { oldId: newId }: on the same roster, a name that only had this file's id and now has a real one
+          leaving   [{ id, name, marks, same }]: who would leave and holds marks. `same` is the id of the one new
+                    student of the very same name, or '': the same child under a new id, or another child
+          gone      ids that leave and hold nothing
+          renamed   { from, to } when exactly one leaves and exactly one is new, else null
+          full      true when keeping the leavers would be more students than a section holds } */
+  function studentsPlan(section, rosterName, list) {
+    var roster = str(rosterName, LIMITS.name), sameList = !roster || roster === section.rosterName;
+    var next = [], used = {}, had = {}, queue = {}, given = {}, carry = {}, oldBy = {}, newBy = {}, arrivals = {}, leaving = [], gone = [];
+    (list || []).forEach(function (st) { var id = str(st && st.id, 24); if (id) given[id] = true; });
+    section.students.forEach(function (s) {
+      had[s.id] = true;
+      if (!given[s.id] && (!roster || isNameId(s.id))) { var k = '=' + normName(s.name); (queue[k] = queue[k] || []).push(s.id); }
+    });
     (list || []).forEach(function (st) {
-      if (out.length >= LIMITS.students) return;
+      if (next.length >= LIMITS.students) return;
       var name = str(st && st.name != null ? st.name : st, LIMITS.name);
       if (!name) return;
-      var id = str(st && st.id, 24);
-      if (!id) { id = before[normName(name)] || ''; }
-      if (!id || used[id]) id = newId('s', out.concat(section.students));
-      if (used[id]) return;
+      var id = str(st && st.id, 24), q = queue['=' + normName(name)];
+      if (id && used[id]) return;
+      if (!id && sameList && q && q.length) id = q.shift();
+      if (!id) id = newId('s', next.concat(section.students));
       used[id] = true;
-      out.push({ id: id, name: name });
+      next.push({ id: id, name: name });
+    });
+    var out = section.students.filter(function (s) { return !used[s.id]; });
+    var fresh = next.filter(function (s) { return !had[s.id]; });
+    function by(map, s) { var k = '=' + normName(s.name); map[k] = Object.prototype.hasOwnProperty.call(map, k) ? null : s; }
+    /* the roster has just been given its ids: nobody here has one of them yet. Later on, a name without an id is one that was kept. */
+    var firstIds = sameList && !section.students.some(function (s) { return given[s.id]; });
+    out.forEach(function (s) { by(oldBy, s); });
+    fresh.forEach(function (s) { by(newBy, s); arrivals[s.id] = s.name; });
+    out.forEach(function (s) {
+      var k = '=' + normName(s.name), to = oldBy[k] && newBy[k] ? newBy[k].id : '', n = holds(section, s.id);
+      if (to && firstIds && isNameId(s.id)) { carry[s.id] = to; delete arrivals[to]; return; }
+      if (n) leaving.push({ id: s.id, name: s.name, marks: n, same: to }); else gone.push(s.id);
+    });
+    var arr = Object.keys(arrivals);
+    return {
+      next: next, carry: carry, leaving: leaving, gone: gone,
+      renamed: leaving.length === 1 && !gone.length && arr.length === 1 && !leaving[0].same
+        ? { from: leaving[0], to: { id: arr[0], name: arrivals[arr[0]] } } : null,
+      full: next.length + leaving.length > LIMITS.students
+    };
+  }
+
+  /* Replace the section's students, keeping every mark for a student who is still there. NO MARK IS DROPPED UNLESS
+     `answer` SAYS SO: a student who would leave and holds marks stays, after the others.
+       answer.remove   true: they leave with their marks
+       answer.move     { oldId: newId }: this one is now that new student; the marks go along
+     -> how many of `list` are in the section now, or -1 (nothing changed) when there is no room to keep them. */
+  function setStudents(section, rosterName, list, answer) {
+    var plan = studentsPlan(section, rosterName, list), asked = answer || {}, moves = {}, taken = {}, stay = {}, kept = [];
+    if (plan.full && !asked.remove) return -1;
+    var had = {}; section.students.forEach(function (s) { had[s.id] = true; });
+    Object.keys(plan.carry).forEach(function (o) { moves[o] = plan.carry[o]; taken[moves[o]] = true; });
+    plan.leaving.forEach(function (s) {
+      var to = asked.move ? asked.move[s.id] : '';
+      if (to && !had[to] && !taken[to] && plan.next.some(function (x) { return x.id === to; })) { moves[s.id] = to; taken[to] = true; }
+      else if (!asked.remove) kept.push({ id: s.id, name: s.name });
     });
     section.rosterName = str(rosterName, LIMITS.name);
-    section.students = out;
+    section.students = plan.next.concat(kept);
+    section.students.forEach(function (s) { stay[s.id] = true; });
     Object.keys(section.cells).forEach(function (aId) {
-      Object.keys(section.cells[aId]).forEach(function (sid) { if (!used[sid]) delete section.cells[aId][sid]; });
+      var row = section.cells[aId];
+      Object.keys(moves).forEach(function (o) { if (row[o]) { row[moves[o]] = row[o]; delete row[o]; } });
+      Object.keys(row).forEach(function (sid) { if (!stay[sid]) delete row[sid]; });
+      if (!Object.keys(row).length) delete section.cells[aId];
+    });
+    return plan.next.length;
+  }
+  /* The ids in a section that are not on its roster now ({ id: true }); {} when there is no roster or it has nobody.
+     A name on the roster under another id counts as off it only when that roster student is in the section too. */
+  function offRoster(section, list) {
+    var ids = {}, names = {}, here = {}, out = {};
+    (list || []).forEach(function (s) { if (s.id) ids[s.id] = true; names['=' + normName(s.name)] = true; });
+    if (!section || !section.rosterName || !Object.keys(names).length) return out;
+    section.students.forEach(function (s) { if (ids[s.id]) here['=' + normName(s.name)] = true; });
+    section.students.forEach(function (s) {
+      var k = '=' + normName(s.name);
+      if (!ids[s.id] && (!names[k] || here[k])) out[s.id] = true;
+    });
+    return out;
+  }
+  /* One student off the list with every mark: only ever on the teacher's answer. */
+  function removeStudent(section, sid) {
+    section.students = section.students.filter(function (s) { return s.id !== sid; });
+    Object.keys(section.cells).forEach(function (aId) {
+      delete section.cells[aId][sid];
       if (!Object.keys(section.cells[aId]).length) delete section.cells[aId];
     });
-    return out.length;
   }
 
   function addAssignment(section, title, due) {
@@ -291,7 +371,7 @@
   var api = {
     LIMITS: LIMITS, MARKS: MARKS, MARK_WORDS: MARK_WORDS, isIso: isIso, isMark: isMark, nextMark: nextMark,
     blankSection: blankSection, clean: clean, addSection: addSection, removeSection: removeSection,
-    setStudents: setStudents, addAssignment: addAssignment, findAssignment: findAssignment,
+    studentsPlan: studentsPlan, setStudents: setStudents, offRoster: offRoster, removeStudent: removeStudent, holds: holds, isNameId: isNameId, addAssignment: addAssignment, findAssignment: findAssignment,
     renameAssignment: renameAssignment, removeAssignment: removeAssignment,
     markAt: markAt, setCell: setCell, cycleCell: cycleCell, missingFor: missingFor, classList: classList,
     counts: counts, CONTACT_METHODS: CONTACT_METHODS, CONTACT_REASON: CONTACT_REASON, contactEntries: contactEntries, shortDate: shortDate, itemLine: itemLine, slipText: slipText, gridRows: gridRows, readGrid: readGrid

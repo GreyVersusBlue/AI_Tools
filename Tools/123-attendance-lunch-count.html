@@ -55,6 +55,13 @@
      (pcl_roster_v1), and a second press the same day adds nothing. The entry says only the counts and dates, never a
      reason (none is kept). The Print tab gains "One student's absence and tardy summary" (AttendanceCore.studentSummary).
 
+     AI-499 (2026-12-26): "Update from roster" never drops a mark by itself. When a student who holds marks is no
+     longer on the roster (AttendanceCore.syncPlan), the page asks (missing-work-tracker/leave-ask.js): keep them in
+     the class, which is the default and what Escape does; say that one is now another name, or the same student under
+     a new entry, and move the marks; remove them with their marks; or cancel. The stored record is unchanged in shape:
+     a kept student is one more { id, name }, and "Not on the roster" is worked out from the roster each time it is
+     drawn. A student who is not on the roster never sets the skip list (the name there may be another child's).
+
      All typed text goes in with textContent. Nothing leaves the browser. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -68,6 +75,7 @@
 <script src="../_shared/today-plan.js"></script>
 <script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="missing-work-tracker/mw-core.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -151,6 +159,9 @@
   .tile .lunch button:hover:not(:disabled) { background: var(--card-2); color: var(--ink); }
   .tile .lunch button[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent-2); color: var(--accent-2-ink); }
 
+  .off { display: inline-block; font-size: .78rem; font-weight: 700; border: 1px dashed currentColor; border-radius: 5px; padding: 0 .35rem; margin-top: .2rem; }
+  .tile .off { display: block; width: fit-content; }
+  .tile .takeoff { margin: 0 .6rem .6rem; padding: .35rem .5rem; font-size: .82rem; }
   .scroller { overflow-x: auto; }
   table.week { border-collapse: collapse; width: 100%; background: var(--card); }
   table.week th, table.week td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: center; }
@@ -378,7 +389,13 @@
     var k = Roster.normKey(st.name);
     return section.students.filter(function (x) { return Roster.normKey(x.name) === k; }).length;
   }
+  /* { id: true } for the students of a section who are not on its roster now */
+  function offOf(section) { return section ? C.offRoster(section, rosterStudents(section.rosterName)) : {}; }
+  function holdsText(h) {
+    return [h.marks ? plural(h.marks, 'mark', 'marks') : '', h.lunches ? plural(h.lunches, 'lunch choice', 'lunch choices') : ''].filter(Boolean).join(' and ');
+  }
   function flagId(section, st) {
+    if (offOf(section)[st.id]) return { id: null, why: 'not on this class\u2019s roster' };   /* the name may be another child's elsewhere */
     if (sameNameCount(section, st) > 1) return { id: null, why: 'another student in this class has the same name' };
     var id = null;
     try { id = Roster.idFor(Roster.idIndex(), st.name, section.rosterName); } catch (e) { id = null; }
@@ -447,6 +464,7 @@
     els.flagHint.textContent = iso === localToday()
       ? 'Absent or Excused today: Name Picker, Group Generator and Command Center will skip them today.'
       : 'This is not today, so marking changes only this sheet and the skip list is left alone.';
+    var off = offOf(s);
     s.students.forEach(function (st) {
       var m = C.markOf(s, iso, st.id), l = C.lunchOf(s, iso, st.id);
       var away = m === 'A' || m === 'E';
@@ -455,9 +473,10 @@
       b.type = 'button'; b.setAttribute('data-sid', st.id);
       var nm = el('span', 'nm', st.name);
       nm.appendChild(el('span', 'word', m ? C.MARK_WORDS[m] : 'Not marked'));
+      if (off[st.id]) nm.appendChild(el('span', 'off', 'Not on the roster'));
       b.appendChild(nm);
       b.appendChild(el('span', 'chip', m || '·'));
-      b.setAttribute('aria-label', st.name + ': ' + (m ? C.MARK_WORDS[m] : 'not marked') + '. Press to change.');
+      b.setAttribute('aria-label', st.name + (off[st.id] ? ', not on the roster' : '') + ': ' + (m ? C.MARK_WORDS[m] : 'not marked') + '. Press to change.');
       b.addEventListener('click', function () { tap(st.id); });
       li.appendChild(b);
       var g = el('div', 'lunch');
@@ -471,6 +490,12 @@
         g.appendChild(lb);
       });
       li.appendChild(g);
+      if (off[st.id]) {
+        var rb = el('button', 'secondary takeoff', 'Remove from class');
+        rb.type = 'button'; rb.setAttribute('aria-label', 'Remove ' + st.name + ', not on the roster, from this class');
+        rb.addEventListener('click', function () { takeOff(st.id); });
+        li.appendChild(rb);
+      }
       els.tiles.appendChild(li);
     });
   }
@@ -490,10 +515,11 @@
     ['Absent', 'Tardy', 'Excused'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
     hr.firstChild.scope = 'col';
     thead.appendChild(hr); els.weekTable.appendChild(thead);
-    var tb = el('tbody');
+    var tb = el('tbody'), off = offOf(s);
     w.rows.forEach(function (r) {
       var tr = el('tr');
       var th = el('th', 'nm', r.name); th.scope = 'row'; th.style.fontWeight = '400'; tr.appendChild(th);
+      if (off[r.id]) { th.appendChild(document.createTextNode(' ')); th.appendChild(el('span', 'off', 'Not on the roster')); }
       r.marks.forEach(function (m) { tr.appendChild(el('td', m ? 'st-' + m : '', m || '')); });
       [r.A, r.T, r.E].forEach(function (n) { tr.appendChild(el('td', '', String(n))); });
       tb.appendChild(tr);
@@ -638,12 +664,53 @@
     save(); drawSections(); drawView();
     say(name + ' added with ' + s.students.length + ' students.');
   });
+  /* AI-499: nothing a student holds goes without an answer (leave-ask.js). */
   els.syncBtn.addEventListener('click', function () {
     var s = sec(); if (!s) return;
-    var r = C.syncStudents(s, rosterStudents(s.rosterName));
-    save(); drawSections(); drawView();
-    say(r.added || r.removed ? r.added + ' added, ' + r.removed + ' removed (their marks went with them).' : 'The class already matches the roster.');
+    var list = rosterStudents(s.rosterName);
+    if (!list.length) { say('There is no saved roster called ' + s.rosterName + ' with names on it now, so nothing was changed.'); return; }
+    var plan = C.syncPlan(s, list);
+    if (!plan.leaving.length) { finishSync(s, list, plan, 'none'); return; }
+    LeaveAsk.ask({
+      roster: s.rosterName, full: plan.full,
+      leaving: plan.leaving.map(function (x) { return { name: x.name, what: holdsText(x), same: !!x.same }; }),
+      renamed: plan.renamed ? { from: plan.renamed.from.name, to: plan.renamed.to.name } : null
+    }, function (a) { finishSync(s, list, plan, a); });
   });
+  function finishSync(s, list, plan, a) {
+    if (a === 'cancel') { say('Nothing was changed.'); return; }
+    var move = {}, moved = [], kept = [];
+    plan.leaving.forEach(function (x) {
+      var to = a === 'move' && plan.renamed ? plan.renamed.to.id : a === 'same' ? x.same : '';
+      if (to) { move[x.id] = to; moved.push(to); } else if (a !== 'remove') kept.push(x.name);
+    });
+    var r = C.syncStudents(s, list, { move: move, remove: a === 'remove' });
+    /* a child marked away today under the old id is away under the new one too */
+    s.students.forEach(function (st) {
+      var m = C.markOf(s, localToday(), st.id);
+      if (moved.indexOf(st.id) >= 0 && (m === 'A' || m === 'E')) writeFlag(s, st, true);
+    });
+    save(); drawSections(); drawView();
+    var t = [];
+    if (r.added || r.removed) t.push(r.added + ' added, ' + r.removed + ' removed.');
+    if (a === 'move') t.push(plan.renamed.from.name + ' is now ' + plan.renamed.to.name + ', with ' + holdsText(plan.renamed.from) + '.');
+    if (a === 'same') t.push('Marks moved to the new entry for ' + plural(r.moved, 'student', 'students') + '.');
+    if (kept.length) t.push('Kept, not on the roster: ' + kept.join(', ') + '.');
+    say(t.length ? t.join(' ') : 'The class already matches the roster.');
+  }
+  /* The Remove button of a student who is not on the roster: asked first when there is anything to lose. */
+  function takeOff(sid) {
+    var s = sec(), st = s && s.students.filter(function (x) { return x.id === sid; })[0];
+    if (!st) return;
+    var what = holdsText(C.holds(s, sid));
+    function go(a) {
+      if (a !== 'remove') return;
+      C.removeStudent(s, sid);
+      save(); drawSections(); drawView(); els.syncBtn.focus();
+      say('Removed ' + st.name + (what ? ' and ' + what : '') + '.');
+    }
+    if (what) LeaveAsk.remove(st.name, what, go); else go('remove');
+  }
   els.removeSectionBtn.addEventListener('click', function () {
     var s = sec(); if (!s) return;
     if (!window.confirm('Remove ' + doc.current + ' and all its attendance and lunch marks from this device?')) return;
@@ -799,10 +866,11 @@
     var aId = MissingWork.addAssignment(m, title, C.validIso(els.makeupDue.value) ? els.makeupDue.value : '');
     if (!aId) return 'Missing-Work Tracker is full (60 assignments), so nothing was listed there.';
     var byId = {}, byName = {};
-    m.students.forEach(function (x) { byId[x.id] = x; byName[normName(x.name)] = x; });
-    var n = 0;
+    m.students.forEach(function (x) { var k = normName(x.name); byId[x.id] = x; byName[k] = byName[k] === undefined ? x : null; });
+    var n = 0, off = offOf(s);
     list.forEach(function (st) {
-      var hit = byId[st.id] || byName[normName(st.name)];
+      /* by name only when the name is one student's there, and never for a student who is not on this roster */
+      var hit = byId[st.id] || (off[st.id] || sameNameCount(s, st) > 1 ? null : byName[normName(st.name)]);
       if (hit && MissingWork.setCell(m, aId, hit.id, 'M')) n++;
     });
     var r = Store.set('mwt_v1', MissingWork.clean(mw));
@@ -819,8 +887,9 @@
     var keep = els.summaryStudent.value;
     clear(els.summaryStudent);
     if (!s) return;
+    var off = offOf(s);
     s.students.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
-      .forEach(function (st) { els.summaryStudent.appendChild(new Option(st.name, st.id)); });
+      .forEach(function (st) { els.summaryStudent.appendChild(new Option(st.name + (off[st.id] ? ' (not on the roster)' : ''), st.id)); });
     if (keep && s.students.some(function (x) { return x.id === keep; })) els.summaryStudent.value = keep;
   }
   function studentPage(s) {

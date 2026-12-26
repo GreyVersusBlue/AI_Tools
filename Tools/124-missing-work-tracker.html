@@ -31,7 +31,11 @@
 
      Students come from a saved roster (_shared/roster.js, read only) or are typed, one a line.
      Marks follow the student's id (or, for a roster with no ids, the name), so loading the same
-     names again keeps them.
+     names again keeps them. AI-499 (2026-12-26): a new list never drops a mark by itself. When a
+     student who holds marks is not on it (MissingWork.studentsPlan), the page asks (leave-ask.js):
+     keep them in the class (the default, and Escape), say that one is now another name or the same
+     student under a new entry and move the marks, remove them with their marks, or cancel. The
+     stored record keeps its shape; "Not on the roster" is worked out each time the grid is drawn.
 
      "Log in Parent Contact Log" appends entries to 068's pcl_entries_v1, ONLY for names already on
      068's own roster (pcl_roster_v1: an entry for any other name would never be shown there), only
@@ -53,6 +57,7 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/export.js"></script>
 <script src="missing-work-tracker/mw-core.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -115,6 +120,7 @@
   table.mw thead th .a-n { display: block; font-weight: 600; color: var(--muted); }
   table.mw th.stu { position: sticky; left: 0; z-index: 1; background: var(--card-2); text-align: left; font-weight: 600; padding: .3rem .6rem; min-width: 10rem; max-width: 14rem; word-break: break-word; }
   table.mw thead th.stu { z-index: 3; }
+  .off { display: block; width: fit-content; font-size: .75rem; font-weight: 700; border: 1px dashed currentColor; border-radius: 5px; padding: 0 .3rem; margin: .15rem 0; }
   table.mw th.tot, table.mw td.tot { text-align: center; font-weight: 700; padding: .3rem .5rem; min-width: 3.4rem; background: var(--card-2); }
   table.mw tbody td { text-align: center; }
   .cell {
@@ -195,7 +201,7 @@
       <div>
         <label for="rosterSelect">Students from a saved roster</label>
         <div class="row"><div><select id="rosterSelect"></select></div><button type="button" class="secondary" id="useRosterBtn">Use this roster</button></div>
-        <p class="hint">Class Roster Hub and the Name Picker save rosters. Marks stay with a student if you load the roster again.</p>
+        <p class="hint">Class Roster Hub and the Name Picker save rosters. Marks stay with a student if you load the roster again, and nobody who has marks is taken off without a question.</p>
       </div>
       <div>
         <label for="namesBox">Or type the names, one a line</label>
@@ -368,20 +374,63 @@
     var s = sec();
     var name = picker ? picker.getSelected() : '';
     if (!s || !name) { say('Choose a saved roster first.'); return; }
-    var list = Roster.getStudents(name) || [];
-    var n = M.setStudents(s, name, list.map(function (r) { return { id: r.id, name: r.name }; }));
-    persist(); renderAll();
-    say(n ? 'Using ' + n + (n === 1 ? ' student' : ' students') + ' from ' + name + '.' : name + ' has no names in it.');
+    var list = (Roster.getStudents(name) || []).map(function (r) { return { id: r.id, name: r.name }; });
+    if (!list.length) { say(name + ' has no names in it, so nothing was changed.'); return; }
+    replaceStudents(name, list);
   });
+  /* AI-499: nothing a student holds goes without an answer (leave-ask.js). */
+  function marksText(n) { return n + (n === 1 ? ' mark' : ' marks'); }
+  function replaceStudents(roster, list) {
+    var cls = doc.current, s = sec(), plan = M.studentsPlan(s, roster, list);
+    if (!plan.leaving.length) { finish('none'); return; }
+    LeaveAsk.ask({
+      roster: roster, full: plan.full,
+      leaving: plan.leaving.map(function (x) { return { name: x.name, what: marksText(x.marks), same: !!x.same }; }),
+      renamed: plan.renamed ? { from: plan.renamed.from.name, to: plan.renamed.to.name } : null
+    }, finish);
+    function finish(a) {
+      s = doc.sections[cls];      // the page may have read the document again while the question was open
+      if (a === 'cancel' || !s) { say('Nothing was changed.'); return; }
+      var move = {}, moved = 0;
+      plan.leaving.forEach(function (x) {
+        var to = a === 'move' && plan.renamed ? plan.renamed.to.id : a === 'same' ? x.same : '';
+        if (to) { move[x.id] = to; moved++; }
+      });
+      var n = M.setStudents(s, roster, list, { move: move, remove: a === 'remove' });
+      if (n < 0) { say('There is no room to keep everyone, so nothing was changed.'); return; }
+      persist(); renderAll();
+      var kept = s.students.slice(n).map(function (x) { return x.name; }), t = [];
+      t.push(n ? 'Using ' + n + (n === 1 ? ' student' : ' students') + (roster ? ' from ' + roster : '') + '.' : 'No names typed.');
+      if (a === 'move') t.push(plan.renamed.from.name + ' is now ' + plan.renamed.to.name + ', with ' + marksText(plan.renamed.from.marks) + '.');
+      if (a === 'same') t.push('Marks moved to the new entry for ' + moved + (moved === 1 ? ' student.' : ' students.'));
+      if (a === 'remove') t.push('Removed with their marks: ' + plan.leaving.map(function (x) { return x.name; }).join(', ') + '.');
+      if (kept.length) t.push('Kept as well: ' + kept.join(', ') + '.');
+      say(t.join(' '));
+    }
+  }
+  /* The Remove button of a student who is not on the roster. */
+  function takeOff(sid) {
+    var s = sec(), st = s && s.students.filter(function (x) { return x.id === sid; })[0];
+    if (!st) return;
+    var cls = doc.current, k = M.holds(s, sid);
+    function go(a) {
+      if (a !== 'remove' || !doc.sections[cls]) return;
+      M.removeStudent(doc.sections[cls], sid);
+      persist(); renderAll(); els.gridScroll.focus();
+      document.getElementById('gridLive').textContent = 'Removed ' + st.name + (k ? ' and ' + marksText(k) : '') + '.';
+    }
+    if (k) LeaveAsk.remove(st.name, marksText(k), go); else go('remove');
+  }
   els.useNamesBtn.addEventListener('click', function () {
     var s = sec();
     if (!s) return;
     var names = els.namesBox.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-    var seen = {}, list = [];
-    names.forEach(function (x) { var k = x.toLowerCase(); if (!seen[k]) { seen[k] = true; list.push({ id: null, name: x }); } });
-    var n = M.setStudents(s, '', list);
-    persist(); renderAll();
-    say(n ? 'Using ' + n + (n === 1 ? ' student.' : ' students.') : 'No names typed.');
+    /* a name typed twice is one student, unless the class has two of that name (one kept, one on the roster) */
+    var room = {}, list = [];
+    function key(x) { return x.replace(/\s+/g, ' ').trim().toLowerCase(); }
+    s.students.forEach(function (x) { var k = '=' + key(x.name); room[k] = (room[k] || 0) + 1; });
+    names.forEach(function (x) { var k = '=' + key(x); if (room[k] === undefined) room[k] = 1; if (room[k]-- > 0) list.push({ id: null, name: x }); });
+    replaceStudents('', list);
   });
 
   /* ---------- assignments ---------- */
@@ -442,6 +491,8 @@
     if (m) btn.setAttribute('data-m', m); else btn.removeAttribute('data-m');
     btn.setAttribute('aria-label', cellLabel(stu, a, m));
   }
+  /* { id: true } for the students of a section who are not on its roster now; {} for typed names */
+  function offOf(s) { return s && s.rosterName ? M.offRoster(s, Roster.getStudents(s.rosterName) || []) : {}; }
   function renderGrid() {
     var s = sec();
     clear(els.gridHead); clear(els.gridBody); clear(els.gridFoot);
@@ -464,9 +515,17 @@
       th.appendChild(node('span', 'a-n'));
       els.gridHead.appendChild(th);
     });
+    var off = offOf(s);
     s.students.forEach(function (stu, r) {
       var tr = node('tr'); tr.setAttribute('data-s', stu.id);
       var th = node('th', 'stu', stu.name); th.scope = 'row';
+      if (off[stu.id]) {
+        th.appendChild(node('span', 'off', 'Not on the roster'));
+        var rb = node('button', 'secondary small', 'Remove'); rb.type = 'button';
+        rb.setAttribute('aria-label', 'Remove ' + stu.name + ', not on the roster, from this class');
+        rb.addEventListener('click', function () { takeOff(stu.id); });
+        th.appendChild(rb);
+      }
       tr.appendChild(th);
       tr.appendChild(node('td', 'tot'));
       s.assignments.forEach(function (a, c) {
@@ -548,9 +607,10 @@
     els.listEmpty.hidden = rows.length > 0;
     els.listEmpty.textContent = !s ? 'Add a class to begin.' : c.studentsWithMissing ? 'Nobody has two or more missing.' :
       (s.students.length && s.assignments.length ? 'Nobody is marked Missing. Mark cells M in the Grid and they appear here.' : 'Add students and assignments, then mark cells M in the Grid.');
+    var off = offOf(s);
     rows.forEach(function (r) {
       var li = node('li', 'stu-card');
-      var h = node('h3'); h.appendChild(node('span', '', r.name)); h.appendChild(node('span', 'n', r.count + ' missing'));
+      var h = node('h3'); h.appendChild(node('span', '', r.name)); if (off[r.id]) h.firstChild.appendChild(node('span', 'off', 'Not on the roster')); h.appendChild(node('span', 'n', r.count + ' missing'));
       li.appendChild(h);
       var ul = node('ul');
       r.missing.forEach(function (a) { ul.appendChild(node('li', '', M.itemLine(a))); });

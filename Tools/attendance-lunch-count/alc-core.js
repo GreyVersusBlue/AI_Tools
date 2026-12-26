@@ -251,33 +251,79 @@
   }
 
   function nameKey(n) { return cleanName(n).toLowerCase(); }
-  /* Bring a section's student list in line with the roster's: keep the ids the
-     section already has, add new students, drop those the roster no longer has
-     (and their marks). A student whose id changed but whose name did not (a
-     class that had no ids until Class Roster Hub minted them) keeps their
-     marks under the new id. `list` is [{ id, name }].
-     Returns { added, removed }. */
-  function syncStudents(section, list) {
-    var next = [], seen = {};
+  /* An id 123 made from a name, for a roster that had no ids yet (see rosterStudents in the page). */
+  function isNameId(id) { return String(id).slice(0, 2) === 'n:'; }
+  /* What one student holds in a section: { marks, lunches }. */
+  function holds(section, sid) {
+    var out = { marks: 0, lunches: 0 };
+    Object.keys(section && isObj(section.days) ? section.days : {}).forEach(function (iso) {
+      if (markOf(section, iso, sid)) out.marks++;
+      if (lunchOf(section, iso, sid)) out.lunches++;
+    });
+    return out;
+  }
+  /* What bringing a section in line with a roster would do, WITHOUT doing it (AI-499). `list` is [{ id, name }].
+     -> { next      the roster, cleaned
+          carry     { oldId: newId }: a name that only ever had a name for an id and now has a real one
+          added     how many are new
+          gone      ids that leave and hold nothing
+          leaving   [{ id, name, marks, lunches, same }]: those who would leave and hold something. `same` is the id of
+                    the one new student of the very same name, or '': the same child under a new id, or another child
+          renamed   { from, to } when exactly one leaves and exactly one is new, else null
+          full      true when keeping the leavers would be more students than a section holds }
+     The page asks about `leaving`; nothing else needs an answer. */
+  function syncPlan(section, list) {
+    var next = [], seen = {}, had = {}, oldBy = {}, newBy = {}, carry = {};
     (list || []).slice(0, MAX_STUDENTS).forEach(function (s) {
       var id = s && typeof s.id === 'string' ? s.id : '', name = cleanName(s && s.name);
       if (!id || !name || seen[id]) return;
       seen[id] = true; next.push({ id: id, name: name });
     });
-    var had = {}, hadByName = {};
-    (section.students || []).forEach(function (s) {
-      had[s.id] = true;
-      if (!seen[s.id]) hadByName[nameKey(s.name)] = hadByName[nameKey(s.name)] === undefined ? s.id : null;   /* null: two with one name, never guessed */
+    (section.students || []).forEach(function (s) { had[s.id] = true; });
+    var out = (section.students || []).filter(function (s) { return !seen[s.id]; });
+    var fresh = next.filter(function (s) { return !had[s.id]; });
+    function by(map, s) { var k = '=' + nameKey(s.name); map[k] = own(map, k) ? null : s; }   /* null: two with one name, never guessed */
+    out.forEach(function (s) { by(oldBy, s); });
+    fresh.forEach(function (s) { by(newBy, s); });
+    function twin(s) { var k = '=' + nameKey(s.name); return oldBy[k] && newBy[k] ? newBy[k].id : ''; }
+    /* the roster has just been given its ids: nobody here has one of them yet. Later on, a name without an id is one that was kept. */
+    var firstIds = !(section.students || []).some(function (s) { return seen[s.id] && !isNameId(s.id); });
+    var gone = [], leaving = [], arrivals = {};
+    fresh.forEach(function (s) { arrivals[s.id] = s.name; });
+    out.forEach(function (s) {
+      var to = twin(s), h = holds(section, s.id);
+      if (to && firstIds && isNameId(s.id)) { carry[s.id] = to; delete arrivals[to]; return; }
+      if (h.marks || h.lunches) leaving.push({ id: s.id, name: s.name, marks: h.marks, lunches: h.lunches, same: to });
+      else gone.push(s.id);
     });
-    var moves = {};
-    next.forEach(function (s) {
-      if (had[s.id]) return;
-      var old = hadByName[nameKey(s.name)];
-      if (typeof old === 'string') { moves[old] = s.id; hadByName[nameKey(s.name)] = null; }
+    var arr = Object.keys(arrivals);
+    return {
+      next: next, carry: carry, added: arr.length, gone: gone, leaving: leaving,
+      renamed: leaving.length === 1 && !gone.length && arr.length === 1 && !leaving[0].same
+        ? { from: leaving[0], to: { id: arr[0], name: arrivals[arr[0]] } } : null,
+      full: next.length + leaving.length > MAX_STUDENTS
+    };
+  }
+  /* Bring a section's student list in line with the roster's: keep the ids the section already has, add new
+     students, drop those the roster no longer has. NO MARK IS DROPPED UNLESS `answer` SAYS SO: a student who
+     would leave and holds marks stays, after the roster's own, under the id the marks are kept by.
+       answer.remove   true: they leave with their marks
+       answer.move     { oldId: newId }: this one is now that new student; the marks go along
+     Returns { added, removed, kept, moved }, or { full: true } and nothing changed. */
+  function syncStudents(section, list, answer) {
+    var plan = syncPlan(section, list), moves = {}, drop = {}, kept = [], asked = answer || {}, taken = {}, moved = 0;
+    if (plan.full && !asked.remove) return { full: true, added: 0, removed: 0, kept: 0, moved: 0 };
+    var had = {}; (section.students || []).forEach(function (s) { had[s.id] = true; });
+    var fresh = {}; plan.next.forEach(function (s) { if (!had[s.id]) fresh[s.id] = true; });
+    Object.keys(plan.carry).forEach(function (o) { moves[o] = plan.carry[o]; taken[moves[o]] = true; });
+    plan.gone.forEach(function (id) { drop[id] = true; });
+    plan.leaving.forEach(function (s) {
+      var to = asked.move && own(asked.move, s.id) ? asked.move[s.id] : '';
+      if (to && own(fresh, to) && !taken[to]) { moves[s.id] = to; taken[to] = true; moved++; }
+      else if (asked.remove) drop[s.id] = true;
+      else kept.push({ id: s.id, name: s.name });
     });
-    var added = next.filter(function (s) { return !had[s.id] && !Object.keys(moves).some(function (o) { return moves[o] === s.id; }); }).length;
-    var removed = Object.keys(had).filter(function (id) { return !seen[id] && !own(moves, id); });
-    section.students = next;
+    section.students = plan.next.concat(kept);
     Object.keys(section.days || {}).forEach(function (iso) {
       var d = section.days[iso];
       if (!isObj(d.a)) d.a = {};
@@ -286,10 +332,31 @@
         if (own(d.a, o)) { d.a[moves[o]] = d.a[o]; delete d.a[o]; }
         if (own(d.l, o)) { d.l[moves[o]] = d.l[o]; delete d.l[o]; }
       });
-      removed.forEach(function (id) { delete d.a[id]; delete d.l[id]; });
+      Object.keys(drop).forEach(function (id) { delete d.a[id]; delete d.l[id]; });
       dropEmptyDay(section, iso);
     });
-    return { added: added, removed: removed.length };
+    return { added: plan.added - moved, removed: Object.keys(drop).length, kept: kept.length, moved: moved };
+  }
+  /* The ids in a section that are not on its roster now ({ id: true }); {} when the roster has nobody. A name that is
+     on the roster under another id counts as off it only when that roster student is in the section too. */
+  function offRoster(section, list) {
+    var ids = {}, names = {}, here = {}, out = {};
+    (list || []).forEach(function (s) { ids[s.id] = true; names['=' + nameKey(s.name)] = true; });
+    if (!section || !Object.keys(ids).length) return out;
+    section.students.forEach(function (s) { if (ids[s.id]) here['=' + nameKey(s.name)] = true; });
+    section.students.forEach(function (s) {
+      var k = '=' + nameKey(s.name);
+      if (!ids[s.id] && (!names[k] || here[k])) out[s.id] = true;
+    });
+    return out;
+  }
+  /* One student off the list with every mark: only ever on the teacher's answer. */
+  function removeStudent(section, sid) {
+    section.students = section.students.filter(function (s) { return s.id !== sid; });
+    Object.keys(section.days || {}).forEach(function (iso) {
+      var d = dayOf(section, iso, false);
+      if (d) { delete d.a[sid]; delete d.l[sid]; dropEmptyDay(section, iso); }
+    });
   }
 
   /* Drop days older than `keepDays` before `todayIso`. Returns how many went. */
@@ -339,6 +406,6 @@
     blank: blank, blankSection: blankSection, clean: clean, cleanName: cleanName,
     nextMark: nextMark, markOf: markOf, lunchOf: lunchOf, setMark: setMark, setLunch: setLunch, markAllPresent: markAllPresent,
     totals: totals, summaryLine: summaryLine, makeupList: makeupList, patternWindow: patternWindow, patterns: patterns, studentSummary: studentSummary, week: week, weekCsvRows: weekCsvRows,
-    syncStudents: syncStudents, prune: prune
+    syncPlan: syncPlan, syncStudents: syncStudents, offRoster: offRoster, removeStudent: removeStudent, holds: holds, prune: prune
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

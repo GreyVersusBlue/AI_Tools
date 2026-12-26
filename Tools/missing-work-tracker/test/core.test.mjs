@@ -72,11 +72,25 @@ function suite(M, label) {
     eq(s.students.length, 400, '...and 400 are kept');
     ok(s.students.every((t, i) => t.id === 's' + (i + 1)), 'a name with no id gets s1, s2, ... by position'); }
 
-  // setStudents keeps marks for ids still there and drops the rest
+  // setStudents keeps marks for ids still there, and the rest too unless the answer says remove (AI-499)
   { const { s, a1 } = mk();
     M.setCell(s, a1, 'k1', 'M'); M.setCell(s, a1, 'k2', 'M');
-    M.setStudents(s, 'Period 3', [{ id: 'k2', name: 'Ben O.' }, { id: 'k9', name: 'New Kid' }]);
-    eq(s.cells[a1], { k2: 'M' }, 'marks follow the student id; a student taken off the roster takes theirs');
+    const L2 = [{ id: 'k2', name: 'Ben O.' }, { id: 'k9', name: 'New Kid' }];
+    { const k = plain(s), was = JSON.stringify(k), p = M.studentsPlan(k, 'Period 3', L2);
+      eq([JSON.stringify(k) === was, p.leaving, p.gone, p.renamed], [true, [{ id: 'k1', name: 'Ana Ruiz', marks: 1, same: '' }], ['k3'], null], 'studentsPlan changes nothing and names who would leave with what');
+      eq([M.setStudents(k, 'Period 3', L2), k.students.map(t => t.id), k.cells[a1]], [2, ['k2', 'k9', 'k1'], { k1: 'M', k2: 'M' }], 'no answer: the one with a mark stays, after the roster; the one without leaves');
+      eq(M.offRoster(k, L2), { k1: true }, 'offRoster names the kept one');
+      eq([M.clean(plain({ sections: { P: k } })).sections.P.students, M.clean(plain({ sections: { P: k } })).sections.P.cells[a1].k1], [plain(k).students, 'M'], 'a kept student is stored like any other');
+      M.removeStudent(k, 'k1'); eq([k.students.length, k.cells[a1]], [2, { k2: 'M' }], 'removeStudent takes the student and the marks');
+      const t = plain(s); M.setStudents(t, 'Period 3', [{ id: 'k9', name: 'Ana Ruiz' }, { id: 'k2', name: 'Ben Okafor' }], { move: { k1: 'k9' } });
+      eq([t.students.map(x => x.id), t.cells[a1]], [['k9', 'k2'], { k2: 'M', k9: 'M' }], 'the answer "the same student": the mark is under the new id');
+      const u = plain(s); eq(M.studentsPlan(u, 'Period 4', [{ id: null, name: 'Ana Ruiz' }]).leaving.map(x => [x.name, !!x.same]), [['Ana Ruiz', true], ['Ben Okafor', false]], 'from ANOTHER roster the same name with no id is asked about');
+      const y = M.blankSection('P1'); M.setStudents(y, 'P1', ['Tom Ek']); M.setCell(y, M.addAssignment(y, 'W', ''), 's1', 'M');
+      eq([M.studentsPlan(y, 'P2', ['Tom Ek']).leaving.length, M.studentsPlan(y, 'P1', ['Tom Ek']).leaving.length], [1, 0], '... two rosters without ids: asked; the same one again: not');
+      const v = plain(s); M.setStudents(v, '', ['Ana Ruiz', 'Ben Okafor', 'Cy Lin']); eq(v.students.map(x => x.id), ['k1', 'k2', 'k3'], 'the same names typed in the box are the same students');
+      const w = plain(s); eq([M.setStudents(w, 'x', Array.from({ length: 400 }, (_, i) => ({ id: 'q' + i, name: 'N' + i }))), JSON.stringify(w) === was], [-1, true], 'no room to keep: nothing changes'); }
+    M.setStudents(s, 'Period 3', L2, { remove: true });
+    eq(s.cells[a1], { k2: 'M' }, 'marks follow the student id; a student removed on the answer takes theirs');
     eq(s.students.map(t => t.name), ['Ben O.', 'New Kid'], 'a renamed student keeps their id and their marks');
     // a roster with no ids, loaded again in another order, keeps each student's marks
     const t2 = M.blankSection('x');
@@ -156,10 +170,12 @@ const MUTANTS = [
   ['cycle skips Late', "var next = nextMark(markAt(section, aId, sid));", "var next = nextMark(nextMark(markAt(section, aId, sid)) === 'L' ? 'L' : markAt(section, aId, sid)); if (next === 'L') next = 'E';"],
   ['Late counted as Missing', "return itemsFor(section, sid, 'M'); }", "return itemsFor(section, sid, 'M').concat(itemsFor(section, sid, 'L')); }"],
   ['list keeps students with none', "var min = opts.min == null ? 1 : opts.min;", "var min = opts.min == null ? 0 : opts.min;"],
-  ['names with no id are not matched', "if (!id) { id = before[normName(name)] || ''; }", "if (!id) { id = ''; }"],
+  ['names with no id are not matched', "if (!id && sameList && q && q.length) id = q.shift();", ""],
   ['no cap on assignments', "section.assignments.length >= LIMITS.assignments) return null;", "false) return null;"],
-  ['no cap on students', "if (out.length >= LIMITS.students) return;", "if (false) return;"],
-  ['marks survive a removed student', "if (!used[sid]) delete section.cells[aId][sid];", ""],
+  ['no cap on students', "if (next.length >= LIMITS.students) return;", ""],
+  ['marks survive a removed student', "if (!stay[sid]) delete row[sid];", ""],
+  ['marks go without an answer', "else if (!asked.remove) kept.push(", "else if (false) kept.push("],
+  ['another roster\'s namesake is the same child', "sameList = !roster || roster === section.rosterName", "sameList = true"],
   ['feed ignores 068\'s roster', "if (!theirs) { res.notOnRoster.push(r.name); return; }", "theirs = theirs || r.name;"],
   ['feed ignores existing ids', "if (have[id]) { res.already++; return; }", ""],
   ['wrong reason', "var CONTACT_REASON = 'Grades / missing work';", "var CONTACT_REASON = 'Behavior';"],

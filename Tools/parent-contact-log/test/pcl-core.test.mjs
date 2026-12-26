@@ -64,7 +64,40 @@ eq(CC.setGuardian(g, 'Ben Marsh', { guardian: '', prefer: '' }).byName['Ben Mars
 eq(CC.setGuardian({}, 'Ada Okonkwo', { guardian: 'N', prefer: 'Text message' }).byName, { 'Ada Okonkwo': { guardian: 'N', prefer: 'Text message' } }, 'setGuardian creates');
 const mv = CC.moveGuardian(g, 'Ada Okonkwo', 'Ada Okonkwo-Reyes');
 eq(Object.keys(mv.byName), ['Ben Marsh', 'Ada Okonkwo-Reyes'], 'a rename moves the record');
-eq(CC.moveGuardian(g, 'Ada Okonkwo', 'Ben Marsh').byName['Ben Marsh'].guardian.length, 80, 'a rename onto a name that has a record keeps that record');
+eq(CC.moveGuardian(g, 'Ada Okonkwo', 'Ben Marsh').byName, g.byName, 'a rename onto a name that has a record throws neither away');
+
+// ---- AI-499: contacts follow a rename only when both names can mean nobody else
+{
+  const P = (np, rec, more) => CC.everyone({ np_rosters: np, crh_students_v1: { version: 1, rosters: rec }, ...more });
+  const doc = (list, students, bare) => ({ list, entries: students.map((s, i) => ({ id: 'e' + i, student: s })), guardians: { v: 1, byName: {} }, bare });
+  const two = P({ P1: ['Tom Ekman', 'Ada'], P2: ['Tom Ek'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }, { id: 'A', name: 'Ada' }] }, P2: { students: [{ id: 'Y', name: 'Tom Ek' }] } });
+  const one = P({ P1: ['Tom Ekman', 'Ada'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }, { id: 'A', name: 'Ada' }] } });
+  const was = { X: 'Tom Ek', A: 'Ada' }, now = { X: 'Tom Ekman', A: 'Ada' };
+  const go = (people, d, b = was, a = now) => CC.followRenames(b, a, people, d);
+  eq(go(one, doc(['Tom Ek', 'Ada'], ['Tom Ek'])), { moves: [{ from: 'Tom Ek', to: 'Tom Ekman' }], left: [], ids: now }, 'nobody else has the name: the contact follows');
+  const h = go(two, doc(['Tom Ek'], ['Tom Ek', 'Ada']));
+  eq([h.moves, h.left], [[], [{ from: 'Tom Ek', to: 'Tom Ekman', contacts: 1, guardian: false }]], 'another class has a Tom Ek: nothing moves, and it is told');
+  eq(h.ids, { X: 'Tom Ekman', A: 'Ada', 'was:X': 'Tom Ek' }, '... and the name left behind stays contested in the map');
+  const later = P({ P1: ['Tom Ekman'], P2: ['Thomas Ek'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] }, P2: { students: [{ id: 'Y', name: 'Thomas Ek' }] } });
+  eq(go(later, doc(['Tom Ek'], ['Tom Ek']), { ...h.ids, Y: 'Tom Ek' }, { ...h.ids, Y: 'Thomas Ek' }).moves, [], "then P2's is renamed too: the contact might be P1's, so it still stays");
+  eq(go(later, doc(['Tom Ek'], []), { ...h.ids, Y: 'Tom Ek' }, { ...h.ids, Y: 'Thomas Ek' }).ids, { X: 'Tom Ekman', A: 'Ada', Y: 'Thomas Ek' }, 'with nothing kept under the name the mark in the map goes');
+  eq(go(one, doc(['Tom Ek'], ['Tom Ek']), { ...was, Y: 'tom  ek' }, { ...now, Y: 'tom  ek' }).moves, [], 'a second id in the map with the name (a class that is gone)');
+  eq(go(P({ P1: ['Tom Ekman'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }, { id: 'B', name: 'Thomas Berg', preferred: 'Tom Ek' }] } }), doc(['Tom Ek'], ['Tom Ek'])).moves, [], "another child's preferred name");
+  eq(go(P({ P1: ['Tom Ekman'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] } }, { crh_archived_students: { P1: ['Tom Ek'] } }), doc(['Tom Ek'], ['Tom Ek'])).moves, [], 'a withdrawn child');
+  eq(go(P({ P1: ['Tom Ekman'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] } }, { crh_archive_v1: { version: 1, rosters: [], years: [{ rosters: [{ name: 'Old', names: ['Tom Ek'], students: [] }] }] } }), doc(['Tom Ek'], ['Tom Ek'])).moves, [], 'a class of an archived year');
+  eq(go(P({ P1: ['Tom Ekman'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] } }, { crh_archive_v1: { version: 1, rosters: [{ name: 'P1', names: ['Tom Ek'], students: [{ id: 'X', name: 'Tom Ek' }] }], years: [] } }), doc(['Tom Ek'], ['Tom Ek'])).moves.length, 1, 'the same child in the archive is no other child');
+  eq(go(one, doc(['Tom Ek', 'Tom Ekman'], ['Tom Ek'])).moves, [], "both names on 068's own list");
+  eq(go(one, doc(['Tom Ek'], ['Tom Ek', 'Tom Ekman'])).moves, [], 'contacts already under the new name that is not on the list');
+  eq(go(one, doc(['Tom Ekman'], ['Tom Ek', 'Tom Ekman'])).moves.length, 1, 'the new name typed into the list before the contacts followed');
+  eq(go(one, doc(['Tom Ek'], ['Tom Ek'], { P3: ['Tom Ek'] })).moves, [], 'a class without ids once loaded here had the name');
+  const chain = go(P({ P1: ['B', 'C'] }, { P1: { students: [{ id: 'X', name: 'B' }, { id: 'K', name: 'C' }] } }), doc(['A', 'B'], ['A', 'B']), { X: 'A', K: 'B' }, { X: 'B', K: 'C' });
+  eq([chain.moves, chain.left.length], [[], 2], 'A becomes B while B becomes C: neither takes the other one\'s');
+  eq(CC.bareNames({ P3: ['Kai'] }, 'P1', [{ id: null, name: 'Tom Ek' }, { id: 'A', name: 'Ada' }]), { P3: ['Kai'], P1: ['Tom Ek'] }, 'bareNames keeps the names a class gave without an id');
+  eq(CC.bareNames({ P1: ['Tom Ek', 'Old Name'] }, 'P1', [{ id: 'X', name: 'Tom Ek' }]), { P1: ['Old Name'] }, '... and drops one that has an id now');
+  const w1 = CC.leftWords([{ from: 'Tom Ek', to: 'Tom Ekman', contacts: 2, guardian: true }]);
+  ok(/^2 contacts and 1 guardian note were left under the old name/.test(w1.head) && w1.lines[0] === 'Tom Ek (now Tom Ekman): 2 contacts and the guardian note' && /press Edit/.test(w1.how), 'the words: ' + JSON.stringify(w1));
+  eq(CC.leftWords([]), null, 'nothing left, nothing said');
+}
 eq(CC.guardianOf(g, 'toString'), { guardian: '', prefer: '' }, 'guardianOf does not read the prototype');
 eq(CC.guardianOf(g, 'Ada Okonkwo').prefer, 'Email', 'guardianOf finds one');
 eq(CC.METHODS, ctx.ContactLog.METHODS, 'the six methods are the ones 068 and the shared log use');
