@@ -992,6 +992,27 @@ try {
     }
     for (const [id, t] of qs) ok(/in step/.test(t), `15. the question ${id} says the sources are in step`);
   }
+
+  /* ── 16. THE ARROW KEYS ON P SAY THE RESULT ONCE, WHEN THEY REST (fix pass 1) ── */
+  if (want(16)) {
+    await fresh(); await preset('s1');
+    await page.evaluate(() => { window.__says = []; const o = window.live.announce; window.live.announce = function (t, a) { window.__says.push(t); return o.call(window.live, t, a); }; });
+    await page.focus('#markerP');
+    await page.evaluate(() => { window.__says.length = 0; });
+    for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowDown']) { await page.keyboard.press(k); await page.waitForTimeout(60); }
+    ok((await page.evaluate(() => window.__says.length)) === 0, '16. three presses in a row say nothing while the keys are going');
+    await page.waitForTimeout(700);
+    const says = await page.evaluate(() => window.__says.slice());
+    eq(says.length, 1, '16. once the keys rest, one announcement');
+    ok(/^Marked point P is \d+\.\d\d meters from source 1 and \d+\.\d\d meters from source 2\./.test(says[0] || ''), `16. it says where P is and what the ripples do: ${says[0]}`);
+    /* with a question open it says only that P moved (nothing that answers) */
+    await page.evaluate(() => { window.we.ask(); window.__says.length = 0; });
+    await page.focus('#markerP').catch(() => {});
+    await page.evaluate(() => document.getElementById('markerP').focus && document.getElementById('markerP').focus());
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700);
+    const asked = await page.evaluate(() => window.__says.slice());
+    ok(asked.every(t => !/ripples (add|cancel)|meters from source/.test(t)), `16. with a question open the keys give nothing away: ${JSON.stringify(asked)}`);
+  }
 } finally {
   await browser.close();
   server.close();

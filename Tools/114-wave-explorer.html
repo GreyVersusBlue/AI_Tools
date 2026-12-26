@@ -1112,6 +1112,14 @@
     valueText: function (p) { return 'across ' + two(p.x / PPM) + ' meters, down ' + two(p.y / PPM) + ' meters from the top left corner of the pool'; }
   });
 
+  /* the arrow keys move P a step at a time: once the keys rest, the result is said once, as when P is dragged and let go */
+  var pKeyTimer = 0;
+  markPG.addEventListener('keydown', function (ev) {
+    if (!/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(ev.key)) return;
+    clearTimeout(pKeyTimer);
+    pKeyTimer = setTimeout(function () { pKeyTimer = 0; announcer.announce(asking() ? 'Marked point P moved.' : pointSays()); }, 450);
+  });
+
   /* ── the run ── */
   var loop = window.loop = SimKit.loop({
     dt: 1 / 60,
