@@ -256,11 +256,12 @@
   .snap-table td.snap-date { white-space: nowrap; }   /* a date stays on one line, on screen and paper */
   .snap-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: none; }
   .snap-tick { margin: 0 0 .3rem; font-size: .85rem; }
-  .snap-tick label { display: inline; margin: 0; font-weight: 400; }
-  .snap-tick input { margin-right: .35rem; }
+  .snap-tick label { display: flex; align-items: flex-start; gap: .4rem; margin: 0; font-weight: 400; }
+  .snap-tick input { flex: none; margin: .15rem 0 0; }
   .snap-tick-note { margin: 0 0 .6rem; padding: .35rem .5rem; font-size: .8rem; font-weight: 600; color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; }
   .snap-ask { margin: .3rem 0 .6rem; padding: .35rem .55rem; border: 1px solid var(--line-strong); border-radius: 6px; }
   .snap-ask-h { margin: 0 0 .2rem; font-size: .82rem; font-weight: 600; overflow-wrap: anywhere; }
+  .snap-ask .snap-table th, .snap-ask .snap-table td { padding: .2rem; letter-spacing: 0; }
   .snap-ask .snap-tick { margin: .4rem 0 .1rem; overflow-wrap: anywhere; }
   .snap-status { margin: 0 0 .4rem; font-size: .8rem; color: var(--muted); }
   .snap-status:empty { display: none; }
