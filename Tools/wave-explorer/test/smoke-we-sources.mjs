@@ -154,7 +154,7 @@ try {
     for (const [d, l] of [[2, 0.8], [3, 0.5], [1.2, 1.1], [2.4, 0.8], [1.7, 0.6], [2.8, 0.9]]) {
       await setup({ sd: d, sl: l });
       const pts = await page.evaluate(() => {
-        const W = window.WaveModel, S = W.SOURCES, d = window.we.state.sd, l = window.we.state.sl, out = [];
+        const W = window.WaveModel, d = window.we.state.sd, l = window.we.state.sl, out = [];
         W.bandList(d, l).forEach(b => {
           if (b.ray) return;
           const line = W.bandPoints(b, d, 0.02);

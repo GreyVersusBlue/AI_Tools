@@ -218,7 +218,6 @@ function check(W, heavy) {
   ok(near(W.displacement(0, 0.5, 1, 0.5, 4), -1, 1e-9), 'the travelling wave is as it was');
   // ── two sources, from above (AI-498): first principles, not the model's own words ──
   {
-    const S = W.SOURCES;
     const D = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2);
     // the picture's height is the exact sum of two circular waves, written out here from the coordinates
     let worst = 0;
