@@ -15,9 +15,9 @@
                            the 200-day one, a record that is held and not ticked, a contact that is not ticked (a contacts result read without
                            include prints as held), a clean record ('No record', '0 absences'): only what was FOUND (true in every
                            world: a record can hang on a name nothing ties to this child). A source with anything left out
-                           (heldCount) prints the neutral line 'Some records are not shown here. We can go over them together.'; with
-                           no tick in that source it prints ONLY that, none of its numbers (a count that leaves out what was held back
-                           would read as a clean record).
+                           (heldCount) prints what is proved or ticked, and directly under its numbers, before the rows, the neutral line
+                           'Some records are not shown here. We can go over them together.', so that no number reads as complete;
+                           with nothing proved or ticked it prints ONLY the line, never a zero or 'nothing was found'.
                            'Matched by name', the 'Follow-ups due now' count and (unless opts.printOutcomes) what was said in a
                            family contact are the teacher's: screen only.
                            A source with nothing says NO_RECORD; a child with nothing at all gets one sentence and no
@@ -41,7 +41,7 @@
   var FOOT = 'This page shows only what was found under this name. If something seems to be missing, please ask.';
   var HELD_WARNING = 'These may be about another student.';
   var CONTACTS_LEAD = 'The contact log goes by name, so none of these print until you tick them.';
-  var HELD_AFTER = 'Without a tick, the sheet only says that some records are not shown.';
+  var HELD_AFTER = 'Without a tick, the sheet says that some records are not shown.';
   var SAID_LABEL = 'Print what was said, too';
   var SAID_NOTE = 'These notes print word for word. Read them first.';
   var SCREEN_ROWS = 10;
@@ -110,6 +110,13 @@
   function heldBack(res, rest) {
     if (typeof res.heldCount === 'number') return res.heldCount > 0;
     return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';
+  }
+  /* Is there a record to print beside the line? A result that does not say what it left out (no heldCount) proves nothing; a contact
+     must be ticked; a list with no mark, or with nothing missing or late, is no record. */
+  function proved(res) {
+    if (typeof res.heldCount !== 'number' || !Array.isArray(res.summary)) return false;
+    if (res.source === 'contacts') return res.included > 0;
+    return res.summary.some(function (p) { return res.source === 'attendance' ? /Days marked$/.test(str(p[0])) && str(p[1]) !== '0' : /^[1-9]/.test(str(p[1])); });
   }
   var SUFFIX = ['Days marked', 'Turned in late', 'Absent', 'Tardy', 'Excused', 'Missing'];
   function suffixOf(label) {
@@ -190,8 +197,8 @@
     s.keepNote = src === 'attendance' ? keepSentence(res, o) : '';
     if (src === 'contacts' && res.asked !== true && (hasRecord(res) || (Array.isArray(res.groups) && res.groups.length > 0))) { s.notComplete = true; return s; }     // nobody was asked: no contact prints
     if (heldBack(res, rest)) {
-      s.notComplete = true;     // something that may be this child's is held back: the line, and none of this source's numbers or words
-      if (!(res.included > 0)) return s;     // ... unless the teacher ticked some of it: that prints, under the line for the rest
+      s.notComplete = true;     // something that may be this child's is left out: the line says so
+      if (!proved(res)) return s;     // nothing else to print: the line alone. What is proved or ticked prints with the line under its numbers
     }
     if (src === 'attendance' && !hasRecord(res) && /^No attendance is kept for these dates/.test(str(res.note))) return s;   // the keep sentence says it
     if (src === 'missing' && str(res.note).indexOf(NO_ASSIGNMENTS) >= 0 && !(Array.isArray(res.summary) && res.summary.length)) { s.none = NO_ASSIGNMENTS; return s; }
@@ -294,7 +301,6 @@
       if (!print && s.href && s.source !== 'flags') { var a = el(doc, 'a', '', s.label); a.href = s.href; h.appendChild(a); } else h.appendChild(doc.createTextNode(s.label));
       if (s.byName) h.appendChild(el(doc, 'span', 'snap-by', 'Matched by name'));
       box.appendChild(h);
-      if (s.notComplete) { var nc = el(doc, 'p', 'snap-notcomplete', NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
       s.notes.forEach(function (n) { box.appendChild(el(doc, 'p', 'snap-note', n)); });
       if (s.none) box.appendChild(el(doc, 'p', 'snap-none', s.none));
       if (s.summary.length) {
@@ -302,6 +308,7 @@
         s.summary.forEach(function (p) { dl.appendChild(el(doc, 'dt', '', p[0])); dl.appendChild(el(doc, 'dd', '', p[1])); });
         box.appendChild(dl);
       }
+      if (s.notComplete) { var nc = el(doc, 'p', 'snap-notcomplete', NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
       if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table', dateCols(s.source)));
       if (s.more) box.appendChild(el(doc, 'p', 'snap-more', s.more));
       if (s.keepNote) box.appendChild(el(doc, 'p', 'snap-keep', s.keepNote));

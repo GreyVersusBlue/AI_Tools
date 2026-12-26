@@ -201,10 +201,12 @@ await block('exactly', async () => {
   const part = src => page.evaluate(s => document.querySelector(`#snapPrintArea section[data-source="${s}"]`).textContent, src);
   const sheets = async () => { await page.click('#snapPrintBtn'); const out = {}; for (const k of Object.keys(OLD)) out[k] = await part(k); await after(page); return out; };
   const bare = await sheets();
-  Object.keys(OLD).forEach(k => ok(bare[k].endsWith(LINE) && bare[k].length < LINE.length + 20, `no tick: ${k} prints the line only (${short(bare[k])})`));
+  ok(bare.contacts === 'Family contacts' + LINE, `no tick: contacts print the line only (${short(bare.contacts)})`);
+  ok(/8 absences/.test(bare.attendance) && /11 assignments/.test(bare.missing), 'no tick: the proved numbers print');
+  ['attendance', 'missing'].forEach(k => ok(!bare[k].includes(OLD[k]) && bare[k].includes(LINE) && bare[k].indexOf(LINE) < bare[k].search(/Date|AssignmentDue/) && bare[k].indexOf(LINE) > bare[k].search(/8 absences|11 assignments/), `no tick: ${k}: nothing of the held list, and the line between the numbers and the rows (${short(bare[k])})`));
   for (const k of ['attendance', 'missing']) {
     await tick(page, k); const x = await sheets();
-    ok(x[k].includes(OLD[k]) && OWN[k].test(x[k]) && !x[k].includes(LINE), `${k} ticked: it prints with the rest and the line goes (${short(x[k])})`);
+    ok(x[k].includes(OLD[k]) && /Period 2 Geography/.test(x[k]) && OWN[k].test(x[k]) && !x[k].includes(LINE), `${k} ticked: it prints with the rest and the line goes (${short(x[k])})`);
     ok(Object.keys(OLD).filter(y => y !== k).every(y => x[y] === bare[y]), `${k} ticked: the other sources are as they were`);
   }
   const boxes = page.locator('#snapBody input[data-tick="contacts"]');
@@ -229,6 +231,19 @@ await block('exactly', async () => {
 const base = `const J = k => JSON.parse(localStorage.getItem(k)), W = (k, v) => localStorage.setItem(k, JSON.stringify(v)); const al = J('alc_v1'), mw = J('mwt_v1'), es = J('pcl_entries_v1');
   const list = (n, cls, id, d) => { al.data.sections[n] = { rosterName: cls, students: [{ id, name: 'Marco Polo' }], days: { [iso(d)]: { a: { [id]: 'A' }, l: {} }, [iso(d + 1)]: { a: { [id]: 'T' }, l: {} } } }; };`;
 const save = " W('alc_v1', al); W('mwt_v1', mw); W('pcl_entries_v1', es);";
+await block('two boxes', async () => {   // proved + two held lists: none, one, both ticked
+  const two = base + `const miss = (n, cls, id, t) => { mw.data.sections[n] = { rosterName: cls, students: [{ id, name: 'Marco Polo' }], assignments: [{ id: 'q', title: t, due: iso(26) }], cells: { q: { [id]: 'M' } } }; };
+    list('Copy', 'Copy', 'cp', 25); list('Homeroom', 'Period 4 Civics', 'hr', 27); miss('Copy', 'Copy', 'cp', 'Copy poster'); miss('Homeroom', 'Period 4 Civics', 'hr', 'Homeroom poster');` + save;
+  const page = await marco(null, two); await pick(page, 'Marco Polo');
+  const get = async src => { await page.click('#snapPrintBtn'); const t = await page.evaluate(s => document.querySelector(`#snapPrintArea section[data-source="${s}"]`).textContent, src); await after(page); return t; };
+  const WANT = { attendance: [/8 absences/, /Copy1 absence, 1 tardy/, /Homeroom1 absence, 1 tardy/], missing: [/11 assignments/, /Copy1 assignment missing/, /Homeroom1 assignment missing/] };
+  for (const k of Object.keys(WANT)) for (const [n, boxes] of [[0, []], [1, [0]], [1, [1]], [2, [0, 1]]]) {
+    for (const i of boxes) await page.locator(`#snapBody input[data-tick="${k}"]`).nth(i).check();
+    const t = await get(k);
+    eq([WANT[k][0].test(t), WANT[k][1].test(t), WANT[k][2].test(t), t.includes(LINE)], [true, boxes.includes(0), boxes.includes(1), n < 2], `two boxes: ${k}, ticked ${JSON.stringify(boxes)}: the proved, what is ticked, and the line while something is left out (${short(t)})`);
+  }
+  await page.context().close();
+});
 const STATES = [
   ['contacts-only', 'Marco Polo', '', 1],
   ['one-held', 'Marco Polo', base + "list('Period 2 Geography (copy)', 'Period 2 Geography (copy)', 'cp', 3);" + save, 2],

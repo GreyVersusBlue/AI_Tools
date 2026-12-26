@@ -127,7 +127,7 @@ function suite(src) {
     const ask = (rs, o = {}) => by(S(rs, { name: 'Marco Polo', ...o }), rs[0].source).ask;
     let q = ask([att({ heldCount: 2, groups: [G('k1'), G('k2')] })], { ticks: { attendance: { k2: true }, missing: { k1: true } } });
     eq(q.groups.map(g => [g.head, g.rows, g.label, g.on, g.warn]), [['3 marks for Tom Ek under A day (copy)', [['Dec 2', 'Absent']], 'These are about Marco Polo. Print them too.', false, V.HELD_WARNING], ['3 marks for Tom Ek under A day (copy)', [['Dec 2', 'Absent']], 'These are about Marco Polo. Print them too.', true, '']], 'screen: each group as it is stored, its tick, the warning once');
-    eq([q.lead, q.after, q.moreText, q.said], ['', 'Without a tick, the sheet only says that some records are not shown.', '', null], 'screen: what the sheet says without a tick');
+    eq([q.lead, q.after, q.moreText, q.said], ['', 'Without a tick, the sheet says that some records are not shown.', '', null], 'screen: what the sheet says without a tick');
     eq(ask([att({ groups: [] })]), null, 'screen: nothing to ask, no question');
     eq(ask([att({ groups: [G('k1')], moreGroups: 3 })]).moreText, '3 more lists are in Attendance. Open it to see them.', 'screen: more than fits: open the tool');
     eq(ask([att({ groups: [G('k1')], moreGroups: 1 })]).moreText, '1 more list is in Attendance. Open it to see it.', 'screen: one more');
@@ -179,6 +179,23 @@ function suite(src) {
   // heldCount: only what may truly be this child's is "not complete"
   eq(by(P([att({ heldCount: 0, noteTeacherOnly: true, note: 'Another student entry with this name is in P5; it is not counted here.' }), mis(), con()]), 'attendance').notComplete, false, 'print: a namesake known to be another student holds nothing back');
   eq(by(P([att({ heldCount: 1, noteTeacherOnly: true, ambiguous: true, note: 'x' }), mis(), con()]), 'attendance').notComplete, true, 'print: heldCount 1 is not complete');
+  {   // fix pass 5: what is proved prints, the line directly under its numbers
+    const order = rs => { const b = doc.createElement('div'); V.render(doc, b, P(rs), 'print'); return b.children[0].children.map(e => e.className || e.tag); };
+    const ph = by(P([att({ heldCount: 1 }), mis(), con()]), 'attendance');
+    eq([ph.notComplete, ph.summary.length, ph.rows.length], [true, 4, 2], 'print: proved and held: the proved numbers and rows, and the line');
+    eq(order([att({ heldCount: 1 })]), ['snap-h', 'snap-sum', 'snap-notcomplete', 'snap-table'], 'render: the line stands directly under the numbers, before the rows');
+    eq(order([mis({ heldCount: 1 })]), ['snap-h', 'snap-sum', 'snap-notcomplete', 'snap-table'], 'render: the same for missing work');
+    const mh = by(P([mis({ heldCount: 2 })]), 'missing');
+    eq([mh.notComplete, mh.rows.length], [true, 1], 'print: missing work, proved and held');
+    const zeroA = [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '0']], zeroM = [['Missing', '0 assignments'], ['Turned in late', '0 assignments']];
+    [att({ heldCount: 1, summary: zeroA, rows: [], total: 0 }), mis({ heldCount: 1, summary: zeroM, rows: [], total: 0 }), mis({ heldCount: 1, summary: [], rows: [], total: 0, note: V.NO_ASSIGNMENTS }), att({ heldCount: 1, summary: [], rows: [], total: 0 })].forEach((q, n) => {
+      const z = P([q]).sections[0]; eq([z.notComplete, z.summary, z.rows, z.none], [true, [], [], ''], 'print: nothing proved and something held: the line alone (' + n + ')'); });
+    const late = by(P([mis({ heldCount: 1, summary: [['Missing', '0 assignments'], ['Turned in late', '1 assignment']], rows: [], total: 0 })]), 'missing');
+    eq([late.notComplete, late.summary], [true, [['Missing', 'none found'], ['Turned in late', '1 assignment']]], 'print: one thing late is proved');
+    const pres = by(P([att({ heldCount: 1, summary: [['Absent', '0 absences'], ['Tardy', '0 tardies'], ['Excused', '0 days excused'], ['Days marked', '12']], rows: [], total: 0 })]), 'attendance');
+    eq([pres.notComplete, pres.summary.length], [true, 4], 'print: twelve days marked present are proved');
+    eq(by(P([con({ heldCount: 2, included: 0, rows: [], total: 0, summary: [['Contacts', '0 contacts']] })]), 'contacts').summary, [], 'print: contacts, none ticked: the line alone');
+  }
   m = P([att(), mis(), con({ heldCount: 0, ambiguous: true, noteTeacherOnly: true, note: 'Also on P4: the contact log keeps names only.', summary: [], rows: [], total: 0 })]);
   eq([by(m, 'contacts').notComplete, by(m, 'contacts').none], [false, 'Nothing was found under this name for these dates.'], 'print: contacts with no entry under the name: nothing was found, whatever the rosters hold');
   m = P([att(), mis(), con({ heldCount: 2, ambiguous: true, note: 'x', summary: [], rows: [], total: 0 })]);
@@ -238,7 +255,7 @@ const MUTANTS = [
   ['ambiguous prints', "return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';", "return res.noteTeacherOnly === true || rest !== '';"],
   ['class note prints', "return res.ambiguous === true || res.noteTeacherOnly === true || rest !== '';", "return res.ambiguous === true || rest !== '';"],
   ['unknown note prints', "|| rest !== '';", ";"],
-  ['numbers kept when held', "s.notComplete = true;", "s.notComplete = true; s.summary = res.summary;"],
+  ['numbers kept when nothing is proved', "if (!proved(res)) return s;", "s.summary = res.summary; if (!proved(res)) return s;"],
   ['sheet caps ignored', "typeof o.caps[src] === 'number' ? o.caps[src] : PRINT_CAPS[src]", "PRINT_CAPS[src]"],
   ['heldCount ignored', "if (typeof res.heldCount === 'number') return res.heldCount > 0;", ""],
   ['zero marked days read as clean', "if (noDayMarked(res)) { s.none = NO_MARKS; return s; }", ""],
@@ -246,8 +263,13 @@ const MUTANTS = [
   ['no marks said over a list of marks', "s.none = s.ask ? '' : NO_MARKS;", "s.none = NO_MARKS;"],
   ['none found said over a list of contacts', "if (s.ask && res.total === 0)", "if (false)"],
   ['contacts print unasked', "if (src === 'contacts' && res.asked !== true &&", "if (false &&"],
-  ['one of two ticked prints nothing', "if (!(res.included > 0)) return s;", "return s;"],
-  ['one of two ticked: no line for the other', "s.notComplete = true;     // something that", "s.notComplete = !(res.included > 0);     // something that"],
+  ['the proved rows dropped when something is held', "if (!proved(res)) return s;", "return s;"],
+  ['the proved rows dropped until a tick', "if (!proved(res)) return s;", "if (!(res.included > 0)) return s;"],
+  ['zeros beside the line', "if (!proved(res)) return s;", "if (!hasRecord(res)) return s;"],
+  ['a result that does not say what it left out prints', "if (typeof res.heldCount !== 'number' || ", "if ("],
+  ['contacts beside the line, none ticked', "return res.included > 0;", "return true;"],
+  ['no line when proved rows print', "s.notComplete = true;     // something that", "s.notComplete = !proved(res);     // something that"],
+  ['the line after the rows', "      if (s.rows.length) box.appendChild(table(doc, s.columns", "      if (s.rows.length) box.children.splice(-1, 0, table(doc, s.columns"],
   ['every tick shows as on', "var is = Object", "var is = true || Object"],
   ['the ticks of another source', "isObj(o.ticks) && isObj(o.ticks[src]) ? o.ticks[src] : {}", "isObj(o.ticks) ? Object.assign({}, o.ticks.attendance, o.ticks.missing, o.ticks.contacts) : {}"],
   ['what was said is offered from the start', "if (contacts && any)", "if (contacts)"],

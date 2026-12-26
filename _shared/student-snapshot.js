@@ -86,7 +86,7 @@
        class and id), and the teacher may tick a group: 'These are about <name>. Print them too.' 068 goes by name and moves its entries between
        two children of one name when a renamed class is loaded there, so FAMILY CONTACTS NEVER PRINT UNASKED, counted or held: each
        group has its tick. At most four groups of a source are offered (moreGroups: how many are not). What is not ticked is
-       said: heldCount > 0, and the sheet prints one neutral line.
+       said: heldCount > 0, and the sheet prints one neutral line under the numbers of what is proved or ticked (alone when nothing is).
        LIMITS, where nothing stored tells two children apart and nobody is asked (123 and 124 only):
          - a row typed over with another child's name after 123 or 124 was brought up to date: the list then holds the new name
            with the old marks;

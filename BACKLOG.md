@@ -9595,7 +9595,7 @@ five tools.
 
 #### Major Features
 
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, awaiting verification; (c) is open).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093, awaiting verification; (c) is open).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet

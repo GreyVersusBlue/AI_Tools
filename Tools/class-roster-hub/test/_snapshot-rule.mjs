@@ -3,7 +3,7 @@
 // The worlds are built with the tools' own code (roster.js, alc-core.js, mw-core.js, contact-log.js) and the operations 006
 // has: Merge, Duplicate, remove and add, a row typed over, a row or the text list renamed, a CSV import with Replace or Add, the
 // Name Picker, a preferred name, archive and restore (student, class), delete, move, a device import, 068's Load and Save.
-//   (d) the sheet: with no tick no contact prints, and what is left out is said; with a tick exactly that group more, and nothing else.
+//   (d) the sheet: with no tick no contact prints, what is proved does, and what is left out is said; with a tick exactly that group more, and nothing else.
 //   (a) no counted record is another child's, but for the header's LIMITS (each one is recognised by what is stored);
 //   (b) a record of this child's is counted, or held, or nothing stored links it to them (found by a walk written here);
 //   (c) nothing on the paper says or implies that nothing exists.
@@ -325,13 +325,13 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
       });
       // (d) the sheet as 006 builds it, from what is ticked
       const CAP = { attendance: 200, missing: 200, contacts: 200 }, paper = include => { const q = SS.collect({ read: k => w.get(k, null), today: TODAY, range: null, maxRows: CAP, include }, who), pm = SV.model(q, { audience: 'print', today: TODAY, rangeKind: 'all', caps: CAP });
-        return Object.fromEntries(['attendance', 'missing', 'contacts'].map(k => { const y = pm.sections.find(z => z.source === k) || { rows: [], notComplete: false }; return [k, { rows: y.rows.map(z => z[k === 'contacts' ? 2 : 0]).sort(), line: y.notComplete }]; })); };
+        return Object.fromEntries(['attendance', 'missing', 'contacts'].map(k => { const y = pm.sections.find(z => z.source === k) || { rows: [], notComplete: false, none: '' }; return [k, { rows: y.rows.map(z => z[k === 'contacts' ? 2 : 0]).sort(), line: y.notComplete, none: y.none }]; })); };
       const bare = paper({}), tags = (q, rows) => rows.map(y => (q.source === 'missing' ? (y[2] === 'Turned in late' ? null : y[0]) : q.source === 'contacts' ? y[2] : SV.formatDate(y[0], TODAY))).filter(Boolean);
       if (bare.contacts.rows.length) { unasked++; say('(d) a contact prints unasked:', seed, n, x, 'contacts', JSON.stringify(bare.contacts), w); }
       const everything = {};
       res.slice(1).forEach(q => {
         const own = q.source === 'contacts' ? [] : tags(q, q.rows), there = q.groups.length > 0;
-        if (bare[q.source].line !== there || (there ? bare[q.source].rows.length : String(bare[q.source].rows) !== String(own.sort()))) { unsaid++; say('(d) with no tick, what is left out is not said:', seed, n, x, q.source, JSON.stringify(bare[q.source]), w); }
+        if (bare[q.source].line !== there || String(bare[q.source].rows) !== String(own.sort()) || (there && bare[q.source].none)) { unsaid++; say('(d) with no tick, what is left out is not said:', seed, n, x, q.source, JSON.stringify(bare[q.source]), w); }
         everything[q.source] = Object.fromEntries(q.groups.map(g => [g.key, true])); count.more += q.moreGroups;
         q.groups.forEach(g => {
           count.ticks++;
