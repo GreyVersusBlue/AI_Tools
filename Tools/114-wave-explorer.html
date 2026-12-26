@@ -142,8 +142,8 @@
   .we-key { break-before: page; page-break-before: always; font-size: 11pt; }
   .we-key p { margin: 0.08in 0; }
   .we-key svg { display: block; width: 100%; max-width: 7.5in; height: auto; margin: 0 0 0.08in; }
-  /* the pool of Two sources on a sheet is 3 : 2, so it is held to 3.5 in wide (2.4 in tall) to leave the room the table needs */
-  .we-grid svg.we-pool-svg { max-width: 3.5in; }
+  /* the pool of Two sources on a sheet is 3 : 2, so it is held to 3.2 in wide (2.1 in tall) to leave the room the table needs */
+  .we-grid svg.we-pool-svg { max-width: 3.2in; }
   .we-key svg.we-pool-svg { max-width: 5.2in; }
 </style>
 </head>
@@ -1596,7 +1596,7 @@
   var PX0 = 30, PY0 = 12;   // the pool on the sheet: 100 units a meter, 600 by 400, in a 660 by 452 picture
   function poolSvg(opts) {
     var g = document.createElementNS(NS, 'svg');
-    g.setAttribute('viewBox', '0 0 660 462');
+    g.setAttribute('viewBox', '0 0 660 ' + (opts.axisWords ? 466 : 436));
     g.setAttribute('class', 'we-pool-svg');
     g.setAttribute('role', 'img');
     g.setAttribute('aria-label', opts.alt);
@@ -1606,7 +1606,7 @@
     el('rect', { x: PX0, y: PY0, width: 600, height: 400, fill: 'none', stroke: '#000', 'stroke-width': 3 }, g);
     for (i = 0; i <= 6; i++) el('text', { x: PX0 + i * 100, y: PY0 + 424, 'font-size': 20, fill: '#000', 'text-anchor': 'middle' }, g, String(i));
     for (i = 0; i <= 4; i++) el('text', { x: PX0 - 6, y: PY0 + i * 100 + 7, 'font-size': 20, fill: '#000', 'text-anchor': 'end' }, g, String(i));
-    el('text', { x: PX0 + 600, y: 460, 'font-size': 19, fill: '#000', 'text-anchor': 'end' }, g, 'meters across the pool (0 to 6) and down (0 to 4)');
+    if (opts.axisWords) el('text', { x: PX0 + 600, y: 460, 'font-size': 19, fill: '#000', 'text-anchor': 'end' }, g, 'meters across the pool (0 to 6) and down (0 to 4)');
     if (opts.bands) {
       W.bandList(d, opts.lambda).forEach(function (b) {
         var pts = W.bandPoints(b, d, 0.05).map(function (q) { return f1(PX0 + q.x * 100) + ' ' + f1(PY0 + q.y * 100); });
@@ -1639,22 +1639,22 @@
     var rows = pts.map(function (q) { return [q.label, mm(q.read.r1), mm(q.read.r2), '', '', '']; });
     sheet = SimKit.observationSheet({
       title: 'Waves: two sources',
-      learningGoal: 'See where the ripples of two sources add and where they cancel, and why.',
+      learningGoal: 'See where two ripples add, where they cancel, and why.',
       setup: [
         { label: 'Sources', value: 'Two, in step, ' + d.toFixed(1) + ' m apart, in a pool 6 m by 4 m' },
         { label: 'Ripples', value: lam.toFixed(1) + ' m long (one wavelength), speed ' + two(W.SOURCES.v) + ' m/s' }
       ],
       prompts: [{ label: 'My prediction: where in the pool will the water stay still, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
       tables: [
-        { caption: 'Subtract the smaller distance from the larger, then divide by the wavelength, ' + lam.toFixed(1) + ' m. A whole number (0, 1, 2 ...): adds. A half more: cancels. Else: in between.',
+        { caption: 'Larger distance minus smaller, divided by the wavelength (' + lam.toFixed(1) + ' m): a whole number adds, a half more cancels, else in between.',
           cols: ['Point', 'To source 1 (m)', 'To source 2 (m)', 'Difference (m)', 'Difference in wavelengths', 'Adds, cancels or in between?'], rows: rows }
       ],
       vocab: sceneWordList()
     });
-    box = sketchBox('The pool from above. Points A to D are marked.',
+    box = sketchBox('The pool from above, in meters. Points A to D are marked.',
       poolSvg({ alt: 'The pool seen from above with the two sources and the points ' + pts.map(function (q) { return q.label; }).join(', '), d: d, lambda: lam, points: pts }), null);
     key = keyPage('Waves: two sources',
-      poolSvg({ alt: 'The pool with the lines where the ripples add (solid) and cancel (dashed), and the points', d: d, lambda: lam, bands: true, points: pts }),
+      poolSvg({ alt: 'The pool with the lines where the ripples add (solid) and cancel (dashed), and the points', d: d, lambda: lam, bands: true, points: pts, axisWords: true }),
       keySvg([{ kind: 'line', width: 3.5, text: 'adds' }, { kind: 'line', dash: '9 6', width: 2.5, text: 'cancels' }]),
       ['Point', 'To source 1 (m)', 'To source 2 (m)', 'Difference (m)', 'Difference in wavelengths', 'Adds, cancels or in between?'],
       pts.map(function (q) { return [q.label, mm(q.read.r1), mm(q.read.r2), mm(q.read.dr), mm(q.read.dw), kindWord(q.read.kind)]; }),
