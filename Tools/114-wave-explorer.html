@@ -1886,9 +1886,8 @@
     title: 'Wave Explorer', mount: $('phoneRemote'), loop: loop, gate: gate,
     buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
     preset: $('preset'),
-    /* the phone's rows are fixed once, with their labels, so a row that Two sources (or the string scenes) would have to leave empty cannot come and go
-       with the scene: the four every scene can fill stay, and Amplitude and Relative energy (empty in three scenes of four) are on the board only */
-    outs: outs, show: ['lambda', 'f', 'T', 'v']
+    /* fixed once, with their labels: the traveling wave's six, as always; a scene with no amplitude of its own shows a dash there */
+    outs: outs, show: ['lambda', 'f', 'T', 'v', 'A', 'E']
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

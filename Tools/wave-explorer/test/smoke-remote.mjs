@@ -10,5 +10,5 @@ import { runRemoteSuite } from '../../sim-kit/test/_sim-remote-suite.mjs';
 
 await runRemoteSuite({
   tag: '114', file: '114-wave-explorer.html', port: 11475, title: 'Wave Explorer', hasGate: true,
-  labels: ['Wavelength', 'Frequency', 'Period (time for one cycle)', 'Wave speed v = f \u00d7 \u03bb']
+  labels: ['Wavelength', 'Frequency', 'Period (time for one cycle)', 'Wave speed v = f \u00d7 \u03bb', 'Amplitude', 'Relative energy (at the same frequency)']
 });
