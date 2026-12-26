@@ -840,6 +840,67 @@ try {
     ok(r.worst <= 0.45, `11. the edging covers at most 45% of the water between the lines at every setting (worst ${(r.worst * 100).toFixed(0)}% at ${r.worstAt})`);
     eq(r.styleBad, 0, '11. adds stays solid, cancels dashed, and both stay at least 2 px wide');
   }
+
+  /* ── 12. THE GRAPH AND THE WORDS OF P (fix pass 1): a fixed axis, 'or nearly', and no 'dot' where it is a point ── */
+  if (want(12)) {
+    await fresh();
+    /* the graph's axis is -2 to 2 at every setting and every P: a ripple of size 1 from each source, a small swing is drawn small */
+    const ax = await page.evaluate(() => {
+      const bad = []; let n = 0;
+      const spots = [[3, 1.2], [4.2, 0.8], [3.15, 1.2], [5.5, 3.5], [0.7, 0.4]];
+      for (const [dT, lT] of [[5, 5], [20, 8], [30, 5], [14, 12], [30, 16], [10, 16]]) for (const [qx, qy] of spots) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: dT / 10, sl: lT / 10, qx, qy })); window.loop.reset();
+        for (let k = 0; k < 6; k++) { window.loop.step(7); n++; const r = window.graph.range(); if (!r || r.y0 !== -2 || r.y1 !== 2) bad.push([dT, lT, qx, qy, r && [r.y0, r.y1]]); }
+      }
+      return { n, bad: bad.slice(0, 3), nbad: bad.length };
+    });
+    eq(ax.bad, [], `12. the graph's axis is -2 to 2 at every setting and every P (${ax.nbad} of ${ax.n} frames differ)`);
+    /* where P cancels, the graph is nearly flat: the drawn wave is small on the fixed axis */
+    const flat = await page.evaluate(() => {
+      const pc = window.WaveModel.pointOnLine(1, 2, 0.8, 1.2);
+      window.we.apply(window.we.setup({ scene: 'sources', sd: 2, sl: 0.8, qx: pc.x, qy: pc.y })); window.loop.reset(); window.loop.step(200);
+      const d = window.rec.data(), ys = d.slice(-60).map(r => r.vals.y), rp = window.WaveModel.readPoint(pc.x, pc.y, 2, 0.8);
+      return { kind: rp.kind, peak: Math.max(...ys.map(Math.abs)), range: window.graph.range() };
+    });
+    ok(flat.kind === 'cancels' && flat.peak < 0.4 && flat.range.y1 === 2, `12. P where the ripples cancel: swing ${flat.peak.toFixed(2)} on an axis to ${flat.range.y1}`);
+    /* the words for P: add, or nearly / cancel, or nearly / in between, in the readout and in the announcement */
+    const says = await page.evaluate(() => {
+      const out = {}, calls = []; const o = window.live.announce; window.live.announce = function (t, a) { calls.push(t); return o.call(window.live, t, a); };
+      const pc = window.WaveModel.pointOnLine(1, 2, 0.8, 1.2);
+      for (const [nm, qx, qy] of [['add', 3, 1.2], ['cancel', pc.x, pc.y], ['between', 4.2, 0.8]]) {
+        window.we.apply(window.we.setup({ scene: 'sources', sd: 2, sl: 0.8, qx, qy })); window.loop.step(1);
+        out[nm] = [document.querySelector('[data-sim-readout="vd"] [data-sim-part="value"]').textContent, window.WaveModel.readPoint(qx, qy, 2, 0.8).kind];
+      }
+      document.querySelector('#markerP').focus && 0;
+      return out;
+    });
+    eq(says.add, ['add, or nearly', 'adds'], '12. P on the middle line: the readout says add, or nearly');
+    eq(says.cancel, ['cancel, or nearly', 'cancels'], '12. P where they cancel: the readout says cancel, or nearly');
+    ok(/^in between$/.test(says.between[0]) || says.between[1] !== 'between', '12. P between: in between');
+    /* the P of this scene is never 'dot': the legend, the axis label, the Data column and title, Step, the link note, the sheet */
+    const strs = await page.evaluate(async () => {
+      window.we.apply(window.we.setup({ scene: 'sources', sd: 2, sl: 0.8, qx: 4.2, qy: 0.8 })); window.loop.reset(); window.loop.step(30);
+      const all = [], seen = new Set();
+      const cp = CanvasRenderingContext2D.prototype, of = cp.fillText; cp.fillText = function (t) { all.push(['canvas', String(t)]); return of.apply(this, arguments); };
+      window.loop.step(2); cp.fillText = of;
+      document.querySelectorAll('body *').forEach(e => {
+        const vis = e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+        if (!vis) return;
+        ['aria-label', 'title', 'alt', 'aria-valuetext', 'placeholder'].forEach(a => { if (e.getAttribute(a)) all.push([a, e.getAttribute(a)]); });
+        if (!e.children.length && e.textContent.trim()) all.push(['text', e.textContent.trim()]);
+      });
+      const calls = []; const o = window.live.announce; window.live.announce = function (t, a) { calls.push(t); return o.call(window.live, t, a); };
+      document.getElementById('step').click();
+      calls.forEach(c => all.push(['announce (Step)', c]));
+      const tb = window.simData.table(); tb.header.forEach(h => all.push(['Data column', h]));
+      let sent = null; window.open = u => { sent = u; return {}; }; window.simData.send();
+      if (sent) all.push(['Data title', StateLink.decodeState(new URL(sent).searchParams.get('chart')).title]);
+      window.sheet.render(); all.push(['sheet', document.getElementById('printArea').textContent]);
+      window.live.announce = o;
+      return all.filter(([k, t]) => /\bdots?\b/i.test(t)).map(([k, t]) => k + ': ' + t.slice(0, 90));
+    });
+    eq(strs, [], "12. nothing this scene shows, says, sends or prints calls P a 'dot'");
+  }
 } finally {
   await browser.close();
   server.close();

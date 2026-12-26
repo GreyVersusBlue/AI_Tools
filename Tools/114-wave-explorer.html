@@ -671,7 +671,8 @@
     }
   }
   function pointLabelWords(rp) {
-    return rp.kind === 'adds' ? 'add' : rp.kind === 'cancels' ? 'cancel' : 'in between';
+    /* the rule gives a hundredth of a wavelength either way (and the distances are rounded to a centimeter), so the water is never said to cancel exactly */
+    return rp.kind === 'adds' ? 'add, or nearly' : rp.kind === 'cancels' ? 'cancel, or nearly' : 'in between';
   }
   function pointSays() {
     var rp = W.readPoint(state.qx, state.qy, state.sd, state.sl);
@@ -907,10 +908,21 @@
   var rec = window.rec = SimKit.recorder({ max: 2400, minDt: 1 / 30 });
   var dataMenu = null;   /* SimKit.mountData, below */
   /* the travelling wave's graph is as it was (18 px text); the scenes' is drawn with 26 px text, so it is 22 px or more on a projector */
-  function makeGraph(big) {
+  /* Two sources: the axis is held at -2 to 2 (two ripples of size 1 at most add to 2), so a small swing is drawn small. SimKit.plot sets its own
+     axis from what it is given; a second, invisible series that holds 2 and -2 at the newest moment makes that axis the one wanted. */
+  function makeGraph(big, sources) {
+    var series = [{ key: 'y', label: sources ? 'Water at P' : 'Marked dot' }];
+    if (sources) series.push({ key: 'pad', label: '', color: 'rgba(0,0,0,0)' });
     return SimKit.plot(plotCanvas, {
-      series: [{ key: 'y', label: 'Marked dot' }], xLabel: 'Time (s)', yLabel: 'Displacement (units)', window: 8, w: 900, h: 200, font: big ? 26 : 18
+      series: series, xLabel: 'Time (s)', yLabel: sources ? 'Height of the water at P (units)' : 'Displacement (units)', window: 8, w: 900, h: 200, font: big ? 26 : 18
     });
+  }
+  function graphData() {
+    var list = rec.decimate(300);
+    if (!isSources() || !list.length) return list;
+    var last = list[list.length - 1], out = list.slice(0, -1);
+    out.push({ t: last.t, vals: { y: last.vals.y, pad: -2 } }, { t: last.t, vals: { y: last.vals.y, pad: 2 } });
+    return out;
   }
   var graph = window.graph = makeGraph(false);
   plotCanvas.setAttribute('aria-label', 'Graph of the marked dot\'s displacement against time');
@@ -926,7 +938,7 @@
   function render(alpha) {
     var c = cycles + (alpha || 0) * rate() * loop.dt;
     draw(c);
-    graph.draw(rec.decimate(300), { cursor: simT });
+    graph.draw(graphData(), { cursor: simT });
   }
 
   /* ── the tone ── */
@@ -965,7 +977,8 @@
     if (state.scene !== prevScene) {
       /* a new scene starts at the beginning of its own run, the graph with it */
       cycles = startCycles(); simT = cycles / rate(); rec.clear(); rec.push(simT, { y: 0 });
-      graph = window.graph = makeGraph(state.scene !== 'travelling');
+      graph = window.graph = makeGraph(state.scene !== 'travelling', state.scene === 'sources');
+      plotCanvas.setAttribute('aria-label', state.scene === 'sources' ? 'Graph of the height of the water at point P against time' : 'Graph of the marked dot\'s displacement against time');
     }
     state.A = SimKit.clamp(next.A, R.A.min, R.A.max);
     state.f = SimKit.clamp(next.f, R.f.min, R.f.max);
@@ -1132,7 +1145,7 @@
     render(0);
     showPhase();
     /* while a question is open the number would give the answer away: say only that it moved */
-    announcer.announce(asking() && inScene() ? stepWords() : stepWords() + ' Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.');
+    announcer.announce(asking() && inScene() ? stepWords() : stepWords() + (isSources() ? ' Water at P is ' + markDisp(cycles).toFixed(1) + ' units.' : ' Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.'));
   }
   $('step').addEventListener('click', stepEighth);
   $('slower').addEventListener('click', function () { loop.slower(); });
@@ -1226,7 +1239,7 @@
       { id: 'sCancel', question: 'A spot is half a wavelength farther from one source than from the other. There the ripples:',
         choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'long', label: 'Make a longer ripple' }],
         answer: 'cancel',
-        explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add.' },
+        explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add. P is put on a line where they cancel; the readout says "cancel, or nearly" because P is only as exact as its distances, rounded to a centimeter.' },
       { id: 'sCount', question: 'Two sources are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
         choices: [{ id: 'more', label: 'Get more' }, { id: 'fewer', label: 'Get fewer' }, { id: 'same', label: 'Stay the same' }],
         answer: 'fewer',
@@ -1356,11 +1369,11 @@
         source: rec,
         cols: [
           { key: 't', label: 'Time', units: 's', decimals: 2 },
-          { key: 'y', label: 'Displacement of dot ' + state.mark, units: 'units', decimals: 2 }
+          { key: 'y', label: isSources() ? 'Height of the water at P' : 'Displacement of dot ' + state.mark, units: 'units', decimals: 2 }
         ],
         chartType: 'scatter',
         title: inScene()
-          ? 'Wave explorer: ' + (isSources() ? 'two sources, spacing ' + state.sd.toFixed(1) + ' m' : state.scene === 'pulses' ? 'two pulses' : isStanding() ? 'standing wave, harmonic ' + state.harm : 'a pulse at a wall') + ', dot ' + state.mark
+          ? 'Wave explorer: ' + (isSources() ? 'two sources, spacing ' + state.sd.toFixed(1) + ' m, wavelength ' + state.sl.toFixed(1) + ' m, point P' : state.scene === 'pulses' ? 'two pulses' : isStanding() ? 'standing wave, harmonic ' + state.harm : 'a pulse at a wall') + (isSources() ? '' : ', dot ' + state.mark)
           : 'Wave explorer: ' + (isLong() ? 'longitudinal' : 'transverse') + ' wave, ' + two(state.f) + ' Hz, wavelength ' + two(state.lambda) + ' m, dot ' + state.mark,
         yLabel: 'Displacement (units)'
       };
