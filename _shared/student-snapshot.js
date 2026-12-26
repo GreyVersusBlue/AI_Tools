@@ -96,7 +96,7 @@
                     button of the other tool really mends it. Screen only. '' when nothing is.
          leftNote   (123, 124) the sentence on a name left in the list of the class (the table). Screen only.
          range      text saying what dates were used ('All dates', 'From 2026-11-27 to 2026-12-25'), or '' for flags
-         note       plain sentences that name nobody: NOTHING ('Nothing was found under this name for these dates.'), the
+         note       plain sentences that name nobody: NOTHING ('Nothing was found under this name for these dates.'; '' when something is held), the
                     200 days, no assignment entered, a range not understood.
          summary    [[label, value], ...] strings. EMPTY, never zeros, when nothing is counted.
          columns    the names of the cells of a row (['Date', 'Mark', 'Section'] ...), [] for flags
@@ -462,6 +462,7 @@
   function tellHeld(res, kind, all, w, m) {
     res.heldCount = m.held.length;
     res.ambiguous = m.held.length > 0;
+    if (res.ambiguous && res.note === NOTHING) res.note = '';      // something was found: keptNote says what
     res.keptNote = heldNote(kind, all, w, m.held);
     res.leftNote = leftNote(kind, w, m.left);
     res.noteTeacherOnly = !!(res.keptNote || res.leftNote);
@@ -642,13 +643,15 @@
     if (res.heldCount) {
       res.ambiguous = res.noteTeacherOnly = true;
       res.heldShown = showHeld && res.canShow > 0;
+      var shownNow = res.heldShown ? res.canShow : 0, hid = res.heldCount - shownNow;
       res.keptNote = some(Object.keys(held).map(function (n) { return pl(held[n], 'entry', 'entries') + ' for ' + n; }), 4) + ' in the contact log, which names no class, ' +
-        (res.heldCount === 1 ? 'is' : 'are') + ' not counted here: ' + (res.heldCount === 1 ? 'it' : 'they') + ' may be about another student.';
+        (shownNow ? 'may be about another student.' + (hid ? ' ' + pl(hid, 'entry', 'entries') + ' logged for another student of the name ' + (hid === 1 ? 'is' : 'are') + ' not shown.' : '')
+          : (res.heldCount === 1 ? 'is' : 'are') + ' not counted here: ' + (res.heldCount === 1 ? 'it' : 'they') + ' may be about another student.');
       // 068 moves its entries to a new name when the class is loaded there, unless the class still has the old name
       if (mapped && normName(mapped) !== w.nameKey && !w.names[normName(mapped)] && held[plain(mapped)] && !(all.on[w.rosterName] || {})[normName(mapped)] && alone(all, w, mapped))
         res.keptNote += ' If ' + plain(mapped) + ' is an earlier name of this student, open Family contacts, press "Load from Name Picker", choose ' + w.rosterName + ' and press "Save roster".';
     }
-    if (!mine.length && !any) { res.note = NOTHING; return res; }
+    if (!mine.length && !any) { if (!res.heldCount) res.note = NOTHING; return res; }
     res.followUpsDue = any ? due : null;
     res.matchedBy = byName ? 'name' : 'id';
     res.summary.push(['Contacts', pl(mine.length, 'contact')]);

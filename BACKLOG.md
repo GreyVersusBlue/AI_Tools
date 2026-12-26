@@ -9595,36 +9595,18 @@ five tools.
 
 #### Major Features
 
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, awaiting verification; (c) is open).** The readers
-  are built and tested but nothing calls them yet: `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)`
-  and `collect(ctx, who)` in `_shared/student-snapshot.js` (`ctx = { read(key), today, range }`, `range` null or
-  `{from, to}`; `who = { id, name, rosterName }` as `Roster.getStudents` gives it, never the preferred name;
-  `StudentSnapshot.rangeFor('30d'|'year'|'all', today)` gives the range, and a marked error `{error:'range'}` for a bad
-  kind or date, which the readers refuse). A result is `{ source, tool, label, href, matchedBy, ambiguous, range, note,
-  summary: [[label, value]], columns, rows, total, teacherOnly, followUpsDue? }` of plain strings. **What (b) must do with
-  it:** show `note` whenever it is not '' (nothing found, something held back, a name found but not matched, 123's 200
-  days); print "matched by name" when `matchedBy === 'name'` (the record was found by name, not by an id); print `total`
-  beside the capped rows ("last 10 of 15") and use `columns` for the headings; never put a result with `teacherOnly`
-  (flags: do not cold call, absent) on a sheet a family sees; when `ambiguous` is true `summary`/`rows` hold only what
-  is proved by id (often nothing). A section label sits in each attendance and missing row.
-  **Also for (b):** `noteTeacherOnly` notes (they name a class) stay off a family's sheet. Two classes that are copies of each
-  other (5+ shared names and 80% of the larger) hold the same children, so A/B-day copies are not held back; an advisory
-  drawn from several classes is not a copy and IS held back for contacts: the card should offer the teacher a "show them
-  anyway" button on the screen only, never in print. 068's Edit can reassign an entry and keep its id: the reader holds such
-  entries back. A class deleted in the Name Picker leaves its records in `crh_students_v1`; the reader ignores classes that
-  `np_rosters` no longer lists.
-  **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, awaiting verification; (c) is open).** The readers
+  `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
+  `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
+  **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
   hold; `smoke-snapshot.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
   prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `ctx.showHeld` (screen only) backs 'Show them anyway'. It stays out of `shareableRoster`, the
   CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  **Open, a tick for the teacher:** a teacher with A/B copies of a class (Duplicate, or the same children typed into two classes) sees the other copy's records as held on every sheet, and so does an advisory drawn from other classes: two ids, one name, and nothing stored says it is one child. A tick on the screen, "This is the same student: count them", off for each student and never kept, would let the teacher decide.
+  **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
   **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
-  with the same wrong-student rules (an id beats a name; a name found but not accepted is said, never zero; two same-name
-  students hold the source back; a roster or orphan elsewhere holding the name under another id holds back name-only data).
-  **Known limits, not detectable from the data:** 123's own `syncStudents` moves the marks of a student who left to a new
-  student of the same name; a typed name (123 `n:`, 124 `s1`, 068) of a child who left, when the roster was then made
-  again and nothing keeps the old id; two children of one name in 068 when no roster any longer holds the name.
-  Part (a) suite: `npm run test:snapshot-readers`.
-  Known limits: a different new child of the same name added to each copy of a class counts as one child (2 of 28,960 random asks); `noteTeacherOnly` covers the whole note, so part (b) prints the 200-day sentence itself.
+  under the same rule (the table in the module's header).
+  Reader suite: `npm run test:snapshot-readers`.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
   stable id by the eight tools that call `Roster.trackRenames`, and the dependency hint says which

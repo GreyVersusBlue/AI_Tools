@@ -121,7 +121,7 @@ export function tableCases({ SS, ok, eq }) {
   let c = C(o([['Tom Ek', D], ['Tom Ek', D, mw('idoth')]], null, { P1, P2: [other] }));
   eq([c.heldCount, c.canShow, !!c.heldShown, c.rows.length], [2, 1, false, 0], 'show anyway: two held, one of them can be shown');
   c = C(o([['Tom Ek', D], ['Tom Ek', D, mw('idoth')]], null, { P1, P2: [other] }), TOM, null, { showHeld: true });
-  eq([c.heldShown, c.rows.length, c.matchedBy, c.heldCount], [true, 1, 'name', 2], 'show anyway: an entry tied to another student is never shown; what was held is still held');
+  eq([c.heldShown, c.rows.length, c.matchedBy, c.heldCount, c.keptNote], [true, 1, 'name', 2, '2 entries for Tom Ek in the contact log, which names no class, may be about another student. 1 entry logged for another student of the name is not shown.'], 'show anyway: an entry tied to another student is never shown; what was held is still held');
   eq(C(o([['Tom Ek', D]], null, { P1, P2: [other] }), TOM, null, { showHeld: 'yes' }).rows.length, 0, 'show anyway: only the boolean true');
   eq(!!C(o([['Tom Ek', D]]), TOM, null, { showHeld: true }).heldShown, false, 'show anyway: nothing held, nothing changed');
 
@@ -131,6 +131,7 @@ export function tableCases({ SS, ok, eq }) {
   eq(r.keptNote, '2 marks for Tom Ek under P1 are not counted here: they may be another student\u2019s. If Tom Ek is an earlier name of this student, open Attendance, choose P1 and press "Update from roster".', 'words: his id with another name, in his own class: what to press');
   r = Mm({ G1: ['P1', [tom('idtom')], [[D, 'idtom']]] }, NIA, { P1: over });
   eq(r.keptNote, '1 entry for Tom Ek under G1 is not counted here: it may be another student\u2019s. If Tom Ek is an earlier name of this student, open Missing work, choose G1, then its roster, and press "Use this roster".', 'words: the same in 124');
+  eq([r.note, C(o([['Tom Ek', D]], null, { P1, P2: [other] })).note, Aa({}, TOM).note], ['', '', NOTHING], 'words: "nothing was found" never stands beside something held');
   ok(!/press/.test(Mm({ G1: ['P1', [tom('idtom'), ['s2', 'Bea Lund']], [[D, 'idtom']]] }, NIA, { P1: over }).keptNote), 'words: not in a 124 list with typed names: its update would delete their marks');
   r = Aa({ P1: ['P1', [tom('idold')], [[D, 'idold']]] }, TOM);
   ok(/If they are this student\u2019s, open Attendance, choose P1 and press "Update from roster"\.$/.test(r.keptNote), 'words: his name under an id the class no longer has: 123\'s update moves the marks');
