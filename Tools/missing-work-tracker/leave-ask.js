@@ -54,7 +54,7 @@
           (rest ? '. Keep the others' : '')]);
       }
     }
-    out.buttons.push(['remove', one ? 'Remove ' + one.name + ' and ' + one.what : 'Remove all ' + n + ' and their marks']);
+    out.buttons.push(['remove', one ? 'Remove ' + one.name + ' and ' + one.what : 'Remove ' + (n === 2 ? 'both' : 'all ' + n) + ' and their marks']);
     out.buttons.push(['cancel', 'Cancel: change nothing']);
     return out;
   }

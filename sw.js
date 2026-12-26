@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1087';
+const CACHE_VERSION = 'v1094';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -506,6 +506,7 @@ const PRECACHE_URLS = [
   "Tools/119-lesson-plan-week-grid.html",
   "Tools/124-missing-work-tracker.html",
   "Tools/missing-work-tracker/mw-core.js",
+  "Tools/missing-work-tracker/leave-ask.js",
   "Tools/lesson-plan-week-grid/lpw-core.js",
   "Tools/108-weekly-newsletter.html",
   "Tools/weekly-newsletter-builder/wnb-core.js",

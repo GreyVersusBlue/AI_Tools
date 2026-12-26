@@ -14088,6 +14088,11 @@ an instructor physically present.
   and start fresh, mirroring the archive pattern already built for Hall Pass
   Log and Behavior & Points Tracker's daily history. (partly shipped: 009's site-wide year rollover, with `pcl_entries_v1` and `pcl_idnames_v1` declared student data, clears it, v302-v304; left: a dated export of the log made from 068 itself)
 
+- **Fixed (AI-499, v1094; found by AI-497):** loading a renamed class moved the contacts of ANOTHER class's child of the same name.
+  Contacts now follow a rename only when the old and the new name can mean nobody else; otherwise they stay and 068 says so once. The rule and
+  its limits are in `ContactCore.followRenames` (`pcl-core.js`). Still true: an entry keeps no class and no id, so a child who is on
+  two rosters under two ids has to be moved by hand; true sections (above) would end that.
+
 #### Moonshot / North Star
 
 **The one place a teacher can answer "have I talked to this kid's family
@@ -15353,12 +15358,15 @@ v722): see HISTORY.*
 *`Tools/123-attendance-lunch-count.html`, support in `Tools/attendance-lunch-count/`.*
 
 - Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
+- **Fixed, 123 and 124 (AI-499, v1094; found by AI-497):** "Update from roster" (123) and "Use this roster" / "Use these names" (124) deleted
+  the marks of every name no longer on the list without a word. They now ask (`missing-work-tracker/leave-ask.js`); keeping is the default.
 
 
 ### 124 — Missing-Work Tracker
 
 *`Tools/124-missing-work-tracker.html`, support in `Tools/missing-work-tracker/`.*
 
+- **Fixed (AI-499, v1094):** a new list no longer deletes marks without asking: see 123's section.
 - No open idea.
 
 

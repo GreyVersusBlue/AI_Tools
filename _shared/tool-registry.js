@@ -977,11 +977,16 @@
            student names, so it is student data and the year-end rollover takes
            it with the rest. This tool is the one adopter of trackRenames that
            needed a key of its own — the other seven have a per-class state
-           object to hang the map on and did not add a key. */
+           object to hang the map on and did not add a key.
+           AI-499: `ids` may also hold 'was:<id>' lines (a name left contested), and a `bare`
+           field { class: [name] } the names a class gave without an id. An older build keeps the
+           first and drops the second. */
         { k: 'pcl_idnames_v1', student: true },
         { k: 'pcl_roster_v1', student: true },
       ],
       reads: [
+        'crh_archive_v1',         // AI-499: whether anybody else has, or had, a name before contacts follow a rename
+        'crh_archived_students',
         'crh_students_v1',
         'np_rosters',
       ],
