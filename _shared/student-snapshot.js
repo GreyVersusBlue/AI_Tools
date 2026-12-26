@@ -380,6 +380,9 @@
     if (isObj(map) && isObj(map.ids)) Object.keys(map.ids).forEach(function (id) { add(id, map.ids[id], '', '', 'map'); });
     return out;
   }
+  /* The same for the three readers of one collect() call, which reads the stores once for it; nothing is kept after the call. */
+  var during = null;
+  function people(ctx) { return during ? during.all || (during.all = everyone(ctx)) : everyone(ctx); }
   /* LINKED (header): { ids, toks } */
   function linked(all, w) {
     var L = { ids: Object.create(null), toks: Object.create(null) }, more = true;
@@ -544,7 +547,7 @@
     var w = cleanWho(who);
     if (!rg.ok) return badRange('attendance');
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('attendance', rangeText(rg));
-    var all = everyone(ctx), doc = readDoc(ctx, 'alc_v1');
+    var all = people(ctx), doc = readDoc(ctx, 'alc_v1');
     function look(s, sid) {
       var t = tally(s, [sid], rg);
       return { n: t.marked, tail: t.marked > t.rows.length ? ', ' + (t.rows.length ? t.marked - t.rows.length + ' of them ' : t.marked > 1 ? 'all ' : '') + 'present' : '', rows: t.rows };
@@ -628,7 +631,7 @@
     if (!rg.ok) return badRange('missing');
     var rs = rangeText(rg), open = rg.from === null && rg.to === null;
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('missing', rs);
-    var m = matchSections(everyone(ctx), readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); }, function (s, sid) {
+    var m = matchSections(people(ctx), readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); }, function (s, sid) {
       var t = items(s, [sid], rg, open);
       return { n: t.rows.length, tail: '', rows: t.rows };
     });
@@ -677,7 +680,7 @@
     if (!rg.ok) return badRange('contacts');
     var rs = rangeText(rg);
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('contacts', rs);
-    var all = everyone(ctx), L = linked(all, w), map = readDoc(ctx, 'pcl_idnames_v1'), mapped = isObj(map) && isObj(map.ids) && w.id && own(map.ids, w.id) ? map.ids[w.id] : '';
+    var all = people(ctx), L = linked(all, w), map = readDoc(ctx, 'pcl_idnames_v1'), mapped = isObj(map) && isObj(map.ids) && w.id && own(map.ids, w.id) ? map.ids[w.id] : '';
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now()), sheet = isObj(ctx.include);
     var res = blankResult('contacts', rs), mine = [], any = false, due = 0, byName = false, groups = [], at = Object.create(null), solo = Object.create(null);
     arr(readDoc(ctx, 'pcl_entries_v1')).forEach(function (e, i) {
@@ -733,7 +736,8 @@
   }
   var readers = { flags: guard('flags'), attendance: guard('attendance'), missing: guard('missing'), contacts: guard('contacts') };
   function collect(ctx, who) {
-    return ['flags', 'attendance', 'missing', 'contacts'].map(function (k) { return readers[k](ctx, who); });
+    during = {};
+    try { return ['flags', 'attendance', 'missing', 'contacts'].map(function (k) { return readers[k](ctx, who); }); } finally { during = null; }
   }
 
   var api = root.StudentSnapshot || {};

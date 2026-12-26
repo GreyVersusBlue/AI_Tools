@@ -347,6 +347,11 @@ export async function runReaders({ SITE, SOURCE }) {
       const first = SS.collect(fctx, W('x1', 'Sam')), snap1 = JSON.stringify(first);
       first.forEach(r => { r.summary.push(['x', 'y']); r.rows.push(['z']); if (r.summary[0]) r.summary[0][1] = 'changed'; r.note = 'changed'; });
       eq(JSON.stringify(SS.collect(fctx, W('x1', 'Sam'))), snap1, 'no shared reference: changing a result changes nothing for the next');
+      {   // what one collect() reads for its readers is gone after it: the next one sees the store as it is then
+        const st = { np_rosters: { P1: ['Tom Ek'] }, pcl_entries_v1: [{ student: 'Tom Ek', date: '2026-12-01' }] }, rd = { read: k => st[k] || null, today: TODAY };
+        const n1 = SS.collect(rd, W('', 'Tom Ek'))[3].heldCount; st.np_rosters = { P1: ['Tom Ek'], P2: ['Tom Ek'] };
+        eq([n1, SS.collect(rd, W('', 'Tom Ek'))[3].heldCount, R.contacts(rd, W('', 'Tom Ek')).heldCount], [0, 1, 1], 'collect: a new class with the same name counts at the next call');
+      }
       const live = { alc_v1: { sections: { P1: { rosterName: 'P1', students: [{ id: 'x1', name: 'Sam' }], days: { '2026-12-01': { a: { x1: 'A' } } } } } } };
       const lr = R.attendance({ read: k => live[k] || null, today: TODAY }, W('x1', 'Sam'));
       live.alc_v1.sections.P1.days['2026-12-01'].a.x1 = 'P'; live.alc_v1.sections.P1.students[0].name = 'CHANGED';
@@ -591,6 +596,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['asked: the name of today, not the stored one', "' for ' + h.who + ' under '", "' for him under '"],
     ['words: nothing was found over something held', "if (m.held.length && (res.note === NOTHING", "if (false && (res.note === NOTHING"],
     ['words: advice', "' not on the roster.';", "' not on the roster. If that is this student, press \"Update from roster\".';"],
+    ['collect: the roster of the last call is kept', "finally { during = null; }", "finally { /* kept */ }"],
     ['words: what is held is not the teacher\'s only', "res.noteTeacherOnly = !!(res.ambiguous || res.leftNote);", "res.noteTeacherOnly = !!res.leftNote;"]
   ];
   let killed = 0;
