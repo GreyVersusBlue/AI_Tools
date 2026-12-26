@@ -9603,8 +9603,6 @@ five tools.
   prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `result.groups` are the questions on the screen and `ctx.include` the ticked ones, for the sheet. It stays out of `shareableRoster`, the
   CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
   **Done, a tick for the teacher (fix pass 4, v1092):** where the stores cannot say whose a record is, the card lists it (name as stored, list, class, dates, what) with a tick, "These are about <name>. Print them too.", off after every print, student, range, reload, Back and change of the records, never kept. Family contacts (068 goes by name) never print without their tick, counted or not. The card no longer sends the teacher to a button of another tool.
-  **Open, under 068:** loading a renamed class ("Load from Name Picker") moves the entries of ANOTHER class's child of the same name to the renamed child. Steps: P1 and P2 each have a Tom Ek; log a contact for P2's; rename P1's to Tom Ekman in 006; load P1 in 068: the entry now says Tom Ekman. 068 keeps no class or id on an entry.
-  **Open, under 123 and 124:** "Update from roster" (123) and "Use this roster" (124) delete the marks of every name that is no longer on the roster without asking (a child renamed in 006's text list gets a new id and loses them). They should say whose marks would go, and ask.
   **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
   **(c) open:** the other five readers (points 008, passes 001, reading 033, awards 042, fitness 060) in the same shape and
   under the same rule (the table in the module's header).
@@ -14056,6 +14054,8 @@ an instructor physically present.
 
 ### 068 — Parent/Guardian Contact Log
 
+- **Open (found by AI-497):** loading a renamed class ("Load from Name Picker") moves the entries of ANOTHER class's child of the same name to the renamed child. Steps: P1 and P2 each have a Tom Ek; log a contact for P2's; rename P1's to Tom Ekman in 006; load P1 in 068: the entry now says Tom Ekman. 068 keeps no class or id on an entry.
+
 *`Tools/068-parent-contact-log.html`.*
 
 #### Major Features
@@ -15335,12 +15335,16 @@ v722): see HISTORY.*
 
 ### 123 — Attendance & Lunch Count
 
+- **Open, 123 and 124 (found by AI-497):** "Update from roster" (123) and "Use this roster" (124) delete the marks of every name that is no longer on the roster without asking (a child renamed in 006's text list gets a new id and loses them). They should say whose marks would go, and ask.
+
 *`Tools/123-attendance-lunch-count.html`, support in `Tools/attendance-lunch-count/`.*
 
 - Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
 
 
 ### 124 — Missing-Work Tracker
+
+- **Open (found by AI-497):** "Use this roster" deletes marks without asking: see 123's section.
 
 *`Tools/124-missing-work-tracker.html`, support in `Tools/missing-work-tracker/`.*
 
