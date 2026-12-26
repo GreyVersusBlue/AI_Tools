@@ -919,7 +919,7 @@
      axis from what it is given; a second, invisible series that holds 2 and -2 at the newest moment makes that axis the one wanted. */
   function makeGraph(big, sources) {
     var series = [{ key: 'y', label: sources ? 'Water at P' : 'Marked dot' }];
-    if (sources) series.push({ key: 'pad', label: '', color: 'rgba(0,0,0,0)' });
+    if (sources) series.push({ key: 'pad', label: ' ', color: 'rgba(0,0,0,0)' });
     return SimKit.plot(plotCanvas, {
       series: series, xLabel: 'Time (s)', yLabel: sources ? 'Height of the water at P (units)' : 'Displacement (units)', window: 8, w: 900, h: 200, font: big ? 26 : 18
     });

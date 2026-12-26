@@ -412,7 +412,7 @@
     markPoints(gOther, by[other], c);
     markPoints(gRaw, by[kind], Math.max(2, c - 2)); markNear(gNear, by[kind], o.touch);
     [0, 1].forEach(function (s) { var sp = sourceAt(s, d); markSquare(gOther, sp.x * 100 - 18, sp.y * 100 - 18, sp.x * 100 + 18, sp.y * 100 + 18); });
-    (o.avoid || []).forEach(function (b) { markBox(gOther, b, 3); });
+    (o.avoid || []).forEach(function (b) { markBox(gOther, b, 10); });   /* a word does not stand against a number: '2 adds' would read as a sum */
     var PO = prefix(gOther), PR = prefix(gRaw), PN = prefix(gNear), out = [], a = ANCHOR[kind];
     for (var y = 4; y + w.h <= SOURCES.H * 100 - 4; y += CELL) for (var x = 4; x + w.w <= SOURCES.W * 100 - 4; x += CELL) {
       if (!holds(PN, x, y, x + w.w, y + w.h) || holds(PO, x, y, x + w.w, y + w.h)) continue;
@@ -444,7 +444,7 @@
       var wd = set.words[kind], list = set.lists[kind], hit = null;
       for (var i = 0; i < list.length && !hit; i++) {
         var p = list[i], bad = false;
-        for (var k = 0; k < av.length; k++) { var b = av[k]; if (p.x < b.x1 + 3 && p.x + wd.w > b.x0 - 3 && p.y < b.y1 + 3 && p.y + wd.h > b.y0 - 3) { bad = true; break; } }
+        for (var k = 0; k < av.length; k++) { var b = av[k]; if (p.x < b.x1 + 16 && p.x + wd.w > b.x0 - 16 && p.y < b.y1 + 16 && p.y + wd.h > b.y0 - 16) { bad = true; break; } }
         if (!bad) hit = p;
       }
       res[kind] = hit ? { x: hit.x, y: hit.y, w: wd.w, h: wd.h, tier: hit.tier } : null;
