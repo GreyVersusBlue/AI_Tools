@@ -1726,7 +1726,7 @@
       learningGoal: 'See where two ripples add, where they cancel, and why.',
       setup: [
         { label: 'Sources', value: 'Two, in step, ' + d.toFixed(1) + ' m apart, in a pool 6 m by 4 m' },
-        { label: 'Ripples', value: lam.toFixed(1) + ' m long (one wavelength), speed ' + two(W.SOURCES.v) + ' m/s. Each is drawn the same size everywhere; real ripples get smaller as they spread, so far from the middle they do not cancel completely.' }
+        { label: 'Ripples', value: lam.toFixed(1) + ' m long (one wavelength), speed ' + two(W.SOURCES.v) + ' m/s' }
       ],
       prompts: [{ label: 'My prediction: where in the pool will the water stay still, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
       tables: [
@@ -1746,7 +1746,8 @@
       ['The sources are ' + d.toFixed(1) + ' m apart, which is ' + (d / lam).toFixed(2) + ' wavelengths, so a spot can be at most that much farther from one source than from the other. '
         + (bc.cancels > 0 ? 'That allows ' + bc.adds + ' lines where the ripples add (the middle line, always, and ' + (bc.adds - 1) / 2 + ' on each side) and ' + bc.cancels + ' where they cancel.'
           : 'That allows only the middle line, where the ripples add, and no line where they cancel.'),
-       'What happened, and why: where the ripples add, the water moves the most; where they cancel, a crest meets a trough and the water stays still. Ripples pass through each other and do not bounce off each other. Nothing is lost where they cancel: the energy goes to the places where they add.']);
+       'What happened, and why: where the ripples add, the water moves the most; where they cancel, a crest meets a trough and the water stays still. Ripples pass through each other and do not bounce off each other. Nothing is lost where they cancel: the energy goes to the places where they add.',
+       'The picture draws each ripple the same size everywhere. Real ripples get smaller as they spread, so far from the middle they do not cancel completely.']);
     sheet.insertBefore(box, sheet.querySelector('.sim-sheet-prompt'));
     sheet.appendChild(key);
     return sheet;

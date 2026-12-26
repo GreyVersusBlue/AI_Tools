@@ -321,6 +321,38 @@ function check(W, heavy) {
       }
     }
     ok(onBad === '' && (!heavy || onN > 50), 'a point can be put on any line that exists, and only on those: ' + onBad.slice(0, 160));
+    // the words 'adds' and 'cancels' and the source numbers (fix pass 1): at all 312 settings, by distances to the drawn points of the lines
+    {
+      const o = { num: { w: 30, h: 34, up: 28 }, word: { w: 100, h: 32, up: 28 }, clear: 7, touch: 16 };
+      const gap = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+      const nearest = (b, pts) => { let m = 1e9; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i + 1] || p, n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 100)); for (let k = 0; k <= n; k++) m = Math.min(m, gap(b, (p.x + (q.x - p.x) * k / n) * 100, (p.y + (q.y - p.y) * k / n) * 100)); } return m; };
+      let wBad = '', wN = 0, out = 0, numOn = 0;
+      for (let dT = 5; dT <= 30; dT++) for (let lT = 5; lT <= 16; lT++) {
+        if (!heavy && (dT * 12 + lT) % 7 !== 0) continue;
+        const d = dT / 10, lam = lT / 10, r = W.wordSpots(d, lam, o), by = { adds: [], cancels: [] };
+        W.bandList(d, lam).forEach(b => { by[b.kind].push(...W.bandPoints(b, d, 0.01)); });
+        const boxes = {};
+        for (const k of ['adds', 'cancels']) {
+          const w = r[k]; if (!w) { out++; continue; }
+          const b = boxes[k] = { x0: w.x, y0: w.y, x1: w.x + w.w, y1: w.y + w.h }, other = k === 'adds' ? 'cancels' : 'adds'; wN++;
+          if (!(nearest(b, by[k]) <= o.touch)) wBad += ` ${d}/${lam} ${k} not at its line;`;
+          if (!(nearest(b, by[other]) >= o.clear - 0.5)) wBad += ` ${d}/${lam} ${k} on a ${other} line;`;
+          if (b.x0 < 0 || b.y0 < 0 || b.x1 > 600 || b.y1 > 400) wBad += ` ${d}/${lam} ${k} outside;`;
+          for (let i = 0; i < 2; i++) { const s = W.sourceAt(i, d), n = r.numbers[i]; if (gap(b, s.x * 100, s.y * 100) < 12) wBad += ` ${d}/${lam} ${k} on source ${i + 1};`; if (b.x0 < n.x + n.w && b.x1 > n.x && b.y0 < n.y + n.h && b.y1 > n.y) wBad += ` ${d}/${lam} ${k} on number ${i + 1};`; }
+        }
+        if (boxes.adds && boxes.cancels && boxes.adds.x0 < boxes.cancels.x1 && boxes.adds.x1 > boxes.cancels.x0 && boxes.adds.y0 < boxes.cancels.y1 && boxes.adds.y1 > boxes.cancels.y0) wBad += ` ${d}/${lam} the words overlap;`;
+        r.numbers.forEach(n => { if (!n.clear) numOn++; else if (nearest({ x0: n.x, y0: n.y, x1: n.x + n.w, y1: n.y + n.h }, by.adds.concat(by.cancels)) < o.clear - 0.5) wBad += ` ${d}/${lam} a number marked clear is on a line;`; });
+      }
+      ok(wBad === '' && wN > (heavy ? 450 : 50), `the words stand at their own line and clear of all else at 312 settings (${wN} words, ${out} left out): ${wBad.slice(0, 200)}`);
+      ok(heavy ? (out < 80 && numOn < 90) : true, `few words are left out (${out}) and few numbers stand on a line (${numOn})`);
+      // the marked point on a word moves the word
+      const w0 = W.wordSpots(2, 0.8, o).cancels, w1 = W.wordSpots(2, 0.8, Object.assign({ avoid: [{ x0: w0.x, y0: w0.y, x1: w0.x + w0.w, y1: w0.y + w0.h }] }, o)).cancels;
+      ok(!w1 || w1.x !== w0.x || w1.y !== w0.y, 'a marked point on the word moves it (or leaves it out)');
+      // the lines are thinner as they crowd, and the edging covers at most 42% of the gap between neighbors
+      let wid = '';
+      for (let lT = 5; lT <= 16; lT++) { const w = W.lineWidths(lT / 10); if (!(w.under <= 0.42 * w.gap + 0.1 && w.adds >= 2 && w.cancels >= 2 && w.under > w.adds && w.adds >= w.cancels)) wid += ` ${lT / 10}:${JSON.stringify(w)}`; }
+      ok(wid === '' && W.lineWidths(1.6).under === 8 && W.lineWidths(1.6).adds === 3.5, 'line widths: ' + wid);
+    }
     eq(W.SCENES, ['travelling', 'pulses', 'wall', 'sources'], 'the scenes');
     ok(W.sceneSeconds('sources', 'pulse', 0.8) === 1.6, 'one run of the sources is one period, lambda / v = 1.6 s');
   }
@@ -364,6 +396,8 @@ const MUTANTS = [
   ['the difference is of the unrounded distances', s => s.replace('drc = Math.abs(r1c - r2c)', 'drc = Math.round(Math.abs(r.r1 - r.r2) * 100 + 0.4)')],
   ['a window twice as wide', s => s.replace('window: 5,', 'window: 12,')],
   ['the swing is not halved', s => s.replace('Math.cos(Math.PI * pathDifference(x, y, d) / lambda)', 'Math.cos(Math.PI * pathDifference(x, y, d) / lambda / 2)')],
+  ['a word is not kept off the other kind of line', s => s.replace('markPoints(gOther, by[other], c);', 'markPoints(gOther, by[other], 0);')],
+  ['the edging stays as wide as it was', s => s.replace('under: r1(Math.min(8, 0.42 * gapU))', 'under: 8')],
   ['flat is declared at any moment', s => s.replace('< 0.05 * Math.max', '< 5 * Math.max')]
 ];
 for (const [name, fn] of MUTANTS) {

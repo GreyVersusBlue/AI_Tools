@@ -364,7 +364,17 @@
     var key = d + '|' + lambda;
     if (lineMemo.key === key) return lineMemo.by;
     var list = bandList(d, lambda), by = { adds: [], cancels: [] };
-    list.forEach(function (b) { by[b.kind] = by[b.kind].concat(bandPoints(b, d, 0.04)); });
+    list.forEach(function (b) {
+      var pts = bandPoints(b, d, 0.04), i, k;
+      /* a line near level has its points far apart in x: points are added along it, never more than 3 units apart */
+      for (i = 0; i < pts.length; i++) {
+        by[b.kind].push(pts[i]);
+        if (i + 1 < pts.length) {
+          var n = Math.ceil(Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y) * 100 / 3);
+          for (k = 1; k < n; k++) by[b.kind].push({ x: pts[i].x + (pts[i + 1].x - pts[i].x) * k / n, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k / n });
+        }
+      }
+    });
     lineMemo = { key: key, by: by };
     return by;
   }

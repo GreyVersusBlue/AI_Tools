@@ -247,6 +247,8 @@ try {
     await fresh(); await preset('s1');
     const res = await page.evaluate(() => {
       const bad = [], kinds = { add: 0, cancel: 0, 'in between': 0 }; let n = 0, swingBad = 0;
+      /* the words are 'add, or nearly' and 'cancel, or nearly' (fix pass 1): the kind is what is before the comma */
+      const kindOf = t => t.replace(/, or nearly$/, '');
       const W = window.WaveModel, num = s => parseFloat(s.replace('−', '-'));
       const t = id => document.querySelector('[data-sim-readout="' + id + '"] [data-sim-part="value"]').textContent;
       for (const [d, l] of [[2, 0.8], [3, 0.5], [1.2, 1.1], [0.5, 1.6], [2.4, 0.8]]) {
@@ -258,14 +260,14 @@ try {
           n++;
           if (Math.abs(dr - Math.abs(Math.round(r1 * 100) - Math.round(r2 * 100)) / 100) > 1e-9) bad.push(['dr', d, l, x, y, r1, r2, dr]);
           if (Math.abs(dw - Math.round(100 * Math.round(dr * 100) / Math.round(l * 100)) / 100) > 1e-9) bad.push(['dw', d, l, x, y, dr, dw]);
-          const f = Math.round(dw * 100) % 100, want = f <= 5 || f >= 95 ? 'add' : Math.abs(f - 50) <= 5 ? 'cancel' : 'in between';
+          const f = Math.round(dw * 100) % 100, want = f <= 5 || f >= 95 ? 'add, or nearly' : Math.abs(f - 50) <= 5 ? 'cancel, or nearly' : 'in between';
           if (v !== want) bad.push(['verdict', d, l, x, y, dw, v]);
-          kinds[v]++;
+          kinds[kindOf(v)]++;
           if (!/ m$/.test(t('r1')) || !/ wavelengths$/.test(t('dw'))) bad.push(['units', t('r1'), t('dw')]);
           /* against how much the water really moves there (the model, from the coordinates) */
           const sw = W.swing(x, y, d, l);
-          if (v === 'add' && sw < 1.9) swingBad++;
-          if (v === 'cancel' && sw > 0.5) swingBad++;
+          if (kindOf(v) === 'add' && sw < 1.9) swingBad++;
+          if (kindOf(v) === 'cancel' && sw > 0.5) swingBad++;
           if (v === 'in between' && (sw < 0.2 || sw > 1.99)) swingBad++;
         }
       }
@@ -289,7 +291,7 @@ try {
     trial.forEach((p, i) => {
       if (verdicts[i] === 'in between') return;
       looked++;
-      const good = verdicts[i] === 'add' ? envs[i] >= 1.85 : envs[i] <= 0.5;
+      const good = verdicts[i] === 'add, or nearly' ? envs[i] >= 1.85 : envs[i] <= 0.5;
       if (good) agree++; else wrong.push([p.x, p.y, verdicts[i], envs[i].toFixed(2)]);
     });
     ok(looked > 30, `3. ${looked} points of the 200 are add or cancel`);
@@ -305,7 +307,7 @@ try {
     await page.mouse.move(tx, ty, { steps: 6 }); await page.mouse.up();
     await settle(page, 60);
     eq(await page.evaluate(() => [window.we.state.qx, window.we.state.qy]), [3, 1.2], '3. dragging P puts it on the 0.05 m grid under the pointer');
-    eq([await txt('dr'), await txt('vd')], ['0.00 m', 'add'], '3. P on the middle line reads 0.00 m, and the ripples add');
+    eq([await txt('dr'), await txt('vd')], ['0.00 m', 'add, or nearly'], '3. P on the middle line reads 0.00 m, and the ripples add');
     await page.focus('#markerP'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown');
     eq(await page.evaluate(() => [window.we.state.qx, window.we.state.qy]), [3.05, 1.25], '3. the arrow keys move P 0.05 m');
     await page.keyboard.press('Shift+ArrowLeft');
@@ -384,10 +386,10 @@ try {
     }
     /* the reveals show the answer */
     await fresh(); await page.evaluate(() => window.gate.show('sAdd')); await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 60);
-    eq([await txt('dr'), await txt('dw'), await txt('vd')], ['0.00 m', '0.00 wavelengths', 'add'], '5. the first reveal puts P on the middle line: 0.00 m, add');
+    eq([await txt('dr'), await txt('dw'), await txt('vd')], ['0.00 m', '0.00 wavelengths', 'add, or nearly'], '5. the first reveal puts P on the middle line: 0.00 m, add');
     ok(/add/i.test(await page.textContent('.sim-predict-explain')) && /halfway/.test(await page.textContent('.sim-predict-explain')), '5. and the explanation names the middle line');
     await page.evaluate(() => window.gate.show('sCancel')); await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 60);
-    eq([await txt('dw'), await txt('vd')], ['0.50 wavelengths', 'cancel'], '5. the second reveal puts P on a line where they cancel: 0.50 wavelengths');
+    eq([await txt('dw'), await txt('vd')], ['0.50 wavelengths', 'cancel, or nearly'], '5. the second reveal puts P on a line where they cancel: 0.50 wavelengths');
     await page.evaluate(() => window.gate.show('sCount'));
     eq(await page.evaluate(() => [window.we.state.sd, window.we.state.sl, +document.querySelector('[data-sim-readout="na"] [data-sim-part="value"]').textContent]), [2.4, 0.8, 7], '5. the third sets the sources 3 wavelengths apart (7 lines, hidden by the veil)');
     await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 60);
