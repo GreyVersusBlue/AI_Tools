@@ -50,6 +50,8 @@
     "Tools/class-roster-hub/test/smoke-roster-writes.mjs",
     "Tools/class-roster-hub/test/snapshot-readers.test.mjs",
     "Tools/class-roster-hub/test/snapshot-view.test.mjs",
+    "Tools/class-roster-hub/test/snapshot-tools.test.mjs",
+    "Tools/class-roster-hub/test/smoke-snapshot-tools.mjs",
     "Tools/class-roster-hub/test/smoke-snapshot.mjs",
     "Tools/class-roster-hub/test/smoke-snapshot-ticks.mjs",
     "Tools/class-roster-hub/test/smoke-bulk-import.mjs",

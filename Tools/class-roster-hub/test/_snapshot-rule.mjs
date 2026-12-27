@@ -212,7 +212,7 @@ function machine(SITE) {
 const POOL = ['Tom Ek', 'Ana Ruiz', 'José Díaz', 'Mia Chen', 'Bo Tran', 'Ada Byron', 'Omar Haddad', 'Priya Nair'];
 
 /* One world: 006's operations and the tools' in a random order. Every mark, item and entry carries a tag; `truth` says whose it is. */
-export function makeWorld(seed, SITE) {
+export function makeWorld(seed, SITE, extend) {      // extend: more operations (snapshot-tools.test.mjs: the five tools of part c)
   const r = rngOf(seed), pick = a => a[Math.floor(r() * a.length)], w = machine(SITE), { R, A, M } = w;
   const cls = {}, truth = {}, log = [], rows = {};        // rows['123|sec'] = { id: kid }: whom a line of a list stands for
   let kid = 0, tag = 0, nn = 0;
@@ -268,7 +268,8 @@ export function makeWorld(seed, SITE) {
     renameClass(n) { const q = n + 'r'; if (cls[q]) return; R.renameRoster(n, q); recs(rs => { if (rs[n]) { rs[q] = rs[n]; delete rs[n]; } }); cls[q] = cls[n]; delete cls[n]; }
   };
   const TOOL = ['add123', 'add123', 'sync123', 'load124', 'load124', 'type124', 'mark', 'mark', 'mark', 'mark', 'miss', 'miss', 'miss', 'load068', 'load068', 'log068', 'log068', 'log068', 'feed', 'edit068'], HUB = Object.keys(OPS).filter(k => TOOL.indexOf(k) < 0);
-  const steps = 14 + Math.floor(r() * 22), used = {};
+  if (extend) extend({ OPS, TOOL, r, pick, w, R, cls, truth, day });
+  const steps = (extend ? 24 : 14) + Math.floor(r() * 22), used = {};
   for (let i = 0; i < steps; i++) { const op = r() < 0.72 ? pick(TOOL) : pick(HUB), n = pick(Object.keys(cls)); log.push(op + ' ' + n); used[op] = 1; OPS[op](n); }
   return { ...w, cls, truth, log, used, save };
 }

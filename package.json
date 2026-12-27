@@ -344,6 +344,8 @@
     "test:command-center-attention": "node Tools/command-center/test/smoke-attention.mjs",
     "test:snapshot-readers": "node Tools/class-roster-hub/test/snapshot-readers.test.mjs",
     "test:snapshot-view": "node Tools/class-roster-hub/test/snapshot-view.test.mjs",
+    "test:snapshot-tools": "node Tools/class-roster-hub/test/snapshot-tools.test.mjs",
+    "test:snapshot-fold": "node Tools/class-roster-hub/test/smoke-snapshot-tools.mjs",
     "test:snapshot": "node Tools/class-roster-hub/test/smoke-snapshot.mjs",
     "test:snapshot-ticks": "node Tools/class-roster-hub/test/smoke-snapshot-ticks.mjs",
     "test:packet-builder": "node Tools/packet-builder/test/smoke-packet-builder.mjs",

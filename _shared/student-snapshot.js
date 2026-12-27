@@ -35,8 +35,8 @@
 
        A reader that finds nothing gives 0 (followUpsDue: null), never an error.
 
-     StudentSnapshot.readers.{ flags, attendance, missing, contacts }(ctx, who) -> result
-     StudentSnapshot.collect(ctx, who) -> [flags, attendance, missing, contacts] results, in that order
+     StudentSnapshot.readers.{ flags, attendance, missing, contacts, points, passes, reading, awards, fitness }(ctx, who) -> result
+     StudentSnapshot.collect(ctx, who) -> the nine results, in that order (each key is read once)
      StudentSnapshot.rangeFor(kind, today) -> { from, to } | null | { error: 'range' }   kind '30d' | 'year' | 'all'
                     'all' is null (every date). An unknown kind or a today that is not a real date is the MARKED ERROR
                     { error: 'range', from: null, to: null }, which every reader refuses; it is never "all dates".
@@ -44,9 +44,9 @@
 
        ctx = { read(key), today, range, maxRows?, include? }
          maxRows { attendance, contacts }  raises the rows returned beyond the default 10 and 5 (never lowers; total is unchanged)
-         include { attendance: { key: true }, missing: {...}, contacts: {...} }  for the SHEET: the groups the teacher ticked ('These are
-                        about <name>'), by the key each has in result.groups. A ticked group is counted with the rest. For contacts nothing
-                        else is: with include (even {}) the result holds only what is ticked. Without include it is the teacher's
+         include { attendance: { key: true }, missing: {...}, contacts: {...}, points: {...}, ... }  for the SHEET: the groups the teacher ticked ('These are
+                        about <name>'), by the key each has in result.groups. A ticked group is counted with the rest. For contacts, and for
+                        points, passes, reading, awards and fitness, nothing else is: with include (even {}) the result holds only what is ticked. Without include it is the teacher's
                         screen. What is ticked is the caller's, for one student and one print; nothing here keeps it.
          range   null / undefined = every date; { from, to } = 'YYYY-MM-DD' text, both ends included, either
                  end may be null (open). A range with an end that is not a real date, or the marked error, makes
@@ -61,9 +61,11 @@
                       do not matter; accents and punctuation do).
          ALONE      = nobody else, past or present, has that name (in either word order, 'Ek, Tom' = 'Tom Ek') as a full
                       or preferred name: no other id and no second row in any roster, record, orphan or archive of 006, in
-                      any 123 or 124 list, or in 068's map; and no typed name in a 123 / 124 list of another class.
+                      any 123 or 124 list, in 068's map, or beside a name in a list of 008, 001 or 033; no typed name in a 123 / 124 list
+                      or in a list of 008, 001, 033 or 060 of another class, or of no class; and not twice in one list. (The class of a
+                      list of 008, 001 or 033 is the roster last loaded into it, that of 060 the name of its class.)
          LINKED     = the names and ids that what is stored ties to him, followed to the end: his id, his two names (in either
-                      word order), every name that 006, a 123 / 124 list or 068's map has under a linked id, every id
+                      word order), every name that 006, a 123 / 124 list, 068's map or a list of 008, 001 or 033 has under a linked id, every id
                       that has a linked name there. Two namesakes are linked: nobody can say whose is whose.
 
          what is stored                                                        | what becomes of it
@@ -74,6 +76,10 @@
          068: an entry whose own id carries his id, HIS NAME on it             | COUNTED (by id), printed only when ticked
          068: an entry with a name only (all that 068 writes itself), HIS NAME | COUNTED when the name is ALONE, else HELD;
                                                                                |   either way printed only when ticked
+         008, 001, 033: a record under HIS NAME, in a list of his class; 060:  | COUNTED when the name is ALONE and (008, 001,
+                   the same; 042: an award under HIS NAME                      |   033) his id has no other name anywhere, not even
+                                                                               |   in 123 / 124's 'k1-<id>' or 068's 'was:<id>';
+                                                                               |   else HELD. Either way printed only when ticked
          his id with another name beside it (renamed, or the row typed over)   | HELD, until 123, 124 or 068 has the
                                                                                |   new name
          anything else under a LINKED id or name: a namesake, a copy or merged | HELD
@@ -86,26 +92,32 @@
          a late item with no due date, under a range; an excused item (124)    | neither (never a count here)
 
        ASKED: 123 and 124 print what is COUNTED; what is HELD the screen lists, one group for each list and stored id (contacts: name,
-       class and id), and the teacher may tick a group: 'These are about <name>. Print them too.' 068 goes by name and moves its entries between
-       two children of one name when a renamed class is loaded there, so FAMILY CONTACTS NEVER PRINT UNASKED, counted or held: each
-       group has its tick. At most four groups of a source are offered (moreGroups: how many are not). What is not ticked is
+       class and id), and the teacher may tick a group: 'These are about <name>. Print them too.' 068 goes by name, so FAMILY CONTACTS NEVER
+       PRINT UNASKED, counted or held: each group has its tick. At most four groups of a source are offered (moreGroups: how many are not). What is not ticked is
        said: heldCount > 0, and the sheet prints one neutral line under the numbers of what is proved or ticked (alone when nothing is).
-       LIMITS, where 123 or 124 themselves no longer tell two children apart and nobody is asked (068 may still hold the old name, and is asked
-       about): everyday steps lead to the first, a new child typed over the row of one who left:
-         - a row typed over with another child's name after 123 or 124 was brought up to date: the list then holds the new name
-           with the old marks;
-         - 123's 'Update from roster' moves the marks of a child who left to a new one of the same name (068's load does the same with its entries,
-           for every child of the name; those are always asked);
+       THE FIVE (part c) KEEP EVERY RECORD UNDER A NAME. An id stands beside a name in 008, 001 and 033 (idNames), and proves nothing about the
+       records: Roster.trackRenames writes it for whatever name is in the box, with the id of the list's own class or else of the FIRST class that
+       has the name; it stays there when another class is loaded; and when 006 gives the id a new name (a rename, or another child typed over
+       the row) the three tools carry the records to the new name without a question. So an id makes nothing COUNTED: it says 'Matched by
+       name' or not, and it casts doubt. Nothing of the five prints unasked, and paper has only the short form (_shared/snapshot-tools.js).
+       LIMITS, where the tools themselves no longer tell two children apart and nobody is asked here (any store that still has the old name
+       makes the five HELD):
+         - 123, 124 and 068 ask before a record goes to a new name or a new id (AI-499), and 123 and 124 have a way back (AI-501). What the
+           teacher answered there ('the same student: move the marks') is taken as it stands;
+         - between two updates of 123 or 124, a child typed over a row and then given the very name of the row's first child: same id, same name;
+         - 008, 001 and 033 do NOT ask: a row typed over with another child's name, the class loaded there again: the old records then stand under
+           the new name. 001 also puts them in with those the new name had already;
          - a class of 124 loaded from one class of 006 and then typed over with the names of another keeps the first class's ids for the names
            both have;
+         - names of another class typed into a list of his class, when that class is nowhere on this machine;
          - a typed name whose first owner left no trace anywhere.
 
        result = { source, tool, label, href, matchedBy, ambiguous, range, note, summary, columns, rows, total,
                   teacherOnly, ...extra }
-         source     'flags' | 'attendance' | 'missing' | 'contacts'
-         tool       '006' | '123' | '124' | '068'      label  the heading        href  the tool's page file name
+         source     'flags' | 'attendance' | 'missing' | 'contacts' | 'points' | 'passes' | 'reading' | 'awards' | 'fitness'
+         tool       '006' | '123' | '124' | '068' | '008' | '001' | '033' | '042' | '060'      label  the heading        href  the tool's page file name
          matchedBy  'id' | 'name' | null. 'name': something counted hangs on the name alone. null: nothing counted.
-         groups     (123, 124, 068) what the teacher may tick: [{ key, counted, head, n, columns, rows, total }], at most 4. head: how many, under
+         groups     (all but flags) what the teacher may tick: [{ key, counted, head, n, columns, rows, total }], at most 4. head: how many, under
                     which name and class, as stored. counted: true for the contacts the rule counts. Screen only.
          moreGroups how many more there are, that are not offered
          heldCount  (123, 124, 068) how many lists or entries are HELD and not ticked (contacts with include: all that is not ticked). Absent
@@ -132,16 +144,25 @@
          contacts   rows [date, method, reason, outcome], the last 5 in the range, newest first, outcome cut at
                     120 characters (whole characters) plus an ellipsis. followUpsDue (a number, or null
                     when no counted entry carries a follow-up date; not limited by the range).
-         flags      by id only. */
+         flags      by id only.
+         points, passes, reading, awards, fitness (part c)
+                    summary pairs have a third item, 'paper' or 'screen': only the first may print. groups[]: also short (for the closed fold)
+                    and summary; ONE group for all that is counted (key '["his"]', head ''), then one for each held list and name.
+                    heldCount: the groups that are not counted (with include: not ticked). keptFrom: the oldest day still there, when the tool
+                    has dropped older ones (008: 90 filed days, 001: 200, and 300 passes of a day never filed, 042: 600 awards) and the range
+                    starts before it. failed: true when the store could not be read. rows: at most 10.
+                    Never in a result: a pass's destination, the behavior or note of a point, an award's reason, a book title, a conference note.
+                    What has no date is said and never put into a number for a range: 008's points on the board (not filed under a day), 033's
+                    finished books, everything in 060. */
 (function (root) {
   'use strict';
 
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function isIso(s) {
-    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-    var d = new Date(s + 'T00:00:00Z');
-    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+    if (typeof s !== 'string' || s.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    var y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
+    return m >= 1 && m <= 12 && d >= 1 && d <= (m === 2 ? (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 29 : 28) : m === 4 || m === 6 || m === 9 || m === 11 ? 30 : 31);
   }
   function safeRead(ctx, key) { try { return ctx.read(key); } catch (e) { return null; } }
   function localIso(ms) {
@@ -344,8 +365,11 @@
   /* A name in any word order, as 006 itself pairs 'Ek, Tom' with 'Tom Ek' (Roster.tokenKey): used for DOUBT only (who else
      has the name, what is held), never to count a record. */
   function tok(s) {
-    var n = normName(s);
-    return n.replace(/[.,;]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ') || n;
+    var had = during && typeof s === 'string' ? during.tok || (during.tok = Object.create(null)) : null;      // a name stands in thousands of rows: worked out once in a collect() call
+    if (had && s in had) return had[s];
+    var n = normName(s), t = n.replace(/[.,;]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ') || n;
+    if (had) had[s] = t;
+    return t;
   }
   /* who, cleaned: strings only; id '' when there is none. names { normalized: true }: the full and the preferred name */
   function cleanWho(who) {
@@ -430,7 +454,10 @@
       out.push(l);
     }
     function lines(s) { return typeof s.namesText === 'string' ? s.namesText.split('\n') : []; }
-    function each(rows, into) { arr(rows).forEach(function (r) { if (isObj(r) && typeof r.name === 'string') into[r.name] = true; }); }
+    function each(rows, into) { 
+      var list = arr(rows), i, r;      // plain loops: a year of rows for every student
+      for (i = 0; i < list.length; i++) if ((r = list[i]) && typeof r.name === 'string' && into[r.name] !== true) into[r.name] = true;
+    }
     ['points', 'passes'].forEach(function (source) {
       var doc = readDoc(ctx, LISTS[source]), sets = isObj(doc) && isObj(doc.sets) ? doc.sets : {};
       Object.keys(sets).forEach(function (name) {
@@ -765,6 +792,7 @@
     var res = blankResult('contacts', rs), mine = [], any = false, due = 0, byName = false, groups = [], at = Object.create(null), solo = Object.create(null);
     arr(readDoc(ctx, 'pcl_entries_v1')).forEach(function (e, i) {
       if (!isObj(e)) return;
+      if (!entryStudentId(e) && !L.toks[tok(e.student)]) return;      // nothing in common (his names are among the linked)
       var sid = realId(entryStudentId(e)), key = normName(e.student), his = !!w.names[key], dated = !isIso(e.date) || inRange(rg, e.date);
       var counted = his && (sid ? sid === w.id : (own(solo, key) ? solo[key] : (solo[key] = alone(all, w, key))));
       if (!counted && (!dated || !((sid && L.ids[sid]) || L.toks[tok(e.student)]))) return;
@@ -837,13 +865,15 @@
     points: { days: 90, words: 'day', read: function (p, rg, out) {
       arr(p.section.history).forEach(function (h) {
         if (!isObj(h)) return;
-        var iso = pointDay(h), got = null;
+        var iso, got = null;
         arr(h.rows).forEach(function (r) {
-          if (!isObj(r) || !p.raw[r.name] || !(num(r.points) || num(r.pos) || num(r.neg))) return;      // a day with no tap holds a row of zeros
+          if (!r || !p.raw[r.name] || !(num(r.points) || num(r.pos) || num(r.neg))) return;      // a day with no tap holds a row of zeros
           got = got || [0, 0, 0];
           got[0] += num(r.points) || 0; got[1] += num(r.pos) || 0; got[2] += num(r.neg) || 0;
         });
-        if (!got || (iso && !inRange(rg, iso))) return;
+        if (!got) return;
+        iso = pointDay(h);
+        if (iso && !inRange(rg, iso)) return;
         if (!iso && !rg.open) { out.undated++; return; }
         out.n++;
         [0, 1, 2].forEach(function (i) { out.sum[i] += got[i]; });
@@ -854,15 +884,15 @@
       });
     }, total: function (o) {
       var s = o.n ? [pair('Points', o.sum[0], true), pair('Positive', o.sum[1]), pair('Negative', o.sum[2])] : [];
-      if (o.live) s.push(pair('Points not filed under a day', o.sum[3], true));
+      if (o.live) s.push(pair('Points with no date', o.sum[3], true));
       if (o.undated) s.push(pair('Days with no date, not counted', o.undated, true));
       return s;
-    }, short: function (o) { return o.n ? String(o.sum[0]) : o.live ? o.sum[3] + ' not filed under a day' : 'no date'; },
-    head: function (o) { return o.n ? 'Points on ' + pl(o.n, 'day') + (o.live ? ', and some not filed under a day,' : '') : o.live ? 'Points not filed under a day' : 'Points with no date'; } },
+    }, short: function (o) { return o.n ? String(o.sum[0]) : o.live ? o.sum[3] + ' with no date' : 'no date'; },
+    head: function (o) { return o.n ? 'Points on ' + pl(o.n, 'day') + (o.live ? ', and some with no date,' : '') : 'Points with no date'; } },
 
     passes: { days: 200, live: 300, words: 'pass', read: function (p, rg, out) {
       function add(r, day) {
-        if (!isObj(r) || !p.raw[r.name]) return;
+        if (!r || !p.raw[r.name]) return;
         var iso = num(r.outMs) !== null ? localIso(r.outMs) : day, min = num(r.durationMin);
         if (iso && !inRange(rg, iso)) return;
         if (!iso && !rg.open) { out.undated++; return; }
@@ -871,7 +901,7 @@
         out.rows.push([iso, min === null ? '' : String(min), p.label]);
       }
       arr(p.section.log).forEach(function (r) { add(r, ''); });
-      arr(p.section.history).forEach(function (h) { if (isObj(h)) { var day = num(h.dateMs) !== null ? localIso(h.dateMs) : parsed(h.date); arr(h.rows).forEach(function (r) { add(r, day); }); } });
+      arr(p.section.history).forEach(function (h) { if (isObj(h)) arr(h.rows).forEach(function (r) { if (r && p.raw[r.name]) add(r, num(h.dateMs) !== null ? localIso(h.dateMs) : parsed(h.date)); }); });
       arr(p.section.outNow).forEach(function (r) { if (isObj(r) && p.raw[r.name]) out.sum[3]++; });
     }, total: function (o) {
       var s = o.n ? [pair('Hall passes', o.n, true), pair('Minutes in all', o.sum[0], true), pair('Longest', pl(o.sum[1], 'minute'))] : [];
