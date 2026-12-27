@@ -8989,7 +8989,6 @@ tool you are already working on, take it. The ranked rows above point here.
 The site is written in American English. `Tools/board-check/test/american-spelling.test.mjs` (`test:american-spelling`, no browser) scans the built strings of the pages named in its `PAGES`
 (now 114, 128 and 140; add a page's file name to guard it): the visible text of the HTML and every string literal in the page's own and local scripts, never code names, ids, classes, `data-*`,
 CSS, hrefs, comments or keys; an old link or stored value keeps its spelling (its `KEEP` list holds 114's `'travelling'` scene value, listed by file and exact string). `--count` prints the table below.
-**102 is not in `PAGES`:** its sheet has one "centre" ("the centre of Earth's shadow, so it misses the shadow."), left alone because this change touched 128 and 140 only; fix the word and add 102 to the list.
 Repaired here: 128 (meters, kilometers, centered, off-center: the readout, a hint, the walk sheet's number line and its axis label) and 140 (Distance traveled, an axes description).
 **Not repaired: the visible British spellings in all the other tools** (tool number: word count; counted from strings in each page and its own scripts, so a few may be a code string that never shows; the guarded pages left out, 102 counted):
 
@@ -9030,7 +9029,6 @@ Repaired here: 128 (meters, kilometers, centered, off-center: the readout, a hin
 - 087: colour 6
 - 088: practise 1, capitalises 1, capitalise 1, practised 1
 - 090: greyed 1
-- 102: centre 1
 - 103: colour 5
 - 104: fibre 1
 - 106: labelled 1
