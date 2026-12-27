@@ -45,8 +45,10 @@
  *                                            first, and until somebody is there is nothing to press but Cancel.
  *
  * TWO TABS (AI-501): keeper({ read, write }) is one stored document. read() gives what is stored NOW, with the changes made
- * here that could not be stored yet done again on top of it; hold(f) remembers one change, f(doc), and write(doc) forgets
- * them once they are stored. So a press changes only its own mark, whatever another tab has written since. */
+ * here that could not be stored yet done again on top of it; hold(f, what) remembers one change, f(doc), and write(doc)
+ * forgets them once they are stored. So a press changes only its own mark, whatever another tab has written since. f is run
+ * again and again: it may use nothing that a later change alters (a name or a title is copied first). When f returns false,
+ * what it is about is another one by now: it is let go, and lost([what]) says so. Without `what` nobody needs to hear of it. */
 (function (root) {
   'use strict';
 
@@ -198,8 +200,13 @@
   function keeper(q) {
     var wait = [];
     return {
-      read: function () { var d = q.read(); wait.forEach(function (f) { f(d); }); return d; },
-      hold: function (f) { wait.push(f); },
+      read: function () {
+        var d = q.read(), gone = [];
+        wait = wait.filter(function (w) { if (w.f(d) !== false) return true; if (w.what) gone.push(w.what); return false; });
+        if (gone.length && q.lost) q.lost(gone);
+        return d;
+      },
+      hold: function (f, what) { wait.push({ f: f, what: what || '' }); },
       write: function (d) { var ok = q.write(d); if (ok) wait = []; return ok; },
       waiting: function () { return wait.length > 0; }
     };

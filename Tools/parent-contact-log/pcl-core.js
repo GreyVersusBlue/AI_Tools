@@ -277,6 +277,21 @@
   function whatText(p) {
     return [p.contacts ? p.contacts + (p.contacts === 1 ? ' contact' : ' contacts') : '', p.guardian ? 'the guardian note' : ''].filter(Boolean).join(' and ');
   }
+  /* AI-501: what another tab did with the student who is chosen in the form: { from, to, ids, contacts, guardian } when all of
+     `name`'s contacts (and there were some), or the guardian note, are under one other name now; else null. was, now = { entries, guardians } */
+  function movedAway(name, was, now) {
+    var ids = arr(was.entries).filter(function (e) { return e && e.student === name; }).map(function (e) { return e.id; }), to = {};
+    var left = arr(now.entries).filter(function (e) { if (e && ids.indexOf(e.id) !== -1) to[e.student] = true; return e && e.student === name; }).length;
+    var names = Object.keys(to);
+    if (ids.length) return !left && names.length === 1 ? { from: name, to: names[0], ids: ids, contacts: ids.length, guardian: false } : null;
+    var a = was.guardians.byName, b = now.guardians.byName;
+    if (left || !Object.prototype.hasOwnProperty.call(a, name) || Object.prototype.hasOwnProperty.call(b, name)) return null;
+    names = Object.keys(b).filter(function (n) { return !Object.prototype.hasOwnProperty.call(a, n) && JSON.stringify(b[n]) === JSON.stringify(a[name]); });
+    return names.length === 1 ? { from: name, to: names[0], ids: [], contacts: 0, guardian: true } : null;
+  }
+  function movedWords(m) {
+    return m.from + '\u2019s ' + (m.contacts ? (m.contacts === 1 ? 'contact was' : 'contacts were') : 'guardian note was') + ' moved to ' + m.to + ' in another tab.';
+  }
   /* The words for one pair */
   function pairWords(p) {
     var what = whatText(p);
@@ -290,7 +305,7 @@
     isIso: isIso, cleanEntry: cleanEntry, dueFollowUps: dueFollowUps, followState: followState,
     onRoster: onRoster, cleanGuardians: cleanGuardians, setGuardian: setGuardian,
     moveGuardian: moveGuardian, guardianOf: guardianOf,
-    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText
+    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText, movedAway: movedAway, movedWords: movedWords
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ContactCore;
 })(typeof window !== 'undefined' ? window : globalThis);
