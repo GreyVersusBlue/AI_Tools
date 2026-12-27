@@ -148,7 +148,7 @@ const totalsText = page => page.$eval('#totals .big', n => n.textContent);
   await page.evaluate(t => localStorage.setItem('crh_flags_v1', JSON.stringify({ version: 1, flags: { 'p1-2': { absent: t }, 'p1-4': { noCall: true } } })), t);
   await page.click('#allPresentBtn'); await settle(page, 60);
   eq(await totalsText(page), '4 here, 0 absent, 1 not marked yet; hot 0, cold 0, bag 0', 'All present marks everyone except the student flagged absent in Class Roster Hub');
-  ok(/left alone/.test(await status(page)), 'and says so');
+  ok(/^4 marked present\. \S+ \S+ was left: absent today in the Class Roster Hub\.$/.test(await status(page)), 'and says who was left: ' + await status(page));
   eq((await flags(page))['p1-2'], { absent: t }, 'their flag is still there');
   eq((await flags(page))['p1-4'], { noCall: true }, 'a do-not-cold-call flag is never touched');
   // marking that student present clears the flag
