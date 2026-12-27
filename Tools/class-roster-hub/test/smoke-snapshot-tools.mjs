@@ -8,7 +8,6 @@
 //   student, on other dates, when a record changes in another tab, in projector mode; two namesakes; one page with everything ticked and
 //   long names; nothing sticks out at 360 to 1920 px; axe in both themes; nothing stored; and copies of the page in which a rule is broken.
 // Every name is invented. Exits 1 on any failure.
-import fs from 'node:fs';
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
 import { seedWorld } from './_snapshot-seed.mjs';
 
@@ -47,7 +46,8 @@ const pick = async (page, name) => { await page.selectOption('#snapStudent', { l
 const F = '#snapBody .snap-fold input[data-tick]', on = page => page.$$eval('#snapBody input', i => i.filter(x => x.checked).length), tick = async (page, i) => { await page.locator(F).nth(i).click(); await settle(page, 60); };
 const print = async page => { await page.click('#snapPrintBtn'); await settle(page, 80); return page.evaluate(() => window.__s.pop() || null); }, after = async page => { await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await settle(page, 60); };
 const heads = s => (s || []).map(x => x.h), FOUR = ['Attendance', 'Missing work', 'Family contacts'];
-const pages = async page => ((await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+/* One PDF of a sheet: pdf() fires afterprint, which clears the sheet, so a second one would be blank. -> how many pages; 99 when it carries no font (a blank page) */
+const pages = async (page, name) => { const b = await page.pdf({ preferCSSPageSize: true, printBackground: true, ...(SHOTS ? { path: `${SHOTS}/${name}.pdf` } : {}) }), t = b.toString('latin1'); return /\/Font\b/.test(t) ? (t.match(/\/Type\s*\/Page[^s]/g) || []).length : 99; };
 
 /* Everything the teacher does with the fold. Run again on broken copies of the page. */
 async function story(o = {}) {
@@ -70,8 +70,7 @@ async function story(o = {}) {
   s = await print(page); const t = Object.fromEntries((s || []).map(x => [x.h, x.t.replace(/\s+/g, ' ')]));
   ok(/^Points Points 34 Points with no date 3$/.test(t.Points || ''), 'paper, points: ' + t.Points); ok(/^Hall passes Hall passes 6 Minutes in all 42$/.test(t['Hall passes'] || ''), 'paper, hall passes: ' + t['Hall passes']); ok(/Reading entries 3 Minutes in all 60 Books finished, all dates 1/.test(t['Reading log'] || ''), 'paper, reading: ' + t['Reading log']);
   ok(/Award 1.*Award 2.*Award 3 \+2 more$/.test(t.Awards || '') && !/Award 4/.test(t.Awards), 'paper, awards: ' + t.Awards); ok(/Test 1 99.*Test 5 5 \+2 more Results are kept without dates\.$/.test(t['Fitness results'] || ''), 'paper, fitness: ' + t['Fitness results']);
-  if (!o.break) ok(await pages(page) <= 2, 'at most two pages with everything ticked: ' + await pages(page));
-  if (SHOTS && !o.break) await page.pdf({ path: `${SHOTS}/sheet-all-ticked.pdf`, preferCSSPageSize: true, printBackground: true });
+  if (!o.break) eq(await pages(page, 'sheet-all-ticked'), 1, 'one page with everything ticked');
   await after(page); eq(await on(page), 0, 'every tick is off after the print'); await unfold(page);
   // what puts the ticks off
   await tick(page, 0); await pick(page, 'Sam Lee'); ok(await page.evaluate(() => !document.querySelector('.snap-fold').open), 'the next student: the fold is closed'); await pick(page, 'Marco Polo'); eq(await on(page), 0, 'the next student: no tick is left');
@@ -101,8 +100,8 @@ for (const width of [360, 1024, 1280, 1920]) {
   if (SHOTS) await page.locator('#snapshotCard').screenshot({ path: `${SHOTS}/card-long-${width}.png` });
   if (width === 1280) {
     for (const theme of ['light', 'dark']) { await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme); await settle(page, 80); const v = await a11yScan(page); ok(!(v || []).length, `axe, ${theme}: ${JSON.stringify(v).slice(0, 300)}`); }
-    for (let i = 0; i < 5; i++) await tick(page, i); await page.locator('#snapBody input[data-tick="contacts"]').first().click(); await settle(page, 60); await page.click('#snapPrintBtn'); await settle(page, 80); const n = await pages(page); ok(n <= 2, 'the longest sheet, everything ticked: at most two pages: ' + n);
-    ok(await page.evaluate(() => [...document.querySelectorAll('#snapPrintArea *')].every(e => !e.childElementCount ? parseFloat(getComputedStyle(e).fontSize) >= 11.9 : true)), 'nothing on it is under 9 pt'); if (SHOTS) await page.pdf({ path: `${SHOTS}/sheet-longest.pdf`, preferCSSPageSize: true, printBackground: true });
+    for (let i = 0; i < 5; i++) await tick(page, i); await page.locator('#snapBody input[data-tick="contacts"]').first().click(); await settle(page, 60); await page.click('#snapPrintBtn'); await settle(page, 80); ok(await page.evaluate(() => { const l = [...document.querySelectorAll('#snapPrintArea *')].filter(e => !e.childElementCount && e.textContent.trim()); return l.length > 30 && l.every(e => parseFloat(getComputedStyle(e).fontSize) >= 11.9); }), 'nothing on the longest sheet is under 9 pt');
+    const n = await pages(page, 'sheet-longest'); ok(n <= 2, 'the longest sheet, everything ticked: at most two pages: ' + n);
   }
   await page.context().close();
 }

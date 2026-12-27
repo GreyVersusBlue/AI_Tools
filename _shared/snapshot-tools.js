@@ -39,12 +39,14 @@
     mine(results).forEach(function (res) {
       var groups = Array.isArray(res.groups) ? res.groups : [], on = o.ticks && o.ticks[res.source] || {}, warned = false, any = false;
       if (res.failed) { fold.found.push(res.label + ': not readable'); fold.blocks.push({ source: res.source, label: res.label, href: res.href, byName: false, notes: [UNREADABLE], groups: [], after: [] }); return; }
+      if (!groups.length && res.leftNote) { fold.found.push(res.label + ': see the note'); fold.blocks.push({ source: res.source, label: res.label, href: res.href, byName: false, notes: ['Nothing was found under this name for these dates.', res.leftNote], groups: [], after: [] }); return; }
       if (!groups.length) { none.push(res.label); return; }
       var his = groups.filter(function (g) { return g.counted; }), held = groups.length - his.length + (res.moreGroups || 0);
       fold.found.push(res.label + ': ' + his.map(function (g) { return g.short; }).concat(held ? [(held > 1 ? held + ' lists' : '1 list') + ' to check'] : []).join(', '));
       var block = { source: res.source, label: res.label, href: res.href, byName: res.matchedBy === 'name', notes: [], after: [] };
       if (!dated(res)) block.notes.push(NO_DATES);
       if (kept(res, o, V)) block.notes.push(kept(res, o, V));
+      if (res.leftNote) block.notes.push(res.leftNote);
       block.groups = groups.map(function (g) {
         var prints = pairs(g.summary, true).length > 0, is = prints && Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = !g.counted && !warned;
         if (warn) warned = true;

@@ -106,6 +106,15 @@ function suite(src, opt = {}) {
     eq([q.groups.length, q.moreGroups, q.groups[0].head], [4, 3, 'Points on 1 day for Tom Ek under Own, a list of P1'], 'four at most are offered, his own class first, the rest said');
   }
 
+  {     // a name left in the list of his class
+    const NEW = { id: 'idnew', name: 'Thomas Ekman', preferred: '', rosterName: 'P1' }, now = [rec('idnew', 'Thomas Ekman'), rec('idbea', 'Bea Lund')];
+    ['points', 'passes', 'reading', 'fitness'].forEach(s => { const own = s === 'fitness' ? 'P1' : 'G', q = (o, map = { P1: now }) => R[s](ctx({ ...mach(map), ...put(s, s === 'fitness' ? { [o.G[0]]: o.G } : o) }), NEW);      // 060's class is its name
+      eq([q({ G: ['P1', N1, [['Tom Ek', D], ['Bea Lund', E]]] }).leftNote, q({ G: ['P1', N1, [['Tom Ek', D]]] }).heldCount], [`The list ${own} there still has Tom Ek, who is not on the roster.`, 0], s + ': a retyped name is a note for the teacher, not held');
+      eq([q({ G: ['P1', N1, [['Bea Lund', D]]] }).leftNote, q({ G: ['P2', N1, [['Tom Ek', D]]] }).leftNote, q({ G: ['P1', N1.concat('Thomas Ekman'), [['Tom Ek', D]]] }).leftNote, q({ G: ['P1', N1, [['Tom Ek', D]]] }, { P1: now, P2: [other] }).leftNote], ['', '', '', ''], s + ': not for a name with no record, another class, a list he is in, or a child of another class'); });
+    const o = { ...mach({ P1: now }), ...put('points', { G: ['P1', N1, [['Tom Ek', D]]] }) }, f = SV.model(SS.collect(ctx(o), NEW), { audience: 'screen', today: TODAY, name: 'Thomas Ekman' }).fold;
+    eq([f.found, f.blocks[0].notes[1], f.blocks[0].groups], [['Points: see the note'], 'The list G there still has Tom Ek, who is not on the roster.', []], 'the fold carries the note'); ok(!/Tom Ek/.test(JSON.stringify(SV.model(SS.collect(ctx(o, null, { include: { points: { '["his"]': true } } }), NEW), { audience: 'print', today: TODAY }))), 'the sheet never');
+  }
+
   /* ---------- 2. numbers and dates ---------- */
   const one = (s, sec, r, w = TOM, map = { P1 }) => R[s](ctx({ ...mach(map), [KEY[s]]: s === 'reading' ? { P1: sec } : s === 'fitness' ? { v: 2, classes: { P1: sec } } : { sets: { P1: sec } } }, r), w);
   const sum = q => Object.fromEntries(q.summary.map(p => [p[0], p[1]])), paper = q => q.summary.filter(p => p[2] === 'paper').map(p => p[0]);
@@ -236,7 +245,7 @@ function suite(src, opt = {}) {
         Object.entries(tagOf[q.source] || {}).forEach(([t, name0]) => {
           const his = w.truth[q.source + t] === x.k, sh = shown.includes(t);
           if (sh && !his) {
-            const now = nameNow(w, q.source, t), hers = names.some(y => norm(y) === norm(now)), rs = w.get('crh_students_v1', { rosters: {} }).rosters;
+            const now = nameNow(w, q.source, t), hers = names.some(y => norm(y) === norm(now));
             const elsewhere = pairs.some(([i, nm]) => i !== '#' + s.id && nm === words(now)) || places.some(p => p[0] !== n && p[1] === words(now)) || Object.keys(w.get('np_rosters', {})).some(y => y !== n && w.get('np_rosters', {})[y].some(z => words(z) === words(now))) || Object.values(w.get('crh_archived_students', {})).some(l => l.some(z => words(z) === words(now)));
             const moved = q.source !== 'awards' && q.source !== 'fitness' && pairs.some(([i, nm]) => i.replace(/^#(was:|now:|k\d+-)/, '#') === '#' + s.id && !names.some(y => words(y) === nm));
             if (hers && !elsewhere && !moved) seen.limit++; else { wrong++; say('another child\'s record is counted', seed, [q.source, t, name0, now, who, elsewhere, moved]); }
@@ -319,6 +328,7 @@ if (!process.argv.includes('--no-mutants')) {
     ['snap', 'the ids beside the names are not read', "Object.keys(l.ids).forEach(function (id) { add(id, l.ids[id], '', l.cls, 'map'); });", ""],
     ['snap', '060 is not a place', "list('fitness', name, {", "(function () {})('fitness', name, {"],
     ['snap', 'names of removed students are not looked at', "l.names[n] = true; if (!l.toks[tok(n)]) l.toks[tok(n)] = 1;", ""],
+    ['snap', 'a name left behind is silent', "res.leftNote = old.length ?", "res.leftNote = false ?"],
     ['snap', 'held is silent', "else res.heldCount++;", "else if (g.counted) res.heldCount++;"],
     ['snap', 'the sheet prints what is counted', "if (sheet ? i < MAX_GROUPS && ticked(ctx, source, g.key) : g.counted)", "if (g.counted || (sheet && i < MAX_GROUPS && ticked(ctx, source, g.key)))"],
     ['snap', 'points: the board is added to the days', "pair('Points', o.sum[0], true)", "pair('Points', o.sum[0] + o.sum[3], true)"],

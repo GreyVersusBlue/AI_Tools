@@ -124,7 +124,7 @@
                     (an error result): treat it as held.
          included   how many groups were ticked        asked  (068) true when include was given: only such a result may be printed
          ambiguous  heldCount > 0
-         leftNote   (123, 124) the sentence on a name left in the list of the class (the table). Screen only.
+         leftNote   (123, 124; 008, 001, 033, 060) the sentence on a name left in the list of the class (the table). Screen only.
          range      text saying what dates were used ('All dates', 'From 2026-11-27 to 2026-12-25'), or '' for flags
          note       plain sentences that name nobody: NOTHING ('Nothing was found under this name for these dates.'; '' when something is held), the
                     200 days, no assignment entered, a range not understood.
@@ -1034,7 +1034,20 @@
       res.asked = sheet;
       res.moreGroups = Math.max(0, groups.length - MAX_GROUPS);
       res.groups = groups.slice(0, MAX_GROUPS).map(function (g) { return { key: g.key, counted: g.counted, head: g.head, n: g.n, short: g.short, summary: g.summary, columns: g.columns, rows: g.rows, total: g.total }; });
-      res.ambiguous = res.noteTeacherOnly = res.heldCount > 0;
+      /* a list of his class that he is not in has records under a name that is on no roster (retyped in 006's text list, or a child who left) */
+      var L = linked(all, w), old = [], where = '';
+      if (source !== 'awards' && w.rosterName) toolLists(ctx).forEach(function (l) {
+        if (l.source !== source || l.cls !== w.rosterName || Object.keys(l.toks).some(function (t) { return L.toks[t]; })) return;
+        Object.keys(l.names).forEach(function (n) {
+          var t = tok(n), raw = Object.create(null);
+          raw[n] = true;
+          if (all.rows.some(function (x) { return x.at === 'roster' && x.t === t; }) || !read([{ section: l.section, raw: raw, label: '' }]).total.length) return;
+          old.push(plain(n)); where = where || cut(l.name, 40);
+        });
+      });
+      res.leftNote = old.length ? 'The list ' + where + ' there still has ' + some(old, 4) + ', who ' + (old.length > 1 ? 'are' : 'is') + ' not on the roster.' : '';
+      res.ambiguous = res.heldCount > 0;
+      res.noteTeacherOnly = res.ambiguous || res.leftNote !== '';
       if (!groups.length) { res.note = NOTHING; return res; }
       // what the tool no longer keeps: a full store starts at its oldest day
       var oldest = '';
