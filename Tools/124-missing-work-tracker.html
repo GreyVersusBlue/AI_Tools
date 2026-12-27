@@ -323,33 +323,42 @@
     return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   }
   function say(text) { els.msg.textContent = text; offerUndo(null); }
+  /* where it can be seen: that line is folded away with the setup */
+  function tellAny(text) { if (document.getElementById('setup').open) say(text); else { offerUndo(null); els.gridSaid.textContent = text; } }
 
   /* ---------- the document ---------- */
   /* The stored document, as it is now and not as this tab last saw it: another tab may have marked. Changes made here that the
      browser could not store yet are on top of it, and are tried again with the next one. */
-  var writing = false, blocked = false;
+  var blocked = false;
   var file = LeaveAsk.keeper({
     read: function () { return M.clean(Store.get(KEY, { default: null })); },
     write: function (d) {
-      var r;
-      writing = true;
-      try { r = Store.set(KEY, M.clean(d)); } finally { writing = false; }
+      var r = Store.set(KEY, M.clean(d));
       blocked = !!r && !!r.blocked;
       return !r || r.ok !== false || blocked;      // blocked: Store keeps it for as long as the page is open
-    }
+    },
+    lost: function (l) { setTimeout(function () { tellAny('Not kept, because somebody changed the same thing in another tab before it could be saved: ' + l.join('; ') + '. Please look again.'); }, 0); }
   });
   var doc = file.read();
+  /* A class that is gone (removed in another tab) leaves no class chosen, not the first of the others: the next press would be
+     about children the teacher did not choose. `unpicked` until a class is chosen. */
+  var unpicked = false;
+  function reopen(cur) {
+    if (doc.sections[cur]) { doc.current = cur; unpicked = false; }
+    else if (cur || unpicked) { doc.current = ''; unpicked = true; }
+  }
   function fresh() {
     var cur = doc.current;
     doc = file.read();
-    if (doc.sections[cur]) doc.current = cur;
+    reopen(cur);
   }
   function persist() { offerUndo(null); return file.write(doc) && !blocked; }
-  /* One press: f(doc) changes only what the press is about, or returns false when it is not there any more. */
-  function change(f) {
+  /* One press: f(doc) changes only what the press is about, or returns false when it is not there any more. what = the press
+     in words, should it have to wait and then not be possible any more. */
+  function change(f, what) {
     fresh();
     if (f(doc) === false) return false;
-    file.hold(f); persist();
+    file.hold(f, what); persist();
     return true;
   }
   /* The document as it is stored now, before a question. False when changes made here could not be stored yet. */
@@ -373,22 +382,32 @@
     fresh();
     if (undo && JSON.stringify(doc.sections[undo.cls]) !== undo.now) offerUndo(null);
     if (face() !== shown) keepPlace();
-    if (cls && !doc.sections[cls]) say(cls + ' was removed in another tab.');
+    if (cls && !doc.sections[cls]) { document.getElementById('setup').open = true; say(cls + ' was removed in another tab.' + (Object.keys(doc.sections).length ? ' Choose a class.' : '')); }
   }
-  Store.onChange(KEY, function () { if (!writing) seen(); });
+  /* the event itself: through Store.onChange every mark made here was read and parsed once more */
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) seen(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) seen(); });     // back from another page: no events came in
   function find(f) { return Array.prototype.filter.call(document.querySelectorAll('[data-f]'), function (n) { return n.getAttribute('data-f') === f; })[0]; }
   function refocus(f) { var n = find(f); if (n) n.focus({ preventScroll: true }); return !!n; }
+  function nameAt(n) { n = n && n.closest('[data-name]'); return n ? n.getAttribute('data-name') : ''; }
   /* Drawn again under the teacher's hands: the focus stays, and so does what is typed and not entered yet. */
   function keepPlace() {
-    var a = document.activeElement, f = a && a.getAttribute('data-f'), at = null, typed = {};
+    var a = document.activeElement, f = a && a.getAttribute('data-f'), who = nameAt(a), at = null, typed = {}, left = [];
     try { if (f && a.selectionStart != null) at = [a.selectionStart, a.selectionEnd]; } catch (e) { at = null; }
     /* put back to what is stored first: a box with new text that is taken off the page would enter it as it goes */
-    document.querySelectorAll('[data-was]').forEach(function (n) { if (n.value !== n.getAttribute('data-was')) { typed[n.getAttribute('data-f')] = n.value; n.value = n.getAttribute('data-was'); } });
+    document.querySelectorAll('[data-was]').forEach(function (n) { if (n !== dating && n.value !== n.getAttribute('data-was')) { typed[n.getAttribute('data-f')] = { text: n.value, name: nameAt(n) }; n.value = n.getAttribute('data-was'); } });
     renderAll();
-    document.querySelectorAll('[data-was]').forEach(function (n) { var t = typed[n.getAttribute('data-f')]; if (t !== undefined) n.value = t; });
+    /* typed text goes back only into the box of the same assignment: an id is used again. What has no box any more is said. */
+    Object.keys(typed).forEach(function (k) {
+      var n = find(k), t = typed[k];
+      if (!n && k.slice(0, 6) === 'names|' && !sec()) n = els.namesBox;
+      if (n && nameAt(n) === t.name) n.value = t.text;
+      else if (t.name && t.text) left.push(t.text + ' (for ' + t.name + ')');
+    });
+    if (left.length) setTimeout(function () { tellAny('Not entered, because the assignment was changed or removed in another tab: ' + left.join('; ') + '.'); }, 0);
     if (!f || (a.isConnected && a === document.activeElement)) return;
-    if (!refocus(f)) els.gridScroll.focus({ preventScroll: true });
+    /* only to the same child and assignment: an id can be another one's by now, and the space bar marks what has the focus */
+    if (nameAt(find(f)) !== who || !refocus(f)) els.gridScroll.focus({ preventScroll: true });
     else if (at) try { document.activeElement.setSelectionRange(at[0], at[1]); } catch (e) { /* a date box has none */ }
   }
   /* { cls, was, now, sid, name }: the move that Undo takes back, while the class is still what it left */
@@ -404,7 +423,7 @@
   var listed = '';
   function renderSections() {
     var names = Object.keys(doc.sections), opts = names.map(function (n) { return [n, n + ' (' + inClass(doc.sections[n]) + ')']; });
-    if (!names.length) opts.push(['', 'No class yet: add one']);
+    if (!sec()) opts.unshift(['', names.length ? 'Choose a class' : 'No class yet: add one']);
     if (JSON.stringify(opts) !== listed) {      // a list that is open is left alone when nothing in it is new
       listed = JSON.stringify(opts);
       clear(els.sectionSelect);
@@ -412,8 +431,8 @@
     }
     els.sectionSelect.value = doc.current;
     els.sectionSelect.disabled = !names.length;
-    els.removeSectionBtn.disabled = !names.length;
     var s = sec();
+    els.removeSectionBtn.disabled = !s;
     els.useRosterBtn.disabled = els.useNamesBtn.disabled = !s;
     var typed = s ? s.students.filter(function (x) { return !x.kept; }).map(function (x) { return x.name; }).join('\n') : '';
     setBox(els.namesBox, 'names|' + doc.current, typed);
@@ -429,11 +448,11 @@
   els.sectionSelect.addEventListener('change', function () {
     var n = els.sectionSelect.value, ok = change(function (d) { if (!d.sections[n]) return false; d.current = n; });
     renderAll();
-    if (!ok) say(n + ' was removed in another tab.');
+    if (!ok) say(n + ' was removed in another tab.' + (sec() ? '' : ' Choose a class.'));
   });
   function addSectionNow() {
     var name = els.newSection.value, k = null;
-    change(function (d) { k = M.addSection(d, name, ''); return !!k; });
+    change(function (d) { k = M.addSection(d, name, ''); return !!k; }, 'the class ' + str(name));
     if (!k) { say(name.trim() ? 'That is as many classes as this tracker holds (' + M.LIMITS.sections + ').' : 'Type a name for the class first.'); return; }
     els.newSection.value = '';
     renderAll();
@@ -448,7 +467,7 @@
     fresh();
     if (!doc.sections[gone]) { renderAll(); say(gone + ' was removed in another tab.'); return; }
     M.removeSection(doc, gone);
-    if (!saved()) return;
+    if (!saved()) { if (doc.sections[gone]) { doc.current = gone; renderAll(); } return; }
     renderAll();
     say('Removed ' + gone + '.');
   });
@@ -584,13 +603,18 @@
   });
 
   /* ---------- assignments ---------- */
+  /* The date box that is being typed in. A date typed halfway has no value to put back, so the list waits for the teacher to
+     leave the box, as long as its assignment is still there. */
+  var dating = null, late = false;
   function renderAssignments() {
+    var s = sec(), x = dating && document.activeElement === dating && s && M.findAssignment(s, dating.id.slice(3));
+    if (x && dating.getAttribute('data-cls') === doc.current && x.title === nameAt(dating)) { late = true; return; }
+    dating = null; late = false;
     clear(els.aList);
-    var s = sec();
     els.addABtn.disabled = els.newTitle.disabled = els.newDue.disabled = !s;
-    if (!s) { els.aList.appendChild(node('p', 'empty', 'Add a class first.')); els.capNote.textContent = ''; return; }
+    if (!s) { els.aList.appendChild(node('p', 'empty', Object.keys(doc.sections).length ? 'Choose a class first.' : 'Add a class first.')); els.capNote.textContent = ''; return; }
     s.assignments.forEach(function (a, i) {
-      var line = node('div', 'a-line');
+      var line = node('div', 'a-line'); line.setAttribute('data-name', a.title);
       var t = node('div'); var tl = node('label', '', 'Assignment ' + (i + 1)); tl.htmlFor = 'at-' + a.id;
       var ti = node('input'); ti.type = 'text'; ti.id = 'at-' + a.id; ti.maxLength = M.LIMITS.title; setBox(ti, 'title|' + a.id, a.title);
       t.appendChild(tl); t.appendChild(ti);
@@ -600,28 +624,34 @@
       var del = node('button', 'danger small a-del', 'Remove'); del.type = 'button';
       del.setAttribute('aria-label', 'Remove ' + a.title); del.setAttribute('data-f', 'del|' + a.id);
       var cls = doc.current;
-      /* this assignment in the document as stored now: an id is used again once its assignment is gone */
-      function still(d) { var x = d.sections[cls] && M.findAssignment(d.sections[cls], a.id); return !!x && x.title === a.title; }
+      /* this assignment in the document as stored now: an id is used again once its assignment is gone. known = the title it had
+         when the change was made: a.title moves on with every new title, and a change that waits for room is done again later */
+      function still(d, known) { var x = d.sections[cls] && M.findAssignment(d.sections[cls], a.id); return !!x && x.title === known; }
       /* Only the box that was changed: the other may have been changed in another tab. The boxes are drawn again only when
          another tab wrote as well, and then after the focus has moved on. */
       function commit(box) {
-        var title = str(ti.value), due = di.value, was = shown, same = false;
+        var title = str(ti.value), due = di.value, was = shown, same = false, known = a.title;
         if (box === ti && !title) { ti.value = a.title; return; }
+        if (box === di && di.validity.badInput) { if (document.activeElement !== di) di.value = di.getAttribute('data-was'); return; }      // half a date is no date
         box.setAttribute('data-was', box.value);
         if (!change(function (d) {
           same = JSON.stringify(d) === was;
-          return still(d) && M.renameAssignment(d.sections[cls], a.id, box === ti ? title : a.title, box === di ? due : undefined);
-        })) { setTimeout(function () { keepPlace(); say(ELSEWHERE); }, 0); return; }
+          return still(d, known) && M.renameAssignment(d.sections[cls], a.id, box === ti ? title : known, box === di ? due : undefined);
+        }, box === ti ? 'the title ' + title + ' (for ' + known + ')' : 'the due date of ' + known)) { setTimeout(function () { keepPlace(); say(ELSEWHERE); }, 0); return; }
+        a.title = M.findAssignment(doc.sections[cls], a.id).title;
+        line.setAttribute('data-name', a.title);
         if (!same) { setTimeout(keepPlace, 0); return; }
-        a.title = box === ti ? title : a.title;
         del.setAttribute('aria-label', 'Remove ' + a.title);
         renderGrid(); renderList(); shown = face();
       }
       enter(ti, function () { commit(ti); }); enter(di, function () { commit(di); });
+      di.setAttribute('data-cls', cls);
+      di.addEventListener('keydown', function (e) { if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key.slice(0, 5) === 'Arrow') dating = di; });
+      di.addEventListener('blur', function () { if (dating !== di || document.activeElement === di) return; dating = null; if (late) setTimeout(keepPlace, 0); });
       del.addEventListener('click', function () {
         if (!window.confirm('Remove "' + a.title + '" and its marks?')) return;
         fresh();
-        if (!still(doc)) { renderAll(); say(ELSEWHERE); return; }
+        if (!still(doc, a.title)) { renderAll(); say(ELSEWHERE); return; }
         M.removeAssignment(doc.sections[cls], a.id);
         if (!saved()) return;
         renderAll();
@@ -664,6 +694,7 @@
   function offOf(s) { return s ? M.outOf(s, s.rosterName ? students(s.rosterName) : []) : {}; }
   var OFF_WORDS = { off: 'Not on the roster', back: 'On the roster again: press Use this roster' };
   function inClass(s) { var off = offOf(s); return s.students.filter(function (x) { return !off[x.id]; }).length; }
+  function none() { return Object.keys(doc.sections).length ? 'Choose a class.' : 'Add a class to begin.'; }
   function renderGrid() {
     var s = sec();
     clear(els.gridHead); clear(els.gridBody); clear(els.gridFoot);
@@ -672,7 +703,7 @@
     els.gridEmpty.hidden = !!ready;
     document.getElementById('legend').hidden = !ready;
     if (!ready) {
-      els.gridEmpty.textContent = !s ? 'Add a class to begin.' : !s.students.length ? 'Choose or type this class’s students above.' : 'Add the first assignment above.';
+      els.gridEmpty.textContent = !s ? none() : !s.students.length ? 'Choose or type this class’s students above.' : 'Add the first assignment above.';
       return;
     }
     var h0 = node('th', 'stu', 'Student'); h0.scope = 'col';
@@ -688,7 +719,7 @@
     });
     var off = offOf(s);
     s.students.forEach(function (stu, r) {
-      var tr = node('tr'); tr.setAttribute('data-s', stu.id);
+      var tr = node('tr'); tr.setAttribute('data-s', stu.id); tr.setAttribute('data-name', stu.name);
       var th = node('th', 'stu', stu.name); th.scope = 'row';
       if (off[stu.id]) {
         th.appendChild(node('span', 'off', OFF_WORDS[off[stu.id]]));
@@ -704,7 +735,7 @@
       tr.appendChild(th);
       tr.appendChild(node('td', 'tot'));
       s.assignments.forEach(function (a, c) {
-        var td = node('td');
+        var td = node('td'); td.setAttribute('data-name', stu.name + '\n' + a.title);
         var b = node('button', 'cell'); b.type = 'button';
         b.setAttribute('data-r', r); b.setAttribute('data-c', c);
         b.setAttribute('data-sid', stu.id); b.setAttribute('data-aid', a.id); b.setAttribute('data-f', a.id + '|' + stu.id);
@@ -743,13 +774,13 @@
     var sid = b.getAttribute('data-sid'), aid = b.getAttribute('data-aid');
     var stu = s.students.filter(function (x) { return x.id === sid; })[0], a = M.findAssignment(s, aid);
     /* the mark after the one on the cell, which is what the teacher saw and pressed; under the same name and title only */
-    var next = M.nextMark(M.markAt(s, aid, sid)), same = true;
+    var next = M.nextMark(M.markAt(s, aid, sid)), same = true, title = a.title, name = stu.name;
     if (!change(function (d) {
       var x = d.sections[cls], y = x && M.findAssignment(x, aid);
       same = JSON.stringify(d) === was;
-      if (!y || y.title !== a.title || !x.students.some(function (z) { return z.id === sid && z.name === stu.name; })) return false;
+      if (!y || y.title !== title || !x.students.some(function (z) { return z.id === sid && z.name === name; })) return false;
       return M.setCell(x, aid, sid, next);
-    })) { keepPlace(); els.gridSaid.textContent = ELSEWHERE; return; }
+    }, name + ', ' + title + ': ' + WORD[next])) { keepPlace(); els.gridSaid.textContent = ELSEWHERE; return; }
     if (same) { paintCell(b, stu, a); paintTotals(); renderList(); shown = face(); }
     else keepPlace();      // another tab wrote as well: draw all of it
     document.getElementById('gridLive').textContent = cellLabel(stu, a, next);
@@ -783,11 +814,11 @@
       ? c.studentsWithMissing + (c.studentsWithMissing === 1 ? ' student has' : ' students have') + ' missing work: ' + c.missing + ' missing in all' + (els.twoPlus.checked ? ' (showing ' + rows.length + ' with two or more)' : '') + '.'
       : '';
     els.listEmpty.hidden = rows.length > 0;
-    els.listEmpty.textContent = !s ? 'Add a class to begin.' : c.studentsWithMissing ? 'Nobody has two or more missing.' :
+    els.listEmpty.textContent = !s ? none() : c.studentsWithMissing ? 'Nobody has two or more missing.' :
       (s.students.length && s.assignments.length ? 'Nobody is marked Missing. Mark cells M in the Grid and they appear here.' : 'Add students and assignments, then mark cells M in the Grid.');
     var off = offOf(s);
     rows.forEach(function (r) {
-      var li = node('li', 'stu-card');
+      var li = node('li', 'stu-card'); li.setAttribute('data-name', r.name);
       var h = node('h3'); h.appendChild(node('span', '', r.name)); if (off[r.id]) h.firstChild.appendChild(node('span', 'off', OFF_WORDS[off[r.id]])); h.appendChild(node('span', 'n', r.count + ' missing'));
       li.appendChild(h);
       var ul = node('ul');
@@ -826,7 +857,8 @@
   enter(els.teacherName, function () {
     var name = els.teacherName.value;
     change(function (d) { d.teacher = name; });
-    doc = M.clean(doc); setBox(els.teacherName, 'teacher', doc.teacher);
+    var cur = doc.current;
+    doc = M.clean(doc); reopen(cur); setBox(els.teacherName, 'teacher', doc.teacher);
   });
 
   /* ---------- the feed into 068 ---------- */

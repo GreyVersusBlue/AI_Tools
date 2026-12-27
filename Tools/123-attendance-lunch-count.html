@@ -371,16 +371,15 @@
   /* ---------- state ---------- */
   /* The stored document, as it is now and not as this tab last saw it: another tab may have marked. Marks made here that the
      browser could not store yet are on top of it, and are tried again with the next one. */
-  var writing = false, blocked = false;
+  var blocked = false;
   var file = LeaveAsk.keeper({
     read: function () { return C.clean(Store.get(KEY, { default: null, version: 1 })); },
     write: function (d) {
-      var r;
-      writing = true;
-      try { r = Store.set(KEY, d, { version: 1 }); } finally { writing = false; }
+      var r = Store.set(KEY, d, { version: 1 });
       blocked = !!r && !!r.blocked;
       return !r || r.ok !== false || blocked;      // blocked: Store keeps it for as long as the page is open
-    }
+    },
+    lost: function (l) { setTimeout(function () { say('Not kept, because somebody changed the same thing in another tab before it could be saved: ' + l.join('; ') + '. Please look again.'); }, 0); }
   });
   var doc = file.read();
   var iso = localToday();
@@ -388,10 +387,17 @@
   var printMode = 'week';
   var paper = 'letter';
 
+  /* A class that is gone (removed in another tab) leaves no class chosen, not the first of the others: the next press would be
+     about children the teacher did not choose. `unpicked` until a class is chosen. */
+  var unpicked = false;
+  function reopen(cur) {
+    if (doc.sections[cur]) { doc.current = cur; unpicked = false; }
+    else if (cur || unpicked) { doc.current = ''; unpicked = true; }
+  }
   function fresh() {
     var cur = doc.current;
     doc = file.read();
-    if (doc.sections[cur]) doc.current = cur;
+    reopen(cur);
     built = false;   /* a sheet built before this change is stale */
   }
   function save() {
@@ -399,11 +405,12 @@
     offerUndo(null);
     return file.write(doc) && !blocked;
   }
-  /* One press: f(doc) changes only what the press is about, or returns false when it is not there any more. */
-  function change(f) {
+  /* One press: f(doc) changes only what the press is about, or returns false when it is not there any more. what = the press
+     in words, should it have to wait and then not be possible any more. */
+  function change(f, what) {
     fresh();
     if (f(doc) === false) return false;
-    file.hold(f); save();
+    file.hold(f, what); save();
     return true;
   }
   /* The class as it is stored now, before a question. False when marks made here could not be stored yet (they would be lost). */
@@ -423,6 +430,7 @@
   /* { cls, was, now, flag, sid, name }: the move that Undo takes back, while the class is still what it left */
   var undo = null;
   function offerUndo(u) {
+    if (undo && !u && els.status.textContent === undo.text) els.status.textContent = '';      // 'Moved ...' goes with its Undo
     undo = u; els.undoBtn.hidden = !u;
     if (u) els.undoBtn.setAttribute('aria-label', 'Undo: ' + u.name + ' back on the list with all marks');
   }
@@ -506,12 +514,12 @@
     listed = now;
     clear(els.sectionSelect);
     if (!names.length) els.sectionSelect.appendChild(new Option('No classes yet', ''));
+    else if (!sec()) els.sectionSelect.appendChild(new Option('Choose a class', ''));
     names.forEach(function (n) { els.sectionSelect.appendChild(new Option(n + ' (' + inClass(doc.sections[n]) + ')', n)); });
-    els.sectionSelect.value = doc.current && doc.sections[doc.current] ? doc.current : (names[0] || '');
-    if (els.sectionSelect.value) doc.current = els.sectionSelect.value;
+    els.sectionSelect.value = sec() ? doc.current : '';
     var has = !!sec();
     els.syncBtn.disabled = !has; els.removeSectionBtn.disabled = !has;
-    els.sectionSelect.disabled = !has;
+    els.sectionSelect.disabled = !names.length;
   }
 
   /* What is drawn, as text: whether another tab's write changes this view */
@@ -521,7 +529,7 @@
     var s = sec();
     shown = face();
     clear(els.tiles);
-    els.noClass.hidden = !!s;
+    els.noClass.hidden = !!s || Object.keys(doc.sections).length > 0;
     els.allPresentBtn.disabled = !s;
     if (!s) { clear(els.totals); els.totals.appendChild(el('span', 'sub', 'No class chosen yet.')); els.flagHint.textContent = ''; return; }
     var t = totalsOf(s, iso);
@@ -538,6 +546,7 @@
       var li = el('li', 'tile' + (m ? ' st-' + m : ''));
       var b = el('button', 'who');
       b.type = 'button'; b.setAttribute('data-sid', st.id); b.setAttribute('data-f', 'who|' + st.id);
+      li.setAttribute('data-name', st.name);
       var nm = el('span', 'nm', st.name);
       nm.appendChild(el('span', 'word', m ? C.MARK_WORDS[m] : 'Not marked'));
       if (off[st.id]) nm.appendChild(el('span', 'off', OFF_WORDS[off[st.id]]));
@@ -641,6 +650,7 @@
     if (cx.win.length && !cx.list.length) els.patternList.appendChild(el('li', 'sub', 'No one has 3 or more absences or tardies in those days.'));
     cx.list.forEach(function (r) {
       var li = el('li', 'pat'), w = el('div', 'pw');
+      li.setAttribute('data-name', r.name);
       w.appendChild(el('b', '', r.name));
       if (off[r.id]) { w.appendChild(document.createTextNode(' ')); w.appendChild(el('i', 'off', OFF_WORDS[off[r.id]])); }
       w.appendChild(el('span', '', countsText(r) + ': ' + r.dates.map(shortDate).join(', ')));
@@ -695,12 +705,16 @@
   function find(f) { return Array.prototype.filter.call(document.querySelectorAll('[data-f]'), function (n) { return n.getAttribute('data-f') === f; })[0]; }
   function refocus(f) { var b = find(f); if (b) b.focus({ preventScroll: true }); return !!b; }
   /* Drawn again under the teacher's hands: the focus and a choice not used yet stay. */
+  function nameAt(n) { n = n && n.closest('[data-name]'); return n ? n.getAttribute('data-name') : ''; }
   function keepPlace(draw) {
-    var a = document.activeElement, f = a && a.getAttribute('data-f'), how = {};
-    document.querySelectorAll('select[data-f]').forEach(function (n) { how[n.getAttribute('data-f')] = n.value; });
+    var a = document.activeElement, f = a && a.getAttribute('data-f'), who = nameAt(a), how = {};
+    function mark(n) { return n.getAttribute('data-f') + '\n' + nameAt(n); }
+    document.querySelectorAll('select[data-f]').forEach(function (n) { how[mark(n)] = n.value; });
     draw();
-    document.querySelectorAll('select[data-f]').forEach(function (n) { if (how[n.getAttribute('data-f')]) n.value = how[n.getAttribute('data-f')]; });
-    if (f && !refocus(f) && !refocus('who|' + f.split('|').slice(1).join('|'))) els.tabToday.focus({ preventScroll: true });
+    document.querySelectorAll('select[data-f]').forEach(function (n) { if (how[mark(n)]) n.value = how[mark(n)]; });
+    /* only to the same child: an id can be another one's by now, and the next press of the space bar marks who has the focus */
+    function back(x) { return nameAt(find(x)) === who && refocus(x); }
+    if (f && !back(f) && !back('who|' + f.split('|').slice(1).join('|'))) els.tabToday.focus({ preventScroll: true });
   }
 
   /* ---------- another tab ---------- */
@@ -708,24 +722,27 @@
     var cls = doc.current;
     fresh();
     if (undo && JSON.stringify(doc.sections[undo.cls]) !== undo.now) offerUndo(null);
-    if (cls && !doc.sections[cls]) { drawSections(); drawView(); say(cls + ' was removed in another tab.'); return; }
+    if (cls && !doc.sections[cls]) { drawSections(); drawView(); say(cls + ' was removed in another tab.' + pickAgain()); return; }
     drawSections();
     if (face() !== shown) keepPlace(drawView);
   }
-  Store.onChange(KEY, function () { if (!writing) seen(); });
+  function pickAgain() { return Object.keys(doc.sections).length ? ' Choose a class.' : ''; }
+  /* the event itself: through Store.onChange every mark made here was read and parsed once more */
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) seen(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) seen(); });     // back from another page: no events came in
 
   /* ---------- actions ---------- */
   var ELSEWHERE = 'Something changed in another tab, so nothing was marked. Please look again.';
   /* The student of a tile in the class as stored now: the id under the name on the tile, or null. */
-  function still(d, cls, st) {
+  function still(d, cls, st) {      // st = { id, name }, copied
     return d.sections[cls] && d.sections[cls].students.filter(function (x) { return x.id === st.id && x.name === st.name; })[0] || null;
   }
   function redraw() { drawSections(); keepPlace(drawView); }
   /* The mark is the one after the mark on the tile, which is what the teacher saw and pressed. */
   function tap(st, m) {
     var cls = doc.current, day = iso;
-    if (!change(function (d) { if (!still(d, cls, st)) return false; C.setMark(d.sections[cls], day, st.id, m); })) { redraw(); say(ELSEWHERE); return; }
+    st = { id: st.id, name: st.name };
+    if (!change(function (d) { if (!still(d, cls, st)) return false; C.setMark(d.sections[cls], day, st.id, m); }, st.name + ', ' + (m ? C.MARK_WORDS[m] : 'not marked') + ' on ' + shortDate(day))) { redraw(); say(ELSEWHERE); return; }
     var note = '';
     if (iso === localToday()) note = writeFlag(sec(), st, m === 'A' || m === 'E');
     drawToday(); refocus('who|' + st.id);
@@ -734,27 +751,30 @@
   }
   function lunch(st, choice) {
     var cls = doc.current, day = iso;
+    st = { id: st.id, name: st.name };
     if (!change(function (d) {
       var m = still(d, cls, st) ? C.markOf(d.sections[cls], day, st.id) : 'A';
       if (m === 'A' || m === 'E') return false;
       C.setLunch(d.sections[cls], day, st.id, choice);
-    })) { redraw(); say(ELSEWHERE); return; }
+    }, 'the lunch of ' + st.name + ' on ' + shortDate(day))) { redraw(); say(ELSEWHERE); return; }
     drawToday();
     if (els.status.textContent === ELSEWHERE) say('');
     if (!choice || !refocus(choice + '|' + st.id)) refocus('who|' + st.id);
   }
   els.allPresentBtn.addEventListener('click', function () {
     if (!sec()) return;
-    var cls = doc.current, day = iso, today = iso === localToday(), n = null, left = [];
+    var cls = doc.current, day = iso, today = iso === localToday(), mine = null, n = 0, left = [];
     if (!change(function (d) {
       var s = d.sections[cls];
       if (!s) return false;
+      /* done again, on top of what another tab stored: the same students */
+      if (mine) { C.markAllPresent(s, day, s.students.filter(function (x) { return mine[x.id] !== x.name; }).map(function (x) { return x.id; })); return; }
       var off = offOf(s), skip = today ? s.students.filter(function (st) { return !off[st.id] && flaggedToday(s, st); }) : [];
       var done = C.markAllPresent(s, day, skip.map(function (st) { return st.id; }).concat(Object.keys(off)));
-      if (n !== null) return;      // done again, on top of what another tab stored
-      n = done.length;
+      n = done.length; mine = {};
+      s.students.forEach(function (x) { if (done.indexOf(x.id) !== -1) mine[x.id] = x.name; });
       left = skip.filter(function (st) { return !C.markOf(s, day, st.id); }).map(function (st) { return st.name; });
-    })) { redraw(); say(ELSEWHERE); return; }
+    }, 'All present on ' + shortDate(day))) { redraw(); say(ELSEWHERE); return; }
     keepPlace(drawToday);
     say(n + ' marked present.' + (left.length ? ' ' + names(left) + (left.length === 1 ? ' was' : ' were') + ' left: absent today in the Class Roster Hub.' : ''));
   });
@@ -768,8 +788,11 @@
     var s = C.blankSection(name);
     C.syncStudents(s, rosterStudents(name), null, localToday());
     if (!s.students.length) { say('That roster has no students.'); return; }
+    var before = doc.current;
     doc.sections[name] = s; doc.current = name;
-    var ok = saved(); drawSections(); drawView();
+    var ok = saved();
+    if (!doc.sections[name]) reopen(before);      // refused: back to the class that was open
+    drawSections(); drawView();
     if (ok) say(name + ' added with ' + plural(s.students.length, 'student', 'students') + '.');
   });
   /* AI-499: no mark goes, or goes to another name, without an answer (leave-ask.js). The question is about the class and
@@ -867,7 +890,7 @@
       fresh();      // as every later look at the store will read it
       drawSections(); drawView();
       say(words(a.to, a.other).done);
-      offerUndo({ cls: cls, was: was, now: JSON.stringify(doc.sections[cls]), flag: flag, sid: sid, name: st.name });
+      offerUndo({ text: els.status.textContent, cls: cls, was: was, now: JSON.stringify(doc.sections[cls]), flag: flag, sid: sid, name: st.name });
       els.undoBtn.focus();
     });
   }
@@ -897,12 +920,12 @@
     var away = absentToday(doc.sections[cls]);
     delete doc.sections[cls];
     doc.current = Object.keys(doc.sections)[0] || '';
-    if (!saved()) return;
+    if (!saved()) { if (doc.sections[cls]) { doc.current = cls; drawSections(); drawView(); } return; }
     clearFlagsFor(away);
     drawSections(); drawView(); say('Class removed.');
   });
   function pickClass(n) {
-    if (!change(function (d) { if (!d.sections[n]) return false; d.current = n; })) { drawSections(); say(n + ' was removed in another tab.'); }
+    if (!change(function (d) { if (!d.sections[n]) return false; d.current = n; })) { drawSections(); say(n + ' was removed in another tab.' + pickAgain()); }
     drawView();
   }
   els.sectionSelect.addEventListener('change', function () { pickClass(els.sectionSelect.value); });
@@ -981,7 +1004,7 @@
   /* ---------- WG02: "While you were out" make-up slips ---------- */
   var DUE_AUTO = true;   /* the Due back on box follows the chosen day until the teacher edits it */
   function dueDefault() { return C.nextWeekday(iso) || ''; }
-  function syncDue() { if (DUE_AUTO) els.makeupDue.value = dueDefault(); }
+  function syncDue() { if (DUE_AUTO && document.activeElement !== els.makeupDue) els.makeupDue.value = dueDefault(); }
   function readPlan(s) {
     return TodayPlan.read({
       read: function (k) { return Store.get(k, { default: null }); },
@@ -1072,17 +1095,24 @@
   function normName(n) { return String(n || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 
   /* ---------- WG05: one student's absence and tardy summary ---------- */
+  var summaryOf = '';      // the class the list was drawn for
   function drawStudentOpts() {
     var s = sec();
     els.studentOpts.hidden = printMode !== 'student';
     if (printMode !== 'student') return;
-    var keep = els.summaryStudent.value;
+    /* AI-501: the page is about the student who was chosen. When that one is not here any more, or the id is another child's by
+       now, nobody is chosen, rather than the first name: the page would go home about another child. */
+    var at = els.summaryStudent.selectedIndex, was = at === -1 ? null : els.summaryStudent.options[at], keep = was ? was.value : '';
+    var same = summaryOf === doc.current && !!was;
+    var here = same && s && s.students.some(function (x) { return x.id === keep && x.name === was.getAttribute('data-name'); });
     clear(els.summaryStudent);
+    summaryOf = s ? doc.current : '';
     if (!s) return;
+    if (same && !here) els.summaryStudent.appendChild(new Option('Choose a student', ''));
     var off = offOf(s);
     s.students.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
-      .forEach(function (st) { els.summaryStudent.appendChild(new Option(st.name + (off[st.id] ? ' (not on the roster)' : ''), st.id)); });
-    if (keep && s.students.some(function (x) { return x.id === keep; })) els.summaryStudent.value = keep;
+      .forEach(function (st) { var o = new Option(st.name + (off[st.id] ? ' (not on the roster)' : ''), st.id); o.setAttribute('data-name', st.name); els.summaryStudent.appendChild(o); });
+    if (same) els.summaryStudent.value = here ? keep : '';
   }
   function studentPage(s) {
     var st = s.students.filter(function (x) { return x.id === els.summaryStudent.value; })[0];

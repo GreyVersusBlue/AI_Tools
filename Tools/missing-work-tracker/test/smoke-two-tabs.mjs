@@ -5,12 +5,14 @@
 // Tab A marks Ada; tab B, opened before that, marks Kai; Ada's mark was gone, because B wrote the class it had read. Now a
 // press starts from what is stored and changes only its own mark, and an open tab shows what the other one wrote, without
 // losing the focus, a question that stands or typed text. `deaf` = a tab that gets no storage event at all (the worst case).
+// Fix pass 1: what is half written stays with its student while the other tab changes the lists ('half written ...'), and what
+// is entered while the browser refuses to write is stored in the end or refused at once ('storage full ...').
 // Then random terms with two tabs, "keep apart", "Same student as..." and Undo, against a ledger kept here by hand:
 // SEEDS=<n> [FIRST=<n>] for more of them. ONLY=<part of a label> runs one block. Invented children only.
-import { serve, launch, settle } from '../../board-check/harness.mjs';
+import { serve, launch, settle, a11yScan } from '../../board-check/harness.mjs';
 import { teacher, day } from './_teacher.mjs';
 
-const PORT = +process.env.PORT || 11691, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '';
+const PORT = +process.env.PORT || 11691, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '', SHOTS = process.env.SHOTS || '';
 let passed = 0, failed = 0;
 const ok = (c, label) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + label); return false; };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
@@ -94,6 +96,130 @@ await block('068', async T => {
     const row = (g, x) => g.locator('#entryRows tr', { hasText: x }); await row(q, 'first').locator('[data-edit]').click(); await row(p, 'first').locator('[data-delete]').click(); await settle(q, 40); await q.fill('#entryOutcome', 'first, again'); await q.click('#logEntryBtn'); await settle(q, 40); eq([Object.keys(await T.entries()), /deleted in another tab/.test(await q.innerText('#toast')), await q.inputValue('#entryOutcome')], [['from A', 'half typed'], true, 'first, again'], at + 'an edit of a contact that is gone does not bring it back, says so and keeps the text');
   }
   await B.close();
+});
+
+/* ---- AI-501 fix pass 1: a form that is half written, and changes that had to wait for room ---- */
+/* the browser refuses every write of these keys in this tab, until it is told otherwise */
+const refuse = (g, on) => g.evaluate(on => { if (!window.__real) { window.__real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && /^(alc|mwt|pcl)_/.test(k)) throw new DOMException('full', 'QuotaExceededError'); return window.__real.call(this, k, v); }; } window.__full = on; }, on);
+const NOBODY = /another tab|elsewhere/;
+
+await block('half written 068', async T => {
+  const p = T.page, form = () => p.evaluate(() => { const s = document.getElementById('entryStudent'); return [s.value, s.selectedIndex === -1 ? '' : s.options[s.selectedIndex].textContent, document.getElementById('formSaid')?.textContent || '']; });
+  await T.newClass('P1', ['Kai Oduya', 'Zoe Ek']); await T.newClass('P2', ['Ada Byron', 'Cy Dunn']); await T.load068('P1'); await T.log068('Zoe Ek', 'old'); const B = await T.tab(), q = B.page;
+  const again = async () => { await B.load068('P1'); await T.go(F[68]); };
+  // chosen by hand and typed; only chosen; only typed (the name the list opened on)
+  for (const [how, start] of [['chosen and typed', async () => { await p.selectOption('#entryStudent', 'Kai Oduya'); await p.fill('#entryOutcome', 'x'); }], ['chosen', () => p.selectOption('#entryStudent', 'Kai Oduya')], ['typed', () => p.fill('#entryOutcome', 'x')], ['a reason', () => p.selectOption('#entryReason', 'Behavior')], ['a date', () => p.fill('#entryDate', day(3))]]) {
+    await again(); await start(); await B.load068('P2'); await settle(p, 60); eq(await form(), ['Kai Oduya', 'Kai Oduya (not on this list)', 'Kai Oduya is not on this list. The contact is stored under this name.'], how + ': another tab loads and saves P2, the name stays');
+    await p.fill('#entryOutcome', how); await p.click('#logEntryBtn'); await settle(p, 40); eq((await T.entries())[how], 'Kai Oduya', '... and the contact is stored under it');
+    await p.fill('#entryOutcome', how + ' 2'); await p.click('#logEntryBtn'); await settle(p, 40); eq((await T.entries())[how + ' 2'], 'Kai Oduya', '... and so is the next one for the same student');
+  }
+  // nothing begun, nobody chosen: the first name of the list, as when the page opens
+  await again(); await B.load068('P2'); await settle(p, 60); eq((await form())[0], 'Ada Byron', 'nothing begun: the list opens on its first name');
+  await again(); await p.focus('#entryOutcome'); await B.load068('P2'); await settle(p, 60); eq((await form())[0], 'Kai Oduya', 'the caret is in the form already: the name stays');
+  // the list was empty when the text was typed; a list that is empty now
+  await p.evaluate(() => localStorage.removeItem('pcl_roster_v1')); await T.go(F[68]); await p.fill('#entryOutcome', 'no list yet'); await B.load068('P2'); await settle(p, 60); eq((await form())[0], '', 'typed before there was a list: nobody is picked'); const n = Object.keys(await T.entries()).length; await p.click('#logEntryBtn'); await settle(p, 40); eq(Object.keys(await T.entries()).length, n, '... and nothing is logged until somebody is');
+  await again(); await p.selectOption('#entryStudent', 'Kai Oduya'); await q.fill('#rosterInput', ''); await q.click('#saveRosterBtn'); await settle(p, 60); eq((await form())[1], 'Kai Oduya (not on this list)', 'an empty list: the name stays');
+  // this tab: the button that saves the list, with a contact begun and without one
+  await again(); await p.selectOption('#entryStudent', 'Kai Oduya'); await p.fill('#entryOutcome', 'mine'); await T.load068('P2'); eq((await form())[0], 'Kai Oduya', 'the same tab, begun: the name stays'); await p.click('#logEntryBtn'); await settle(p, 40); eq((await T.entries()).mine, 'Kai Oduya', '... and the contact is stored under it'); await T.load068('P1'); await T.load068('P2'); eq((await form())[0], 'Ada Byron', 'the same tab, nothing begun: the first name');
+
+  // moved to a new name in another tab
+  await again(); await T.log068('Kai Oduya', 'before'); await T.rowRename('P1', 'Kai Oduya', 'Kai Odu'); await T.go(F[68]); await p.selectOption('#entryStudent', 'Kai Oduya'); await p.fill('#entryOutcome', 'during');
+  await B.load068('P1', false); await B.pair068('Kai Oduya', 'same'); await settle(p, 80); eq(await form(), ['Kai Oduya', 'Kai Oduya (not on this list)', 'Kai Oduya’s contacts were moved to Kai Odu in another tab.'], 'moved in another tab: the name stays, and a line says so');
+  if (SHOTS) for (const w of [1280, 360]) { await p.setViewportSize({ width: w, height: 900 }); await p.locator('#logForm').scrollIntoViewIfNeeded(); await p.locator('#logForm').screenshot({ path: `${SHOTS}/068-off-list-${w}.png` }); }
+  for (const w of [360, 1280]) { await p.setViewportSize({ width: w, height: 900 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), w + ': no sideways scroll'); }
+  eq((await a11yScan(p, { include: '#logForm' })).map(v => v.id), [], 'axe'); await p.click('#logEntryBtn'); await settle(p, 40); const e = await T.entries(); eq([e.before, e.during], ['Kai Odu', 'Kai Oduya'], '... and Log stores it under exactly that name');
+  await p.selectOption('#entryStudent', 'Kai Odu'); eq(await form(), ['Kai Odu', 'Kai Odu', ''], 'another name chosen: the line goes');
+  // ... and undone there
+  await p.evaluate(() => { const l = JSON.parse(localStorage.getItem('pcl_entries_v1')).filter(x => x.outcome !== 'during'); localStorage.setItem('pcl_entries_v1', JSON.stringify(l)); }); await T.rowRename('P1', 'Kai Odu', 'Kay Odu'); await T.go(F[68]); await p.selectOption('#entryStudent', 'Kai Odu'); await B.load068('P1', false); await B.pair068('Kai Odu', 'same'); await settle(p, 60); ok(/moved to Kay Odu in another tab/.test((await form())[2]), 'moved again'); await q.click('#leftUndo'); await settle(p, 80); eq(await form(), ['Kai Odu', 'Kai Odu', ''], 'undone there: the name is on the list and the line is gone');
+  // moved, and undone, in this tab: the half-written contact goes along both times
+  await T.go(F[68]); await p.selectOption('#entryStudent', 'Kai Odu'); await p.fill('#entryOutcome', 'here'); await T.pair068('Kai Odu', 'same'); eq((await form())[0], 'Kay Odu', 'moved in this tab: the form goes along'); await p.click('#leftUndo'); await settle(p, 40); eq((await form()).slice(0, 2), ['Kai Odu', 'Kai Odu'], '... and back with Undo');
+  await p.click('#entryRows [data-delete]'); await settle(p, 40);
+
+  // an edit is about one contact: it stays with its student, or goes where the contact went
+  await p.evaluate(k => k.forEach(x => localStorage.removeItem(x)), ['pcl_roster_v1', 'pcl_entries_v1', 'pcl_idnames_v1']); await T.rowRename('P1', 'Kay Odu', 'Kai Oduya'); await T.load068('P1'); await T.log068('Kai Oduya', 'one'); const edit = () => p.locator('#entryRows tr', { hasText: 'one' }).locator('[data-edit]').click();
+  await edit(); await B.go(F[68]); await B.load068('P2'); await settle(p, 60); eq((await form())[0], 'Kai Oduya', 'Edit, and another class in the other tab: still this student'); await p.fill('#entryOutcome', 'one b'); await p.click('#logEntryBtn'); await settle(p, 40); eq(await T.entries(), { 'one b': 'Kai Oduya' }, '... and saved so');
+  for (const deaf of [false, true]) {
+    await T.load068('P1'); await T.rowRename('P1', deaf ? 'Kai Odu' : 'Kai Oduya', deaf ? 'Kay Odu' : 'Kai Odu'); const to = deaf ? 'Kay Odu' : 'Kai Odu'; await T.go(F[68]); await T.deaf(deaf); await T.go(F[68]); await edit(); await B.load068('P1', false); await q.locator('#leftNote [data-pair="same"]').first().click(); await settle(p, 60);
+    if (!deaf) eq([(await form())[0], /moved to Kai Odu in another tab/.test((await form())[2])], ['Kai Odu', true], 'Edit, and the contact moved in the other tab: the edit is about its new name, and says so'); await p.fill('#entryOutcome', deaf ? 'one d' : 'one c'); await p.click('#logEntryBtn'); await settle(p, 40); eq(await T.entries(), { [deaf ? 'one d' : 'one c']: to }, (deaf ? 'no event: ' : '') + 'an edit in which no student was chosen does not take the contact back to the old name');
+  }
+  await T.deaf(false); await T.go(F[68]);
+
+  // everything else that is drawn again: the guardian boxes, the filters, the list of names
+  await p.evaluate(k => k.forEach(x => localStorage.removeItem(x)), ['pcl_roster_v1', 'pcl_entries_v1', 'pcl_idnames_v1', 'pcl_guardians_v1']); await T.rowRename('P1', 'Kay Odu', 'Kai Oduya'); await T.load068('P1'); await T.log068('Zoe Ek', 'z'); await T.go(F[68]);
+  const G = '[data-guardian-for="Kai Oduya"]'; await p.click(G + ' summary'); await p.focus(G + ' [data-g-name]'); await p.keyboard.type('Mr. Od'); await p.evaluate(() => { document.getElementById('rosterSort').value = 'fewest'; document.getElementById('filterStudent').value = 'zoe'; document.getElementById('filterMethod').value = 'Phone call'; document.getElementById('filterReason').value = 'Attendance'; document.getElementById('filterClass').value = 'P1'; document.getElementById('filterFrom').value = '2026-01-02'; document.getElementById('filterTo').value = '2027-01-02'; document.getElementById('rosterInput').value = 'Half a na'; });
+  const others = () => p.evaluate(() => ['rosterSort', 'filterStudent', 'filterMethod', 'filterReason', 'filterClass', 'filterFrom', 'filterTo', 'rosterInput'].map(i => document.getElementById(i).value)), was = await others(); await B.load068('P2'); await settle(p, 80);
+  eq([await others(), await p.evaluate(() => document.activeElement.value), await p.innerText(G + ' >> xpath=.. >> css=span >> nth=0').catch(() => '')], [was, 'Mr. Od', 'Kai Oduya (not on this list)'], 'the guardian who is being typed for a student who is off the list now, the filters, the sorting and the names stay'); await p.keyboard.type('uya'); await p.click('#entryOutcome'); await settle(p, 40);
+  eq((await T.read('pcl_guardians_v1')).byName, { 'Kai Oduya': { guardian: 'Mr. Oduya', prefer: '' } }, '... and the guardian is stored under that student'); await B.log068('Ada Byron', 'more'); await settle(p, 60); eq(await p.locator(G).count(), 0, '... whose row then goes');
+  await B.close();
+});
+
+await block('half written 123', async T => {
+  const p = T.page; await T.newClass('P1', ['Ada Byron', 'Kai Oduya', 'Zoe Ek']); await T.newClass('P2', ['Bea Cole', 'Cy Dunn']); await T.add123('P1'); await p.selectOption('#rosterSelect', 'P2'); await p.click('#addSectionBtn'); await T.mark123('P1', 'Kai Oduya', 0, 1); const B = await T.tab(), q = B.page; await B.go(F[123]);
+  const tile = (g, n) => g.locator('.tile', { hasText: n }).locator('.who');
+  // the student of the summary: gone, and another child under the same id
+  await p.click('#tabPrint'); await p.check('#modeStudent'); await p.selectOption('#summaryStudent', { label: 'Kai Oduya' }); await tile(q, 'Ada Byron').click(); await settle(p, 60); eq(await p.evaluate(() => document.getElementById('summaryStudent').selectedOptions[0].textContent), 'Kai Oduya', 'a mark in the other tab: the summary is still about Kai');
+  await T.tab().then(async H => { await H.rowRename('P1', 'Kai Oduya', 'Nia Cole'); await H.close(); }); await B.sync123('P1'); await settle(p, 80); eq(await p.evaluate(() => [document.getElementById('summaryStudent').value, document.getElementById('summaryStudent').selectedOptions[0].textContent]), ['', 'Choose a student'], "Kai's row is Nia's now: nobody is chosen, not Nia and not the first name"); await p.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; }); await p.click('#printBtn'); eq([await p.evaluate(() => window.__printed), await p.innerText('#status')], [0, 'Pick a student first.'], '... and nothing is printed');
+  // the space bar marks who has the focus
+  await T.go(F[123]); await B.go(F[123]); await tile(p, 'Nia Cole').focus(); const was = JSON.stringify((await T.read('alc_v1')).sections.P1.days); await T.tab().then(async H => { await H.rowRename('P1', 'Nia Cole', 'Mia Vale'); await H.close(); }); await tile(q, 'Nia Cole').click(); await B.sync123('P1'); await tile(q, 'Nia Cole').click(); await settle(p, 60); const s0 = JSON.stringify((await T.read('alc_v1')).sections.P1.days); await p.keyboard.press('Space'); await settle(p, 40); eq(JSON.stringify((await T.read('alc_v1')).sections.P1.days), s0, "the focus was on Nia's tile, whose id is Mia's now: the space bar marks nobody"); void was;
+  // the class that is open is removed in the other tab
+  await T.go(F[123]); await p.selectOption('#sectionSelect', 'P1'); await p.fill('#dateInput', day(2)); await p.dispatchEvent('#dateInput', 'change'); await tile(q, 'Zoe Ek').click(); await settle(p, 60); eq(await p.inputValue('#dateInput'), day(2), 'the day stays'); await B.go(F[123]); await q.selectOption('#sectionSelect', 'P1'); await q.click('#removeSectionBtn'); await settle(p, 60);
+  eq([await p.inputValue('#sectionSelect'), await p.locator('.tile').count(), await p.isDisabled('#allPresentBtn'), await p.innerText('#status')], ['', 0, true, 'P1 was removed in another tab. Choose a class.'], 'the open class is removed elsewhere: no other class is opened in its place'); await tile(q, 'Bea Cole').click(); await settle(p, 40); eq([await p.inputValue('#sectionSelect'), await p.locator('.tile').count()], ['', 0], '... nor with the next event'); await p.selectOption('#sectionSelect', 'P2'); eq(await p.locator('.tile').count(), 2, '... until one is chosen');
+  await B.close();
+});
+
+await block('half written 124', async T => {
+  const p = T.page, box = k => p.locator(`[data-f="${k}"]`); await T.newClass('P1', ['Ada Byron', 'Kai Oduya', 'Zoe Ek']); await T.newClass('P2', ['Bea Cole']); await T.add124('P2'); await T.use124('P2', 'P2'); await T.add124('P1'); await T.use124('P1', 'P1'); await T.mark124('P1', 'Ada Byron', 'Essay'); await T.mark124('P1', 'Ada Byron', 'Quiz'); const B = await T.tab(), q = B.page; await B.open124(); await q.selectOption('#sectionSelect', 'P1');
+  // what is typed and not entered: the names, a title, the new assignment, the class, the teacher, the feed
+  await p.fill('#namesBox', 'Ada Byron\nHalf Ty'); await p.fill('#newSection', 'Per'); await p.fill('#newTitle', 'Map'); await p.fill('#newDue', '2026-12-30'); await p.selectOption('#rosterSelect', 'P2'); await p.evaluate(() => { document.getElementById('teacherName').value = 'Ms. V'; document.getElementById('feedMethod').value = 'Phone call'; document.getElementById('feedInitials').value = 'MV'; document.getElementById('sortSel').value = 'name'; document.getElementById('twoPlus').checked = true; });
+  const all = () => p.evaluate(() => ['namesBox', 'newSection', 'newTitle', 'newDue', 'rosterSelect', 'teacherName', 'feedMethod', 'feedInitials', 'sortSel', 'twoPlus'].map(i => { const e = document.getElementById(i); return e.type === 'checkbox' ? e.checked : e.value; })), was = await all(); await B.mark124('P1', 'Kai Oduya', 'Essay'); await settle(p, 60); eq(await all(), was, 'everything typed or chosen stays when the other tab marks');
+  // a due date typed by hand, half of it before the other tab writes
+  await box('due|a1').focus(); await p.keyboard.type('1231'); await B.mark124('P1', 'Zoe Ek', 'Essay'); await settle(p, 60); await p.keyboard.type('2026'); await p.keyboard.press('Tab'); await settle(p, 60); eq((await T.read('mwt_v1')).sections.P1.assignments[0].due, '2026-12-31', 'a due date typed around a mark of the other tab'); eq(await p.evaluate(() => [...document.querySelectorAll('#gridBody tr')].map(t => t.querySelector('.cell').textContent).join('')), 'MMM', '... whose mark is shown');
+  await box('due|a1').focus(); await p.keyboard.press('Backspace'); await p.click('#newTitle'); await settle(p, 40); eq([(await T.read('mwt_v1')).sections.P1.assignments[0].due, await box('due|a1').inputValue()], ['2026-12-31', '2026-12-31'], 'half a date left behind: the one that is stored stays');
+  // a title typed for an assignment whose id is another one's by now
+  await box('title|a2').focus(); await p.keyboard.press('End'); await p.keyboard.type(' on whales'); await q.click('[aria-label="Remove Quiz"]'); await q.fill('#newTitle', 'Lab'); await q.click('#addABtn'); await settle(p, 80); eq([await box('title|a2').inputValue(), await p.innerText('#msg')], ['Lab', 'Not entered, because the assignment was changed or removed in another tab: Quiz on whales (for Quiz).'], 'the title typed for Quiz does not go into the box of Lab, which has its id now'); await p.click('#newTitle'); await settle(p, 40); eq((await T.read('mwt_v1')).sections.P1.assignments.map(a => a.title), ['Essay', 'Lab'], '... nor into the store');
+  // the space bar marks the cell that has the focus
+  await p.locator('.cell[data-aid="a2"]').first().focus(); await q.click('[aria-label="Remove Lab"]'); await q.fill('#newTitle', 'Map'); await q.click('#addABtn'); await settle(p, 80); await p.keyboard.press('Space'); await settle(p, 40); eq((await T.read('mwt_v1')).sections.P1.cells.a2, undefined, 'the focus was under Lab, whose id is Map now: the space bar marks nothing');
+  // the open class is removed elsewhere
+  await p.fill('#namesBox', 'Typed for P1'); await p.fill('#newTitle', 'For P1'); await q.click('#removeSectionBtn'); await settle(p, 80); eq([await p.inputValue('#sectionSelect'), await p.isDisabled('#addABtn'), await p.isDisabled('#useNamesBtn'), await p.inputValue('#namesBox'), await p.inputValue('#newTitle'), await p.innerText('#msg'), await p.innerText('#gridEmpty')], ['', true, true, 'Typed for P1', 'For P1', 'P1 was removed in another tab. Choose a class.', 'Choose a class.'], 'the open class is removed elsewhere: no other class is opened in its place, and the typed text is still there');
+  await p.fill('#teacherName', 'Ms. Vale').catch(() => {}); await B.mark124('P2', 'Bea Cole', 'Zoo'); await settle(p, 60); eq(await p.inputValue('#sectionSelect'), '', '... nor with the next event'); await p.selectOption('#sectionSelect', 'P2'); eq(await p.locator('#gridBody tr').count(), 1, '... until one is chosen'); await B.close();
+});
+
+/* Every change that is held while the browser refuses to write: entered with writes refused, two more presses, writes allowed,
+   one press: all of it is stored, or it was refused at once. Nobody else is there, so no message may blame another tab. */
+await block('storage full 124', async T => {
+  const p = T.page, said = []; await T.newClass('P1', ['Ada Byron', 'Kai Oduya', 'Zoe Ek']); const S = async () => (await T.read('mwt_v1')).sections.P1, hear = async () => { said.push(await p.innerText('#msg'), await p.innerText('#gridSaid')); }, cell = (n, k = 0) => p.locator('#gridBody tr', { hasText: n }).locator('.cell').nth(k), title = (i, v) => p.locator('#aList input[type=text]').nth(i).fill(v).then(() => p.locator('#aList input[type=text]').nth(i).press('Tab')), due = (i, v) => p.locator('#aList input[type=date]').nth(i).fill(v).then(() => p.locator('#aList input[type=date]').nth(i).press('Tab'));
+  const run = async (label, steps, want) => {
+    await T.go(F[124]); await p.evaluate(() => localStorage.removeItem('mwt_v1')); await T.go(F[124]); await T.add124('P1'); await T.use124('P1', 'P1'); await T.mark124('P1', 'Ada Byron', 'Essay'); await T.mark124('P1', 'Ada Byron', 'Quiz'); await refuse(p, true); const n = said.length;
+    for (const f of steps) { await f(); await settle(p, 40); await hear(); } await refuse(p, false); await cell('Zoe Ek', 1).click(); await settle(p, 40); await hear(); const s = await S(), id = Object.fromEntries(s.students.map(x => [x.id, x.name.split(' ')[0]]));
+    eq(s.assignments.map(a => `${a.title}${a.due ? '@' + a.due : ''}: ${Object.entries(s.cells[a.id] || {}).map(([k, v]) => id[k] + v).sort().join(' ')}`), want, 'full, then ' + label); eq(said.slice(n).filter(t => NOBODY.test(t)), [], '... and nobody else is blamed'); };
+  const kai = () => cell('Kai Oduya').click();
+  await run('a title and two marks', [() => title(0, 'Essay two'), kai, () => cell('Kai Oduya', 1).click()], ['Essay two: AdaM KaiM', 'Quiz: AdaM KaiM ZoeM']);
+  await run('a mark, a title, a mark', [kai, () => title(0, 'Essay two'), () => cell('Zoe Ek').click()], ['Essay two: AdaM KaiM ZoeM', 'Quiz: AdaM ZoeM']);
+  await run('two titles and a due date of one assignment', [() => title(0, 'Essay two'), () => title(0, 'Essay three'), () => due(0, '2026-12-30')], ['Essay three@2026-12-30: AdaM', 'Quiz: AdaM ZoeM']);
+  await run('a due date, a title, a mark, another due date', [() => due(0, '2026-12-30'), () => title(0, 'E'), kai, () => due(0, '2026-12-29'), () => title(1, 'Q')], ['E@2026-12-29: AdaM KaiM', 'Q: AdaM ZoeM']);
+  await run('a title with double spaces', [() => title(0, '  Essay   two '), kai, kai], ['Essay two: AdaM KaiL', 'Quiz: AdaM ZoeM']);
+  let words = '';
+  await run('an assignment added: refused at once', [async () => { await p.fill('#newTitle', 'Map'); await p.click('#addABtn'); words = await p.innerText('#msg') + '|' + await p.inputValue('#newTitle'); }, kai, () => title(0, 'E')], ['E: AdaM KaiM', 'Quiz: AdaM ZoeM']); eq(words, 'The browser could not save this (its storage is full), so nothing was changed.|Map', '... with what was typed still there');
+  await run('one removed: refused at once', [async () => { await kai(); await p.click('[aria-label="Remove Quiz"]'); words = await p.innerText('#msg'); }, () => title(0, 'E'), () => title(1, 'Q')], ['E: AdaM KaiM', 'Q: AdaM ZoeM']); ok(/could not save/.test(words), words);
+  await run('the class removed: refused at once', [async () => { await title(0, 'E'); await p.click('#removeSectionBtn'); words = await p.innerText('#msg'); }, kai, kai], ['E: AdaM KaiL', 'Quiz: AdaM ZoeM']); ok(/could not save/.test(words), words);
+  // a class, and the teacher's name
+  await refuse(p, true); await p.fill('#newSection', 'P7'); await p.click('#addSectionBtn'); await p.click('#listTab'); await p.fill('#teacherName', 'Ms. Vale'); await p.press('#teacherName', 'Tab'); await p.click('#gridTab'); await p.selectOption('#sectionSelect', 'P1'); await refuse(p, false); await kai(); const d = await T.read('mwt_v1'); eq([Object.keys(d.sections), d.teacher], [['P1', 'P7'], 'Ms. Vale'], "a class and the teacher's name");
+  // another tab really did change the same thing meanwhile: said, with what it was
+  const B = await T.tab(); await B.open124(); await B.page.selectOption('#sectionSelect', 'P1'); await refuse(p, true); await title(0, 'Mine'); await B.page.locator('#aList input[type=text]').first().fill('Theirs'); await B.page.locator('#aList input[type=text]').first().press('Tab'); await settle(p, 80); ok(/^Not kept, because somebody changed the same thing in another tab before it could be saved: the title Mine \(for E\)/.test(await p.innerText('#msg')), 'a title that lost to another tab: ' + await p.innerText('#msg')); await refuse(p, false); await kai(); eq((await S()).assignments[0].title, 'Theirs', '... which stays'); await B.close();
+});
+
+await block('storage full 123', async T => {
+  const p = T.page, who = n => p.locator('.tile', { hasText: n }).locator('.who'), eat = (n, k) => p.locator('.tile', { hasText: n }).locator('.lunch button', { hasText: k }).click(); await T.newClass('P1', P1); await T.newClass('P2', ['Bea Cole', 'Cy Dunn']); await T.add123('P1'); await T.mark123('P1', 'Ada Byron', 1, 2); const said = [], hear = async () => { said.push(await p.innerText('#status')); };
+  await p.click('#todayBtn'); await refuse(p, true); const steps = [() => who('Ada Byron').click(), () => who('Ada Byron').click(), () => eat('Kai Oduya', 'Hot'), () => p.click('#allPresentBtn'), () => who('Zoe Ek').click(), () => p.click('#prevDayBtn'), () => who('Tom Ek').click()]; for (const f of steps) { await f(); await settle(p, 25); await hear(); }
+  await p.selectOption('#rosterSelect', 'P2'); await p.click('#addSectionBtn'); await hear(); ok(/storage is full/.test(said.at(-1)), 'a class added: refused at once: ' + said.at(-1)); eq(await p.inputValue('#sectionSelect'), 'P1', '... and the class that was open still is'); await p.click('#removeSectionBtn'); await hear(); ok(/could not save/.test(said.at(-1)), 'the class removed: refused at once: ' + said.at(-1)); eq([await p.inputValue('#sectionSelect'), await p.locator('.tile').count()], ['P1', 4], '... and it is still there'); await p.click('#syncBtn'); await hear(); ok(/storage is full/.test(said.at(-1)), 'update from roster: ' + said.at(-1));
+  await refuse(p, false); await who('Kai Oduya').click(); const s = (await T.read('alc_v1')).sections.P1, of = d => Object.fromEntries(s.students.map(x => [x.name.split(' ')[0], (s.days[d]?.a[x.id] || '') + (s.days[d]?.l[x.id] || '')])); eq([of(day(0)), of(day(1))], [{ Ada: 'A', Kai: 'Phot', Zoe: 'A', Tom: 'P' }, { Ada: 'A', Kai: 'P', Zoe: '', Tom: 'P' }], 'full, then marks, a lunch, All present and another day: all of it is stored with the next mark'); eq(said.filter(t => NOBODY.test(t)), [], '... and nobody else is blamed');
+});
+
+await block('storage full 068', async T => {
+  const p = T.page, said = [], hear = async () => { said.push(await p.innerText('#toast'), await p.innerText('#leftSaid'), await p.innerText('#formSaid').catch(() => '')); }; await T.newClass('P1', ['Kai Oduya', 'Zoe Ek']); await T.load068('P1'); for (const x of ['a', 'b', 'c']) await T.log068('Zoe Ek', x); const row = x => p.locator('#entryRows tr', { has: p.locator('td:nth-child(5)', { hasText: x }) });
+  await refuse(p, true); await T.log068('Kai Oduya', 'new'); await hear(); ok(/^Not saved/.test(await p.innerText('#toast')), 'a contact: said at once'); await row('a').locator('[data-edit]').click(); await p.fill('#entryOutcome', 'a two'); await p.click('#logEntryBtn'); await hear(); await row('b').locator('[data-delete]').click(); await hear(); await row('new').locator('[data-edit]').click(); await p.fill('#entryOutcome', 'new two'); await p.click('#logEntryBtn'); await hear();
+  await p.click('[data-guardian-for="Kai Oduya"] summary'); await p.fill('[data-guardian-for="Kai Oduya"] [data-g-name]', 'Mr. Oduya'); await p.press('[data-guardian-for="Kai Oduya"] [data-g-name]', 'Tab'); await p.selectOption('[data-guardian-for="Kai Oduya"] [data-g-prefer]', 'Email'); await hear(); await p.fill('#rosterInput', 'Kai Oduya\nZoe Ek\nTom Ro'); await p.click('#saveRosterBtn'); await hear(); ok(/^Not saved/.test(await p.innerText('#leftSaid')), 'the list of names: said at once');
+  await refuse(p, false); await T.log068('Zoe Ek', 'after'); eq([await T.entries(), (await T.read('pcl_guardians_v1'))?.byName, await T.read('pcl_roster_v1')], [{ 'a two': 'Zoe Ek', c: 'Zoe Ek', 'new two': 'Kai Oduya', after: 'Zoe Ek' }, { 'Kai Oduya': { guardian: 'Mr. Oduya', prefer: 'Email' } }, ['Kai Oduya', 'Zoe Ek', 'Tom Ro']], 'full, then a contact, two edits, a delete, a guardian and the list: all of it is stored with the next contact'); eq(said.filter(t => NOBODY.test(t)), [], '... and nobody else is blamed');
 });
 
 /* ---- random terms ---- */
