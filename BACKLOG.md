@@ -15439,12 +15439,11 @@ v722): see HISTORY.*
 - **Fixed, 123 and 124 (AI-499, v1094; found by AI-497):** "Update from roster" (123) and "Use this roster" / "Use these names" (124) deleted
   the marks of every name no longer on the list without a word, and gave them to whoever's name was typed over the row in 006. They
   now ask (`missing-work-tracker/leave-ask.js`); keeping the marks with the name they were made for is the default.
-- Open: two tabs of 123 overwrite each other's marks outside that question (the last one to tap wins).
-- Open, 123 and 124 (AI-499's second check): "keep apart" pressed in a hurry on a spelling fix (Jon to John) has no easy way back: the next
-  update does not ask again, and renaming the row back to Jon does not rejoin the two. The marks are whole, under Jon. Wanted: a "Same
-  student as ..." button on the row of a kept student. And 123's "All present" could name the one it left unmarked because
-  006 has that row as absent today (another child typed over it).
-- Open: 010's "with 2+ missing" (`_shared/student-snapshot.js`, `attention`) counts a student who was kept in 124 but is not on the roster.
+- Open, 068 (AI-501's last check; as before it): an Edit left open replaces, without a word, the text and follow-up that another tab saved in the
+  same contact meanwhile. Wanted: "This contact was changed in another tab", both texts, and the teacher chooses. And in 123 and 124
+  "Not kept, because ..." is a small gray line that is easy to miss.
+- **Built (AI-501, v1096):** "Same student as..." with Undo on that row in 123 and 124, the same in 068, and two tabs of 123, 124 or 068 that
+  no longer overwrite each other. Open: 010's "Needs attention" panel is not drawn again when only the roster changes (a reload does it).
 
 
 ### 124 — Missing-Work Tracker

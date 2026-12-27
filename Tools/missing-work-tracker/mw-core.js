@@ -165,6 +165,21 @@
     });
     return out;
   }
+  /* 'Same student as...' (AI-501): what giving every mark of `from`, who is not on the roster, to `to` would do. Where both
+     have a mark for an assignment, that of `to` stays, or with `other` that of `from`. -> LeaveAsk.join() */
+  function slots(section, sid) {
+    var out = { marks: {}, lunches: {} };
+    section.assignments.forEach(function (a) { var m = markAt(section, a.id, sid); if (m) out.marks[a.id] = m; });
+    return out;
+  }
+  function joinPlan(section, from, to, other) { return root.LeaveAsk.join(slots(section, from), slots(section, to), { other: !!other }); }
+  /* The same, done: `from` is off the list. Only ever on the teacher's answer. */
+  function joinStudents(section, from, to, other) {
+    var p = joinPlan(section, from, to, other);
+    removeStudent(section, from);
+    Object.keys(p.to.marks).forEach(function (aId) { setCell(section, aId, to, p.to.marks[aId]); });
+    return p;
+  }
   /* One student off the list with every mark: only ever on the teacher's answer. */
   function removeStudent(section, sid) {
     section.students = section.students.filter(function (s) { return s.id !== sid; });
@@ -350,7 +365,7 @@
   var api = {
     LIMITS: LIMITS, MARKS: MARKS, MARK_WORDS: MARK_WORDS, isIso: isIso, isMark: isMark, nextMark: nextMark,
     blankSection: blankSection, clean: clean, addSection: addSection, removeSection: removeSection,
-    studentsPlan: studentsPlan, setStudents: setStudents, outOf: outOf, record: record, removeStudent: removeStudent, holds: holds, isNameId: isNameId, addAssignment: addAssignment, findAssignment: findAssignment,
+    studentsPlan: studentsPlan, setStudents: setStudents, outOf: outOf, record: record, joinPlan: joinPlan, joinStudents: joinStudents, removeStudent: removeStudent, holds: holds, isNameId: isNameId, addAssignment: addAssignment, findAssignment: findAssignment,
     renameAssignment: renameAssignment, removeAssignment: removeAssignment,
     markAt: markAt, setCell: setCell, cycleCell: cycleCell, missingFor: missingFor, classList: classList,
     counts: counts, CONTACT_METHODS: CONTACT_METHODS, CONTACT_REASON: CONTACT_REASON, contactEntries: contactEntries, shortDate: shortDate, itemLine: itemLine, slipText: slipText, gridRows: gridRows, readGrid: readGrid

@@ -188,6 +188,16 @@
   .left-note .left-more { margin-top: .5rem; color: var(--muted); }
   .left-said { font-weight: 600; margin: .5rem 0 0; overflow-wrap: anywhere; }
   .left-said:empty { display: none; }
+  .form-said { font-size: .92rem; font-weight: 600; margin: .8rem 0 .7rem; overflow-wrap: anywhere; }
+  .form-said:empty { display: none; }
+  .left-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; }
+  .left-row .left-said { min-width: 0; }
+  .left-apart { margin: .6rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+  .left-apart[hidden] { display: none; }
+  .left-apart summary { cursor: pointer; font-weight: 600; }
+  .left-apart ul { margin: .3rem 0 0; padding: 0; list-style: none; max-height: 16rem; overflow: auto; }
+  .left-apart li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; padding: .3rem 0; }
+  .left-apart li span { min-width: 0; }
 
   #printArea { display: none; }
   #printArea [hidden] { display: none !important; }
@@ -238,8 +248,10 @@
           <button class="secondary" id="loadNamePickerBtn">Load from Name Picker</button>
         </div>
         <p class="hint" id="namePickerHint" style="display:none;"></p>
-        <p class="left-said" id="leftSaid" role="status" aria-live="polite"></p>
+        <div class="left-row"><p class="left-said" id="leftSaid" role="status" aria-live="polite"></p>
+          <button type="button" class="secondary small" id="leftUndo" hidden>Undo</button></div>
         <div class="left-note" id="leftNote" role="group" aria-label="Names that changed on the roster" hidden></div>
+        <details class="left-apart" id="leftApart" hidden><summary id="leftApartHead"></summary><ul id="leftApartList"></ul></details>
       </div>
 
       <div class="card">
@@ -257,7 +269,7 @@
     </div>
 
     <div>
-      <div class="card">
+      <div class="card" id="logForm">
         <h2>Log a contact</h2>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;">
           <div>
@@ -292,6 +304,7 @@
             <input type="date" id="entryFollowUp">
           </div>
         </div>
+        <p class="form-said" id="formSaid" role="status" aria-live="polite"></p>
         <label for="entryOutcome">Reason / outcome</label>
         <textarea id="entryOutcome" placeholder="e.g. Called about missing homework — spoke with mom, she'll check in tonight."></textarea>
         <p class="hint">Tip: press Enter in the field above to log the contact (Shift+Enter for a new line).</p>
@@ -366,8 +379,8 @@
   var GUARDIANS_KEY = 'pcl_guardians_v1';
 
   var els = {};
-  ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','leftSaid','leftNote','rosterList','rosterEmptyMsg','rosterSort',
-   'entryStudent','entryDate','entryMethod','entryReason','entryInitials','entryFollowUp','entryOutcome','logEntryBtn','editingHint',
+  ['rosterInput','saveRosterBtn','loadNamePickerBtn','namePickerHint','leftSaid','leftUndo','leftNote','leftApart','leftApartHead','leftApartList','rosterList','rosterEmptyMsg','rosterSort',
+   'entryStudent','entryDate','entryMethod','entryReason','entryInitials','entryFollowUp','entryOutcome','logEntryBtn','editingHint','formSaid',
    'followBanner','followBannerText','followShowBtn','filterClass','filterStudent','filterMethod','filterReason','filterFrom','filterTo','clearDateRangeBtn','exportCsvBtn','printAllBtn','entryRows','entriesEmptyMsg','tallyBox',
    'printArea','printTitle','printSub','printSummary','printTable','printNotes','toast'].forEach(function (id) { els[id] = document.getElementById(id); });
 
@@ -403,6 +416,7 @@
   function reasonOf(e) { return (e && typeof e.reason === 'string') ? e.reason : ''; }
 
   function fillReasonSelects() {
+    var reason = els.entryReason.value, filter = els.filterReason.value;
     els.entryReason.innerHTML = REASONS.map(function (r) {
       return '<option value="' + escapeHtml(r) + '">' + escapeHtml(r) + '</option>';
     }).join('');
@@ -412,6 +426,10 @@
     els.filterReason.innerHTML = '<option value="">All reasons</option>' +
       REASONS.map(function (r) { return '<option value="' + escapeHtml(r) + '">' + escapeHtml(r) + '</option>'; }).join('') +
       (anyBlank ? '<option value="' + escapeHtml(NO_REASON) + '">' + escapeHtml(NO_REASON) + '</option>' : '');
+    /* drawn again while a contact is being written: the choice stays */
+    if (reason) els.entryReason.value = reason;
+    els.filterReason.value = filter;
+    if (els.filterReason.selectedIndex === -1) els.filterReason.value = '';
   }
 
   function todayISO() {
@@ -431,9 +449,61 @@
     });
   }
 
-  function loadRoster() {
-    try { roster = JSON.parse(localStorage.getItem(ROSTER_KEY) || '[]'); } catch (e) { roster = []; }
-    if (!Array.isArray(roster)) roster = [];
+  /* AI-501, two tabs: each list is read as it is stored now before a press changes it, and the press changes only its own
+     entry, note or list. What the browser could not store yet is put on top again and tried with the next one. */
+  function listOf(key) { var l; try { l = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { l = []; } return Array.isArray(l) ? l : []; }
+  function keep(key, read) { return LeaveAsk.keeper({ read: read, write: function (d) { return put(key, d); }, lost: notKept }); }
+  function notKept(l) {
+    lost = lost.concat(l.map(function (x) { return { what: x.what }; }));
+    if (l.some(function (x) { return x.what === LIST; })) boxWas = null;      // what was typed stays in the box of names
+    drawFormSaid();
+  }
+  var LIST = 'the list of names (it is still in the box)';
+  var files = {
+    roster: keep(ROSTER_KEY, function () { return listOf(ROSTER_KEY); }),
+    /* Only an entry that carries a follow-up field is rewritten; every other entry,
+       including ones 124 and 085 appended, stays exactly as stored. */
+    entries: keep(ENTRIES_KEY, function () {
+      return listOf(ENTRIES_KEY).map(function (e) {
+        return e && typeof e === 'object' && ('followUp' in e || 'followDone' in e) ? ContactCore.cleanEntry(e) : e;
+      });
+    }),
+    guardians: keep(GUARDIANS_KEY, function () {
+      var v = null;
+      try { v = JSON.parse(localStorage.getItem(GUARDIANS_KEY) || 'null'); } catch (e) { v = null; }
+      return ContactCore.cleanGuardians(v);
+    })
+  };
+  function loadRoster() { roster = files.roster.read(); }
+  /* c = a change of the list as LeaveAsk.keeper takes it. -> 'gone' when what it is about is not there, or was changed in another
+     tab under a change that waited here, else whether it is stored. */
+  function changeEntries(c) {
+    var ok;
+    lost = lost.filter(function (x) { var was = x.told; x.told = true; return !was; });      // the words stay for one more contact: they hold what was typed
+    reread(loadEntries);
+    if (!files.entries.make(entries, c)) return 'gone';
+    offerUndo(null);
+    ok = stored1(files.entries, entries);
+    keepOldNames();
+    return ok;
+  }
+  function entryOf(list, id) { return list.filter(function (x) { return x && x.id === id; })[0]; }
+  /* What a change of one contact touches: 'text' (all that is typed), 'who', 'follow'. '-' = there is no such contact */
+  function parts(id, which) {
+    return function (list) {
+      var e = entryOf(list, id), o = {};
+      which.forEach(function (w) {
+        o[w + ' ' + id] = !e ? '-' : w === 'who' ? '=' + e.student : w === 'follow' ? '=' + (e.followUp || '') + (e.followDone ? ' done' : '') :
+          JSON.stringify([e.date, e.method, reasonOf(e), e.initials || '', e.outcome]);
+      });
+      return o;
+    };
+  }
+  /* One list is written; when that went, whatever else could not be stored before is tried again. */
+  function stored1(file, list) {
+    var ok = file.write(list);
+    if (ok && (files.roster.waiting() || files.entries.waiting() || files.guardians.waiting())) readAll();
+    return ok;
   }
   function loadIdMap() {
     var v = null;
@@ -444,18 +514,10 @@
     };
     if (v && v.bare && typeof v.bare === 'object') idMap.bare = v.bare;   /* ContactCore.bareNames */
   }
-  function loadGuardians() {
-    var v = null;
-    try { v = JSON.parse(localStorage.getItem(GUARDIANS_KEY) || 'null'); } catch (e) { v = null; }
-    guardians = ContactCore.cleanGuardians(v);
-  }
+  function loadGuardians() { guardians = files.guardians.read(); }
   /* false when the browser refused (storage full or blocked): then what is on the screen is not what is stored */
-  var unsaved = false;
   function put(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { unsaved = true; return false; }
-  }
-  function saveGuardians() {
-    return put(GUARDIANS_KEY, guardians);
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
   }
   function saveIdMap() {
     try { localStorage.setItem(IDNAMES_KEY, JSON.stringify(idMap)); } catch (e) { /* storage full/blocked */ }
@@ -486,13 +548,19 @@
     };
   }
   var pairs = [];
+  /* AI-501, the way back from 'Different students: leave them': names left apart that can still mean nobody else, and which of
+     them are asked about again (the same box, the same two answers). */
+  var apart = [], again = {};
   var CHANGED = 'Something changed while this was open, so nothing was done. Please look again.';
   var FULL = 'The browser could not save this (its storage is full), so nothing was changed.';
-  /* What is stored now: another tab may have written. False, and nothing read, while something here could not be stored. */
-  function readAll() {
-    if (unsaved) { unsaved = false; saveRoster(); saveEntries(); saveGuardians(); if (unsaved) return false; }
+  /* What is stored now: another tab may have written. False while something here could not be stored. */
+  function readAll() { return reread(readFiles); }
+  /* The same without a word at the form: after something this tab did to the stores itself */
+  function readFiles() {
     loadRoster(); loadEntries(); loadIdMap(); loadGuardians();
-    return true;
+    var ok = (!files.roster.waiting() || files.roster.write(roster)) && (!files.entries.waiting() || files.entries.write(entries)) &&
+      (!files.guardians.waiting() || files.guardians.write(guardians));
+    return ok;
   }
   function classesNow() {
     var l = Roster.listRosters(), first = idMap.roster;
@@ -502,7 +570,8 @@
   function findRenames(names) {
     var seen = Roster.trackRenames(idMap.roster, names || roster, {}).idNames, all = Object.assign({}, seen, idMap.ids);
     var found = ContactCore.renames(idMap.ids, seen, ContactCore.namesNow(all, classesNow()), ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare });
-    idMap.ids = found.ids; pairs = found.pairs;
+    idMap.ids = found.ids; apart = found.apart;
+    pairs = found.pairs.concat(apart.filter(function (p) { return again[p.key]; }));
     if (names) {
       var bare = ContactCore.bareNames(idMap.bare, idMap.roster, Roster.getStudents(idMap.roster));
       if (Object.keys(bare).length) idMap.bare = bare; else delete idMap.bare;
@@ -520,13 +589,12 @@
       if (was === now || (was === null && (now === '[]' || now === '{"v":1,"byName":{}}'))) return;
       localStorage.setItem(key, now); done.unshift([key, was]);
     }
-    function back(key, was) { if (was === null) localStorage.removeItem(key); else localStorage.setItem(key, was); }
     try {
       write(ROSTER_KEY, roster); write(ENTRIES_KEY, entries); write(GUARDIANS_KEY, guardians); write(IDNAMES_KEY, idMap);
       return true;
     } catch (e) {
-      done.forEach(function (d) { back(d[0], d[1]); });
-      readAll(); findRenames(null);
+      done.forEach(function (d) { putBack(d[0], d[1]); });
+      readFiles(); findRenames(null);
       return false;
     }
   }
@@ -539,27 +607,74 @@
     return picked ? p.to : '';
   }
   function answerPair(i, same) {
-    var p = pairs[i], was = seal(p), pick = '', stays;
+    var p = pairs[i], was = seal(p), pick = '', stays, before;
+    offerUndo(null);
     if (!readAll()) { tell(FULL); return; }
     findRenames(null);
     var q = pairs.filter(function (x) { return x.key === p.key; })[0];
     if (!q || seal(q) !== was) { renderAll(); drawPairs(); tell(CHANGED); refocusPair(i); return; }
+    delete again[p.key];
+    before = stored();
     if (same) { pick = movePair(q); stays = guardians.byName[q.from]; } else idMap.ids = ContactCore.leaveName(idMap.ids, q);
     var ok = saveAll();
     if (ok) findRenames(null);
     renderAll(); drawPairs();
-    if (ok && pick && roster.indexOf(pick) !== -1) els.entryStudent.value = pick;
+    if (ok && pick) choose(pick);      // the half-written contact goes along: this tab was told that it is one student
     var moved = ContactCore.whatText({ contacts: q.contacts, guardian: q.guardian && !stays });
     tell(!ok ? FULL : same ? (moved ? 'Moved ' + moved + ' to ' + q.to + '.' : '') + (stays ? ' ' + q.to + ' has a guardian note already, so the old one stays under ' + q.from + '.' : '')
       : 'Left under ' + q.from + '.');
+    if (ok && same) { offerUndo({ was: before, now: stored(), from: q.from, text: els.leftSaid.textContent, pick: pick }); if (els.leftNote.hidden) { els.leftUndo.focus(); return; } }
     refocusPair(i);
   }
-  function tell(t) { els.leftSaid.textContent = t.trim(); }
+  function tell(t) { els.leftSaid.textContent = t.trim(); offerUndo(null); }
+  /* Undo, right after a move: everything stored is put back as it was, while it is still what the move left. */
+  var undo = null, FILES = [ROSTER_KEY, ENTRIES_KEY, GUARDIANS_KEY, IDNAMES_KEY];
+  function stored() { return FILES.map(function (k) { return localStorage.getItem(k); }); }
+  function offerUndo(u) {
+    if (undo && !u && els.leftSaid.textContent === undo.text) els.leftSaid.textContent = '';      // 'Moved ...' goes with its Undo
+    undo = u; els.leftUndo.hidden = !u;
+    if (u) els.leftUndo.setAttribute('aria-label', 'Undo: everything back under ' + u.from);
+  }
+  function putBack(key, was) { if (was === null) localStorage.removeItem(key); else localStorage.setItem(key, was); }
+  els.leftUndo.addEventListener('click', function (ev) {
+    var u = undo, ok = true;
+    if (!u || ev.detail > 1) return;
+    if (JSON.stringify(stored()) !== JSON.stringify(u.now)) { tell('Something changed since, so nothing was undone.'); return; }
+    try { FILES.forEach(function (k, i) { putBack(k, u.was[i]); }); }
+    catch (e) { ok = false; FILES.forEach(function (k, i) { putBack(k, u.now[i]); }); }
+    var back = ok && u.pick && els.entryStudent.value === u.pick;
+    readFiles(); findRenames(null); renderAll(); drawPairs();
+    if (back) choose(u.from);
+    tell(ok ? 'Undone: everything is under ' + u.from + ' again.' : FULL);
+    if (!pairs.length && apart.length) els.leftApartHead.focus(); else refocusPair(0);
+  });
   function refocusPair(i) {
     var l = els.leftNote.querySelectorAll('li'), li = l[Math.min(i, l.length - 1)];
     (li ? li.querySelector('[data-pair="leave"]') : els.loadNamePickerBtn).focus();
   }
+  /* The names left apart, folded away: each can be asked about again. */
+  function drawApart() {
+    var l = apart.filter(function (p) { return !again[p.key]; });
+    els.leftApart.hidden = !l.length;
+    els.leftApartHead.textContent = l.length + (l.length === 1 ? ' name was' : ' names were') + ' left apart from the roster';
+    els.leftApartList.textContent = '';
+    l.forEach(function (p) {
+      var li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button');
+      t.textContent = p.from + ': ' + ContactCore.whatText(p) + ', left apart from ' + p.to + '.';
+      b.type = 'button'; b.className = 'secondary small'; b.textContent = 'Same student as ' + p.to + '\u2026';
+      b.setAttribute('aria-label', 'Same student as ' + p.to + '\u2026: ' + p.from); b.setAttribute('data-f', 'back|' + p.key);
+      b.addEventListener('click', function () {
+        again[p.key] = true;
+        if (readAll()) findRenames(null);
+        renderAll(); drawPairs(); tell('');
+        var i = pairs.filter(function (x) { return !quiet(x); }).map(function (x) { return x.key; }).indexOf(p.key);
+        if (i === -1) { delete again[p.key]; tell(CHANGED); drawPairs(); els.loadNamePickerBtn.focus(); } else refocusPair(i);
+      });
+      li.appendChild(t); li.appendChild(b); els.leftApartList.appendChild(li);
+    });
+  }
   function drawPairs() {
+    drawApart();
     var box = els.leftNote, ul = document.createElement('ul');
     box.textContent = '';
     pairs.forEach(function (p, i) {
@@ -568,7 +683,7 @@
       t.textContent = ContactCore.pairWords(p); t.id = 'leftPair' + i; row.className = 'btnrow';
       (p.clash ? [['leave', 'OK']] : [['same', 'Same student: move them'], ['leave', 'Different students: leave them']]).forEach(function (b) {
         var x = document.createElement('button');
-        x.type = 'button'; x.className = 'secondary small'; x.textContent = b[1]; x.setAttribute('data-pair', b[0]); x.setAttribute('aria-describedby', t.id);
+        x.type = 'button'; x.className = 'secondary small'; x.textContent = b[1]; x.setAttribute('data-pair', b[0]); x.setAttribute('data-f', b[0] + '|' + p.key); x.setAttribute('aria-describedby', t.id);
         x.addEventListener('click', function (ev) { if (ev.detail > 1) return; answerPair(i, b[0] === 'same'); });
         row.appendChild(x);
       });
@@ -601,30 +716,47 @@
     }
     return moved;
   }
-  function saveRoster() {
-    return put(ROSTER_KEY, roster);
-  }
-  function loadEntries() {
-    try { entries = JSON.parse(localStorage.getItem(ENTRIES_KEY) || '[]'); } catch (e) { entries = []; }
-    if (!Array.isArray(entries)) entries = [];
-    /* Only an entry that carries a follow-up field is rewritten; every other entry,
-       including ones 124 and 085 appended, stays exactly as stored. */
-    entries = entries.map(function (e) {
-      return e && typeof e === 'object' && ('followUp' in e || 'followDone' in e) ? ContactCore.cleanEntry(e) : e;
-    });
-  }
-  function saveEntries() {
-    return put(ENTRIES_KEY, entries);
-  }
+  function loadEntries() { entries = files.entries.read(); }
 
-  /* Another page may add entries while this one is open: 124 Missing-Work Tracker's "Log in the
-     Parent Contact Log" appends to this key. Without this, the next save here would write the
-     list this tab loaded and lose them. A storage event fires only in the OTHER tab. */
-  window.addEventListener('storage', function (ev) {
-    if (ev.key !== ENTRIES_KEY) return;
-    loadEntries();
-    renderAll();
-  });
+  /* Another page may write while this one is open: 124 Missing-Work Tracker's "Log in the Parent Contact Log" appends
+     entries, and a second tab of this one can change any of the four. A storage event fires only in the OTHER tab. */
+  function seen() {
+    if (undo && JSON.stringify(stored()) !== JSON.stringify(undo.now)) offerUndo(null);
+    var open = !els.leftNote.hidden;      // a question that stands keeps its words: its answer looks at what is stored, and asks again
+    readAll();
+    if (!open) findRenames(null);
+    keepPlace(function () { showRoster(); elsewhere = true; renderAll(); elsewhere = false; if (!open) drawPairs(); });
+  }
+  var look = LeaveAsk.whenUp(seen);      // not under a finger that is down
+  window.addEventListener('storage', function (ev) { if (ev.key === null || FILES.indexOf(ev.key) !== -1) look(); });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) seen(); });     // back from another page: no events came in
+  /* What a control that is drawn again is known by */
+  var MARKS = ['data-f', 'data-print-student', 'data-packet-student', 'data-edit', 'data-delete', 'data-done'];
+  function markOf(n) { return n && n.getAttribute ? MARKS.map(function (a) { return n.getAttribute(a); }).join('\n') : ''; }
+  function keepPlace(draw) {
+    var a = document.activeElement, m = markOf(a), any = MARKS.some(function (x) { return a && a.hasAttribute(x); }), typed = {}, at = null;
+    try { if (any && a.selectionStart != null) at = [a.selectionStart, a.selectionEnd]; } catch (e) { at = null; }
+    /* a guardian box that is being filled in stays, also when its student is not on the list any more */
+    openRows = Array.prototype.filter.call(document.querySelectorAll('[data-guardian-for]'), function (d) {
+      var n = d.querySelector('[data-was]');
+      return n.value !== n.getAttribute('data-was') || (a && a.closest('.guardian-fields') && d.contains(a));
+    }).map(function (d) { return d.getAttribute('data-guardian-for'); });
+    /* put back to what is stored first: a box with new text that is taken off the page would enter it as it goes */
+    document.querySelectorAll('[data-was]').forEach(function (n) { if (n.value !== n.getAttribute('data-was')) { typed[markOf(n)] = n.value; n.value = n.getAttribute('data-was'); } });
+    draw(); openRows = [];
+    document.querySelectorAll('[data-was]').forEach(function (n) { if (typed[markOf(n)] !== undefined) n.value = typed[markOf(n)]; });
+    if (!any || a.isConnected) return;
+    var to = Array.prototype.filter.call(document.querySelectorAll(MARKS.map(function (x) { return '[' + x + ']'; }).join()), function (n) { return markOf(n) === m; })[0];
+    (to || els.loadNamePickerBtn).focus({ preventScroll: true });
+    if (to && at) try { to.setSelectionRange(at[0], at[1]); } catch (e) { /* a list has none */ }
+  }
+  /* The box of names shows the saved list, unless something else was typed or loaded into it */
+  var boxWas = '';
+  function showRoster() {
+    var now = roster.join('\n');
+    if (els.rosterInput.value === boxWas) els.rosterInput.value = now;
+    boxWas = now;
+  }
 
   function countFor(name) {
     return entries.filter(function (e) { return e.student === name; }).length;
@@ -634,7 +766,7 @@
     els.rosterList.innerHTML = '';
     els.rosterEmptyMsg.style.display = roster.length ? 'none' : 'block';
     var sortMode = els.rosterSort.value;
-    var sorted = roster.slice().sort(function (a, b) {
+    var sorted = roster.concat(openRows.filter(function (n) { return roster.indexOf(n) === -1; })).sort(function (a, b) {
       if (sortMode === 'fewest') {
         var diff = countFor(a) - countFor(b);
         if (diff !== 0) return diff;
@@ -644,7 +776,7 @@
     sorted.forEach(function (name) {
       var li = document.createElement('li');
       var c = countFor(name);
-      li.innerHTML = '<span>' + escapeHtml(name) + '</span>' +
+      li.innerHTML = '<span>' + escapeHtml(name) + (roster.indexOf(name) === -1 ? OFF_LIST : '') + '</span>' +
         '<span class="count' + (c === 0 ? ' zero' : '') + '">' + c + ' contact' + (c === 1 ? '' : 's') +
         ' &middot; <a href="#" data-print-student="' + escapeHtml(name) + '" class="print-link">print</a>' +
         ' &middot; <a href="#" data-packet-student="' + escapeHtml(name) + '" class="print-link" aria-label="Conference packet for ' +
@@ -668,6 +800,7 @@
     d.setAttribute('data-guardian-for', name);
     if (openGuardians[name]) d.open = true;
     var sum = document.createElement('summary');
+    sum.setAttribute('data-f', 'guardian|' + name);
     sum.textContent = guardianSummary(name);
     d.appendChild(sum);
     var box = document.createElement('div');
@@ -676,12 +809,12 @@
     l1.appendChild(document.createTextNode('Guardian name'));
     var inp = document.createElement('input');
     inp.type = 'text'; inp.maxLength = ContactCore.GUARDIAN_MAX; inp.value = g.guardian;
-    inp.setAttribute('data-g-name', '');
+    inp.setAttribute('data-g-name', ''); inp.setAttribute('data-f', 'gname|' + name); inp.setAttribute('data-was', g.guardian);
     l1.appendChild(inp);
     var l2 = document.createElement('label');
     l2.appendChild(document.createTextNode('Best way to reach them'));
     var sel = document.createElement('select');
-    sel.setAttribute('data-g-prefer', '');
+    sel.setAttribute('data-g-prefer', ''); sel.setAttribute('data-f', 'gprefer|' + name);
     [''].concat(ContactCore.METHODS).forEach(function (m) {
       var o = document.createElement('option');
       o.value = m; o.textContent = m || 'No preference';
@@ -694,14 +827,37 @@
     return d;
   }
 
+  /* AI-501: DRAWING THE LIST AGAIN NEVER PICKS A NAME THE TEACHER DID NOT PICK. Another tab can load another class, or move
+     Kai's contacts to a new name, while a contact about Kai is being written here: the list used to fall to its first name,
+     and the contact went to that child.
+       begun      something in the form was chosen or typed since the last contact
+       picked     the student was chosen by hand, or a contact was logged under the name; it stands after Log
+       listPress  "Save roster" was pressed here: with nothing begun the list may open on its first name, as it always did
+     The name that stays is shown as 'Kai Oduya (not on this list)', and Log stores the contact under exactly that name. */
+  var begun = false, picked = false, listPress = false, elsewhere = false, openRows = [], OFF_LIST = ' (not on this list)';
+  function mayFall() {
+    if (begun || editingId) return false;
+    return listPress || !(picked || (elsewhere && document.activeElement && document.activeElement.closest('#logForm')));
+  }
+  function choose(name) {
+    Array.prototype.slice.call(els.entryStudent.options).forEach(function (o) { if (o.value !== name && o.textContent === o.value + OFF_LIST) o.remove(); });
+    if (!Array.prototype.some.call(els.entryStudent.options, function (o) { return o.value === name; })) {
+      var o = document.createElement('option');
+      o.value = name; o.textContent = name + OFF_LIST;
+      els.entryStudent.insertBefore(o, els.entryStudent.firstChild);
+    }
+    els.entryStudent.value = name;
+    drawFormSaid();
+  }
   function renderStudentSelect() {
-    var current = els.entryStudent.value;
+    var current = els.entryStudent.value, stay = !mayFall();
     els.entryStudent.innerHTML = '';
-    if (!roster.length) {
+    if (!roster.length && !(current && stay)) {
       var opt = document.createElement('option');
       opt.textContent = 'Add students to the roster first';
       opt.value = '';
       els.entryStudent.appendChild(opt);
+      drawFormSaid();
       return;
     }
     roster.slice().sort(function (a, b) { return a.localeCompare(b); }).forEach(function (name) {
@@ -709,10 +865,70 @@
       opt.value = name; opt.textContent = name;
       els.entryStudent.appendChild(opt);
     });
-    if (current && roster.indexOf(current) !== -1) els.entryStudent.value = current;
-    /* Editing an entry whose student is not on the list: nobody is picked, rather than the first name,
-       or Save changes would hand the contact to that child. */
-    else if (editingId) els.entryStudent.selectedIndex = -1;
+    if (current && (stay || roster.indexOf(current) !== -1)) choose(current);
+    /* Nobody was chosen yet (Edit of an entry whose student is not on the list; text typed before there was a list): nobody
+       is picked, rather than the first name, or the button would hand the contact to that child. */
+    else if (stay) els.entryStudent.selectedIndex = -1;
+    else picked = false;
+    drawFormSaid();
+  }
+  /* The line at the form: what another tab did with the student who is chosen, and changes that could not be kept. THE ONE PLACE
+     where it is worked out, from the name that is chosen now: everything that can change the choice, the list or a move ends here,
+     so the name in the list, the name in this line and the name Log stores are one. */
+  var movedOff = null, lost = [];
+  function drawFormSaid() {
+    var editing = editingId && entryOf(entries, editingId);
+    els.editingHint.style.display = editingId ? 'block' : 'none';
+    if (editing) els.editingHint.textContent = 'Editing the ' + fmtDate(editing.date) + ' entry for ' + editing.student + '.';
+    if (movedOff && els.entryStudent.value !== (movedOff.edit ? movedOff.to : movedOff.from)) movedOff = null;
+    var name = els.entryStudent.value;      // said here too: a narrow window cuts the words in the list short
+    var t = (movedOff ? ContactCore.movedWords(movedOff) : name && roster.indexOf(name) === -1 ? name + ' is not on this list. The contact is stored under this name.' : '') +
+      (lost.length ? ' ' + LeaveAsk.notKept(lost) : '');
+    if (els.formSaid.textContent !== t.trim()) els.formSaid.textContent = t.trim();
+  }
+  /* What is stored is read again: whether another tab moved the student of the form, or the contact that is being edited */
+  function reread(read) {
+    var was = { entries: entries, guardians: guardians }, name = els.entryStudent.value, ids = idMap.ids, e = null, now, ok;
+    /* a contact that waits here is under the old name by the teacher's choice: it does not hide the move of the others */
+    var held = files.entries.waiting() ? mine : {};
+    function known(l) { return l.filter(function (x) { return x && held[x.id] !== 'waits'; }); }
+    held = Object.assign({}, held);      // as it was before the read
+    ok = read();
+    now = { entries: entries, guardians: guardians };
+    if (movedOff) movedOff = ContactCore.movedNow(movedOff, now);      // undone there, or moved on
+    Object.keys(oldNames).forEach(function (n) { oldNames[n] = ContactCore.movedNow(oldNames[n], now); if (!oldNames[n]) delete oldNames[n]; });
+    Object.keys(mine).map(function (id) { return entryOf(entries, id); }).map(function (x) { return x && x.student; }).concat(name)
+      .filter(function (n, i, l) { return n && l.indexOf(n) === i; }).forEach(function (n) {
+        var m = ContactCore.movedAway(n, { entries: known(was.entries), guardians: was.guardians }, { entries: known(entries), guardians: guardians });
+        if (m && n === name) movedOff = m;
+        if (m) oldNames[n] = Object.assign({ id: ContactCore.idOf(ids, n) }, m);
+      });
+    keepOldNames();
+    /* an edit is about one contact: its student is the one it has now, unless another was chosen here */
+    if (editingId && !editPick && name) e = entries.filter(function (x) { return x && x.id === editingId; })[0];
+    if (e && e.student !== name) {
+      if (!movedOff || movedOff.to !== e.student) movedOff = { from: name, to: e.student, ids: [editingId], contacts: 1, guardian: false };
+      movedOff.edit = true;
+      choose(e.student);
+    }
+    drawFormSaid();
+    return ok;
+  }
+  var editPick = false;
+  /* A contact logged here under a name whose contacts another tab has moved away: the list of ids remembers that name, so the box
+     asks about it at the next look, by the same rule as about any other name (ContactCore.renames). mine = { id: 'waits' | 'stored' } */
+  var mine = {}, oldNames = {};
+  function keepOldNames() {
+    if (files.entries.waiting()) return;
+    Object.keys(mine).forEach(function (id) { mine[id] = 'stored'; });
+    Object.keys(oldNames).forEach(function (from) {
+      if (!entries.some(function (e) { return e && e.student === from && mine[e.id]; })) return;
+      loadIdMap();
+      var ids = ContactCore.loggedUnder(idMap.ids, oldNames[from]);
+      if (!ids) return;
+      idMap.ids = ids;
+      if (put(IDNAMES_KEY, idMap)) delete oldNames[from];
+    });
   }
 
   /* The Class filter lists the saved Name Picker rosters. An entry is in a class when
@@ -897,9 +1113,21 @@
     var names = els.rosterInput.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
     var seen = {}; var unique = [];
     names.forEach(function (n) { if (!seen[n]) { seen[n] = true; unique.push(n); } });
-    roster = unique;
-    saveRoster();
-    renderAll();
+    loadRoster();
+    function setTo(d) { d.length = 0; unique.forEach(function (n) { d.push(n); }); }
+    var c = { f: setTo, at: function (d) { return { list: JSON.stringify(d) }; }, what: LIST }, ok = false;
+    offerUndo(null);
+    boxWas = els.rosterInput.value;
+    if (files.roster.make(roster, c)) {
+      ok = stored1(files.roster, roster);
+      if (ok) {      // stored now: no word about a list that was not kept or not saved stands any more
+        lost = lost.filter(function (x) { return x.what !== LIST; });
+        if (els.leftSaid.textContent === NOT_SAVED) tell('');
+        drawFormSaid();
+      }
+    } else { ok = true; notKept([c]); }
+    listPress = true; renderAll(); listPress = false;
+    if (!ok) tell(NOT_SAVED);
   });
 
   /* np_rosters is _shared/roster.js's to read now — one reader for the whole
@@ -925,7 +1153,7 @@
     var ok = fresh && saveAll();
     if (ok) { n = same.length; if (n) findRenames(null); }
     renderAll(); drawPairs();
-    if (ok && pick && roster.indexOf(pick) !== -1) els.entryStudent.value = pick;
+    if (ok && pick) choose(pick);
     els.rosterInput.value = studentNames.join('\n');
     els.namePickerHint.style.display = 'block';
     els.namePickerHint.textContent = 'Loaded "' + chosen + '" into the box below — click "Save roster" to keep it.' +
@@ -941,6 +1169,7 @@
     if (g.prefer) els.entryMethod.value = g.prefer;
   }
 
+  var NOT_SAVED = 'Not saved: the browser refused it (its storage may be full).';
   function resetForm() {
     els.entryDate.value = todayISO();
     els.entryMethod.value = 'Phone call';
@@ -948,42 +1177,51 @@
     els.entryInitials.value = '';
     els.entryFollowUp.value = '';
     els.entryOutcome.value = '';
-    editingId = null;
+    editingId = null; begun = editPick = false;
+    if (movedOff && movedOff.edit) movedOff = null;      // that was about the contact that was open
     presetMethod();
-    els.editingHint.style.display = 'none';
+    drawFormSaid();
     els.logEntryBtn.textContent = 'Log contact';
   }
 
   els.logEntryBtn.addEventListener('click', function () {
     var student = els.entryStudent.value;
-    if (!student) { alert(editingId && roster.length ? 'Pick the student this contact is about.' : 'Add at least one student to the roster first.'); return; }
+    if (!student) { alert(roster.length ? 'Pick the student this contact is about.' : 'Add at least one student to the roster first.'); return; }
     var outcome = els.entryOutcome.value.trim();
     if (!outcome) { alert('Add a short note about what happened.'); return; }
-    if (editingId) {
-      var e = entries.find(function (x) { return x.id === editingId; });
-      if (e) {
-        e.student = student; e.date = els.entryDate.value || todayISO();
-        e.method = els.entryMethod.value; e.reason = els.entryReason.value;
-        e.initials = els.entryInitials.value.trim(); e.outcome = outcome;
+    var asked = false, wasEditing = !!editingId, id = editingId || uid(), fu = els.entryFollowUp.value;
+    var put = { student: student, date: els.entryDate.value || todayISO(), method: els.entryMethod.value, reason: els.entryReason.value,
+      initials: els.entryInitials.value.trim(), outcome: outcome };
+    /* An edit in which no student was chosen leaves the contact with the student it has: another tab may have moved it. */
+    if (wasEditing && !editPick) delete put.student;
+    /* The follow-up is touched by an edit only when its date is another one than what is stored */
+    var follow = !wasEditing, touched = ['text'].concat(!wasEditing || editPick ? ['who'] : []);
+    var kept = changeEntries({
+      f: function (list) {
+        if (!wasEditing) { mine[id] = 'waits'; list.push(ContactCore.cleanEntry(Object.assign({ id: id, followUp: fu }, put))); return; }
+        var i = list.findIndex(function (x) { return x.id === id; }), e = Object.assign({}, list[i], put);
+        if (i === -1) return false;
         /* An empty date clears the follow-up. A changed date is a new follow-up, so it
            is not Done; the same date keeps whatever it was. */
-        var fu = els.entryFollowUp.value;
-        if (fu !== e.followUp) delete e.followDone;
-        if (fu) e.followUp = fu; else delete e.followUp;
-        entries[entries.indexOf(e)] = ContactCore.cleanEntry(e);
-      }
-    } else {
-      entries.push(ContactCore.cleanEntry({
-        id: uid(), student: student, date: els.entryDate.value || todayISO(),
-        method: els.entryMethod.value, reason: els.entryReason.value,
-        initials: els.entryInitials.value.trim(), outcome: outcome,
-        followUp: els.entryFollowUp.value
-      }));
+        if (follow) { delete e.followDone; if (fu) e.followUp = fu; else delete e.followUp; }
+        list[i] = ContactCore.cleanEntry(e);
+      },
+      at: function (list) {
+        var e = entryOf(list, id);
+        if (wasEditing && !e) return null;
+        if (!asked) { asked = true; follow = !wasEditing || fu !== (e.followUp || ''); if (follow) touched.push('follow'); }
+        return parts(id, touched)(list);
+      },
+      what: student + ', ' + fmtDate(put.date) + ': \u201c' + outcome + '\u201d'
+    });
+    if (kept === 'gone') {
+      renderAll();
+      showToast(entryOf(entries, id) ? 'That contact was changed in another tab, so nothing was changed. Please look again.' : 'That contact was deleted in another tab, so nothing was changed.');
+      return;
     }
-    var wasEditing = !!editingId, stored = saveEntries();
-    resetForm();
+    resetForm(); picked = true;
     renderAll();
-    showToast(!stored ? 'Not saved: the browser refused it (its storage may be full).' : wasEditing ? 'Contact updated.' : 'Contact logged.');
+    showToast(!kept ? NOT_SAVED : wasEditing ? 'Contact updated.' : 'Contact logged.');
   });
 
   els.entryOutcome.addEventListener('keydown', function (ev) {
@@ -998,17 +1236,23 @@
     var delId = ev.target.getAttribute('data-delete');
     var doneId = ev.target.getAttribute('data-done');
     if (doneId) {
-      var fe = entries.find(function (x) { return x.id === doneId; });
-      if (!fe) return;
-      fe.followDone = true;
-      saveEntries();
+      var fin = entryOf(entries, doneId);
+      var done = changeEntries({
+        f: function (list) {
+          var fe = entryOf(list, doneId);
+          if (!fe) return false;
+          fe.followDone = true;
+        },
+        at: parts(doneId, ['follow']),
+        what: fin ? fin.student + ', follow-up of ' + fmtDate(fin.followUp) + ': Done' : ''
+      });
       renderAll();
-      showToast('Follow-up marked done.');
+      showToast(done === 'gone' ? 'That contact was ' + (entryOf(entries, doneId) ? 'changed' : 'deleted') + ' in another tab.' : done ? 'Follow-up marked done.' : NOT_SAVED);
     } else if (editId) {
       var e = entries.find(function (x) { return x.id === editId; });
       if (!e) return;
-      editingId = e.id;
-      els.entryStudent.value = e.student;
+      editingId = e.id; begun = true; editPick = false; movedOff = null;
+      els.entryStudent.value = e.student; drawFormSaid();
       els.entryDate.value = e.date;
       els.entryMethod.value = e.method;
       // An entry logged before reasons existed opens on the first reason
@@ -1017,15 +1261,22 @@
       els.entryInitials.value = e.initials || '';
       els.entryFollowUp.value = e.followUp || '';
       els.entryOutcome.value = e.outcome;
-      els.editingHint.style.display = 'block';
-      els.editingHint.textContent = 'Editing the ' + fmtDate(e.date) + ' entry for ' + e.student + '.';
       els.logEntryBtn.textContent = 'Save changes';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (delId) {
       if (!confirm('Delete this contact entry? This can’t be undone.')) return;
-      entries = entries.filter(function (x) { return x.id !== delId; });
-      saveEntries();
+      var del = entryOf(entries, delId);
+      var gone = changeEntries({
+        f: function (list) {
+          var i = list.findIndex(function (x) { return x.id === delId; });
+          if (i === -1) return false;
+          list.splice(i, 1);
+        },
+        at: parts(delId, ['text', 'who', 'follow']),
+        what: del ? del.student + ', ' + fmtDate(del.date) + ': deleted' : ''
+      });
       renderAll();
+      if (!gone) showToast(NOT_SAVED);
     }
   });
 
@@ -1035,26 +1286,42 @@
   });
   els.filterClass.addEventListener('change', renderEntries);
   if (window.Roster && typeof Roster.onChange === 'function') {
-    Roster.onChange(function () { fillClassFilter(); renderEntries(); });
+    Roster.onChange(LeaveAsk.whenUp(function () { fillClassFilter(); renderEntries(); }));
   }
-  els.entryStudent.addEventListener('change', function () { if (!editingId) presetMethod(); });
+  els.entryStudent.addEventListener('change', function () {
+    picked = true; editPick = !!editingId; movedOff = null; drawFormSaid();
+    if (undo) undo.pick = '';
+    if (!editingId) presetMethod();
+  });
+  ['input', 'change'].forEach(function (ev) { document.getElementById('logForm').addEventListener(ev, function () { begun = true; }); });
   els.rosterList.addEventListener('toggle', function (ev) {
     var d = ev.target;
     if (d && d.getAttribute && d.getAttribute('data-guardian-for') !== null) {
       openGuardians[d.getAttribute('data-guardian-for')] = d.open;
     }
   }, true);
-  els.rosterList.addEventListener('change', function (ev) {
+  /* also on leaving the box: text put back by keepPlace() is no change to the browser */
+  els.rosterList.addEventListener('focusout', function (ev) {
+    if (ev.target.isConnected && ev.target.hasAttribute('data-was') && ev.target.value !== ev.target.getAttribute('data-was')) guardianEntered(ev);
+  });
+  els.rosterList.addEventListener('change', guardianEntered);
+  function guardianEntered(ev) {
     var d = ev.target.closest ? ev.target.closest('[data-guardian-for]') : null;
     if (!d) return;
     var name = d.getAttribute('data-guardian-for');
-    guardians = ContactCore.setGuardian(guardians, name, {
-      guardian: d.querySelector('[data-g-name]').value,
-      prefer: d.querySelector('[data-g-prefer]').value
-    });
-    saveGuardians();
+    /* only the box that was changed: the other may have been changed in another tab */
+    var part = ev.target.hasAttribute('data-g-name') ? 'guardian' : 'prefer', value = ev.target.value;
+    function set(g) { var now = Object.assign({}, ContactCore.guardianOf(g, name)); now[part] = value; g.byName = ContactCore.setGuardian(g, name, now).byName; }
+    var c = {
+      f: set, at: function (g) { var o = {}; o[part + ' ' + name] = ContactCore.guardianOf(g, name)[part]; return o; },
+      what: name + (part === 'guardian' ? ', guardian name: ' : ', best way to reach them: ') + (value.trim() || 'none')
+    };
+    loadGuardians(); offerUndo(null);
+    if (!files.guardians.make(guardians, c)) { notKept([c]); value = ev.target.value = ContactCore.guardianOf(guardians, name)[part]; }
+    else if (!stored1(files.guardians, guardians)) showToast(NOT_SAVED);
+    ev.target.setAttribute('data-was', ev.target.value);
     d.querySelector('summary').textContent = guardianSummary(name);
-  });
+  }
   els.filterStudent.addEventListener('input', renderEntries);
   els.filterMethod.addEventListener('change', renderEntries);
   els.filterReason.addEventListener('change', renderEntries);
@@ -1150,7 +1417,7 @@
      NEXT rename visible. Nothing else is written, and no name is changed. */
   findRenames(null);
   if (JSON.stringify(idMap) !== localStorage.getItem(IDNAMES_KEY) && (idMap.roster || Object.keys(idMap.ids).length)) saveIdMap();
-  els.rosterInput.value = roster.join('\n');
+  showRoster();
   fillReasonSelects(); // before resetForm, which needs the options to exist to pick one
   resetForm();
   renderAll();
