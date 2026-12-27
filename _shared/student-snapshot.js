@@ -23,7 +23,10 @@
          StudentFlags  _shared/student-flags.js's object (default: the global one).
 
        absentToday   students flagged absent today in crh_flags_v1 (006 sets it).
-       missing2plus  students with 2 or more "M" marks in one 124 section (mwt_v1), counted per section.
+       missing2plus  students in class with 2 or more "M" marks in one 124 section (mwt_v1), counted per section. Not in
+                     class (AI-501): one who was kept there after leaving the roster (`kept`), and one who is not on the
+                     section's roster now, by the rule of 124's own "Not on the roster" (MissingWork.outOf). np_rosters
+                     and crh_students_v1 are read for that, and only when a section names a roster.
        followUpsDue  null while no pcl_entries_v1 entry carries a follow-up date (068 not used that way yet);
                      otherwise entries with followUp <= today and not followDone.
        passesOver    001 hall passes (hall-pass-log-sections) that ran past their destination's overtime today:
@@ -155,6 +158,21 @@
     try { return SF.counts(safeRead(ctx, 'crh_flags_v1'), today).absent || 0; } catch (e) { return 0; }
   }
 
+  /* { id: true } for the students of a 124 section who are not in class: MissingWork.outOf()'s rule. */
+  function notInClass(ctx, s) {
+    var out = {}, ids = {}, names = {}, here = {}, any = false;
+    var all = s.rosterName ? safeRead(ctx, 'np_rosters') : null, list = isObj(all) && own(all, s.rosterName) && Array.isArray(all[s.rosterName]) ? all[s.rosterName] : [];
+    var recs = list.length ? safeRead(ctx, 'crh_students_v1') : null, cls = isObj(recs) && isObj(recs.rosters) && own(recs.rosters, s.rosterName) ? recs.rosters[s.rosterName] : null;
+    list.forEach(function (n) { if (normName(n)) { names['=' + normName(n)] = true; any = true; } });
+    (isObj(cls) && Array.isArray(cls.students) ? cls.students : []).forEach(function (r) { if (isObj(r) && typeof r.id === 'string' && own(names, '=' + normName(r.name))) ids['=' + r.id] = true; });
+    var pupils = s.students.filter(function (st) { return isObj(st) && typeof st.id === 'string' && st.id; });
+    pupils.forEach(function (st) { if (own(ids, '=' + st.id) && !st.kept) here['=' + normName(st.name)] = true; });
+    pupils.forEach(function (st) {
+      var k = '=' + normName(st.name);
+      if (st.kept || (any && !own(ids, '=' + st.id) && (!own(names, k) || own(here, k)))) out[st.id] = true;
+    });
+    return out;
+  }
   function missing2plus(ctx) {
     var raw = safeRead(ctx, 'mwt_v1');
     var doc = isObj(raw) && isObj(raw.sections) ? raw : (isObj(raw) && isObj(raw.data) ? raw.data : null);
@@ -164,7 +182,8 @@
       var s = doc.sections[name];
       if (!isObj(s) || !Array.isArray(s.students) || !Array.isArray(s.assignments) || !isObj(s.cells)) return;
       var live = {};
-      s.students.forEach(function (st) { if (isObj(st) && typeof st.id === 'string' && st.id) live[st.id] = 0; });
+      var out = notInClass(ctx, s);
+      s.students.forEach(function (st) { if (isObj(st) && typeof st.id === 'string' && st.id && !own(out, st.id)) live[st.id] = 0; });
       s.assignments.forEach(function (a) {
         if (!isObj(a) || typeof a.id !== 'string' || !own(s.cells, a.id) || !isObj(s.cells[a.id])) return;
         var row = s.cells[a.id];

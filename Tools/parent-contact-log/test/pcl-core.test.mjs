@@ -86,7 +86,7 @@ eq(CC.moveGuardian(g, 'Ada Okonkwo', 'Ben Marsh').byName, g.byName, 'a rename on
   const h = go(two, doc(['Tom Ek'], ['Tom Ek', 'Ada'])); eq([h.pairs.length, offered(h)], [1, 0], 'another class has a Tom Ek: told, no move offered');
   const later = P({ P1: ['Tom Ekman'], P2: ['Thomas Ek'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] }, P2: { students: [{ id: 'Y', name: 'Thomas Ek' }] } });
   for (const [m, w] of [[{ ...left, Y: 'Tom Ek' }, 'answered'], [{ ...was, Y: 'Tom Ek' }, 'not answered']]) eq(offered(go(later, doc(['Tom Ek'], ['Tom Ek']), m, { X: 'Tom Ekman', Y: 'Thomas Ek' })), 0, "then P2's is renamed too, P1's note " + w + ": the contact might be P1's, so still no move");
-  eq(go(later, doc([], []), { ...left, Y: 'Tom Ek' }, { X: 'Tom Ekman', Y: 'Thomas Ek' }), { pairs: [], ids: { X: 'Tom Ekman', A: 'Ada', Y: 'Thomas Ek' } }, 'with nothing under the old name the new one simply comes in, and the mark in the map goes');
+  eq(go(later, doc([], []), { ...left, Y: 'Tom Ek' }, { X: 'Tom Ekman', Y: 'Thomas Ek' }), { pairs: [], apart: [], ids: { X: 'Tom Ekman', A: 'Ada', Y: 'Thomas Ek' } }, 'with nothing under the old name the new one simply comes in, and the mark in the map goes');
   eq(go(later, doc(['Tom Ek'], [])).ids.X, 'Tom Ek', '... but not while the old name is still on the saved list: a contact could yet be logged for it');
   eq(offered(go(one, doc(['Tom Ek'], ['Tom Ek']), { ...was, Y: 'tom  ek' }, { ...now, Y: 'tom  ek' })), 0, 'a second id in the map with the name (a class that is gone)');
   const X = { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] } }, np = { P1: ['Tom Ekman'] };
