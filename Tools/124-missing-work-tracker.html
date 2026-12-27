@@ -547,8 +547,9 @@
       var was = JSON.stringify(now);
       M.joinStudents(now, sid, a.to, a.other);
       if (!saved(tell)) return;
+      fresh();      // as every later look at the store will read it
       renderAll();
-      offerUndo({ cls: cls, was: was, now: JSON.stringify(now), sid: sid, name: st.name }, words(a.to, a.other).done);
+      offerUndo({ cls: cls, was: was, now: JSON.stringify(doc.sections[cls]), sid: sid, name: st.name }, words(a.to, a.other).done);
       els.undoBtn.focus();
     });
   }

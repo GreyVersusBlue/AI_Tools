@@ -863,9 +863,10 @@
       if (!saved()) return;
       var m2 = C.markOf(now, localToday(), a.to), flag = null;
       if (m2 !== m && /[AE]/.test(m + m2)) { flag = { id: flagId(now, to).id, was: flaggedToday(now, to) }; writeFlag(now, to, m2 === 'A' || m2 === 'E'); }
+      fresh();      // as every later look at the store will read it
       drawSections(); drawView();
       say(words(a.to, a.other).done);
-      offerUndo({ cls: cls, was: was, now: JSON.stringify(now), flag: flag, sid: sid, name: st.name });
+      offerUndo({ cls: cls, was: was, now: JSON.stringify(doc.sections[cls]), flag: flag, sid: sid, name: st.name });
       els.undoBtn.focus();
     });
   }
