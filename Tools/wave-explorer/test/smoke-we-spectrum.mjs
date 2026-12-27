@@ -577,7 +577,6 @@ try {
     /* the words each handle should speak, made from the readout the board shows */
     const spoken = () => page.evaluate(() => {
       const S = window.WaveSpectrum, i = window.we.state.sw, r = S.reading(i);
-      const rows = window.outs.values ? null : null;
       const rd = id => document.querySelector(`[data-sim-readout="${id}"] [data-sim-part="value"]`).textContent;
       return {
         i, readout: rd('spw') + ' | ' + rd('spf') + ' | ' + rd('spb'),
