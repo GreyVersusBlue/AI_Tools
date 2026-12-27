@@ -124,7 +124,7 @@ const D = '2026-12-02';
       A.setMark(k, '2026-12-05', 's0', 'A'); A.setMark(k, '2026-12-05', 's1', 'A'); eq([A.makeupList(k, '2026-12-05').map(x => x.id), A.makeupList(s, D, { s1: 'off' })], [['s0'], []], 'no slip for one who is not on the roster'); }
     A.removeStudent(k, 's1'); eq([k.students.map(x => x.id), A.markOf(k, D, 's1')], [['s0', 's2', 's9', 'k1-s2'], ''], 'removeStudent takes the student and the marks');
     const m2 = JSON.parse(JSON.stringify(s));
-    eq(A.syncStudents(m2, R2.slice(0, 1).concat(R2[2], { id: 's2', name: 'student 2.' }), { same: { s1: true } }).moved.map(x => x.to.name), ['New Nine'], 'the answer "same student": moved');
+    eq(A.syncStudents(m2, R2.slice(0, 1).concat(R2[2], { id: 's2', name: '2, STUDENT' }), { same: { s1: true } }).moved.map(x => x.to.name), ['New Nine'], 'the answer "same student": moved');
     eq([A.markOf(m2, D, 's9'), A.markOf(m2, D, 's1'), A.lunchOf(m2, D, 's2')], ['A', '', 'bag'], '... the mark is under the new id; a name of the same words needed no question');
     const m3 = plain(s); A.syncStudents(m3, R2, { same: { s2: true, nobody: true } }); eq([A.lunchOf(m3, D, 's2'), m3.students.map(x => x.name)], ['bag', ['Student 0', 'Renamed Two', 'New Nine', 'Student 1']], 'the ticked one keeps the id, under the new name; the other is kept');
     const id2 = A.blankSection('T'); A.syncStudents(id2, [{ id: 'x1', name: 'Tom Ek' }]); A.setMark(id2, D, 'x1', 'T');

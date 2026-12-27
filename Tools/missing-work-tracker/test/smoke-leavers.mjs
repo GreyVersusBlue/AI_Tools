@@ -77,6 +77,10 @@ await both('another name typed over the row', async (T, t, n) => {
   eq([await t.marks(T), await t.status(T)], [{ 'Nia Cole': [2], 'Ada Byron': [0], 'Kai Oduya': [1] }, n === 123 ? 'Moved 2 marks to Nia Cole.' : 'Using 3 students from P1. Moved 2 marks to Nia Cole.'], 'ticked: the marks follow');
   // the same words need no question; nothing recorded needs none
   await T.rowRename('P1', 'Kai Oduya', 'Oduya, KAI'); await T.rowRename('P1', 'Ada Byron', 'Bea Cole'); await t.press(T); eq([await asked(p), await t.marks(T)], [null, { 'Nia Cole': [2], 'Bea Cole': [0], 'Oduya, KAI': [1] }], 'the same words in another order follow, and a name with nothing under it is just replaced');
+  for (const other of ['Oduya Kai', 'Kai Odúya', 'Kai Oduya *']) {
+    await T.rowRename('P1', 'Oduya, KAI', other); await t.press(T); ok(await asked(p), `'Oduya, KAI' to '${other}' is asked about`);
+    await ans(T, 'cancel'); eq((await t.marks(T))['Oduya, KAI'], [1], '... and nothing moved'); await T.rowRename('P1', other, 'Oduya, KAI');
+  }
   await T.rowRename('P1', 'Nia Cole', 'Mia Cole'); await t.press(T); ok(await asked(p), 'a near spelling is asked about');
 });
 

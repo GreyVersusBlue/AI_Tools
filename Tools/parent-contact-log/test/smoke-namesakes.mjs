@@ -89,9 +89,11 @@ await block('another name on the row', async T => {   // renamed, or another chi
 });
 
 await block('the same words', async T => {
-  const p = T.page; await T.newClass('P1', ['Ek, Tom', 'Ada Byron']); await T.load068('P1'); await T.log068('Ek, Tom', 'call'); await T.rowRename('P1', 'Ek, Tom', 'Tom Ék');
+  const p = T.page; await T.newClass('P1', ['Ek, Tom', 'Ada Byron']); await T.load068('P1'); await T.log068('Ek, Tom', 'call'); await T.rowRename('P1', 'Ek, Tom', 'TOM Ek');
   await open068(T); eq([await T.entries(), await box(p)], [{ call: 'Ek, Tom' }, []], 'opening moves nothing'); const said = await T.load068('P1');
-  eq([await T.entries(), await box(p)], [{ call: 'Tom Ék' }, []], 'the load button brings them under the new spelling, without a question'); ok(/1 name is spelled as on the roster now/.test(said), said);
+  eq([await T.entries(), await box(p)], [{ call: 'TOM Ek' }, []], 'the load button brings them under the new spelling, without a question'); ok(/1 name is spelled as on the roster now/.test(said), said);
+  await T.rowRename('P1', 'TOM Ek', 'Ek Tom'); await T.load068('P1');
+  ok((await box(p)).length === 1 && (await T.entries()).call === 'TOM Ek', 'another order without a comma is asked about: Li Ana and Ana Li can be two children');
 });
 await block('onto a name that is taken', async T => {
   await T.newClass('P1', ['Tom Ekman', 'Ada Byron']); await T.newClass('P2', P2);

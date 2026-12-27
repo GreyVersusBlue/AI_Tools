@@ -33,8 +33,8 @@ function world(S) {
   return { w, data, get: k => JSON.parse(data[k] || 'null') };
 }
 const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const POOL = ['Tom Ek', 'Ada Byron', 'Kai Oduya', 'Tom Ekman', 'Ada King', 'Bea Cole', 'tom ek', 'Cy Dunn', 'Ek, Tom', 'Ana King'];
-const wk = n => n.toLowerCase().replace(/,/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+const POOL = ['Tom Ek', 'Ada Byron', 'Kai Oduya', 'Tom Ekman', 'Ada King', 'Bea Cole', 'tom ek', 'Cy Dunn', 'Ek, Tom', 'Ana King', 'King Ada'];
+const wk = n => n.toLowerCase().trim().split(/\s*,\s*/).reverse().join(' ').replace(/\s+/g, ' ');   // 'Ek, Tom' = 'Tom Ek'; 'King Ada' is another child than 'Ada King'
 
 /* one random year; -> the list of what went wrong */
 function run(S, seed, stats) {
@@ -181,6 +181,7 @@ const MUT = [
   ['068 as it was: moves without a question', 'pcl', 'words: words }', 'words: true }'],
   ['123 and 124 as they were: marks go with the name', 'ask', "p.leaving.forEach(function (s) { if (a.remove)", 'p.leaving.forEach(function (s) { if (true)'],
   ['an id is followed whatever its name', 'ask', ON, 'return true || ('],
+  ['the words in any order are taken for the same name', 'ask', 'function sameWords(a, b) { return wordsKey(a) === wordsKey(b); }', "function sameWords(a, b) { function v(s) { return wordsKey(s).split(' ').sort().join(' '); } return v(a) === v(b); }"],
   ['a near spelling is taken for the same name', 'ask', 'function sameWords(a, b) { return wordsKey(a) === wordsKey(b); }', "function sameWords(a, b) { function v(s) { return wordsKey(s).replace(/[dn]/g, ''); } return v(a) === v(b); }"],
   ['a namesake is taken for the same child', 'ask', 'q.firstIds && q.firstIds(s.id)', 'true'],
   ['a kept old name stays on the id of the new one', 'ask', "if (ids[id]) { do", 'if (false) { do'],

@@ -173,7 +173,7 @@
      -> { pairs: [{ id, key, from, to, contacts, guardian, clash, words }], ids: the map to store }
         key    the line of the map this is about: the id, or 'now:<id>'
         clash  somebody else has, or had, the old or the new name: no move is offered, only the note
-        words  the same words (capitals, accents, punctuation, order aside): no question, the load button moves them, and
+        words  the same words (LeaveAsk.sameWords: capitals and spaces aside, 'Ek, Tom' for 'Tom Ek'): no question, the load button moves them, and
                the place on the saved list too
      A name with nothing under it and no place on the saved list just becomes the new one.
      A name that was answered 'different students' (leaveName) stays contested for good, or the next rename of its other

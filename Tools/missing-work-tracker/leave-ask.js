@@ -3,9 +3,9 @@
  *
  * THE RULE: no record changes its child, and none disappears, unless the teacher said so in answer to a plain question
  * whose safe answer is the default. An id alone proves nothing: in Class Roster Hub another child's name can be typed
- * over a row, and the row keeps its id. So an id is followed without a question only while its name is made of the SAME
- * WORDS (capitals, spaces, accents, punctuation and order aside). There is no rule for a near spelling: Jon and John are
- * asked about, because Ada and Ana look just as alike.
+ * over a row, and the row keeps its id. So an id is followed without a question only while its name is the SAME WORDS:
+ * capitals and spaces aside, and 'Smith, Ada' for 'Ada Smith'. Any other order, an accent or a sign is asked about, and
+ * there is no rule for a near spelling: Jon and John are asked about, because Ada and Ana look just as alike.
  *
  * The pure half (no DOM, no storage), used by alc-core.js and mw-core.js:
  *   sameWords(a, b)
@@ -34,10 +34,11 @@
   'use strict';
 
   function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+  /* 'Smith, Ada' and 'Ada Smith' are one key, and that is the only change of order: Li Ana and Ana Li can be two
+     children, so can Tú and Tư. The shape of an apostrophe does not count. */
   function wordsKey(s) {
-    var t = norm(s).normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').replace(/['‘’ʼ`´]/g, '')
-      .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
-    return t ? t.split(' ').sort().join(' ') : '=' + norm(s);
+    var t = norm(String(s == null ? '' : s).normalize('NFC')).replace(/[‘’ʼ`´]/g, "'"), p = t.split(',');
+    return p.length === 2 && p[0].trim() && p[1].trim() ? p[1].trim() + ' ' + p[0].trim() : t;
   }
   function sameWords(a, b) { return wordsKey(a) === wordsKey(b); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
