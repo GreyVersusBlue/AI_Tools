@@ -225,6 +225,15 @@ try {
         const crossesText = (x, ya, yb, except) => texts.filter(t => t.id !== except && x > t.x0 - 4 && x < t.x1 + 4 && ya < t.y1 && yb > t.y0).map(t => t.s);
         ['radio', 'microwave', 'infrared', 'visible', 'ultraviolet', 'xray', 'gamma'].forEach(b => {
           const t = document.querySelector('#spectrum text[data-band="' + b + '"]'), tb = box(t), R = rects[b];
+          const share = (a0, a1, r0, r1) => Math.max(0, Math.min(a1, r1) - Math.max(a0, r0)) / (a1 - a0);
+          if (b === 'microwave') {
+            /* fix pass 1: centered over its band, no stub of a leader (a leader shorter than 12 units is no leader) */
+            if (document.querySelector('#spectrum line[data-lead="microwave"]')) out.problems.push('Microwave still has a leader');
+            if (Math.abs((tb.x0 + tb.x1) / 2 - (R.x0 + R.x1) / 2) > 3) out.problems.push('Microwave is not centered over its band');
+            if (share(tb.x0, tb.x1, R.x0, R.x1) < 0.9) out.problems.push('Microwave is not over its band');
+            if (!(R.y0 - tb.y1 > 4 && R.y0 - tb.y1 < 24)) out.problems.push('Microwave is not just above its band (' + (R.y0 - tb.y1).toFixed(1) + ')');
+            return;
+          }
           if (!t.hasAttribute('data-outside')) {
             if (!(tb.x0 >= R.x0 + 2 && tb.x1 <= R.x1 - 2 && tb.y0 >= R.y0 && tb.y1 <= R.y1)) out.problems.push('the name ' + tb.s + ' is not inside its band');
           } else {
@@ -234,6 +243,17 @@ try {
             if (!(lx >= tb.x0 && lx <= tb.x1)) out.problems.push('the leader of ' + tb.s + ' is not under its own name');
             if (ya - tb.y1 > 14 || ya < tb.y1 - 8) out.problems.push('the leader of ' + tb.s + ' does not start at its name (' + (ya - tb.y1).toFixed(1) + ' below)');
             const c = crossesText(lx, ya, yb, t.id); if (c.length) out.problems.push('the leader of ' + tb.s + ' crosses ' + c.join(', '));
+            if (yb - ya < 12) out.problems.push('the leader of ' + tb.s + ' is shorter than 12 units (' + (yb - ya).toFixed(1) + ')');
+            if (b === 'ultraviolet') {
+              const V = document.querySelector('#spectrum text[data-band="visible"]'), vb = box(V), VL = document.querySelector('#spectrum line[data-lead="visible"]');
+              if (Math.abs(lx - (R.x0 + R.x1) / 2) > 1) out.problems.push('the leader of Ultraviolet is not at the middle of its band');
+              if (share(tb.x0, tb.x1, R.x0, R.x1) <= 0.5) out.problems.push('Ultraviolet does not stand mostly over its band (' + (100 * share(tb.x0, tb.x1, R.x0, R.x1)).toFixed(0) + '%)');
+              if (Math.abs(vb.y0 - tb.y0) > 0.5) out.problems.push('Ultraviolet is not on the row of Visible');
+              if (!(tb.x0 > +VL.getAttribute('x1'))) out.problems.push('Ultraviolet starts left of the leader of Visible');
+            }
+            if (b === 'visible') {
+              if (!(tb.x1 <= lx + 4 && tb.x1 >= lx - 1)) out.problems.push('Visible does not end at its own leader (ends ' + tb.x1.toFixed(1) + ', leader ' + lx.toFixed(1) + ')');
+            }
             /* the name is nearer its own leader than any other band's leader */
             document.querySelectorAll('#spectrum line[data-lead]').forEach(o => { if (o !== L) { const ox = +o.getAttribute('x1'); if (ox > tb.x0 - 3 && ox < tb.x1 + 3 && +o.getAttribute('y2') > tb.y0 && +o.getAttribute('y1') < tb.y1) out.problems.push('another leader runs through the name ' + tb.s); } });
           }
@@ -247,7 +267,7 @@ try {
           if (cx <= lastCx) out.problems.push('the color names are not in order at ' + c);
           lastCx = cx;
           const L = document.querySelector('#spectrum line[data-lead-color="' + c + '"]');
-          if (L) { const lx = +L.getAttribute('x1'); if (!(lx >= C.x0 && lx <= C.x1)) out.problems.push('the leader of ' + c + ' misses its cell'); const cr = crossesText(lx, +L.getAttribute('y1'), +L.getAttribute('y2'), t.id); if (cr.length) out.problems.push('the leader of ' + c + ' crosses ' + cr.join(', ')); }
+          if (L) { const lx = +L.getAttribute('x1'); if (!(lx >= C.x0 && lx <= C.x1)) out.problems.push('the leader of ' + c + ' misses its cell'); if (+L.getAttribute('y2') - +L.getAttribute('y1') < 12) out.problems.push('the leader of ' + c + ' is shorter than 12 units'); const cr = crossesText(lx, +L.getAttribute('y1'), +L.getAttribute('y2'), t.id); if (cr.length) out.problems.push('the leader of ' + c + ' crosses ' + cr.join(', ')); }
           else if (!(tb.x0 >= C.x0 - 30 && tb.x1 <= C.x1 + 30 + 20)) { /* a name wider than its cell leans to one side: allowed only a little */ }
         });
         /* a leader never crosses a band's name inside the strip or a scale label, and no line of the wedge crosses a label */

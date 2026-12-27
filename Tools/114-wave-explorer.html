@@ -780,22 +780,30 @@
     /* the marker's line goes between the bands and their names (a name is never under it); the handle below the strip is the marker's own group */
     el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-mu', id: 'spMarkUnder' }, spG);
     el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-ml', id: 'spMarkLine' }, spG);
-    /* the names: in the band when the name fits with room to spare, else above it on a leader line (tier A just above the strip; tier B, one line higher, for the sliver and for the last band) */
-    var TIER_A = 207, TIER_B = 164, lbl = [];
+    /* the names: in the band when the name fits with room to spare; Microwave, a little wider than its band, stands centered right over it with no leader;
+       the others go above on a leader of 12 units or more. Visible and Ultraviolet share one row (tier B): Visible ENDS at its own leader (the line at the
+       sliver), and Ultraviolet starts just right of that line, with its own leader down to the middle of its band, so it stands mostly over it. Gamma ray is on
+       that row too, at the right edge. */
+    var TIER_A = 207, TIER_B = 164, lbl = [], VIS_LX = edges[3] + 4.5;
     SPK.BANDS.forEach(function (b, i) {
       var w = inkBox(b.name, 30.5, 400, 3).w, bw = edges[i + 1] - edges[i];
-      if (i !== 3 && w + 14 <= bw) {
+      if (i !== 3 && i !== 1 && w + 14 <= bw) {
         spText(cx[i], SP_Y + 34, b.name, 'spName-' + b.id, 'middle').setAttribute('data-band', b.id);
         return;
       }
-      var tier = (i === 3 || i === 6) ? TIER_B : TIER_A, anchor, x;
-      if (i === 3) { anchor = 'middle'; x = cx[i]; }
+      if (i === 1) {                                                // Microwave: centered over its band, no leader
+        var tm = spText(cx[i], TIER_A, b.name, 'spName-' + b.id, 'middle', 'we-halo');
+        tm.setAttribute('data-band', b.id); tm.setAttribute('data-outside', '1'); tm.setAttribute('data-over', '1');
+        return;
+      }
+      var tier = (i === 3 || i === 4 || i === 6) ? TIER_B : TIER_A, anchor, x, lx = cx[i];
+      if (i === 3) { anchor = 'end'; x = VIS_LX + 2; lx = VIS_LX; }
       else if (i === 6) { anchor = 'end'; x = 892; }
-      else if (i === 4) { anchor = 'start'; x = cx[i] - 21; }
+      else if (i === 4) { anchor = 'start'; x = VIS_LX + 8; }
       else { anchor = 'middle'; x = cx[i]; }
       var t = spText(x, tier, b.name, 'spName-' + b.id, anchor, 'we-halo');
       t.setAttribute('data-band', b.id); t.setAttribute('data-outside', '1');
-      el('line', { x1: f1(cx[i]), y1: tier + 10, x2: f1(cx[i]), y2: SP_Y, 'class': 'we-sp-lead', 'data-lead': b.id }, spG);
+      el('line', { x1: f1(lx), y1: tier + 10, x2: f1(lx), y2: SP_Y, 'class': 'we-sp-lead', 'data-lead': b.id }, spG);
       lbl.push(b.id);
     });
     /* the scale: a tick for each power of ten, a label every three (1 km, 1 m, 1 mm, 1 micrometer, 1 nm, 1 pm) */
