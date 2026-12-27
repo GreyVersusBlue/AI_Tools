@@ -108,6 +108,11 @@ try {
     /* Space (the kit's key) does not start anything */
     await page.focus('#stage'); await page.keyboard.press(' '); await settle(page, 60);
     eq(await page.evaluate(() => [window.loop.running, document.getElementById('play').textContent]), [false, 'Play'], '2. the Space key does not start a clock');
+    /* the speed hotkeys say nothing there */
+    await page.evaluate(() => { window.__calls = []; const o = window.live.announce; window.live.announce = function (t, a) { window.__calls.push(t); return o.call(window.live, t, a); }; });
+    await page.keyboard.press(']'); await settle(page, 40);
+    eq(await page.evaluate(() => window.__calls.filter(t => /^Speed/.test(t))), [], '2. the faster key says nothing about a speed in this scene');
+    await page.keyboard.press('['); await settle(page, 40);
     /* the link */
     const p = await payload();
     eq(Object.keys(p.values), ['A', 'f', 'lambda', 'type', 'linked', 'v', 'mark', 'scene', 'wl'], '2. the link: the usual keys, the scene and wl');
@@ -331,9 +336,12 @@ try {
       await page.evaluate(i => { window.gate.show(i); window.__calls.length = 0; }, q);
       await preset('e1'); await settle(page, 40);
       eq(await page.evaluate(() => window.gate.open !== null && !window.gate.revealed), false, `5. ${q}: a preset closes it`);
-      /* the reveal shows the answer, paused */
+      /* the reveal shows the answer, paused; the red reason goes with the question */
       await page.evaluate(i => { window.gate.show(i); }, q);
+      await page.click('#shot'); await settle(page, 30);
+      eq(await page.evaluate(() => { const n = document.getElementById('shareNote'); return n.hidden ? '' : n.textContent; }), 'A question is open: reveal the answer first.', `5. ${q}: the reason shows while it is open`);
       await page.click('.sim-predict-actions button >> text=Reveal'); await settle(page, 80);
+      eq(await page.evaluate(() => { const n = document.getElementById('shareNote'); return [n.hidden ? '' : n.textContent, n.classList.contains('error')]; }), ['', false], `5. ${q}: and goes when the answer is shown`);
       const shown = await page.evaluate(() => ({ b: document.querySelector('[data-sim-readout="spb"] [data-sim-part="value"]').textContent, w: document.querySelector('[data-sim-readout="spw"] [data-sim-part="value"]').textContent, f: document.querySelector('[data-sim-readout="spf"] [data-sim-part="value"]').textContent, e: document.querySelector('.sim-predict-explain, .sim-predict-answer, .sim-predict') .textContent }));
       if (q === 'eLong') eq([shown.b, shown.w], ['Radio waves', '3 m'], '5. eLong: the marker goes to a radio wave, 3 m');
       if (q === 'eTenth') eq([shown.w, shown.f], ['3 mm', '100 GHz'], '5. eTenth: the marker goes to 3 mm, 100 GHz (from 3 cm, 10 GHz)');
@@ -515,6 +523,11 @@ try {
       eq([await txt('spw'), await txt('spf'), await txt('spb')], [w, f, band], `8. preset ${id}: ${w}, ${f}, ${band}`);
       ok(say.test((await page.evaluate(() => window.__calls)).join(' ')), `8. preset ${id}: said`);
     }
+    /* Flashcards sends the eight words of this scene, each with its definition (a spy takes the place of the hand-off) */
+    const sent = await page.evaluate(() => { let got = null; const o = window.Handoffs.open; window.Handoffs.open = (e, p) => { got = p; return { ok: true, message: 'Sent.' }; }; document.getElementById('words').click(); window.Handoffs.open = o; return got; });
+    const ws = sent && Array.isArray(sent.words) ? sent.words : [];
+    eq(ws.map(w => w.term), ['spectrum', 'radio wave', 'microwave', 'infrared', 'visible light', 'ultraviolet', 'X-ray', 'gamma ray'], '8. Flashcards sends the eight words of the scene');
+    ok(ws.length === 8 && ws.every(w => typeof w.definition === 'string' && w.definition.length >= 10), '8. each with its definition');
     /* the preset names carry no number */
     ok(await page.evaluate(() => [...document.querySelectorAll('#preset option')].slice(-4).every(o => !/\d/.test(o.textContent))), '8. the four preset names carry no number');
     /* keys on the strip's handle, and the enlargement's */

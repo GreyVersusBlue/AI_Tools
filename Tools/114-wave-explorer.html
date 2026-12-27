@@ -777,6 +777,9 @@
       el('rect', { x: f1(x0), y: SP_Y, width: f1(x1 - x0), height: SP_H, fill: BAND_FILL[i], 'class': 'we-sp-band', 'data-band': b.id }, spG);
       cx.push((x0 + x1) / 2);
     });
+    /* the marker's line goes between the bands and their names (a name is never under it); the handle below the strip is the marker's own group */
+    el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-mu', id: 'spMarkUnder' }, spG);
+    el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-ml', id: 'spMarkLine' }, spG);
     /* the names: in the band when the name fits with room to spare, else above it on a leader line (tier A just above the strip; tier B, one line higher, for the sliver and for the last band) */
     var TIER_A = 207, TIER_B = 164, lbl = [];
     SPK.BANDS.forEach(function (b, i) {
@@ -848,14 +851,13 @@
     spInfo();
     var p = SPK.PLACES[state.sw], x = spX(p), nm = p.meters * 1e9;
     markSG.setAttribute('transform', 'translate(' + f1(x) + ' ' + SP_HY + ')');
+    ['spMarkUnder', 'spMarkLine'].forEach(function (id) { var ln = $(id); ln.setAttribute('x1', f1(x)); ln.setAttribute('x2', f1(x)); });
     var inVis = SPK.band(p).id === 'visible';
     if (inVis) markEG.removeAttribute('hidden'); else markEG.setAttribute('hidden', '');
     if (inVis) markEG.setAttribute('transform', 'translate(' + f1(barX(nm)) + ' ' + f1(BAR_MID) + ')');
   }
   /* the marker's two handles: the strip's (every place) and the enlargement's (the colors, every 10 nm) */
   el('rect', { x: -24, y: -80, width: 48, height: 100, 'class': 'we-hit' }, markSG);
-  el('line', { x1: 0, y1: -64, x2: 0, y2: -10, 'class': 'we-sp-mu' }, markSG);
-  el('line', { x1: 0, y1: -64, x2: 0, y2: -10, 'class': 'we-sp-ml' }, markSG);
   el('circle', { cx: 0, cy: 0, r: 20, 'class': 'we-ring' }, markSG);
   el('circle', { cx: 0, cy: 0, r: 12, 'class': 'we-mark' }, markSG);
   el('rect', { x: -24, y: -40, width: 48, height: 80, 'class': 'we-hit' }, markEG);
@@ -1409,7 +1411,7 @@
     if (reason === 'hidden') announcer.announce(loop.hiddenNote);
     else if (reason === 'user') announcer.announce('Paused. ' + describe());
   });
-  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  loop.on('speed', function () { showSpeed(); if (!isSpectrum()) announcer.announce('Speed ' + loop.speed + 'x.'); });   // (no clock in Light and its relatives: the hotkeys for the speed say nothing there)
   playBtn.addEventListener('click', function () { loop.toggle(); });
   /* exactly an eighth of a cycle, whatever the frequency (whole loop steps would round it) */
   function stepEighth() {
