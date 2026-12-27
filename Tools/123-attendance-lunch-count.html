@@ -751,7 +751,7 @@
       if (!s) return false;
       var off = offOf(s), skip = today ? s.students.filter(function (st) { return !off[st.id] && flaggedToday(s, st); }) : [];
       var done = C.markAllPresent(s, day, skip.map(function (st) { return st.id; }).concat(Object.keys(off)));
-      if (n) return;      // done again, on top of what another tab stored
+      if (n !== null) return;      // done again, on top of what another tab stored
       n = done.length;
       left = skip.filter(function (st) { return !C.markOf(s, day, st.id); }).map(function (st) { return st.name; });
     })) { redraw(); say(ELSEWHERE); return; }
