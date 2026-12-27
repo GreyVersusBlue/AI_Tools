@@ -1983,6 +1983,9 @@ export const TOOLS = [
       { name: 'a sound wave (preset sound)', preset: 'sound', pages: [1] },
       /* AI-498: Two sources has a pool picture, a table of distances and a key on its own page: two pages */
       { name: 'two sources (preset s1), the sheet and its answer key', preset: 's1', pages: [2] },
+      /* AI-500: Light and its relatives has a reference table, four waves to fill in and a key on its own page: two pages */
+      { name: 'light and its relatives (preset e2), the sheet and its answer key', preset: 'e2', pages: [2] },
+      { name: 'light and its relatives (preset e4), the sheet and its answer key', preset: 'e4', pages: [2] },
     ],
   },
   {
