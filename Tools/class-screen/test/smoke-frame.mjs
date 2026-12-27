@@ -189,7 +189,8 @@ await page.waitForTimeout(1600);
 const zBefore = (await cur()).widgets.find((w) => w.id === live.id).z;
 const topZ = Math.max(...(await cur()).widgets.map((w) => w.z));
 ok(zBefore < topZ, 'the frame widget is not on top to begin with');
-await ln.locator('iframe').click({ position: { x: 300, y: 250 } });
+// on its heading: what stands at a fixed point depends on the font (in CI's it was the tool's own Fullscreen button)
+await ln.locator('iframe').contentFrame().locator('h1').first().click();
 await settle(page, 300);
 const zAfter = (await cur()).widgets.find((w) => w.id === live.id).z;
 ok(zAfter > topZ - 1 && zAfter >= topZ, `a click inside the frame brings its widget to the front (z ${zBefore} → ${zAfter})`);

@@ -24,7 +24,7 @@ const TOOLS = path.join(SITE, 'Tools');
 
 // Pages that must be clean. Add the page's file name (in Tools/) to guard it.
 export const PAGES = [
-  // 102-moon-phases.html: one "centre" (its sheet's shadow line) is not repaired here (AI-502 touched 128 and 140 only); add 102 to this list when it is.
+  '102-moon-phases.html',
   '114-wave-explorer.html',
   '128-solar-system-scale.html',
   '140-forces-and-motion.html',
