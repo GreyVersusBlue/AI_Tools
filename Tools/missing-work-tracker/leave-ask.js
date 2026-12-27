@@ -44,11 +44,19 @@
  *   askSame({ name, held, people, read, why, hint }, done)     done(null) or done({ to: <id>, other }). Nobody is chosen at
  *                                            first, and until somebody is there is nothing to press but Cancel.
  *
- * TWO TABS (AI-501): keeper({ read, write }) is one stored document. read() gives what is stored NOW, with the changes made
- * here that could not be stored yet done again on top of it; hold(f, what) remembers one change, f(doc), and write(doc)
- * forgets them once they are stored. So a press changes only its own mark, whatever another tab has written since. f is run
- * again and again: it may use nothing that a later change alters (a name or a title is copied first). When f returns false,
- * what it is about is another one by now: it is let go, and lost([what]) says so. Without `what` nobody needs to hear of it. */
+ * TWO TABS (AI-501): keeper({ read, write, lost }) is one stored document. read() gives what is stored NOW, with the changes
+ * made here that could not be stored yet done again on top of it; make(doc, change) does one change and remembers it;
+ * write(doc) forgets them all once they are stored. So a press changes only its own mark, whatever another tab has written since.
+ *   change = { f, at, what, bulk }
+ *     f(doc)    does it. It is run again and again: it may use nothing that a later change alters (a name or a title is copied first)
+ *     at(doc)   { slot: value } of everything f may change, or null when what it is about is not there any more
+ *     what      the change in words;  bulk  the press in words, when one press made many of them (All present)
+ *   A CHANGE THAT WAITS NEVER OVERWRITES WHAT WAS WRITTEN LATER: it is done again only while each of its slots still holds what
+ *   was stored when it was made (or already holds what this tab wants there). Else it is let go and lost([change]) hears of it;
+ *   notKept() has the words. make() is false, and nothing is done, when at() is null, f() is false, or the read just before let
+ *   go of a change of the same slot: the press was made on a value that is not there.
+ * whenUp(run) -> a function that runs `run` now, or, while a key or the pointer is down, right after the press has ended (one
+ * second at most): a list that is drawn again under a finger loses the tap. */
 (function (root) {
   'use strict';
 
@@ -198,17 +206,61 @@
 
   /* ---- one stored document and two tabs ---- */
   function keeper(q) {
-    var wait = [];
+    var wait = [], off = {};
     return {
       read: function () {
-        var d = q.read(), gone = [];
-        wait = wait.filter(function (w) { if (w.f(d) !== false) return true; if (w.what) gone.push(w.what); return false; });
+        var d = q.read(), first = {}, last = {}, uses = {}, bad = {}, all = wait, gone = [];
+        off = {};
+        all.forEach(function (w) {
+          Object.keys(w.was).forEach(function (s) { if (!own(first, s)) first[s] = w.was[s]; last[s] = w.now[s]; uses[s] = (uses[s] || 0) + 1; });
+        });
+        wait = all.filter(function (w, i) {
+          var v = w.at(d), slots = Object.keys(w.was), stored = slots.length > 0;
+          var clash = slots.filter(function (s) {
+            if (!v || v[s] !== last[s] || uses[s] > 1) stored = false;
+            return !v || own(bad, s) || (v[s] !== w.was[s] && v[s] !== first[s] && v[s] !== last[s]);
+          });
+          if (!clash.length && stored) return false;      // the other tab stored the same
+          if (!clash.length && w.f(d) !== false) return true;
+          (clash.length ? clash : slots).forEach(function (s) { bad[s] = off[s] = true; });
+          gone.push(i);
+          return false;
+        });
+        /* of several changes of one thing only the last is said, and none when that one is done */
+        gone = gone.filter(function (i) { return !all.some(function (w, k) { return k > i && w.key === all[i].key; }); }).map(function (i) { return all[i]; });
+        gone = gone.filter(function (w) { return w.what; });
         if (gone.length && q.lost) q.lost(gone);
         return d;
       },
-      hold: function (f, what) { wait.push({ f: f, what: what || '' }); },
+      make: function (d, c) {
+        var at = c.at || function () { return {}; }, was = at(d), slots = Object.keys(was || {});
+        if (!was || slots.some(function (s) { return own(off, s); }) || c.f(d) === false) return false;
+        wait.push({ f: c.f, at: at, what: c.what || '', bulk: c.bulk || '', key: slots[0], was: was, now: at(d) });
+        return true;
+      },
       write: function (d) { var ok = q.write(d); if (ok) wait = []; return ok; },
       waiting: function () { return wait.length > 0; }
+    };
+  }
+  /* list = [{ what, bulk }]. The students of one press are named, or counted when more than three */
+  function notKept(list) {
+    var t = [];
+    list.forEach(function (x) {
+      var n = x.bulk ? list.filter(function (y) { return y.bulk === x.bulk; }).length : 1, w = n > 3 ? n + ' students of ' + x.bulk : x.what;
+      if (n < 4 || t.indexOf(w) === -1) t.push(w);
+    });
+    return 'Not kept, because ' + (list.length === 1 ? 'this was' : 'these were') + ' changed in another tab: ' + t.join('; ').replace(/\.$/, '') + '.';
+  }
+  function whenUp(run) {
+    var down = false, due = false, limit = 0, up = 0;
+    function go() { clearTimeout(limit); clearTimeout(up); down = false; if (due) { due = false; run(); } }
+    /* the click comes after the finger or the key is up */
+    function ended() { if (!down) return; clearTimeout(up); up = setTimeout(go, 50); }
+    ['pointerdown', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { down = true; clearTimeout(up); }, true); });
+    ['pointerup', 'pointercancel', 'keyup', 'blur'].forEach(function (t) { window.addEventListener(t, function (e) { if (t !== 'blur' || e.target === window) ended(); }, true); });
+    return function () {
+      if (!down) { run(); return; }
+      if (!due) { due = true; limit = setTimeout(go, 1000); }
     };
   }
 
@@ -411,7 +463,7 @@
 
   root.LeaveAsk = {
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
-    pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, askSame: openSame,
+    pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame,
     ask: function (q, done) {
       var p = q.plan, full = !!settle(p, {}, 'x', q.max).full;
       function fits(a) { return !settle(p, a, 'x', q.max).full; }

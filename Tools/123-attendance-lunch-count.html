@@ -379,7 +379,7 @@
       blocked = !!r && !!r.blocked;
       return !r || r.ok !== false || blocked;      // blocked: Store keeps it for as long as the page is open
     },
-    lost: function (l) { setTimeout(function () { say('Not kept, because somebody changed the same thing in another tab before it could be saved: ' + l.join('; ') + '. Please look again.'); }, 0); }
+    lost: function (l) { setTimeout(function () { say(LeaveAsk.notKept(l)); }, 0); }
   });
   var doc = file.read();
   var iso = localToday();
@@ -405,12 +405,11 @@
     offerUndo(null);
     return file.write(doc) && !blocked;
   }
-  /* One press: f(doc) changes only what the press is about, or returns false when it is not there any more. what = the press
-     in words, should it have to wait and then not be possible any more. */
-  function change(f, what) {
+  /* One press, a change as LeaveAsk.keeper takes it. False when what it is about is not there any more. */
+  function change(c) {
     fresh();
-    if (f(doc) === false) return false;
-    file.hold(f, what); save();
+    if (!file.make(doc, c)) return false;
+    save();
     return true;
   }
   /* The class as it is stored now, before a question. False when marks made here could not be stored yet (they would be lost). */
@@ -728,7 +727,8 @@
   }
   function pickAgain() { return Object.keys(doc.sections).length ? ' Choose a class.' : ''; }
   /* the event itself: through Store.onChange every mark made here was read and parsed once more */
-  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) seen(); });
+  var look = LeaveAsk.whenUp(seen);      // not under a finger that is down
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) look(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) seen(); });     // back from another page: no events came in
 
   /* ---------- actions ---------- */
@@ -738,11 +738,39 @@
     return d.sections[cls] && d.sections[cls].students.filter(function (x) { return x.id === st.id && x.name === st.name; })[0] || null;
   }
   function redraw() { drawSections(); keepPlace(drawView); }
+  /* The mark of one student for one day, or the lunch. An absent student has no lunch: such a mark takes the lunch with it. */
+  function markChange(cls, day, st, m, bulk) {
+    var key = cls + '\n' + day + '\n' + st.id;
+    return {
+      f: function (d) { C.setMark(d.sections[cls], day, st.id, m); },
+      at: function (d) {
+        var o = {};
+        if (!still(d, cls, st)) return null;
+        o['mark ' + key] = C.markOf(d.sections[cls], day, st.id);
+        if (m === 'A' || m === 'E') o['lunch ' + key] = C.lunchOf(d.sections[cls], day, st.id);
+        return o;
+      },
+      what: st.name + ', ' + niceDate(day) + ': ' + (m ? C.MARK_WORDS[m] : 'not marked'), bulk: bulk
+    };
+  }
+  function lunchChange(cls, day, st, choice) {
+    var key = cls + '\n' + day + '\n' + st.id;
+    return {
+      f: function (d) { C.setLunch(d.sections[cls], day, st.id, choice); },
+      at: function (d) {
+        var o = {}, m = still(d, cls, st) ? C.markOf(d.sections[cls], day, st.id) : 'A';
+        if (m === 'A' || m === 'E') return null;
+        o['lunch ' + key] = C.lunchOf(d.sections[cls], day, st.id);
+        return o;
+      },
+      what: st.name + ', ' + niceDate(day) + ': ' + (choice ? 'lunch ' + C.LUNCH_WORDS[choice] : 'no lunch choice')
+    };
+  }
   /* The mark is the one after the mark on the tile, which is what the teacher saw and pressed. */
   function tap(st, m) {
     var cls = doc.current, day = iso;
     st = { id: st.id, name: st.name };
-    if (!change(function (d) { if (!still(d, cls, st)) return false; C.setMark(d.sections[cls], day, st.id, m); }, st.name + ', ' + (m ? C.MARK_WORDS[m] : 'not marked') + ' on ' + shortDate(day))) { redraw(); say(ELSEWHERE); return; }
+    if (!change(markChange(cls, day, st, m))) { redraw(); say(ELSEWHERE); return; }
     var note = '';
     if (iso === localToday()) note = writeFlag(sec(), st, m === 'A' || m === 'E');
     drawToday(); refocus('who|' + st.id);
@@ -752,29 +780,25 @@
   function lunch(st, choice) {
     var cls = doc.current, day = iso;
     st = { id: st.id, name: st.name };
-    if (!change(function (d) {
-      var m = still(d, cls, st) ? C.markOf(d.sections[cls], day, st.id) : 'A';
-      if (m === 'A' || m === 'E') return false;
-      C.setLunch(d.sections[cls], day, st.id, choice);
-    }, 'the lunch of ' + st.name + ' on ' + shortDate(day))) { redraw(); say(ELSEWHERE); return; }
+    if (!change(lunchChange(cls, day, st, choice))) { redraw(); say(ELSEWHERE); return; }
     drawToday();
     if (els.status.textContent === ELSEWHERE) say('');
     if (!choice || !refocus(choice + '|' + st.id)) refocus('who|' + st.id);
   }
   els.allPresentBtn.addEventListener('click', function () {
     if (!sec()) return;
-    var cls = doc.current, day = iso, today = iso === localToday(), mine = null, n = 0, left = [];
-    if (!change(function (d) {
-      var s = d.sections[cls];
-      if (!s) return false;
-      /* done again, on top of what another tab stored: the same students */
-      if (mine) { C.markAllPresent(s, day, s.students.filter(function (x) { return mine[x.id] !== x.name; }).map(function (x) { return x.id; })); return; }
-      var off = offOf(s), skip = today ? s.students.filter(function (st) { return !off[st.id] && flaggedToday(s, st); }) : [];
-      var done = C.markAllPresent(s, day, skip.map(function (st) { return st.id; }).concat(Object.keys(off)));
-      n = done.length; mine = {};
-      s.students.forEach(function (x) { if (done.indexOf(x.id) !== -1) mine[x.id] = x.name; });
-      left = skip.filter(function (st) { return !C.markOf(s, day, st.id); }).map(function (st) { return st.name; });
-    }, 'All present on ' + shortDate(day))) { redraw(); say(ELSEWHERE); return; }
+    var cls = doc.current, day = iso, today = iso === localToday(), n = 0, left = [];
+    fresh();
+    var s = doc.sections[cls];
+    if (!s) { redraw(); say(ELSEWHERE); return; }
+    var off = offOf(s), skip = today ? s.students.filter(function (st) { return !off[st.id] && flaggedToday(s, st); }) : [];
+    var ids = C.markAllPresent(JSON.parse(JSON.stringify(s)), day, skip.map(function (st) { return st.id; }).concat(Object.keys(off)));
+    /* a change for each student: should they have to wait, one that another tab marks meanwhile does not hold up the rest */
+    s.students.filter(function (st) { return ids.indexOf(st.id) !== -1; }).forEach(function (st) {
+      if (file.make(doc, markChange(cls, day, { id: st.id, name: st.name }, 'P', 'All present, ' + niceDate(day)))) n++;
+    });
+    save();
+    left = skip.filter(function (st) { return !C.markOf(s, day, st.id); }).map(function (st) { return st.name; });
     keepPlace(drawToday);
     say(n + ' marked present.' + (left.length ? ' ' + names(left) + (left.length === 1 ? ' was' : ' were') + ' left: absent today in the Class Roster Hub.' : ''));
   });
@@ -925,7 +949,7 @@
     drawSections(); drawView(); say('Class removed.');
   });
   function pickClass(n) {
-    if (change(function (d) { if (!d.sections[n]) return false; d.current = n; })) { if (/Choose a class\.$/.test(els.status.textContent)) say(''); drawSections(); }
+    if (change({ f: function (d) { if (!d.sections[n]) return false; d.current = n; } })) { if (/Choose a class\.$/.test(els.status.textContent)) say(''); drawSections(); }
     else { drawSections(); say(n + ' was removed in another tab.' + pickAgain()); }
     drawView();
   }

@@ -289,6 +289,29 @@
     names = Object.keys(b).filter(function (n) { return !Object.prototype.hasOwnProperty.call(a, n) && JSON.stringify(b[n]) === JSON.stringify(a[name]); });
     return names.length === 1 ? { from: name, to: names[0], ids: [], contacts: 0, guardian: true } : null;
   }
+  /* The same move as things are now: null when it was undone there or nothing of it is left, and the name of today when it went on */
+  function movedNow(m, now) {
+    var by = now.guardians.byName, to = {}, names;
+    if (!m.contacts) return !Object.prototype.hasOwnProperty.call(by, m.from) && Object.prototype.hasOwnProperty.call(by, m.to) ? m : null;
+    arr(now.entries).forEach(function (e) { if (e && m.ids.indexOf(e.id) !== -1) to[e.student] = true; });
+    names = Object.keys(to);
+    return names.length === 1 && names[0] !== m.from ? Object.assign({}, m, { to: names[0] }) : null;
+  }
+  /* The one id that is called `name` in the map, or '' */
+  function idOf(ids, name) {
+    var is = Object.keys(ids).filter(function (id) { return !/^(now|was):/.test(id) && ids[id] === name; });
+    return is.length === 1 ? is[0] : '';
+  }
+  /* A contact was logged under m.from after everything of that name had been moved to m.to: the student m.id has contacts under
+     the old name again. That is what a 'now:' line says, so renames() asks about it, with its own rule for namesakes.
+     -> a new map, or null when m.id is not called m.to: then it was not the student who was moved (one contact given to
+     another child by hand), or that cannot be told */
+  function loggedUnder(ids_, m) {
+    var ids = Object.assign({}, ids_);
+    if (!m.id || ids[m.id] !== m.to) return null;
+    addLine(ids, 'now:', m.id, m.from);
+    return ids;
+  }
   function movedWords(m) {
     return m.from + '\u2019s ' + (m.contacts ? (m.contacts === 1 ? 'contact was' : 'contacts were') : 'guardian note was') + ' moved to ' + m.to + ' in another tab.';
   }
@@ -305,7 +328,7 @@
     isIso: isIso, cleanEntry: cleanEntry, dueFollowUps: dueFollowUps, followState: followState,
     onRoster: onRoster, cleanGuardians: cleanGuardians, setGuardian: setGuardian,
     moveGuardian: moveGuardian, guardianOf: guardianOf,
-    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText, movedAway: movedAway, movedWords: movedWords
+    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText, movedAway: movedAway, movedNow: movedNow, idOf: idOf, loggedUnder: loggedUnder, movedWords: movedWords
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ContactCore;
 })(typeof window !== 'undefined' ? window : globalThis);
