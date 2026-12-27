@@ -15354,6 +15354,9 @@ v722): see HISTORY.*
 - **Fixed, 123 and 124 (AI-499, v1094; found by AI-497):** "Update from roster" (123) and "Use this roster" / "Use these names" (124) deleted
   the marks of every name no longer on the list without a word, and gave them to whoever's name was typed over the row in 006. They
   now ask (`missing-work-tracker/leave-ask.js`); keeping the marks with the name they were made for is the default.
+- Open, 068 (AI-501's last check; as before it): an Edit left open replaces, without a word, the text and follow-up that another tab saved in the
+  same contact meanwhile. Wanted: "This contact was changed in another tab", both texts, and the teacher chooses. And in 123 and 124
+  "Not kept, because ..." is a small gray line that is easy to miss.
 - **Built (AI-501, v1096):** "Same student as..." with Undo on that row in 123 and 124, the same in 068, and two tabs of 123, 124 or 068 that
   no longer overwrite each other. Open: 010's "Needs attention" panel is not drawn again when only the roster changes (a reload does it).
 

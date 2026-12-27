@@ -1118,7 +1118,14 @@
     var c = { f: setTo, at: function (d) { return { list: JSON.stringify(d) }; }, what: LIST }, ok = false;
     offerUndo(null);
     boxWas = els.rosterInput.value;
-    if (files.roster.make(roster, c)) ok = stored1(files.roster, roster); else { ok = true; notKept([c]); }
+    if (files.roster.make(roster, c)) {
+      ok = stored1(files.roster, roster);
+      if (ok) {      // stored now: no word about a list that was not kept or not saved stands any more
+        lost = lost.filter(function (x) { return x.what !== LIST; });
+        if (els.leftSaid.textContent === NOT_SAVED) tell('');
+        drawFormSaid();
+      }
+    } else { ok = true; notKept([c]); }
     listPress = true; renderAll(); listPress = false;
     if (!ok) tell(NOT_SAVED);
   });
@@ -1189,10 +1196,9 @@
     if (wasEditing && !editPick) delete put.student;
     /* The follow-up is touched by an edit only when its date is another one than what is stored */
     var follow = !wasEditing, touched = ['text'].concat(!wasEditing || editPick ? ['who'] : []);
-    if (!wasEditing) mine[id] = 'waits';
     var kept = changeEntries({
       f: function (list) {
-        if (!wasEditing) { list.push(ContactCore.cleanEntry(Object.assign({ id: id, followUp: fu }, put))); return; }
+        if (!wasEditing) { mine[id] = 'waits'; list.push(ContactCore.cleanEntry(Object.assign({ id: id, followUp: fu }, put))); return; }
         var i = list.findIndex(function (x) { return x.id === id; }), e = Object.assign({}, list[i], put);
         if (i === -1) return false;
         /* An empty date clears the follow-up. A changed date is a new follow-up, so it
