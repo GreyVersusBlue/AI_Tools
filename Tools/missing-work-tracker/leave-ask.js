@@ -29,7 +29,24 @@
  *   ask({ roster, plan, why, max }, done)   done(null) = change nothing, or done(answer) for settle()
  *   askRemove({ name, held, why }, done)    done(true | false), for the Remove button of one kept student
  * Keeping is the first button and has the focus; every tick is off. Escape and Cancel change nothing. The second click of
- * a double click on the button that opened this is ignored. All text goes in with textContent. */
+ * a double click on the button that opened this is ignored. All text goes in with textContent.
+ *
+ * A WAY BACK FROM 'KEEP APART' (AI-501): 'Same student as...' on the row of a student who is not on the roster.
+ *   pick(kept, list) -> { likely, rest }     the students to choose from, the likeliest first: the one whose id the kept id
+ *                                            was made from, then the same first or last name. A guess for the ORDER only.
+ *   labels(list)                           the same students with { label }, two of one name told apart
+ *   join(from, to, { other, away })          what putting the records of one with the other's would do, WITHOUT doing it.
+ *       from, to  { marks: { key: value }, lunches: { key: value } };  key = a day (123) or an assignment (124)
+ *       other     where both have one, those of `from` stay; else those of `to` do. One of the two always goes, and the
+ *                 dialog names each. away(mark) = true for a mark with no lunch beside it (123: absent, excused)
+ *     -> { to: the records after it, moved: { marks, lunches }, lost: [{ key, kind, of: 'from' | 'to', value, away? }], both: [...] }
+ *   joinWords({ from, to, plan, per, day, say, other }) -> { text, lines, button, tick, done }
+ *   askSame({ name, held, people, read, why, hint }, done)     done(null) or done({ to: <id>, other }). Nobody is chosen at
+ *                                            first, and until somebody is there is nothing to press but Cancel.
+ *
+ * TWO TABS (AI-501): keeper({ read, write }) is one stored document. read() gives what is stored NOW, with the changes made
+ * here that could not be stored yet done again on top of it; hold(f) remembers one change, f(doc), and write(doc) forgets
+ * them once they are stored. So a press changes only its own mark, whatever another tab has written since. */
 (function (root) {
   'use strict';
 
@@ -114,6 +131,80 @@
     return JSON.stringify([p.next, p.pairs.map(r), p.leaving.map(r), p.stay.map(function (s) { return [s.id, s.name]; }), p.gone, p.carry]);
   }
 
+  /* ---- a way back from 'keep apart' ---- */
+  function pick(kept, list) {
+    var m = /^k(\d+)-/.exec(kept.id), key = wordsKey(kept.name).split(' ');
+    function from(s) { return !!m && ('k' + m[1] + '-' + s.id).slice(0, 24) === kept.id; }
+    function near(s) { var k = wordsKey(s.name).split(' '); return k[0] === key[0] || k[k.length - 1] === key[key.length - 1]; }
+    function byName(a, b) { return a.name.localeCompare(b.name); }
+    var first = list.filter(from), then = list.filter(function (s) { return !from(s) && near(s); }).sort(byName);
+    return { likely: first.concat(then), rest: list.filter(function (s) { return !from(s) && !near(s); }).sort(byName) };
+  }
+  /* The students for the list of the dialog: two of one name are told apart by their place in the class. */
+  function labels(list) {
+    return list.map(function (s, i) {
+      return { id: s.id, name: s.name, label: s.name + (list.some(function (x) { return x !== s && sameWords(x.name, s.name); }) ? ' (number ' + (i + 1) + ' in the class)' : '') };
+    });
+  }
+  function join(from, to, o) {
+    var out = { to: { marks: {}, lunches: {} }, moved: { marks: 0, lunches: 0 }, lost: [], both: [] };
+    ['marks', 'lunches'].forEach(function (kind) {
+      var a = from[kind] || {}, b = to[kind] || {}, r = out.to[kind];
+      function keys(x) { return Object.keys(x); }
+      keys(b).forEach(function (k) { r[k] = b[k]; });
+      keys(a).forEach(function (k) {
+        if (own(b, k)) {
+          out.both.push({ key: k, kind: kind, from: a[k], to: b[k] });
+          out.lost.push(o.other ? { key: k, kind: kind, of: 'to', value: b[k] } : { key: k, kind: kind, of: 'from', value: a[k] });
+          if (!o.other) return;
+        }
+        r[k] = a[k]; out.moved[kind]++;
+      });
+    });
+    if (o.away) Object.keys(out.to.lunches).forEach(function (k) {
+      if (!own(out.to.marks, k) || !o.away(out.to.marks[k])) return;
+      var mine = own(from.lunches, k) && (o.other || !own(to.lunches, k));
+      out.lost.push({ key: k, kind: 'lunches', of: mine ? 'from' : 'to', value: out.to.lunches[k], away: true });
+      if (mine) out.moved.lunches--;
+      delete out.to.lunches[k];
+    });
+    return out;
+  }
+  function upper(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  /* q.per(n) = 'On 2 days';  q.day(key) = 'Dec 21';  q.say(value) = 'Absent' */
+  function joinWords(q) {
+    var p = q.plan, twins = sameWords(q.from, q.to), F = twins ? 'the old ' + q.from : q.from, T = twins ? 'the ' + q.to + ' in the class' : q.to;
+    var moved = what(p.moved), lost = { marks: 0, lunches: 0 }, t = [];
+    p.lost.forEach(function (x) { lost[x.kind]++; });
+    function both(kind) { return p.both.filter(function (x) { return x.kind === kind; }).length; }
+    var m = both('marks'), l = both('lunches'), gone = p.lost.filter(function (x) { return x.away; }).length;
+    if (moved) t.push(upper(F) + '\u2019s ' + (p.lost.some(function (x) { return x.of === 'from'; }) ? 'other ' + moved.replace(/^1 /, '') : moved) + (p.moved.marks + p.moved.lunches === 1 ? ' goes' : ' go') + ' to ' + T + '.');
+    if (m || l) t.push([m ? q.per(m) + ' both have a mark' : '', l ? q.per(l) + ' both have a lunch choice' : ''].filter(Boolean).map(function (x, i) { return i ? x.charAt(0).toLowerCase() + x.slice(1) : x; }).join(', ') +
+      ': those of ' + (q.other ? F : T) + ' stay, those of ' + (q.other ? T : F) + ' are removed.');
+    if (gone) t.push(gone + (gone === 1 ? ' lunch choice is' : ' lunch choices are') + ' removed too: the student is marked absent on ' + (gone === 1 ? 'that day.' : 'those days.'));
+    t.push(upper(F) + ' is then off this list.');
+    var out = what(lost);
+    return {
+      text: t.join(' '),
+      lines: p.both.map(function (x) { return q.day(x.key) + (x.kind === 'lunches' ? ', lunch' : '') + ': ' + T + ' ' + q.say(x.to) + ', ' + F + ' ' + q.say(x.from); })
+        .concat(p.lost.filter(function (x) { return x.away; }).map(function (x) { return q.day(x.key) + ', lunch: ' + q.say(x.value) + ' is removed'; })),
+      tick: m || l ? 'Keep those of ' + F + ' instead' : '',
+      button: moved ? 'Move ' + moved + ' to ' + T + (out ? ', remove ' + out : '') : 'Remove ' + out + ' of ' + F,
+      done: moved ? 'Moved ' + moved + ' to ' + T + '.' + (out ? ' Removed ' + out + '.' : '') : 'Removed ' + out + ' of ' + F + '.'
+    };
+  }
+
+  /* ---- one stored document and two tabs ---- */
+  function keeper(q) {
+    var wait = [];
+    return {
+      read: function () { var d = q.read(); wait.forEach(function (f) { f(d); }); return d; },
+      hold: function (f) { wait.push(f); },
+      write: function (d) { var ok = q.write(d); if (ok) wait = []; return ok; },
+      waiting: function () { return wait.length > 0; }
+    };
+  }
+
   /* ---- the words, apart from the drawing, so a test can read them ---- */
   function what(h) {
     function n(x, one, many) { return x ? x + ' ' + (x === 1 ? one : many) : ''; }
@@ -170,25 +261,53 @@
     '#leaveAsk label span { min-width: 0; overflow-wrap: anywhere; }' +
     '#leaveAsk input[type="checkbox"] { flex: none; width: 1.25rem; height: 1.25rem; margin: .1rem 0 0; accent-color: var(--accent); }' +
     '#leaveAsk .la-all { border-bottom: 1px solid var(--line); font-weight: 600; }' +
+    '#leaveAsk .la-pick { display: block; margin: 0 0 .7rem; padding: 0; font-weight: 600; cursor: default; }' +
+    '#leaveAsk select { display: block; width: 100%; max-width: 100%; margin: .3rem 0 0; padding: .5rem; font: inherit; font-weight: 400; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; text-overflow: ellipsis; }' +
+    '#leaveAsk .la-hint { font-size: .9rem; color: var(--muted); }' +
+    '#leaveAsk .la-btns button:disabled { opacity: .55; cursor: default; }' +
     '#leaveAsk .la-btns { display: grid; gap: .5rem; flex: none; }' +
     '#leaveAsk .la-btns button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: .95rem; padding: .6rem .8rem; }' +
     '#leaveAsk .la-btns button[data-answer="remove"] { background: var(--card); color: var(--err); border-color: var(--err); }' +
     '#leaveAsk .la-btns button[data-answer="remove"]:hover { background: var(--err); color: var(--status-ink); }' +
-    '#leaveAsk button:focus-visible, #leaveAsk input:focus-visible, #leaveAsk .la-scroll:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
+    '#leaveAsk button:focus-visible, #leaveAsk input:focus-visible, #leaveAsk select:focus-visible, #leaveAsk .la-scroll:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
     '#leaveAsk .la-scroll:focus-visible { outline-offset: -3px; }';
 
   function node(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
 
-  /* read(ticks) -> { title, text, head, pairs, left, lines, buttons }; done(answer, ticks) */
-  function open(q, done) {
-    var ticks = {}, w = q.read(ticks), old = document.getElementById('leaveAsk'), answered = false, boxes = [], all = null;
+  /* The empty dialog: { dlg, title, para(text, cls), show(focus, fit), close() }. closed() is called once, when it goes by
+     Escape or by itself. */
+  function frame(title, closed) {
+    var old = document.getElementById('leaveAsk'), dlg = node('dialog'), h = node('h2', title), told = [], over = false, fit = null;
     if (old) old.remove();
     if (!document.getElementById('leaveAskCss')) { var st = node('style', CSS); st.id = 'leaveAskCss'; document.head.appendChild(st); }
-    var dlg = node('dialog'); dlg.id = 'leaveAsk';
-    var h = node('h2', w.title), told = []; h.id = 'leaveAskTitle'; dlg.appendChild(h);
-    function para(t, cls) { var p = node('p', t, cls); p.id = 'leaveAskP' + told.length; told.push(p.id); dlg.appendChild(p); }
-    if (q.why) para(q.why, 'la-why');
-    if (w.text) para(w.text);
+    dlg.id = 'leaveAsk'; h.id = 'leaveAskTitle'; dlg.appendChild(h); dlg.setAttribute('aria-labelledby', h.id);
+    function close() {
+      if (over) return false;
+      over = true;
+      if (fit) window.removeEventListener('resize', fit);
+      if (dlg.open) dlg.close();      // gives the focus back to the button that asked
+      dlg.remove();
+      return true;
+    }
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); closed(); });
+    dlg.addEventListener('close', function () { closed(); });
+    return {
+      dlg: dlg, title: h, close: close,
+      para: function (t, cls) { var p = node('p', t, cls); p.id = 'leaveAskP' + told.length; told.push(p.id); dlg.appendChild(p); },
+      show: function (focus, f) {
+        if (told.length) dlg.setAttribute('aria-describedby', told.join(' '));
+        document.body.appendChild(dlg); dlg.showModal();
+        fit = f; fit(); window.addEventListener('resize', fit);
+        focus.focus();
+      }
+    };
+  }
+
+  /* read(ticks) -> { title, text, head, pairs, left, lines, buttons }; done(answer, ticks) */
+  function open(q, done) {
+    var ticks = {}, w = q.read(ticks), boxes = [], all = null, box = frame(w.title, function () { answer('cancel'); }), dlg = box.dlg, h = box.title;
+    if (q.why) box.para(q.why, 'la-why');
+    if (w.text) box.para(w.text);
     var pairs = w.pairs || [], lines = w.lines || [], n = pairs.length + lines.length, scroll = null, more = null;
     if (n) {
       scroll = node('div', '', 'la-scroll');
@@ -211,16 +330,8 @@
       dlg.appendChild(scroll);
       more = node('p', n + ' names, scroll to see all', 'la-more'); more.hidden = true; dlg.appendChild(more);
     }
-    dlg.setAttribute('aria-labelledby', h.id); if (told.length) dlg.setAttribute('aria-describedby', told.join(' '));
     var row = node('div', '', 'la-btns'), btn = {};
-    function answer(a) {
-      if (answered) return;
-      answered = true;
-      window.removeEventListener('resize', fit);
-      if (dlg.open) dlg.close();      // gives the focus back to the button that asked
-      dlg.remove();
-      done(a, ticks);
-    }
+    function answer(a) { if (box.close()) done(a, ticks); }
     ['keep', 'remove', 'cancel'].forEach(function (a) {
       var b = node('button', '', a === q.safe ? '' : 'secondary'); b.type = 'button'; b.setAttribute('data-answer', a); btn[a] = b;
       b.addEventListener('click', function (e) { if (e.detail > 1) return; answer(a); });
@@ -239,17 +350,61 @@
       if (over && lines.length) { scroll.tabIndex = 0; scroll.setAttribute('role', 'group'); scroll.setAttribute('aria-label', n + ' names'); }
     }
     label();
-    dlg.addEventListener('cancel', function (e) { e.preventDefault(); answer('cancel'); });
-    dlg.addEventListener('close', function () { answer('cancel'); });
     dlg.appendChild(row);
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    fit(); window.addEventListener('resize', fit);
-    btn[q.safe].focus();
+    box.show(btn[q.safe], fit);
+  }
+
+  /* people = pick() with { id, label } in it;  read(id, other) -> joinWords() */
+  function openSame(q, done) {
+    var box = frame('Which student is ' + q.name + '?', function () { answer(null); }), dlg = box.dlg, other = false;
+    if (q.why) box.para(q.why, 'la-why');
+    box.para(q.name + ' is not on the roster and has ' + what(q.held) + '.');
+    var l = node('label', 'Same student as', 'la-pick'), sel = node('select'), none = node('option', 'Choose a student\u2026');
+    none.value = ''; sel.id = 'leaveAskPick'; sel.autocomplete = 'off'; sel.appendChild(none);
+    [['Likely', q.people.likely], [q.people.likely.length ? 'Everybody else in the class' : '', q.people.rest]].forEach(function (g) {
+      if (!g[1].length) return;
+      var to = g[0] ? node('optgroup') : sel;
+      if (g[0]) { to.label = g[0]; sel.appendChild(to); }
+      g[1].forEach(function (s) { var o = node('option', s.label); o.value = s.id; to.appendChild(o); });
+    });
+    l.appendChild(sel); dlg.appendChild(l);
+    if (q.hint) dlg.appendChild(node('p', q.hint, 'la-hint'));
+    var said = node('div'), text = node('p'), scroll = node('div', '', 'la-scroll'), ul = node('ul'), more = node('p', '', 'la-more');
+    said.setAttribute('role', 'status'); text.hidden = true; said.appendChild(text); scroll.appendChild(ul);
+    var tl = node('label'), tick = node('input'), tt = node('span'); tick.type = 'checkbox'; tick.autocomplete = 'off'; tl.appendChild(tick); tl.appendChild(tt);
+    var row = node('div', '', 'la-btns'), go = node('button'), no = node('button', 'Cancel', 'secondary');
+    go.type = no.type = 'button'; go.setAttribute('data-answer', 'move'); no.setAttribute('data-answer', 'cancel');
+    [said, scroll, more, tl, row].forEach(function (n) { dlg.appendChild(n); }); row.appendChild(go); row.appendChild(no);
+    function answer(a) { if (box.close()) done(a); }
+    function draw() {
+      var w = sel.value ? q.read(sel.value, other) : null;
+      text.hidden = !w; text.textContent = w ? w.text : '';
+      ul.textContent = ''; (w ? w.lines : []).forEach(function (t) { ul.appendChild(node('li', t)); });
+      scroll.hidden = !w || !w.lines.length;
+      tl.hidden = !w || !w.tick; tt.textContent = w ? w.tick : '';
+      go.disabled = !w; go.textContent = w ? w.button : 'Move ' + what(q.held);
+      more.textContent = (w ? w.lines.length : 0) + ' lines, scroll to see all';
+      fit();
+    }
+    function fit() {
+      var n = ul.childNodes.length;
+      scroll.classList.toggle('la-short', n < 4);
+      more.hidden = true;
+      more.hidden = scroll.hidden || scroll.scrollHeight <= scroll.clientHeight + 1 || n < 2;
+      if (more.hidden) { scroll.removeAttribute('tabindex'); scroll.removeAttribute('role'); scroll.removeAttribute('aria-label'); }
+      else { scroll.tabIndex = 0; scroll.setAttribute('role', 'group'); scroll.setAttribute('aria-label', n + ' lines'); }
+    }
+    sel.addEventListener('change', function () { other = tick.checked = false; draw(); });
+    tick.addEventListener('change', function () { other = tick.checked; draw(); });
+    go.addEventListener('click', function (e) { if (e.detail > 1 || !sel.value) return; answer({ to: sel.value, other: other }); });
+    no.addEventListener('click', function (e) { if (e.detail > 1) return; answer(null); });
+    draw();
+    box.show(sel, fit);
   }
 
   root.LeaveAsk = {
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
+    pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, askSame: openSame,
     ask: function (q, done) {
       var p = q.plan, full = !!settle(p, {}, 'x', q.max).full;
       function fits(a) { return !settle(p, a, 'x', q.max).full; }
