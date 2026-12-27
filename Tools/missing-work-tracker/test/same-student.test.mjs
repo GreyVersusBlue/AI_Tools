@@ -4,7 +4,7 @@
 //
 // 'Same student as...' (LeaveAsk.pick / join / joinWords, AttendanceCore.joinPlan / joinStudents and the same of MissingWork):
 // over random classes no mark is lost that the plan does not name, and nobody else's is touched. LeaveAsk.keeper: two tabs
-// that write in any order, with writes that are refused. ContactCore.renames().apart: when 068 offers a way back.
+// that write in any order, with writes that are refused, and what waits never goes over what was written later. ContactCore.renames().apart: when 068 offers a way back.
 // StudentSnapshot.attention: only students in class, by the rule of 124's own label. Then each rule broken: it must go red.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -47,16 +47,35 @@ function suite(S, stats) {
   eq(W(m({ 1: 'P' }), m({})).text, 'Jon Ek’s 1 mark goes to John Ek. Jon Ek is then off this list.', 'one mark');
   eq([W(m({ 1: 'P', 2: 'P' }), m({ 1: 'A', 2: 'A' })).button, W(m({ 1: 'P', 2: 'P' }), m({ 1: 'A' }), true).button], ['Remove 2 marks of Jon Ek', 'Move 2 marks to John Ek, remove 1 mark'], 'the button says what goes');
 
-  // two tabs, one store
-  for (let n = 0; n < 300; n++) {
-    let disk = {}, full = false; const want = {}, tab = () => { const k = L.keeper({ read: () => clone(disk), write: d => { if (full) return false; disk = clone(d); return true; } }); let doc = k.read(); return { press(key, v) { doc = k.read(); const f = d => { d[key] = v; }; f(doc); k.hold(f); return k.write(doc); }, late: () => k.waiting(), doc: () => doc, flush() { doc = k.read(); return k.write(doc); } }; }, tabs = [tab(), tab()], own = [{}, {}];
-    for (let i = 0; i < 14; i++) { full = r() < 0.3; const t = r() < 0.5 ? 0 : 1, key = 'abcdefgh'[Math.floor(r() * 4) + t * 4], v = i + 1; const kept = tabs[t].press(key, v); own[t][key] = v; if (kept) { Object.assign(want, own[t]); own[t] = {}; } ok(tabs[t].late() === !kept, 'it knows what is not stored'); eq(clone(disk), clone(want), 'the store'); ok(Object.keys(own[t]).every(x => tabs[t].doc()[x] === own[t][x]), 'what is not stored is still on the screen'); }
-    full = false; tabs.forEach((t, i) => { t.flush(); Object.assign(want, own[i]); }); eq(Object.entries(disk).sort(), Object.entries(want).sort(), 'and is stored in the end');
+  // two tabs, one store, a ledger of its own: a change waits with the value it was made against. Stored in the end, or let go and named.
+  for (let n = 0; n < 900; n++) {
+    let disk = {}, full = [false, false], v = 0; const held = [{}, {}], said = [[], []], lostIn = [[], []], letters = n % 3 ? 'ab' : 'abcdefgh', two = n % 2;
+    const get = (d, k) => (d[k] === undefined ? '' : d[k]);
+    const tabs = [0, 1].map(t => { const k = L.keeper({ read: () => clone(disk), write: d => { if (full[t]) return false; disk = clone(d); return true; }, lost: l => said[t].push(...l.map(x => x.what)) }); return { k, doc: k.read() }; });
+    /* what must happen at a read: per letter the same (done), untouched (still to do), or another value (let go) */
+    const see = t => { lostIn[t] = []; for (const k of Object.keys(held[t])) { const h = held[t][k], now = get(disk, k); if (now === h.want) delete held[t][k]; else if (now !== h.base) { lostIn[t].push(k); delete held[t][k]; } } };
+    for (let i = 0; i < 14; i++) {
+      const t = r() < 0.5 ? 0 : 1, key = pick([...letters]), key2 = pick([...letters]), both = two && key2 !== key && r() < 0.4; full[t] = r() < 0.6; v = Math.floor(r() * 3) + 1; said[t] = [];
+      see(t); const T = tabs[t], want = r() < 0.15 ? '' : v; T.doc = T.k.read();
+      const keys = both ? [key, key2] : [key], did = T.k.make(T.doc, { f: d => { keys.forEach(k => { d[k] = want; }); }, at: d => Object.fromEntries(keys.map(k => [k, get(d, k)])), what: keys.join('+') + want });
+      const clash = keys.some(k => lostIn[t].includes(k)); if (!both && !two) ok(did === !clash, 'a press on a value that has just been let go is refused, any other is done');
+      if (two) { if (did) keys.forEach(k => { held[t][k] = { base: k in held[t] ? held[t][k].base : get(disk, k), want }; }); if (T.k.write(T.doc)) held[t] = {}; if (!full[t]) for (const k of letters) ok(get(disk, k) === get(T.doc, k), 'written whole'); held[t] = {}; if (T.k.waiting()) { full[t] = false; T.doc = T.k.read(); T.k.write(T.doc); } continue; }
+      eq(said[t].length, lostIn[t].length, 'what is let go is said, once for each letter'); if (did) held[t][key] = { base: key in held[t] ? held[t][key].base : get(disk, key), want };
+      const before = clone(disk), wrote = T.k.write(T.doc); ok(wrote === !full[t], 'refused or not');
+      if (wrote) { const w = { ...before }; for (const k in held[t]) w[k] = held[t][k].want; for (const k of letters) eq(get(disk, k), get(w, k), 'the store: what waited, and nothing else, over what was there'); held[t] = {}; } else { for (const k in held[t]) eq(get(T.doc, k), held[t][k].want, 'what waits is still on the screen'); }
+      ok(T.k.waiting() === !wrote && (did || Object.keys(held[t]).length > 0) || !T.k.waiting(), 'it knows what is not stored');
+    }
   }
 
-  // a held change that cannot be done any more is let go, and said once; one without words is let go in silence
-  { let disk = { t: 'Essay' }, full = true; const said = [], k = L.keeper({ read: () => clone(disk), write: d => { if (full) return false; disk = clone(d); return true; }, lost: l => said.push(...l) }), name = (from, to) => d => { if (d.t !== from) return false; d.t = to; };
-    k.hold(name('Essay', 'Two'), 'Two'); k.hold(name('Two', 'Three'), 'Three'); eq(k.read().t, 'Three', 'held changes are done in order'); disk.t = 'Theirs'; eq([k.read().t, said, k.waiting()], ['Theirs', ['Two', 'Three'], false], 'the title was changed elsewhere: both are let go and named'); k.read(); eq(said.length, 2, '... once'); k.hold(name('Essay', 'x')); k.read(); eq([said.length, k.waiting()], [2, false], 'without words: in silence'); }
+  // one change of two things waits as a whole; the last word on each thing counts
+  { let disk = { t: 'Essay', m: '', l: 'hot' }, full = true; const said = [], K = () => L.keeper({ read: () => clone(disk), write: d => { if (full) return false; disk = clone(d); return true; }, lost: l => said.push(L.notKept(l)) }); let k = K();
+    const set = (o, what, bulk) => ({ f: d => { Object.assign(d, o); }, at: d => Object.fromEntries(Object.keys(o).map(x => [x, d[x]])), what, bulk }), press = c => k.make(k.read(), c);
+    press(set({ t: 'Two' }, 'title Two')); press(set({ t: 'Three' }, 'title Three')); eq(k.read().t, 'Three', 'changes that wait are done in order'); disk.t = 'Theirs'; eq([k.read().t, said, k.waiting()], ['Theirs', ['Not kept, because this was changed in another tab: title Three.'], false], 'changed elsewhere: let go, and the last one is named'); k.read(); eq(said.length, 1, '... once');
+    said.length = 0; k = K(); press(set({ m: 'A', l: '' }, 'absent')); disk.l = 'cold'; eq([k.read(), said.length], [{ t: 'Theirs', m: '', l: 'cold' }, 1], 'absent takes the lunch along, so a lunch chosen later stops it'); press(set({ m: 'A', l: '' }, 'absent')); press(set({ m: 'T' }, 'tardy')); disk.l = 'bag'; said.length = 0; eq([k.read(), said], [{ t: 'Theirs', m: 'T', l: 'bag' }, []], 'tardy after that: the mark is done, the later lunch stays, nothing was lost');
+    k = K(); disk = { m: '' }; press(set({ m: 'P' }, 'p')); press(set({ m: 'A' }, 'a')); disk.m = 'P'; eq([k.read().m, said.splice(0).length], ['P', 1], 'the value of a step in between, set elsewhere, is a later value too'); disk.m = ''; press(set({ m: 'P' }, 'p')); press(set({ m: 'A' }, 'a')); disk.m = 'A'; eq([k.read().m, said.length, k.waiting()], ['A', 0, false], 'the same on both sides: done'); disk.m = ''; eq(k.read().m, '', '... and taken back there: it stays back');
+    k = K(); disk = { m: '' }; press(set({ m: 'P' }, 'p')); disk.m = 'L'; ok(!press(set({ m: 'A' }, 'a')) && k.read().m === 'L', 'a press on a value that was let go in the same moment does nothing'); said.length = 0;
+    k = K(); disk = { a: '', b: '', c: '', d: '', e: '' }; 'abcde'.split('').forEach(x => press(set({ [x]: 'P' }, x + ': Present', 'All present, Monday'))); disk = { a: 'L', b: '', c: 'L', d: '', e: '' }; eq([k.read(), said.pop()], [{ a: 'L', b: 'P', c: 'L', d: 'P', e: 'P' }, 'Not kept, because these were changed in another tab: a: Present; c: Present.'], 'one press for many: each on its own'); disk = { a: 'L', b: 'L', c: 'L', d: 'L', e: 'L' }; k = K(); disk = { a: '', b: '', c: '', d: '', e: '' }; 'abcde'.split('').forEach(x => press(set({ [x]: 'P' }, x, 'All present, Monday'))); disk = { a: 'L', b: 'L', c: 'L', d: 'L', e: '' }; k.read(); eq(said.pop(), 'Not kept, because these were changed in another tab: 4 students of All present, Monday.', 'more than three: a count');
+    k = K(); press({ f: d => { d.z = 1; } }); eq([k.waiting(), k.read().z], [true, 1], 'a change that is about nothing stored just waits'); }
 
   // 068: the way back
   const E = [{ id: 'e1', student: 'Jon Ek' }], doc = (list, entries = E) => ({ list, entries, guardians: { v: 1, byName: {} }, bare: {} }), hub = (...l) => l.map(([id, name]) => ({ id, name, preferred: '' })), run = (ids, now, people, d) => clone(C.renames(ids, {}, now, people, d));
@@ -90,7 +109,13 @@ const MUT = [
   ['the number counts what is removed', 'ask', 'if (mine) out.moved.lunches--;', ''],
   ['the row stays', 'alc', 'removeStudent(section, from);', ''], ['the row stays (124)', 'mw', 'removeStudent(section, from);', ''],
   ['a stale mark of the other stays beside it', 'alc', 'delete d.a[to]; delete d.l[to];', ''],
-  ['a tab writes what it read before', 'ask', 'var d = q.read(), gone = [];', 'var d = this.d = this.d || q.read(), gone = [];'],
+  ['a tab writes what it read before', 'ask', 'var d = q.read(), first', 'var d = this.d = this.d || q.read(), first'],
+  ['a change that waited overwrites a later value', 'ask', 'return !v || own(bad, s) || (v[s] !== w.was[s] && v[s] !== first[s] && v[s] !== last[s]);', 'return !v;'],
+  ['a step in between is taken for the old value', 'ask', 'own(bad, s) || ', ''],
+  ['a press on a value that was let go is done', 'ask', 'slots.some(function (s) { return own(off, s); }) || ', ''],
+  ['what the other tab stored too is still waiting', 'ask', 'wait = wait.filter(function (w) { return w.open; });', ''],
+  ['every step is said', 'ask', 'k > i && w.key === all[i].key', 'false'],
+  ['five students are named', 'ask', "n > 3 ? n + ' students", "n > 9 ? n + ' students"],
   ['what could not be stored is forgotten', 'ask', 'if (ok) wait = []; return ok;', 'wait = []; return ok;'],
   ['a held change that is refused later goes without a word', 'ask', 'if (gone.length && q.lost) q.lost(gone);', ''],
   ['what is stored is done again for ever', 'ask', 'if (ok) wait = []; return ok;', 'return ok;'],

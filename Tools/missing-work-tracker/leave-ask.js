@@ -209,23 +209,33 @@
     var wait = [], off = {};
     return {
       read: function () {
-        var d = q.read(), first = {}, last = {}, uses = {}, bad = {}, all = wait, gone = [];
+        var d = q.read(), first = {}, last = {}, now = {}, bad = {}, all = wait, gone = [], open = {}, n;
         off = {};
         all.forEach(function (w) {
-          Object.keys(w.was).forEach(function (s) { if (!own(first, s)) first[s] = w.was[s]; last[s] = w.now[s]; uses[s] = (uses[s] || 0) + 1; });
+          Object.keys(w.was).forEach(function (s) { if (!own(first, s)) first[s] = w.was[s]; last[s] = w.now[s]; });
         });
         wait = all.filter(function (w, i) {
-          var v = w.at(d), slots = Object.keys(w.was), stored = slots.length > 0;
+          var v = w.at(d), slots = Object.keys(w.was);
           var clash = slots.filter(function (s) {
-            if (!v || v[s] !== last[s] || uses[s] > 1) stored = false;
+            if (v && !own(now, s)) now[s] = v[s];
             return !v || own(bad, s) || (v[s] !== w.was[s] && v[s] !== first[s] && v[s] !== last[s]);
           });
-          if (!clash.length && stored) return false;      // the other tab stored the same
           if (!clash.length && w.f(d) !== false) return true;
           (clash.length ? clash : slots).forEach(function (s) { bad[s] = off[s] = true; });
           gone.push(i);
           return false;
         });
+        /* where the other tab stored the same there is nothing left to do: a later change over there is not this tab's to undo */
+        wait.forEach(function (w) { w.open = !Object.keys(w.was).length; });
+        do {
+          n = 0;
+          wait.forEach(function (w) {
+            var slots = Object.keys(w.was);
+            if (w.open || !slots.some(function (s) { return now[s] !== last[s] || own(open, s); })) return;
+            w.open = true; n++; slots.forEach(function (s) { open[s] = true; });
+          });
+        } while (n);
+        wait = wait.filter(function (w) { return w.open; });
         /* of several changes of one thing only the last is said, and none when that one is done */
         gone = gone.filter(function (i) { return !all.some(function (w, k) { return k > i && w.key === all[i].key; }); }).map(function (i) { return all[i]; });
         gone = gone.filter(function (w) { return w.what; });
