@@ -70,7 +70,11 @@
       row('node', 'A point on a standing wave that stays still all the time.'),
       row('antinode', 'A point on a standing wave where the medium moves the most.'),
       row('harmonic', 'One of the steady standing-wave patterns a string can make; the second pattern has twice the frequency of the first.'),
-      row('fixed end', 'An end of a rope or string that is held still, so a pulse that reaches it comes back upside down.')
+      row('fixed end', 'An end of a rope or string that is held still, so a pulse that reaches it comes back upside down.'),
+      row('source', 'A place that makes waves, such as a spot where something taps the water to make ripples.'),
+      row('in step', 'Making a crest at the same moment, so both waves rise and fall together.'),
+      row('interference', 'What happens when waves meet: where they add the water moves more, and where they cancel it stays still.'),
+      row('path difference', 'How much farther a spot is from one source than from the other. A whole number of wavelengths: the waves add.')
     ],
     'density-buoyancy': [
       row('density', 'How much mass is packed into each unit of volume, such as grams per cubic centimeter.'),

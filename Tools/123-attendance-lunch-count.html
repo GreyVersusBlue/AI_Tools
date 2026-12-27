@@ -55,6 +55,14 @@
      (pcl_roster_v1), and a second press the same day adds nothing. The entry says only the counts and dates, never a
      reason (none is kept). The Print tab gains "One student's absence and tardy summary" (AttendanceCore.studentSummary).
 
+     AI-499 (2026-12-26): "Update from roster" never drops a mark, nor gives it to another name, by itself. The rule and
+     the one question are in missing-work-tracker/leave-ask.js: a student who left, and a name that changed on the roster
+     (also over the same id, since a row can be typed over), are asked about together; not answered with a tick or with
+     Remove, the marks stay with the name they were made for. The answer is carried out only when the stored class and the
+     roster are still what the question said. A kept student has one more field, `kept` (the day): not in class, so no bulk
+     mark, no count, no slip and no place on the skip list (the name there may be another child's), and not asked about
+     again. The marks from before stay in the totals of their days, the week, the summary and the CSV.
+
      All typed text goes in with textContent. Nothing leaves the browser. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
@@ -68,6 +76,7 @@
 <script src="../_shared/today-plan.js"></script>
 <script src="lesson-plan-week-grid/lpw-core.js"></script>
 <script src="missing-work-tracker/mw-core.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
 <link rel="stylesheet" href="../_shared/base.css">
@@ -151,6 +160,9 @@
   .tile .lunch button:hover:not(:disabled) { background: var(--card-2); color: var(--ink); }
   .tile .lunch button[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent-2); color: var(--accent-2-ink); }
 
+  .off { display: inline-block; font-size: .78rem; font-weight: 700; border: 1px dashed currentColor; border-radius: 5px; padding: 0 .35rem; margin-top: .2rem; }
+  .tile .off { display: block; width: fit-content; }
+  .tile .takeoff { margin: 0 .6rem .6rem; padding: .35rem .5rem; font-size: .82rem; }
   .scroller { overflow-x: auto; }
   table.week { border-collapse: collapse; width: 100%; background: var(--card); }
   table.week th, table.week td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: center; }
@@ -352,10 +364,30 @@
   var printMode = 'week';
   var paper = 'letter';
 
+  var unsaved = false, blocked = false;
   function save() {
     built = false;   /* a sheet built before this change is stale */
     var r = Store.set(KEY, doc, { version: 1 });
-    return !r || r.ok !== false;
+    unsaved = !!r && r.ok === false; blocked = !!r && !!r.blocked;
+    return !unsaved;
+  }
+  /* The class as it is stored now: another tab may have marked since this page read it. False when marks made here could
+     not be stored yet (they would be lost). */
+  function reread() {
+    if (unsaved && !blocked && !save()) return false;
+    var cur = doc.current;
+    doc = C.clean(Store.get(KEY, { default: null, version: 1 }));
+    if (doc.sections[cur]) doc.current = cur;
+    built = false;
+    return true;
+  }
+  /* save() for an answer: true, or it says what happened. Storage full: what was stored is whole and is shown again. */
+  function saved() {
+    if (save()) return true;
+    if (!blocked) { unsaved = false; reread(); }
+    drawSections(); drawView();
+    say(blocked ? 'Not saved: this browser blocks storage here, so the change is only on this screen.' : 'The browser could not save this (its storage is full), so nothing was changed.');
+    return false;
   }
   function sec() { return doc.sections[doc.current] || null; }
 
@@ -374,14 +406,22 @@
   }
 
   /* ---------- the one write into another tool's key: absent today ---------- */
-  function sameNameCount(section, st) {
+  /* With `off` (offOf): only those who are, like this student, on the roster, or like this one not */
+  function sameNameCount(section, st, off) {
     var k = Roster.normKey(st.name);
-    return section.students.filter(function (x) { return Roster.normKey(x.name) === k; }).length;
+    return section.students.filter(function (x) { return (!off || !off[x.id] === !off[st.id]) && Roster.normKey(x.name) === k; }).length;
   }
+  /* { id: 'off' | 'back' } for the students of a section who are not on its roster now (AttendanceCore.outOf) */
+  function offOf(section) { return section ? C.outOf(section, rosterStudents(section.rosterName)) : {}; }
+  var OFF_WORDS = { off: 'Not on the roster', back: 'On the roster again: press Update from roster' };
+  function inClass(section) { var off = offOf(section); return section.students.filter(function (x) { return !off[x.id]; }).length; }
+  function totalsOf(section, day) { return C.totals(section, day, { off: offOf(section), today: localToday() }); }
   function flagId(section, st) {
-    if (sameNameCount(section, st) > 1) return { id: null, why: 'another student in this class has the same name' };
+    var off = offOf(section);
+    if (sameNameCount(section, st, off) > 1) return { id: null, why: 'another student in this class has the same name' };
     var id = null;
     try { id = Roster.idFor(Roster.idIndex(), st.name, section.rosterName); } catch (e) { id = null; }
+    if (id && off[st.id]) return { id: null, why: 'not on this class\u2019s roster' };   /* the name is another child's elsewhere */
     return id ? { id: id } : { id: null, why: 'not on a saved roster' };
   }
   function readFlags() {
@@ -426,7 +466,7 @@
     clear(els.sectionSelect);
     var names = Object.keys(doc.sections).sort(function (a, b) { return a.localeCompare(b); });
     if (!names.length) els.sectionSelect.appendChild(new Option('No classes yet', ''));
-    names.forEach(function (n) { els.sectionSelect.appendChild(new Option(n + ' (' + doc.sections[n].students.length + ')', n)); });
+    names.forEach(function (n) { els.sectionSelect.appendChild(new Option(n + ' (' + inClass(doc.sections[n]) + ')', n)); });
     els.sectionSelect.value = doc.current && doc.sections[doc.current] ? doc.current : (names[0] || '');
     if (els.sectionSelect.value) doc.current = els.sectionSelect.value;
     var has = !!sec();
@@ -440,13 +480,14 @@
     els.noClass.hidden = !!s;
     els.allPresentBtn.disabled = !s;
     if (!s) { clear(els.totals); els.totals.appendChild(el('span', 'sub', 'No class chosen yet.')); els.flagHint.textContent = ''; return; }
-    var t = C.totals(s, iso);
+    var t = totalsOf(s, iso);
     clear(els.totals);
     els.totals.appendChild(el('span', 'big', C.summaryLine(t)));
     els.totals.appendChild(el('span', 'sub', niceDate(iso) + (iso === localToday() ? ' (today)' : '')));
     els.flagHint.textContent = iso === localToday()
       ? 'Absent or Excused today: Name Picker, Group Generator and Command Center will skip them today.'
       : 'This is not today, so marking changes only this sheet and the skip list is left alone.';
+    var off = offOf(s);
     s.students.forEach(function (st) {
       var m = C.markOf(s, iso, st.id), l = C.lunchOf(s, iso, st.id);
       var away = m === 'A' || m === 'E';
@@ -455,9 +496,10 @@
       b.type = 'button'; b.setAttribute('data-sid', st.id);
       var nm = el('span', 'nm', st.name);
       nm.appendChild(el('span', 'word', m ? C.MARK_WORDS[m] : 'Not marked'));
+      if (off[st.id]) nm.appendChild(el('span', 'off', OFF_WORDS[off[st.id]]));
       b.appendChild(nm);
       b.appendChild(el('span', 'chip', m || '·'));
-      b.setAttribute('aria-label', st.name + ': ' + (m ? C.MARK_WORDS[m] : 'not marked') + '. Press to change.');
+      b.setAttribute('aria-label', st.name + (off[st.id] ? ', ' + OFF_WORDS[off[st.id]].toLowerCase() : '') + ': ' + (m ? C.MARK_WORDS[m] : 'not marked') + '. Press to change.');
       b.addEventListener('click', function () { tap(st.id); });
       li.appendChild(b);
       var g = el('div', 'lunch');
@@ -471,6 +513,12 @@
         g.appendChild(lb);
       });
       li.appendChild(g);
+      if (off[st.id]) {
+        var rb = el('button', 'secondary takeoff', 'Remove from class');
+        rb.type = 'button'; rb.setAttribute('aria-label', 'Remove from class: ' + st.name);
+        rb.addEventListener('click', function () { takeOff(doc.current, st.id, ''); });
+        li.appendChild(rb);
+      }
       els.tiles.appendChild(li);
     });
   }
@@ -479,7 +527,7 @@
     var s = sec();
     clear(els.weekTable);
     if (!s) { els.weekLabel.textContent = ''; return; }
-    var w = C.week(s, iso);
+    var w = C.week(s, iso, { off: offOf(s), today: localToday() });
     els.weekLabel.textContent = 'Week of ' + niceDate(w.monday);
     var thead = el('thead'), hr = el('tr');
     hr.appendChild(el('th', 'nm', 'Student'));
@@ -490,10 +538,11 @@
     ['Absent', 'Tardy', 'Excused'].forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); });
     hr.firstChild.scope = 'col';
     thead.appendChild(hr); els.weekTable.appendChild(thead);
-    var tb = el('tbody');
+    var tb = el('tbody'), off = offOf(s);
     w.rows.forEach(function (r) {
       var tr = el('tr');
       var th = el('th', 'nm', r.name); th.scope = 'row'; th.style.fontWeight = '400'; tr.appendChild(th);
+      if (off[r.id]) { th.appendChild(document.createTextNode(' ')); th.appendChild(el('span', 'off', OFF_WORDS[off[r.id]])); }
       r.marks.forEach(function (m) { tr.appendChild(el('td', m ? 'st-' + m : '', m || '')); });
       [r.A, r.T, r.E].forEach(function (n) { tr.appendChild(el('td', '', String(n))); });
       tb.appendChild(tr);
@@ -534,7 +583,7 @@
     els.patternsBox.hidden = !s;
     clear(els.patternList);
     if (!s) return;
-    var cx = patternCtx(s);
+    var cx = patternCtx(s), off = offOf(s);
     var span = cx.win.length ? ' (' + shortDate(cx.win[0]) + (cx.win.length > 1 ? ' to ' + shortDate(cx.win[cx.win.length - 1]) : '') + ')' : '';
     els.patternsHint.textContent = !cx.win.length ? 'No attendance has been taken yet, so there is nothing to look at.'
       : 'Students with 3 or more absences (Absent and Excused together, split shown) or 3 or more tardies in the last '
@@ -543,6 +592,7 @@
     cx.list.forEach(function (r) {
       var li = el('li', 'pat'), w = el('div', 'pw');
       w.appendChild(el('b', '', r.name));
+      if (off[r.id]) { w.appendChild(document.createTextNode(' ')); w.appendChild(el('i', 'off', OFF_WORDS[off[r.id]])); }
       w.appendChild(el('span', '', countsText(r) + ': ' + r.dates.map(shortDate).join(', ')));
       li.appendChild(w);
       var m = el('div', 'pm'), sel = el('select');
@@ -615,9 +665,9 @@
   }
   els.allPresentBtn.addEventListener('click', function () {
     var s = sec(); if (!s) return;
-    var today = iso === localToday();
-    var skip = today ? s.students.filter(function (st) { return flaggedToday(s, st); }).map(function (st) { return st.id; }) : [];
-    var changed = C.markAllPresent(s, iso, skip);
+    var today = iso === localToday(), off = offOf(s), apart = s.students.filter(function (st) { return off[st.id]; }).map(function (st) { return st.id; });
+    var skip = today ? s.students.filter(function (st) { return !off[st.id] && flaggedToday(s, st); }).map(function (st) { return st.id; }) : [];
+    var changed = C.markAllPresent(s, iso, skip.concat(apart));
     if (today) changed.forEach(function (id) {
       var st = s.students.filter(function (x) { return x.id === id; })[0];
       if (st) writeFlag(s, st, false);
@@ -632,25 +682,88 @@
     if (doc.sections[name]) { doc.current = name; save(); drawSections(); drawView(); say(name + ' is already in your classes.'); return; }
     if (Object.keys(doc.sections).length >= C.MAX_SECTIONS) { say('That is the most classes this tool keeps.'); return; }
     var s = C.blankSection(name);
-    C.syncStudents(s, rosterStudents(name));
+    C.syncStudents(s, rosterStudents(name), null, localToday());
     if (!s.students.length) { say('That roster has no students.'); return; }
     doc.sections[name] = s; doc.current = name;
-    save(); drawSections(); drawView();
-    say(name + ' added with ' + s.students.length + ' students.');
+    var ok = saved(); drawSections(); drawView();
+    if (ok) say(name + ' added with ' + plural(s.students.length, 'student', 'students') + '.');
   });
-  els.syncBtn.addEventListener('click', function () {
-    var s = sec(); if (!s) return;
-    var r = C.syncStudents(s, rosterStudents(s.rosterName));
-    save(); drawSections(); drawView();
-    say(r.added || r.removed ? r.added + ' added, ' + r.removed + ' removed (their marks went with them).' : 'The class already matches the roster.');
-  });
+  /* AI-499: no mark goes, or goes to another name, without an answer (leave-ask.js). The question is about the class and
+     the roster as stored when it is asked; the answer is carried out only if both still are. */
+  var CHANGED = 'Something changed while this was open, so nothing was done. Please look again.';
+  els.syncBtn.addEventListener('click', function () { update(doc.current, ''); });
+  function readUpdate(cls) {
+    if (!reread()) { say('This page has marks the browser could not save (its storage is full), so nothing was changed.'); return null; }
+    var s = doc.sections[cls];
+    if (!s) { drawSections(); drawView(); say('That class was removed in another tab.'); return null; }
+    var u = { s: s, list: rosterStudents(s.rosterName), was: {} };
+    s.students.forEach(function (x) { u.was[x.id] = x.name; });
+    if (!u.list.length) { drawView(); say('There is no saved roster called ' + s.rosterName + ' with names on it now, so nothing was changed.'); return null; }
+    u.plan = C.syncPlan(s, u.list);
+    u.seal = LeaveAsk.seal(u.plan, function (id) { return C.record(s, id); });
+    return u;
+  }
+  function update(cls, why) {
+    var u = readUpdate(cls);
+    if (!u) return;
+    if (!u.plan.leaving.length && !u.plan.pairs.length) {
+      if (why) { drawSections(); drawView(); say('Something changed while this was open, so nothing was done. Press Update from roster again.'); } else finishSync(u, null);
+      return;
+    }
+    LeaveAsk.ask({ roster: u.s.rosterName, plan: u.plan, why: why, max: C.MAX_STUDENTS }, function (a) {
+      if (!a) { reread(); drawSections(); drawView(); say('Nothing was changed.'); return; }
+      var now = readUpdate(cls);
+      if (!now) return;
+      if (now.seal !== u.seal) { update(cls, CHANGED); return; }
+      finishSync(now, a);
+    });
+  }
+  function finishSync(u, a) {
+    var s = u.s, r = C.syncStudents(s, u.list, a, localToday()), held = u.plan.held;
+    if (r.full) { drawSections(); drawView(); say('There is no room to keep everybody, so nothing was changed.'); return; }
+    if (!saved()) return;
+    /* a child marked away today under the old id is away under the new one too */
+    r.moved.forEach(function (x) {
+      var m = C.markOf(s, localToday(), x.to.id), st = s.students.filter(function (y) { return y.id === x.to.id; })[0];
+      if (x.to.id !== x.id && st && (m === 'A' || m === 'E')) writeFlag(s, st, true);
+    });
+    drawSections(); drawView();
+    var t = [];
+    if (r.added || r.removed) t.push(r.added + ' added, ' + r.removed + ' removed.');
+    r.moved.slice(0, 5).forEach(function (x) { t.push('Moved ' + LeaveAsk.what(held[x.id]) + ' to ' + x.to.name + '.'); });
+    if (r.moved.length > 5) t.push('And the marks of ' + (r.moved.length - 5) + ' more.');
+    if (r.left.length) t.push('Removed with the marks: ' + names(r.left) + '.');
+    if (r.kept.length) t.push('Kept, not on the roster: ' + names(r.kept) + '.');
+    say(t.length ? t.join(' ') : u.list.some(function (x) { return u.was[x.id] !== undefined && u.was[x.id] !== x.name; }) ? 'The names are as on the roster now.' : 'The class already matches the roster.');
+  }
+  function names(l) { return l.length > 6 ? l.slice(0, 5).join(', ') + ' and ' + (l.length - 5) + ' more' : l.join(', '); }
+  /* The Remove button of a student who is not on the roster: asked first when there is anything to lose. */
+  function takeOff(cls, sid, why) {
+    if (!reread()) { say('This page has marks the browser could not save (its storage is full), so nothing was changed.'); return; }
+    var s = doc.sections[cls], st = s && s.students.filter(function (x) { return x.id === sid; })[0];
+    if (!st || !offOf(s)[sid]) { drawSections(); drawView(); say('Something changed in another tab, so nothing was done.'); return; }
+    var was = st.name + C.record(s, sid), held = C.holds(s, sid), what = LeaveAsk.what(held);
+    function go(yes) {
+      if (!yes) { reread(); drawSections(); drawView(); return; }
+      reread(); s = doc.sections[cls];
+      var now = s && s.students.filter(function (x) { return x.id === sid; })[0];
+      if (!now || !offOf(s)[sid] || now.name + C.record(s, sid) !== was) { takeOff(cls, sid, CHANGED); return; }
+      C.removeStudent(s, sid);
+      if (!saved()) return;
+      drawSections(); drawView(); els.syncBtn.focus();
+      say('Removed ' + st.name + (what ? ' and ' + what : '') + '.');
+    }
+    if (what) LeaveAsk.askRemove({ name: st.name, held: held, why: why }, go); else go(true);
+  }
   els.removeSectionBtn.addEventListener('click', function () {
     var s = sec(); if (!s) return;
     if (!window.confirm('Remove ' + doc.current + ' and all its attendance and lunch marks from this device?')) return;
-    clearFlagsFor(absentToday(s));
+    var away = absentToday(s);
     delete doc.sections[doc.current];
     doc.current = Object.keys(doc.sections)[0] || '';
-    save(); drawSections(); drawView(); say('Class removed.');
+    if (!saved()) return;
+    clearFlagsFor(away);
+    drawSections(); drawView(); say('Class removed.');
   });
   els.sectionSelect.addEventListener('change', function () {
     if (doc.sections[els.sectionSelect.value]) { doc.current = els.sectionSelect.value; save(); drawView(); }
@@ -677,6 +790,8 @@
 
   /* ---------- printing ---------- */
   var built = false;
+  /* a kept student is told apart on every list that prints */
+  function onPaper(st, off) { return st.name + (off[st.id] ? ' (not on the roster)' : ''); }
   function weekPages(s) {
     var w = C.week(s, iso), pages = [];
     var n = Math.max(1, Math.ceil(w.rows.length / PER_PAGE));
@@ -689,9 +804,9 @@
       w.days.forEach(function (d) { hr.appendChild(el('th', '', new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' }))); });
       ['Abs', 'Tdy', 'Exc'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
       var th = el('thead'); th.appendChild(hr); tbl.appendChild(th);
-      var tb = el('tbody');
+      var tb = el('tbody'), off = offOf(s);
       w.rows.slice(p * PER_PAGE, (p + 1) * PER_PAGE).forEach(function (r) {
-        var tr = el('tr'); tr.appendChild(el('td', 'nm', r.name));
+        var tr = el('tr'); tr.appendChild(el('td', 'nm', onPaper(r, off)));
         r.marks.forEach(function (m) { tr.appendChild(el('td', 'k', m)); });
         [r.A, r.T, r.E].forEach(function (x) { tr.appendChild(el('td', 'ct', String(x))); });
         tb.appendChild(tr);
@@ -702,7 +817,7 @@
     return pages;
   }
   function lunchPage(s) {
-    var t = C.totals(s, iso);
+    var t = totalsOf(s, iso), off = offOf(s);
     var page = el('div', 'alc-page pk-page'), half = el('div', 'pk-half');
     half.appendChild(el('h2', '', 'Lunch count: ' + (doc.current || '')));
     half.appendChild(el('p', '', niceDate(iso) + '. ' + C.summaryLine(t) + '.'));
@@ -717,7 +832,7 @@
       var ul = el('ul');
       s.students.forEach(function (st) {
         var m = C.markOf(s, iso, st.id);
-        if (m !== 'A' && m !== 'E' && C.lunchOf(s, iso, st.id) === k) ul.appendChild(el('li', '', st.name));
+        if (m !== 'A' && m !== 'E' && C.lunchOf(s, iso, st.id) === k) ul.appendChild(el('li', '', onPaper(st, off) + (t.apart && off[st.id] && iso >= (st.kept || localToday()) ? ', not counted' : '')));
       });
       c.appendChild(ul); cols.appendChild(c);
     });
@@ -735,13 +850,18 @@
       LessonWeek: window.LessonWeek
     }, iso, { className: s.rosterName || '' });
   }
+  /* ' No slip for Tom Ek: not on the roster.', or '' */
+  function noSlip(s, off) {
+    var l = s.students.filter(function (st) { var m = C.markOf(s, iso, st.id); return off[st.id] && (m === 'A' || m === 'E'); }).map(function (st) { return st.name; });
+    return l.length ? ' No slip for ' + names(l) + ': not on the roster.' : '';
+  }
   function makeupStatus(s) {
-    var list = C.makeupList(s, iso), plan = readPlan(s);
+    var off = offOf(s), list = C.makeupList(s, iso, off), plan = readPlan(s), no = noSlip(s, off);
     var n = list.length + (list.length === 1 ? ' student is' : ' students are') + ' marked Absent or Excused on ' + niceDate(iso) + '. ';
     var src = !plan ? 'No plan is saved for that day in Daily Agenda or Lesson Plan Week Grid, so each slip says to ask for the work.'
       : plan.source === 'agenda' ? 'The plan on the slips is from Daily Agenda.'
       : 'The plan on the slips is from the week plan in Lesson Plan Week Grid' + (plan.className ? ' (' + plan.className + ')' : '') + '.';
-    return list.length ? n + src : 'Nobody is marked Absent or Excused on ' + niceDate(iso) + ', so there is nothing to print.';
+    return (list.length ? n + src : no ? 'There is nothing to print.' : 'Nobody is marked Absent or Excused on ' + niceDate(iso) + ', so there is nothing to print.') + no;
   }
   function drawMakeupStatus() {
     var s = sec();
@@ -778,8 +898,8 @@
     return slip;
   }
   function buildMakeup(s) {
-    var list = C.makeupList(s, iso);
-    if (!list.length) { clear(els.printArea); say('Nobody is marked Absent or Excused on ' + niceDate(iso) + ', so there are no slips.'); return false; }
+    var off = offOf(s), list = C.makeupList(s, iso, off);
+    if (!list.length) { clear(els.printArea); say(noSlip(s, off).trim() || 'Nobody is marked Absent or Excused on ' + niceDate(iso) + ', so there are no slips.'); return false; }
     var plan = readPlan(s), due = C.validIso(els.makeupDue.value) ? els.makeupDue.value : '';
     PrintKit.renderSet(els.printArea, function (sheet) { return makeupSlip(s, list[sheet.n - 1], plan, due); },
       { mode: 'set', roster: list.map(function (r) { return r.name; }), sheet: 'half', cut: true, header: false, footer: false });
@@ -788,7 +908,7 @@
   /* The optional step: one "Make-up: <date>" assignment in 124's mwt_v1, a Missing mark for each absent student
      that class holds. Pressing it again for the same date adds nothing. Returns a note for the status line. */
   function listInMissingWork(s) {
-    var list = C.makeupList(s, iso);
+    var off = offOf(s), list = C.makeupList(s, iso, off);
     if (!list.length) return '';
     var raw = Store.get('mwt_v1', { default: null });
     var mw = MissingWork.clean(raw);
@@ -799,15 +919,17 @@
     var aId = MissingWork.addAssignment(m, title, C.validIso(els.makeupDue.value) ? els.makeupDue.value : '');
     if (!aId) return 'Missing-Work Tracker is full (60 assignments), so nothing was listed there.';
     var byId = {}, byName = {};
-    m.students.forEach(function (x) { byId[x.id] = x; byName[normName(x.name)] = x; });
-    var n = 0;
+    m.students.forEach(function (x) { if (x.kept) return; var k = normName(x.name); byId[x.id] = x; byName[k] = byName[k] === undefined ? x : null; });
+    var n = 0, not = [];
     list.forEach(function (st) {
-      var hit = byId[st.id] || byName[normName(st.name)];
-      if (hit && MissingWork.setCell(m, aId, hit.id, 'M')) n++;
+      /* the id only under this student's own name there (its list may be older than this one), and by name only when the
+         name is one student's; never a student who was kept there */
+      var hit = byId[st.id] && LeaveAsk.sameWords(byId[st.id].name, st.name) ? byId[st.id] : sameNameCount(s, st, off) > 1 ? null : byName[normName(st.name)];
+      if (hit && MissingWork.setCell(m, aId, hit.id, 'M')) n++; else not.push(st.name);
     });
     var r = Store.set('mwt_v1', MissingWork.clean(mw));
     if (r && r.ok === false) { return 'The browser refused to store the Missing-Work Tracker list.'; }
-    return 'Listed ' + n + (n === 1 ? ' student' : ' students') + ' in Missing-Work Tracker as "' + title + '".';
+    return 'Listed ' + n + (n === 1 ? ' student' : ' students') + ' in Missing-Work Tracker as "' + title + '".' + (not.length ? ' Not in its class list: ' + names(not) + '.' : '');
   }
   function normName(n) { return String(n || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 
@@ -819,8 +941,9 @@
     var keep = els.summaryStudent.value;
     clear(els.summaryStudent);
     if (!s) return;
+    var off = offOf(s);
     s.students.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
-      .forEach(function (st) { els.summaryStudent.appendChild(new Option(st.name, st.id)); });
+      .forEach(function (st) { els.summaryStudent.appendChild(new Option(st.name + (off[st.id] ? ' (not on the roster)' : ''), st.id)); });
     if (keep && s.students.some(function (x) { return x.id === keep; })) els.summaryStudent.value = keep;
   }
   function studentPage(s) {
@@ -829,7 +952,7 @@
     var to = localToday(), from = C.addDays(to, -KEEP_DAYS);
     var u = C.studentSummary(s, st.id, from, to);
     var page = el('div', 'alc-page pk-page ss-page');
-    page.appendChild(el('h2', '', 'Absence and tardy summary: ' + st.name));
+    page.appendChild(el('h2', '', 'Absence and tardy summary: ' + onPaper(st, offOf(s))));
     page.appendChild(el('p', 'ss-class', (s.rosterName || doc.current || '') + '. ' + longDate(from) + ' to ' + longDate(to)
       + '. Counts the ' + plural(u.taken, 'day', 'days') + ' attendance was taken.'));
     var big = el('div', 'ss-counts');

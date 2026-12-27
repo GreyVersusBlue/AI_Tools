@@ -323,6 +323,14 @@
       ],
       reads: [
         'seating-chart-v1',
+        /* WG01 (b): the Student snapshot card reads one student's rows, through StudentSnapshot, for the teacher's
+           screen and one printed page. It writes none of them and puts none in a share link, an export or a handoff.
+           np_rosters and crh_students_v1 (the machine's rosters, for the same-name check) are this page's own. */
+        'alc_v1',
+        'mwt_v1',
+        'pcl_entries_v1',
+        'pcl_idnames_v1',
+        'gvb-command-center:settings',
       ],
     },
     {
@@ -977,11 +985,17 @@
            student names, so it is student data and the year-end rollover takes
            it with the rest. This tool is the one adopter of trackRenames that
            needed a key of its own — the other seven have a per-class state
-           object to hang the map on and did not add a key. */
+           object to hang the map on and did not add a key.
+           AI-499: `ids` may also hold 'was:<id>' lines (a name left contested) and 'now:<id>' lines (the
+           new name while the teacher has not said whether it is the same student), and a `bare`
+           field { class: [name] } the names a class gave without an id. An older build keeps the
+           lines and drops the field. */
         { k: 'pcl_idnames_v1', student: true },
         { k: 'pcl_roster_v1', student: true },
       ],
       reads: [
+        'crh_archive_v1',         // AI-499: whether anybody else has, or had, a name before contacts follow a rename
+        'crh_archived_students',
         'crh_students_v1',
         'np_rosters',
       ],

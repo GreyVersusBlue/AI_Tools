@@ -5,15 +5,19 @@
 
    THE RECORD (stored by the page as `alc_v1`, student data)
      { v: 1, current: '<section name>',
-       sections: { [name]: { rosterName, students: [{ id, name }],
+       sections: { [name]: { rosterName, students: [{ id, name, kept? }],
                              days: { 'YYYY-MM-DD': { a: { [id]: 'P'|'A'|'T'|'E' },
                                                      l: { [id]: 'hot'|'cold'|'bag' } } } } } }
+   `kept` (AI-499) is the day a student who is not on the roster was kept with the marks: not in class, not asked about
+   again. An older build drops the field, and then the question comes once more.
    A mark is a letter and never a free-text reason: no reason for an absence and
    no lunch note is kept anywhere (they are the sensitive part).
 
    TALLY RULES (totals())
      here    = P + T (a tardy student is in the room)
      absent  = A + E (excused is still not here)
+     A student who is not on the roster (outOf) is not in class: not in these numbers, but in `apart` when marked.
+     The marks from before the day of keeping count on their days, as they did then.
      lunch   counts only students who are not absent; `noLunch` is the rest of
              them, so hot + cold + bag + noLunch = here + unmarked.
    Dates are plain 'YYYY-MM-DD' text and the arithmetic is UTC, so a clock
@@ -127,23 +131,26 @@
     return section;
   }
   /* Mark every student with no mark yet as Present, except those in `skip`
-     (ids). Returns the ids changed. */
+     (ids), and never a student who was kept: that one is not in class. Returns the ids changed. */
   function markAllPresent(section, iso, skip) {
     var skipSet = {}; (skip || []).forEach(function (id) { skipSet[id] = true; });
     var changed = [];
     (section.students || []).forEach(function (s) {
-      if (skipSet[s.id] || markOf(section, iso, s.id)) return;
+      if (s.kept || skipSet[s.id] || markOf(section, iso, s.id)) return;
       setMark(section, iso, s.id, 'P'); changed.push(s.id);
     });
     return changed;
   }
 
-  function totals(section, iso) {
+  /* `out` = { off: outOf(), today }: who is not on the roster, and since when at the latest */
+  function totals(section, iso, out_) {
+    var off = out_ && out_.off || {}, today = out_ && out_.today || '';
     var out = { total: 0, P: 0, A: 0, T: 0, E: 0, unmarked: 0, here: 0, absent: 0,
-                lunch: { hot: 0, cold: 0, bag: 0 }, noLunch: 0 };
+                lunch: { hot: 0, cold: 0, bag: 0 }, noLunch: 0, apart: 0 };
     (section && section.students || []).forEach(function (s) {
+      var m = markOf(section, iso, s.id), since = s.kept || (off[s.id] ? today : '');
+      if (since && (iso >= since || !(m || lunchOf(section, iso, s.id)))) { if (m || lunchOf(section, iso, s.id)) out.apart++; return; }
       out.total++;
-      var m = markOf(section, iso, s.id);
       if (m) out[m]++; else out.unmarked++;
       if (m === 'A' || m === 'E') return;
       var l = lunchOf(section, iso, s.id);
@@ -159,6 +166,7 @@
     if (t.T) s += ' (' + t.T + ' tardy)';
     if (t.unmarked) s += ', ' + t.unmarked + ' not marked yet';
     s += '; hot ' + t.lunch.hot + ', cold ' + t.lunch.cold + ', bag ' + t.lunch.bag;
+    if (t.apart) s += '; not counted: ' + t.apart + ' not on the roster';
     return s;
   }
 
@@ -166,12 +174,14 @@
      and how many of each. */
   /* WG02: the students a "While you were out" slip is for on `iso`: marked Absent or Excused that day,
      [{ id, name, mark }] sorted by name. An unmarked, Present or Tardy student is not listed, and a
-     bad date, a missing section or a day nobody was marked gives []. No reason is ever kept or returned. */
-  function makeupList(section, iso) {
+     bad date, a missing section or a day nobody was marked gives []. A student who is not on the roster (kept, or in
+     `off`) gets no slip. No reason is ever kept or returned. */
+  function makeupList(section, iso, off) {
     if (!section || !Array.isArray(section.students) || !validIso(iso)) return [];
     var out = [];
     section.students.forEach(function (s) {
       var m = markOf(section, iso, s.id);
+      if (s.kept || (off && off[s.id])) return;
       if (m === 'A' || m === 'E') out.push({ id: s.id, name: s.name, mark: m });
     });
     out.sort(function (a, b) { return a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
@@ -233,14 +243,14 @@
     return out;
   }
 
-  function week(section, mondayIso) {
+  function week(section, mondayIso, out_) {
     var days = weekDays(mondayIso);
     var rows = (section && section.students || []).map(function (s) {
       var marks = days.map(function (d) { return markOf(section, d, s.id); });
       var count = function (k) { return marks.filter(function (m) { return m === k; }).length; };
       return { id: s.id, name: s.name, marks: marks, A: count('A'), T: count('T'), E: count('E') };
     });
-    var dayTotals = days.map(function (d) { return totals(section, d); });
+    var dayTotals = days.map(function (d) { return totals(section, d, out_); });
     return { monday: days[0] || null, days: days, rows: rows, dayTotals: dayTotals };
   }
   function weekCsvRows(wk) {
@@ -251,45 +261,76 @@
   }
 
   function nameKey(n) { return cleanName(n).toLowerCase(); }
-  /* Bring a section's student list in line with the roster's: keep the ids the
-     section already has, add new students, drop those the roster no longer has
-     (and their marks). A student whose id changed but whose name did not (a
-     class that had no ids until Class Roster Hub minted them) keeps their
-     marks under the new id. `list` is [{ id, name }].
-     Returns { added, removed }. */
-  function syncStudents(section, list) {
-    var next = [], seen = {};
+  /* An id 123 made from a name, for a roster that had no ids yet (see rosterStudents in the page). */
+  function isNameId(id) { return String(id).slice(0, 2) === 'n:'; }
+  /* What one student holds in a section: { marks, lunches }. */
+  function holds(section, sid) {
+    var out = { marks: 0, lunches: 0 };
+    Object.keys(section && isObj(section.days) ? section.days : {}).forEach(function (iso) {
+      if (markOf(section, iso, sid)) out.marks++;
+      if (lunchOf(section, iso, sid)) out.lunches++;
+    });
+    return out;
+  }
+  /* What bringing a section in line with a roster would do, WITHOUT doing it (AI-499). `list` is [{ id, name }].
+     -> LeaveAsk.plan() (missing-work-tracker/leave-ask.js has the rule and the shape). A name that only ever had a name
+     for an id and now has a real one is carried over; that is so only when the roster has just been given its ids. */
+  function syncPlan(section, list) {
+    var next = [], seen = {}, old = section.students || [];
     (list || []).slice(0, MAX_STUDENTS).forEach(function (s) {
       var id = s && typeof s.id === 'string' ? s.id : '', name = cleanName(s && s.name);
       if (!id || !name || seen[id]) return;
       seen[id] = true; next.push({ id: id, name: name });
     });
-    var had = {}, hadByName = {};
-    (section.students || []).forEach(function (s) {
-      had[s.id] = true;
-      if (!seen[s.id]) hadByName[nameKey(s.name)] = hadByName[nameKey(s.name)] === undefined ? s.id : null;   /* null: two with one name, never guessed */
-    });
-    var moves = {};
-    next.forEach(function (s) {
-      if (had[s.id]) return;
-      var old = hadByName[nameKey(s.name)];
-      if (typeof old === 'string') { moves[old] = s.id; hadByName[nameKey(s.name)] = null; }
-    });
-    var added = next.filter(function (s) { return !had[s.id] && !Object.keys(moves).some(function (o) { return moves[o] === s.id; }); }).length;
-    var removed = Object.keys(had).filter(function (id) { return !seen[id] && !own(moves, id); });
-    section.students = next;
+    var firstIds = !old.some(function (s) { return !s.kept && seen[s.id] && !isNameId(s.id); });
+    return root.LeaveAsk.plan({ old: old, next: next, held: function (id) { return holds(section, id); },
+      firstIds: function (id) { return firstIds && isNameId(id); } });
+  }
+  /* Bring a section's student list in line with the roster's. NO MARK IS DROPPED OR GIVEN TO ANOTHER NAME UNLESS `answer`
+     SAYS SO (LeaveAsk.settle has its shape): who is not on the roster and holds something is kept, after the roster's own,
+     under an id no other student has. `today` is written beside each one newly kept.
+     Returns { added, removed, kept: [names], moved: [pairs], left: [names] }, or { full: true } and nothing changed. */
+  function syncStudents(section, list, answer, today) {
+    var plan = syncPlan(section, list), r = root.LeaveAsk.settle(plan, answer, validIso(today) ? today : '2000-01-01', MAX_STUDENTS);
+    if (r.full) return { full: true, added: 0, removed: 0, kept: [], moved: [], left: [] };
+    section.students = r.students;
     Object.keys(section.days || {}).forEach(function (iso) {
       var d = section.days[iso];
       if (!isObj(d.a)) d.a = {};
       if (!isObj(d.l)) d.l = {};
-      Object.keys(moves).forEach(function (o) {
-        if (own(d.a, o)) { d.a[moves[o]] = d.a[o]; delete d.a[o]; }
-        if (own(d.l, o)) { d.l[moves[o]] = d.l[o]; delete d.l[o]; }
-      });
-      removed.forEach(function (id) { delete d.a[id]; delete d.l[id]; });
+      root.LeaveAsk.shift(d.a, r); root.LeaveAsk.shift(d.l, r);
       dropEmptyDay(section, iso);
     });
-    return { added: added, removed: removed.length };
+    return { added: Math.max(0, plan.added - Object.keys(plan.carry).length - r.moved.filter(function (x) { return x.to.id !== x.id; }).length), removed: r.drop.length,
+      kept: r.kept.map(function (s) { return s.name; }), moved: r.moved, left: r.removed.map(function (s) { return s.name; }) };
+  }
+  /* All a student holds, as text: what LeaveAsk.seal() compares. */
+  function record(section, sid) {
+    return Object.keys(section.days || {}).sort().map(function (iso) { return iso + markOf(section, iso, sid) + '/' + lunchOf(section, iso, sid); })
+      .filter(function (x) { return x.length > 11; }).join(' ');
+  }
+  /* Who in a section is not on its roster now: { id: 'off' }, or 'back' for one who was kept and whose id is on the roster
+     again (until the class is updated). {} when the roster has nobody, but for the kept. A name that is on the roster
+     under another id counts as off it only when that roster student is in the section too. */
+  function outOf(section, list) {
+    var ids = {}, names = {}, here = {}, out = {};
+    (list || []).forEach(function (s) { ids[s.id] = true; names['=' + nameKey(s.name)] = true; });
+    if (!section) return out;
+    section.students.forEach(function (s) { if (ids[s.id] && !s.kept) here['=' + nameKey(s.name)] = true; });
+    section.students.forEach(function (s) {
+      var k = '=' + nameKey(s.name);
+      if (s.kept) out[s.id] = ids[s.id] ? 'back' : 'off';
+      else if (Object.keys(ids).length && !ids[s.id] && (!names[k] || here[k])) out[s.id] = 'off';
+    });
+    return out;
+  }
+  /* One student off the list with every mark: only ever on the teacher's answer. */
+  function removeStudent(section, sid) {
+    section.students = section.students.filter(function (s) { return s.id !== sid; });
+    Object.keys(section.days || {}).forEach(function (iso) {
+      var d = dayOf(section, iso, false);
+      if (d) { delete d.a[sid]; delete d.l[sid]; dropEmptyDay(section, iso); }
+    });
   }
 
   /* Drop days older than `keepDays` before `todayIso`. Returns how many went. */
@@ -317,7 +358,7 @@
       (Array.isArray(src.students) ? src.students : []).slice(0, MAX_STUDENTS).forEach(function (s) {
         var id = s && typeof s.id === 'string' ? s.id.slice(0, 64) : '', n = cleanName(s && s.name);
         if (!id || !n || ids[id]) return;
-        ids[id] = true; sec.students.push({ id: id, name: n });
+        ids[id] = true; sec.students.push(validIso(s.kept) ? { id: id, name: n, kept: s.kept } : { id: id, name: n });
       });
       if (isObj(src.days)) Object.keys(src.days).forEach(function (iso) {
         if (!validIso(iso) || !isObj(src.days[iso])) return;
@@ -339,6 +380,6 @@
     blank: blank, blankSection: blankSection, clean: clean, cleanName: cleanName,
     nextMark: nextMark, markOf: markOf, lunchOf: lunchOf, setMark: setMark, setLunch: setLunch, markAllPresent: markAllPresent,
     totals: totals, summaryLine: summaryLine, makeupList: makeupList, patternWindow: patternWindow, patterns: patterns, studentSummary: studentSummary, week: week, weekCsvRows: weekCsvRows,
-    syncStudents: syncStudents, prune: prune
+    syncPlan: syncPlan, syncStudents: syncStudents, outOf: outOf, record: record, removeStudent: removeStudent, holds: holds, prune: prune
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

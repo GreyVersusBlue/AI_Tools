@@ -387,7 +387,7 @@ for (const [w, h] of [[1280, 720], [1024, 768]]) {
   const tag = `${w}x${h}`;
   const page = await openPage({ width: w, height: h });
   const cases = [
-    ['4/4, 2 measures, the busiest pool', '4', ['sixteenths4', 'eighth2sixteenths', 'sixteenths2eighth', 'dottedEighthSixteenth', 'quarter', 'quarterRest', 'eighthPair'], '2', 70],
+    ['4/4, 2 measures, the busiest pool', '4', ['sixteenths4', 'eighth2sixteenths', 'sixteenths2eighth', 'dottedEighthSixteenth', 'quarter', 'quarterRest', 'eighthPair'], '2', w === 1024 ? 60 : 70],   // the draw is random: 65 to 86 px at 1024x768 (480 rounds, 2026-12-26), 86 and more at 1280x720
     ['4/4, 1 measure, plain values', '4', ['quarter', 'eighthPair', 'half', 'quarterRest'], '1', 110],
     ['6/8, 2 measures, the busiest pool', '6-8', ['dottedQuarter', 'eighths3', 'quarterEighth', 'eighthPair', 'eighthRest'], '2', 70]
   ];

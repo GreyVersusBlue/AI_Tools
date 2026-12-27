@@ -49,7 +49,16 @@
      (drawScene), with its own clock (`cycles` counts runs of the scene, so the phase slider and the step work as before)
      and its own readouts, sliders, questions and sheet. The link carries `scene` only for the new scenes, so a link made
      with Traveling is the link it always was. Two sources and the spectrum strip are the later parts of the row: no
-     control for them here. Nothing is stored. It always opens paused, with no sound. -->
+     control for them here. Nothing is stored. It always opens paused, with no sound.
+
+     TWO SOURCES (wishlist WS17 part 2, AI-498, 2026-12-25). A fourth Scene: a pool seen from above, 6 m by 4 m, two sources in step
+     (one ripple each, the same size at every distance: see we-model.js). The picture is a canvas of 300 x 200 cells (SimKit.fitCanvas,
+     #ripple, under the SVG) with the lines drawn over it in the SVG: a solid line where the ripples add, a dashed one where they cancel,
+     each the exact hyperbola of that path difference; crest, still water and trough differ in lightness (and hue), so a greyscale copy and
+     a color-blind viewer read them too. The marked point P moves in two directions (a second drag handle); its distances to the sources,
+     their difference (the difference of the shown, rounded distances), that difference in wavelengths and the words add / cancel / in
+     between are in the readouts. Under reduced motion (and in the first snapshot of a still) the picture is the average over a cycle
+     (how much the water moves), with the same lines. The link carries scene=sources, sd, sl, qx, qy (and bands=false) only for this scene. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -66,6 +75,10 @@
   .sim-stage { background: var(--card); }
   .sim-stage { width: min(100%, max(480px, calc((100vh - 14rem) * 1.5))); }
 
+  /* the SVG stays the stage's first child (SimKit's fit measures it); the water is under it by z-index */
+  #svg { position: relative; z-index: 1; }
+  /* the pool of Two sources: a canvas under the SVG, the left 600 of its 900 units (3 : 2, like its 300 x 200 cells) */
+  .sim-stage > #ripple { position: absolute; left: 0; top: 0; z-index: 0; width: 66.6667%; height: auto; }
   #svg text { font-size: 19px; fill: var(--ink); }
   #svg .we-small { font-size: 18px; }
   #svg .we-halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
@@ -86,6 +99,7 @@
   #marker:focus { outline: none; }
   #marker:focus-visible .we-ring { stroke: var(--accent); }
   #panel [data-sim-readout="pitch"] > dd { white-space: normal; }
+  body[data-we-scene="sources"] #panel .sim-value { white-space: normal; }
 
   /* The new scenes, fullscreen under 1100 px wide (a 1024 by 768 projector): the column goes under the stage, so while a question is open
      (veiled, then answered) the graph, which is veiled and then only a second picture, makes way: the picture and the answer fit the window. */
@@ -96,7 +110,7 @@
     body:not([data-we-scene="travelling"]) #panel .sim-readouts > [hidden] { display: none; }
   }
   /* the scenes (WS17): stage text 30.5 viewBox px, so 24 px or more drawn at 708 px wide or more (the page's stage at 1024 x 768 is 713 px, at 1280 x 720 it is 740) */
-  #svg text.we-s { font-size: 30.5px; }
+  #svg text.we-s, #svg text.we-pl { font-size: 30.5px; }
   .we-sum { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
   .we-p1 { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 14 9; opacity: 0.8; }
   .we-p2 { fill: none; stroke: #b4400d; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; opacity: 0.9; }
@@ -108,6 +122,18 @@
   .we-key-sum { stroke: var(--ink); stroke-width: 4.5; }
   .we-key-p1 { stroke: var(--accent-2); stroke-width: 3.5; stroke-dasharray: 14 9; }
   .we-key-p2 { stroke: #b4400d; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; }
+  /* two sources: lines over the water (a light underlay so a dark line shows on dark water), the point P, its distances, the sources */
+  .we-b-under { fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; opacity: 0.85; }
+  .we-b-adds { fill: none; stroke: #111; stroke-width: 3.5; }
+  .we-b-cancels { fill: none; stroke: #111; stroke-width: 3.5; stroke-dasharray: 11 8; }
+  .we-b-dist { fill: none; stroke: #b4400d; stroke-width: 3; stroke-dasharray: 1 7; stroke-linecap: round; }
+  .we-b-dist-under { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: 0.8; }
+  .we-pool { fill: none; stroke: var(--ink); stroke-width: 3; }
+  .we-src { fill: #fff; stroke: #111; stroke-width: 4; }
+  .we-src-in { fill: #111; }
+  #markerP { cursor: grab; }
+  #markerP:focus { outline: none; }
+  #markerP:focus-visible .we-ring { stroke: var(--accent); }
   /* the stage is a paper sheet in both themes, so the same warm colour serves both (smoke-sims-dark-stage holds its contrast) */
 
   /* the sketching grid on the sheet */
@@ -116,6 +142,9 @@
   .we-key { break-before: page; page-break-before: always; font-size: 11pt; }
   .we-key p { margin: 0.08in 0; }
   .we-key svg { display: block; width: 100%; max-width: 7.5in; height: auto; margin: 0 0 0.08in; }
+  /* the pool of Two sources on a sheet is 3 : 2, so it is held to 3.2 in wide (2.1 in tall) to leave the room the table needs */
+  .we-grid svg.we-pool-svg { max-width: 3.2in; }
+  .we-key svg.we-pool-svg { max-width: 5.2in; }
 </style>
 </head>
 <body>
@@ -144,6 +173,11 @@
       <option value="h2">Wall: standing wave, harmonic 2</option>
       <option value="h3">Wall: standing wave, harmonic 3</option>
       <option value="h4">Wall: standing wave, harmonic 4</option>
+      <option value="s1">Two sources: in step</option>
+      <option value="s2">Two sources: spacing 3 m</option>
+      <option value="s3">Two sources: spacing 1 m</option>
+      <option value="s4">Two sources: short ripples</option>
+      <option value="s5">Two sources: long ripples</option>
     </select>
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step 1/8 cycle</button>
@@ -167,8 +201,11 @@
       <!-- role="group", not "img": the marked dot takes focus (axe: nested-interactive). -->
       <svg id="svg" viewBox="0 0 900 400" role="group" aria-label="A line of 60 dots carrying a wave to the right, with rulers for one wavelength and the amplitude">
         <g id="wave"></g>
+        <g id="sources" hidden></g>
         <g id="marker"></g>
+        <g id="markerP" hidden></g>
       </svg>
+      <canvas id="ripple" hidden role="img" aria-label="A pool seen from above: the water of two ripples, crests light and troughs dark"></canvas>
       <canvas id="plot" class="sim-plot"></canvas>
     </div>
     <div id="panel" class="sim-side"></div>
@@ -199,7 +236,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var W = WaveModel, R = W.RANGES;
   var NS = 'http://www.w3.org/2000/svg';
-  var svg = $('svg'), waveG = $('wave'), markG = $('marker'), panelEl = $('panel'), plotCanvas = $('plot');
+  var svg = $('svg'), waveG = $('wave'), markG = $('marker'), markPG = $('markerP'), panelEl = $('panel'), plotCanvas = $('plot');
 
   /* the geometry of the picture: 60 dots 0.1 m apart, 0 to 5.9 m */
   var N = 60, GAP = 0.1, LEN = (N - 1) * GAP;
@@ -208,7 +245,8 @@
 
   /* the setup (what a link carries) and the run */
   var state = { A: 1.5, f: 0.5, lambda: 2, type: 'transverse', linked: false, v: 1, mark: 10,
-    scene: 'travelling', p1: 2, p2: 2, wmode: 'pulse', w1: 1.5, harm: 1, parts: true };
+    scene: 'travelling', p1: 2, p2: 2, wmode: 'pulse', w1: 1.5, harm: 1, parts: true,
+    sd: W.SOURCES.d.value, sl: W.SOURCES.lambda.value, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true };
   var keepMark = false;   // a link brings its own marked dot
   var cycles = 0, simT = 0;
 
@@ -221,7 +259,7 @@
   function inScene() { return state.scene !== 'travelling'; }
   function isStanding() { return state.scene === 'wall' && state.wmode === 'standing'; }
   /* seconds in one run of the scene (what `cycles` counts); 0 for the travelling wave */
-  function runSeconds() { return W.sceneSeconds(state.scene, state.wmode, state.harm); }
+  function runSeconds() { return W.sceneSeconds(state.scene, state.wmode, state.scene === 'sources' ? state.sl : state.harm); }
   /* cycles per second: the frequency for the traveling wave, one run per runSeconds() for a scene */
   function rate() { return inScene() ? 1 / runSeconds() : state.f; }
   /* where a scene's run begins, in cycles: Two pulses opens (and Reset returns) at 1.6 s, a quarter of its run, with both pulses wholly in the
@@ -233,6 +271,7 @@
     return { a: 0, b: 0, sum: W.wallPulse(x, c * runSeconds(), state.w1) };
   }
   function markX() { return inScene() ? state.mark * ST.dx : (state.mark - 1) * GAP; }
+  function isSources() { return state.scene === 'sources'; }
   /* a neutral announcement while a question is open and not yet answered: nothing the veil hides */
   function asking() { return typeof gate !== 'undefined' && gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
 
@@ -276,17 +315,25 @@
   /* the marked dot's displacement now, in units of amplitude (+ is up, or to the right) */
   function markDisp(c) {
     /* a dot no pulse has reached is at 0, not at 1e-12 (which would rescale the graph's axis to nothing) */
+    if (isSources()) return W.twoSourceSum(state.qx, state.qy, c, state.sd, state.sl);
     if (inScene()) { var y = sceneParts(markX(), c).sum; return Math.abs(y) < 1e-6 ? 0 : y; }
     return W.displacementAtCycles(markX(), c, state.A, state.lambda);
   }
 
   /* ── the picture ── */
   var live = el('g', {}, waveG);
+  var srcG = $('sources');
   el('circle', { cx: 0, cy: 0, r: 26, 'class': 'we-hit' }, markG);
   el('circle', { cx: 0, cy: 0, r: 17, 'class': 'we-ring' }, markG);
   el('circle', { cx: 0, cy: 0, r: 11, 'class': 'we-mark' }, markG);
+  el('circle', { cx: 0, cy: 0, r: 26, 'class': 'we-hit' }, markPG);
+  el('circle', { cx: 0, cy: 0, r: 17, 'class': 'we-ring' }, markPG);
+  el('circle', { cx: 0, cy: 0, r: 11, 'class': 'we-mark' }, markPG);
+  el('text', { x: 18, y: -16, 'class': 'we-pl we-halo', id: 'pLabel' }, markPG, 'P');
 
   function draw(c) {
+    var src = isSources();
+    if (src) { if (live.firstChild) clear(live); drawScene(c); return; }
     if (inScene()) { drawScene(c); return; }
     var A = state.A, lambda = state.lambda;
     clear(live);
@@ -382,6 +429,7 @@
   }
   window.pulsesCaption = pulsesCaption;
   function drawScene(c) {
+    if (isSources()) { drawSources(c); return; }
     var pulses = state.scene === 'pulses', standing = isStanding(), reduced = SimKit.motion.reduced();
     sceneX0 = pulses ? -0.5 : 0; sceneX1 = pulses ? ST.L + 0.5 : ST.L;
     clear(live);
@@ -446,6 +494,211 @@
     sceneReadouts(c);
   }
 
+
+  /* ── Two sources, seen from above (WS17 part 2) ──
+     The pool is 6 m by 4 m, 100 viewBox units to the meter (the left 600 by 400 of the stage; the right 300 hold the key). The water is a
+     canvas of 300 x 200 cells under the SVG, drawn from the same two circular waves as WaveModel.twoSourceParts (the sum of two
+     cosines per cell); the lines over it come from WaveModel.bandPoints. */
+  var POOL_W = 600, POOL_H = 400, PPM = 100;
+  var ripple = $('ripple'), NXC = W.SOURCES.nx, NYC = W.SOURCES.ny;
+  var rfit = null, cellCanvas = document.createElement('canvas'), cellCtx = null, cellImg = null, cellU32 = null;
+  var cq1 = new Float32Array(NXC * NYC), cq2 = new Float32Array(NXC * NYC), cAvg = new Float32Array(NXC * NYC), cVals = new Float32Array(NXC * NYC);
+  var cGeo = '', cDrawn = '', ovKey = '';
+  function ramp(stops) {
+    var out = new Uint32Array(256);
+    for (var i = 0; i < 256; i++) {
+      var u = i / 255, k = 0;
+      while (k < stops.length - 2 && u > stops[k + 1][0]) k++;
+      var a = stops[k], b = stops[k + 1], t = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0])));
+      var r = Math.round(a[1] + (b[1] - a[1]) * t), g = Math.round(a[2] + (b[2] - a[2]) * t), bl = Math.round(a[3] + (b[3] - a[3]) * t);
+      out[i] = (255 << 24) | (bl << 16) | (g << 8) | r;
+    }
+    return out;
+  }
+  /* trough (dark navy), still water (mid blue-grey), crest (near white): lightness rises from trough to crest, so they differ in a greyscale copy;
+     the average picture (reduced motion) is a different, warm ramp: still water dark brown, water that moves most pale yellow */
+  var STOPS_WATER = [[0, 8, 32, 84], [0.5, 124, 156, 178], [1, 255, 252, 240]];
+  var STOPS_AVG = [[0, 40, 20, 10], [0.5, 170, 90, 30], [1, 255, 226, 120]];
+  var PAL_WATER = ramp(STOPS_WATER), PAL_AVG = ramp(STOPS_AVG);
+  function rgbOf(stops, u) { var c = ramp(stops)[Math.round(u * 255)]; return 'rgb(' + (c & 255) + ',' + ((c >> 8) & 255) + ',' + ((c >> 16) & 255) + ')'; }
+  var COS = new Float32Array(4096);
+  for (var ci = 0; ci < 4096; ci++) COS[ci] = Math.cos(2 * Math.PI * ci / 4096);
+  function geometry() {
+    var key = state.sd + '|' + state.sl;
+    if (key === cGeo) return;
+    cGeo = key; cDrawn = '';
+    var s1 = W.sourceAt(0, state.sd), s2 = W.sourceAt(1, state.sd), lam = state.sl, i, j, k = 0;
+    for (j = 0; j < NYC; j++) {
+      var y = (j + 0.5) * W.SOURCES.H / NYC;
+      for (i = 0; i < NXC; i++, k++) {
+        var x = (i + 0.5) * W.SOURCES.W / NXC;
+        var a = Math.sqrt((x - s1.x) * (x - s1.x) + (y - s1.y) * (y - s1.y)) / lam, b = Math.sqrt((x - s2.x) * (x - s2.x) + (y - s2.y) * (y - s2.y)) / lam;
+        cq1[k] = a; cq2[k] = b; cAvg[k] = 1 + Math.cos(2 * Math.PI * (a - b));
+      }
+    }
+  }
+  /* the pool's cells at this moment (c = cycles), or their average over a cycle when motion is reduced; drawn only when something changed */
+  function paintWater(c, reduced) {
+    geometry();
+    var frac = c - Math.floor(c), key = cGeo + '|' + (reduced ? 'avg' : frac.toFixed(5));
+    if (key === cDrawn) return;
+    cDrawn = key;
+    if (!rfit) {
+      rfit = SimKit.fitCanvas(ripple, POOL_W, POOL_H);
+      cellCanvas.width = NXC; cellCanvas.height = NYC;
+      cellCtx = cellCanvas.getContext('2d');
+      cellImg = cellCtx.createImageData(NXC, NYC);
+      cellU32 = new Uint32Array(cellImg.data.buffer);
+    }
+    var n = NXC * NYC, k;
+    if (reduced) {
+      for (k = 0; k < n; k++) { var m = cAvg[k]; cVals[k] = m; cellU32[k] = PAL_AVG[Math.round(m * 127.5)]; }
+    } else {
+      /* each cell is cos(2 pi (r1 / lambda - c)) + cos(2 pi (r2 / lambda - c)); the cosine is read from a table of 4096 (the table is
+         exact at its entries and no cell is more than 0.0008 off per cosine, under a tenth of one color step), so a frame is 60,000
+         lookups and no trigonometry; 64 is added so the index is never negative (a whole number of turns: no change) (4x throttling made 120,000 cosines too slow for 60 frames a second) */
+      for (k = 0; k < n; k++) {
+        var v = COS[(((cq1[k] - frac + 64) * 4096 + 0.5) | 0) & 4095] + COS[(((cq2[k] - frac + 64) * 4096 + 0.5) | 0) & 4095];
+        cVals[k] = v;
+        cellU32[k] = PAL_WATER[((v + 2) * 63.75 + 0.5) | 0];
+      }
+    }
+    cellCtx.putImageData(cellImg, 0, 0);
+    rfit.ctx.imageSmoothingEnabled = true;
+    rfit.ctx.drawImage(cellCanvas, 0, 0, POOL_W, POOL_H);
+  }
+  function pointPath(pts) {
+    var out = [];
+    for (var i = 0; i < pts.length; i += 2) out.push(f1(pts[i].x * PPM) + ' ' + f1(pts[i].y * PPM));
+    var last = pts[pts.length - 1];
+    if ((pts.length - 1) % 2 === 1) out.push(f1(last.x * PPM) + ' ' + f1(last.y * PPM));
+    return 'M' + out.join(' L');
+  }
+  var KEYX = 614;
+  function keyText(x, y, text, id) { return el('text', { x: x, y: y, 'class': 'we-s', id: id }, srcG, text); }
+  function keyLineS(y, cls, under) {
+    if (under) el('line', { x1: KEYX, y1: y - 10, x2: KEYX + 50, y2: y - 10, 'class': under }, srcG);
+    el('line', { x1: KEYX, y1: y - 10, x2: KEYX + 50, y2: y - 10, 'class': cls }, srcG);
+  }
+  function swatch(y, u, stops, text, id) {
+    el('rect', { x: KEYX, y: y - 25, width: 44, height: 30, fill: rgbOf(stops, u), stroke: '#111', 'stroke-width': 2, 'data-swatch': id }, srcG);
+    keyText(KEYX + 56, y, text, id);
+  }
+  /* where the words and the source numbers stand (the model's rule, WaveModel.wordSpots): boxes in pool units, the ink of the text and its edging */
+  /* a box is the ink of the text and its white edging, measured in the font in use (the canvas knows it), so the rule holds in any font */
+  var inkMemo = {};
+  function inkBox(text, px, weight, halo) {
+    var fam = getComputedStyle(document.body).fontFamily, key = [text, px, weight, halo, fam].join('|');
+    if (inkMemo[key]) return inkMemo[key];
+    var cx = document.createElement('canvas').getContext('2d');
+    cx.font = weight + ' ' + px + 'px ' + fam;
+    var m = cx.measureText(text), up = Math.ceil(m.actualBoundingBoxAscent + halo) + 1;
+    return (inkMemo[key] = { w: Math.ceil(m.width + 2 * halo) + 2, h: up + Math.ceil(m.actualBoundingBoxDescent + halo) + 1, up: up });
+  }
+  var stageSpot = null;
+  function STAGE_SPOT() {
+    if (!stageSpot) stageSpot = { num: (function () { var a = inkBox('1', 30.5, 400, 3), b = inkBox('2', 30.5, 400, 3); return { w: Math.max(a.w, b.w), h: Math.max(a.h, b.h), up: Math.max(a.up, b.up) }; })(),
+      words: { adds: inkBox('adds', 30.5, 400, 3), cancels: inkBox('cancels', 30.5, 400, 3) }, clear: 7, touch: 16 };
+    return stageSpot;
+  }
+  var wordEls = null, wKey = '';
+  function pBoxes() {
+    var x = state.qx * PPM, y = state.qy * PPM, right = x <= 540, by = y < 50 ? y + 40 : y - 16, lx = right ? x + 15 : x - 41;
+    return [{ x0: x - 20, y0: y - 20, x1: x + 20, y1: y + 20 }, { x0: lx, y0: by - 27, x1: lx + 26, y1: by + 5 }];
+  }
+  function placeWords() {
+    if (!wordEls) return;
+    var key = ovKey + '|' + state.qx + '|' + state.qy;
+    if (key === wKey) return;
+    wKey = key;
+    var o = Object.assign({}, STAGE_SPOT(), { avoid: pBoxes() }), res = W.wordSpots(state.sd, state.sl, o);
+    ['adds', 'cancels'].forEach(function (k) {
+      var sp = res[k], t = wordEls[k];
+      if (!sp) { if (t.parentNode) t.parentNode.removeChild(t); return; }
+      if (!t.parentNode) srcG.appendChild(t);
+      t.setAttribute('x', f1(sp.x + sp.w / 2)); t.setAttribute('y', f1(sp.y + STAGE_SPOT().words[k].up));
+    });
+  }
+  /* the picture's fixed parts: the pool's edge, the lines, the sources, the key. Rebuilt only when what they show changes. */
+  function buildSources(reduced) {
+    var key = [state.sd, state.sl, state.bands, reduced].join('|');
+    if (key === ovKey) return;
+    ovKey = key;
+    clear(srcG);
+    var bc = W.bandCounts(state.sd, state.sl), list = W.bandList(state.sd, state.sl), d = state.sd;
+    el('rect', { x: 0, y: 0, width: POOL_W, height: POOL_H, 'class': 'we-pool' }, srcG);
+    if (state.bands) {
+      var under = el('g', { id: 'bandUnder' }, srcG), lines = el('g', { id: 'bands' }, srcG);
+      var lw = W.lineWidths(state.sl);
+      list.forEach(function (b) {
+        var pts = W.bandPoints(b, d, 0.02), dd = pointPath(pts);
+        el('path', { d: dd, 'class': 'we-b-under', style: 'stroke-width:' + lw.under + 'px' }, under);
+        el('path', { d: dd, 'class': 'we-b-' + b.kind, 'data-kind': b.kind, 'data-j': b.j, style: 'stroke-width:' + lw[b.kind] + 'px' }, lines);
+      });
+    }
+    var dl = el('g', { id: 'dists' }, srcG);
+    for (var q = 0; q < 2; q++) {
+      el('line', { x1: 0, y1: 0, x2: 0, y2: 0, 'class': 'we-b-dist-under' }, dl);
+      el('line', { x1: 0, y1: 0, x2: 0, y2: 0, 'class': 'we-b-dist' }, dl);
+    }
+    var spots = W.wordSpots(d, state.sl, STAGE_SPOT());
+    [0, 1].forEach(function (i) {
+      var sp = W.sourceAt(i, d), sxp = sp.x * PPM, syp = sp.y * PPM, nb = spots.numbers[i];
+      el('circle', { cx: f1(sxp), cy: f1(syp), r: 12, 'class': 'we-src', 'data-source': i + 1 }, srcG);
+      el('circle', { cx: f1(sxp), cy: f1(syp), r: 4.5, 'class': 'we-src-in' }, srcG);
+      el('text', { x: f1(nb.x + nb.w / 2), y: f1(nb.y + STAGE_SPOT().num.up), 'text-anchor': 'middle', 'class': 'we-s we-halo', id: 'src' + (i + 1) }, srcG, String(i + 1));
+    });
+    wordEls = null; wKey = '';
+    if (state.bands) {
+      wordEls = {
+        adds: el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'class': 'we-s we-halo', id: 'addsLabel' }, srcG, 'adds'),
+        cancels: el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'class': 'we-s we-halo', id: 'cancelsLabel' }, srcG, 'cancels')
+      };
+    }
+    /* the key, in the column to the right of the pool: rows 43 units apart (a line of 30.5 px text is 41 units tall, its box) */
+    if (state.bands) {
+      keyLineS(36, 'we-b-adds', 'we-b-under'); keyText(KEYX + 62, 36, 'adds', 'keyAdds'); keyText(KEYX, 79, reduced ? 'moves most' : 'swings most', 'keyAddsSub');
+      if (bc.cancels > 0) { keyLineS(126, 'we-b-cancels', 'we-b-under'); keyText(KEYX + 62, 126, 'cancels', 'keyCancels'); keyText(KEYX, 169, 'stays still', 'keyCancelsSub'); }
+      else { keyText(KEYX, 126, 'cancels', 'keyCancels'); keyText(KEYX, 169, 'none possible', 'keyCancelsSub'); }
+      el('line', { x1: KEYX, y1: 206, x2: KEYX + 50, y2: 206, 'class': 'we-b-dist-under' }, srcG);
+      el('line', { x1: KEYX, y1: 206, x2: KEYX + 50, y2: 206, 'class': 'we-b-dist' }, srcG);
+      keyText(KEYX + 62, 216, 'distances', 'keyDist');
+    }
+    if (reduced) {
+      /* the colors are an average over a cycle; the sentence that says so in plain words is in the note below the picture */
+      keyText(KEYX, 259, 'average swing:', 'keyAvg'); swatch(298, 1, STOPS_AVG, 'moves most', 'swLots'); swatch(341, 0, STOPS_AVG, 'still', 'swStill');
+    } else {
+      swatch(298, 1, STOPS_WATER, 'crest', 'swCrest'); swatch(341, 0.5, STOPS_WATER, 'still water', 'swStill'); swatch(384, 0, STOPS_WATER, 'trough', 'swTrough');
+    }
+  }
+  function pointLabelWords(rp) {
+    /* the rule gives a hundredth of a wavelength either way (and the distances are rounded to a centimeter), so the water is never said to cancel exactly */
+    return rp.kind === 'adds' ? 'add, or nearly' : rp.kind === 'cancels' ? 'cancel, or nearly' : 'in between';
+  }
+  function pointSays() {
+    var rp = W.readPoint(state.qx, state.qy, state.sd, state.sl);
+    return 'Marked point P is ' + two(rp.r1) + ' meters from source 1 and ' + two(rp.r2) + ' meters from source 2. The difference is ' + two(rp.dr) +
+      ' meters, ' + two(rp.dw) + ' wavelengths: ' + (rp.kind === 'adds' ? 'the ripples add there, or nearly.' : rp.kind === 'cancels' ? 'the ripples cancel there, or nearly.' : 'in between adding and canceling.');
+  }
+  function drawSources(c) {
+    var reduced = SimKit.motion.reduced();
+    paintWater(c, reduced);
+    buildSources(reduced);
+    placeWords();
+    var px0 = state.qx * PPM, py0 = state.qy * PPM;
+    var under = srcG.querySelectorAll('#dists line');
+    [0, 1].forEach(function (i) {
+      var sp = W.sourceAt(i, state.sd);
+      [under[i * 2], under[i * 2 + 1]].forEach(function (ln) {
+        ln.setAttribute('x1', f1(sp.x * PPM)); ln.setAttribute('y1', f1(sp.y * PPM)); ln.setAttribute('x2', f1(px0)); ln.setAttribute('y2', f1(py0));
+      });
+    });
+    markPG.setAttribute('transform', 'translate(' + f1(px0) + ' ' + f1(py0) + ')');
+    var lab = $('pLabel');
+    lab.setAttribute('x', px0 > 540 ? -18 : 18); lab.setAttribute('text-anchor', px0 > 540 ? 'end' : 'start');
+    lab.setAttribute('y', py0 < 50 ? 40 : -16);
+  }
+
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
   var outs = window.outs = SimKit.readouts(panelEl, [
@@ -464,18 +717,28 @@
     { id: 'loops', label: 'Loops (bulges)', format: function (v) { return String(Math.round(v)); } },
     { id: 'nodes', label: 'Nodes: points that stay still (the ends count)', format: function (v) { return String(Math.round(v)); } },
     { id: 'anti', label: 'Antinodes: where it moves most', format: function (v) { return String(Math.round(v)); } },
-    { id: 'md', label: 'Marked dot: height now', format: sgn }
+    { id: 'md', label: 'Marked dot: height now', format: sgn },
+    /* Two sources: the lines there can be, and the numbers for the marked point P (made from the shown, rounded distances) */
+    { id: 'na', label: 'Lines where the ripples add', format: function (v) { return String(Math.round(v)); } },
+    { id: 'nc', label: 'Lines where the ripples cancel', format: function (v) { return String(Math.round(v)); } },
+    { id: 'r1', label: 'P: distance to source 1', format: function (v) { return two(v) + ' m'; } },
+    { id: 'r2', label: 'P: distance to source 2', format: function (v) { return two(v) + ' m'; } },
+    { id: 'dr', label: 'P: difference of the two distances', format: function (v) { return two(v) + ' m'; } },
+    { id: 'dw', label: 'P: that difference in wavelengths', format: function (v) { return two(v) + ' wavelengths'; } },
+    { id: 'vd', label: 'At P the ripples', format: function () { return ''; } }
   ]);
   function sgn(v) { return (v > 0.005 ? '+' : v < -0.005 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' units'; }
   function pulseFmt(v) { return v === 0 ? 'no pulse' : (v > 0 ? 'crest ' : 'trough ') + Math.abs(v).toFixed(1) + ' units'; }
+  var BANDS_LABEL = 'Show the lines where the ripples add and cancel';
+  var BANDS_HINT = 'A solid line where the ripples add and a dashed line where they cancel. Hide them to look at the water alone.';
   var sceneNote = document.createElement('p');
   sceneNote.id = 'sceneNote';
   sceneNote.className = 'sim-hint we-scene-note';
   sceneNote.hidden = true;
   var panel = window.panel = SimKit.controls(panelEl, [
     { type: 'choice', id: 'scene', label: 'Scene', value: 'travelling',
-      options: [{ value: 'travelling', label: 'Traveling' }, { value: 'pulses', label: 'Two pulses' }, { value: 'wall', label: 'Wall' }],
-      hint: 'Traveling: a wave runs along the line. Two pulses: two pulses start toward each other. Wall: a string fixed to a wall at each end.' },
+      options: [{ value: 'travelling', label: 'Traveling' }, { value: 'pulses', label: 'Two pulses' }, { value: 'wall', label: 'Wall' }, { value: 'sources', label: 'Two sources' }],
+      hint: 'Traveling: a wave runs along the line. Two pulses: two pulses start toward each other. Wall: a string fixed to a wall at each end. Two sources: a pool seen from above, with ripples from two places.' },
     { type: 'slider', id: 'p1', label: 'Left pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p1, format: pulseFmt },
     { type: 'slider', id: 'p2', label: 'Right pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p2, format: pulseFmt },
     { type: 'choice', id: 'wmode', label: 'On the string', value: 'pulse',
@@ -484,6 +747,12 @@
     { type: 'choice', id: 'harm', label: 'Harmonic', value: '1',
       options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }],
       hint: 'Only these four are offered. A string fixed at both ends settles into a steady pattern only when a whole number of half-wavelengths fits; at any other frequency the waves coming back are out of step with the waves going out, and no big steady pattern builds up.' },
+    { type: 'slider', id: 'sd', label: 'Spacing between the sources (meters)', min: W.SOURCES.d.min, max: W.SOURCES.d.max, step: W.SOURCES.d.step, value: state.sd, unit: 'm',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'slider', id: 'sl', label: 'Wavelength of each ripple (meters)', min: W.SOURCES.lambda.min, max: W.SOURCES.lambda.max, step: W.SOURCES.lambda.step, value: state.sl, unit: 'm',
+      format: function (v) { return v.toFixed(1); } },
+    { type: 'toggle', id: 'bands', label: BANDS_LABEL, value: true,
+      hint: BANDS_HINT },
     { type: 'slider', id: 'A', label: 'Amplitude', min: R.A.min, max: R.A.max, step: R.A.step, value: state.A, unit: 'units',
       format: function (v) { return v.toFixed(1); } },
     { type: 'toggle', id: 'parts', label: 'Show each part on its own (faint)', value: true,
@@ -525,6 +794,12 @@
       outs.set('lambda', h.lambda); outs.set('f', h.f); outs.set('T', h.T);
       outs.set('v', W.speed(h.f, h.lambda)); outs.set('A', state.A); outs.set('E', dash);
       outs.set('harm', h.n); outs.set('loops', h.loops); outs.set('nodes', h.nodeCount); outs.set('anti', h.antinodeCount);
+    } else if (isSources()) {
+      var bc = W.bandCounts(state.sd, state.sl), rp = W.readPoint(state.qx, state.qy, state.sd, state.sl), fq = W.SOURCES.v / state.sl;
+      outs.set('lambda', state.sl); outs.set('f', fq); outs.set('T', 1 / fq); outs.set('v', W.SOURCES.v); outs.set('A', dash); outs.set('E', dash);
+      outs.set('na', bc.adds); outs.set('nc', bc.cancels);
+      outs.set('r1', rp.r1); outs.set('r2', rp.r2); outs.set('dr', rp.dr); outs.set('dw', rp.dw);
+      outs.setText('vd', pointLabelWords(rp));
     } else {
       outs.set('lambda', dash); outs.set('f', dash); outs.set('T', dash); outs.set('A', dash); outs.set('E', dash);
       outs.set('v', W.WALL.v);
@@ -533,6 +808,7 @@
   }
   /* the marked dot's own numbers, every frame */
   function sceneReadouts(c) {
+    if (isSources()) return;
     var q = sceneParts(markX(), c);
     /* the sum shown is the sum of the two shown (rounded) parts, so the three numbers add up on the board */
     if (state.scene === 'pulses') { outs.set('m1', q.a); outs.set('m2', q.b); outs.set('ms', (Math.round(q.a * 100) + Math.round(q.b * 100)) / 100); }
@@ -542,11 +818,12 @@
     travelling: ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch'],
     pulses: ['v', 'm1', 'm2', 'ms'],
     pulse: ['v', 'md'],
-    standing: ['harm', 'lambda', 'f', 'v', 'loops', 'nodes', 'anti']
+    standing: ['harm', 'lambda', 'f', 'v', 'loops', 'nodes', 'anti'],
+    sources: ['f', 'v', 'na', 'nc', 'r1', 'r2', 'dr', 'dw', 'vd']
   };
-  var ALL_ROWS = ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch', 'm1', 'm2', 'ms', 'md', 'harm', 'loops', 'nodes', 'anti'];
+  var ALL_ROWS = ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch', 'm1', 'm2', 'ms', 'md', 'harm', 'loops', 'nodes', 'anti', 'na', 'nc', 'r1', 'r2', 'dr', 'dw', 'vd'];
   function readoutRow(id) { return outs.el.querySelector('[data-sim-readout="' + id + '"]'); }
-  var V_LABEL = readoutRow('v').querySelector('dt').textContent, A_LABEL = readoutRow('A').querySelector('dt').textContent;
+  var F_LABEL = readoutRow('f').querySelector('dt').textContent, V_LABEL = readoutRow('v').querySelector('dt').textContent, A_LABEL = readoutRow('A').querySelector('dt').textContent;
   function describe() {
     if (inScene()) return describeScene();
     return (isLong() ? 'Longitudinal' : 'Transverse') + ' wave. Wavelength ' + two(state.lambda) + ' meters, frequency ' + two(state.f) +
@@ -556,6 +833,14 @@
   function pulseWords(a) { return a === 0 ? 'no pulse' : (a > 0 ? 'a crest of ' : 'a trough of ') + Math.abs(a).toFixed(1) + ' units'; }
   /* the setup only, never what will happen (it is read out on Play and Pause, also while a question is open) */
   function describeScene() {
+    if (isSources()) {
+      /* the premise only while a question is open (the spacing and the wavelength are what a question is about); the lines and the point come after */
+      var base = 'Two sources in step, ' + state.sd.toFixed(1) + ' meters apart, each making ripples ' + state.sl.toFixed(1) + ' meters long.';
+      if (asking()) return base;
+      var bc = W.bandCounts(state.sd, state.sl);
+      return base + ' Speed ' + two(W.SOURCES.v) + ' meters per second. ' + (bc.cancels > 0 ? 'There are ' + bc.adds + ' lines where the ripples add and ' + bc.cancels + ' where they cancel.'
+        : 'There is ' + bc.adds + ' line where the ripples add, and none where they cancel.');
+    }
     if (state.scene === 'pulses') return 'Two pulses. From the left, ' + pulseWords(state.p1) + '; from the right, ' + pulseWords(state.p2) +
       (asking() ? '.' : '. Speed ' + two(W.PULSES.v) + ' meters per second.');
     if (isStanding()) {
@@ -569,34 +854,51 @@
   }
   /* which controls, readouts and buttons this scene uses; the traveling wave's are exactly as they were */
   function applyScene() {
-    var sc = state.scene, which = sc === 'travelling' ? 'travelling' : sc === 'pulses' ? 'pulses' : (state.wmode === 'standing' ? 'standing' : 'pulse');
+    var sc = state.scene, which = sc === 'travelling' ? 'travelling' : sc === 'pulses' ? 'pulses' : sc === 'sources' ? 'sources' : (state.wmode === 'standing' ? 'standing' : 'pulse');
     var show = {
       travelling: ['A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'],
       pulses: ['p1', 'p2', 'parts', 'phase'],
       pulse: ['wmode', 'w1', 'phase'],
-      standing: ['wmode', 'harm', 'A', 'parts', 'phase']
+      standing: ['wmode', 'harm', 'A', 'parts', 'phase'],
+      sources: ['sd', 'sl', 'bands', 'phase']
     }[which];
-    ['p1', 'p2', 'parts', 'wmode', 'w1', 'harm', 'A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'].forEach(function (id) {
+    ['p1', 'p2', 'parts', 'wmode', 'w1', 'harm', 'sd', 'sl', 'bands', 'A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'].forEach(function (id) {
       panel.control(id).hidden = show.indexOf(id) < 0;
     });
     var rows = SCENE_ROWS[which];
     ALL_ROWS.forEach(function (id) { readoutRow(id).hidden = rows.indexOf(id) < 0; });
-    readoutRow('v').querySelector('dt').textContent = which === 'travelling' || which === 'standing' ? V_LABEL : 'Pulse speed';
+    readoutRow('v').querySelector('dt').textContent = which === 'travelling' || which === 'standing' ? V_LABEL : which === 'sources' ? 'Ripple speed (held)' : 'Pulse speed';
+    readoutRow('f').querySelector('dt').textContent = which === 'sources' ? 'Frequency of each source (f = v ÷ λ)' : F_LABEL;
     readoutRow('A').querySelector('dt').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : A_LABEL;
     panel.control('A').querySelector('.sim-label').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : 'Amplitude';
-    panel.control('phase').querySelector('.sim-label').textContent = which === 'pulses' || which === 'pulse' ? 'Moment in the run' : 'Moment in the wave cycle';
+    panel.control('phase').querySelector('.sim-label').textContent = which === 'pulses' || which === 'pulse' ? 'Moment in the run' : which === 'sources' ? 'Moment in the ripple cycle' : 'Moment in the wave cycle';
+    ripple.hidden = which !== 'sources';
+    /* leaving Two sources: nothing of its picture is left in the page (its words would be text in the traveling wave's SVG) */
+    if (which !== 'sources' && srcG.firstChild) { clear(srcG); ovKey = ''; }
+    /* SVG groups have no .hidden property: the attribute does it (and [hidden] is display: none) */
+    [[markPG, which !== 'sources'], [srcG, which !== 'sources'], [markG, which === 'sources']].forEach(function (h) {
+      if (h[1]) h[0].setAttribute('hidden', ''); else h[0].removeAttribute('hidden');
+    });
     $('step').textContent = stepLabel();
     $('plan').hidden = sc !== 'travelling';
     document.body.setAttribute('data-we-scene', which);
     svg.setAttribute('aria-label', sc === 'travelling'
       ? 'A line of 60 dots carrying a wave to the right, with rulers for one wavelength and the amplitude'
       : sc === 'pulses' ? 'A line of dots with two pulses moving toward each other, the string shown as their sum, and each pulse faint'
+      : sc === 'sources' ? 'A pool seen from above with two sources in step, the water light at crests and dark at troughs, solid lines where the ripples add, dashed lines where they cancel, and a marked point P'
       : which === 'standing' ? 'A string fixed at both ends at a wall, a standing wave with nodes marked by squares and antinodes by circles'
       : 'A string fixed at both ends at a wall, with a pulse bouncing back and forth');
-    sceneNote.textContent = sceneWords(which);
+    sceneNote.textContent = sceneWords(which) + (which === 'sources' && SimKit.motion.reduced() ? AVG_WORDS : '');
     sceneNote.hidden = sc === 'travelling';
   }
+  /* with motion reduced, the colors of Two sources are an average: say in plain words what it is an average of */
+  var AVG_WORDS = ' Motion is reduced, so the colors show how much the water swings, on average: light where it swings the most, dark where it stays still.';
+  function noteWords() {
+    if (isSources()) sceneNote.textContent = sceneWords('sources') + (SimKit.motion.reduced() ? AVG_WORDS : '');
+  }
+  SimKit.motion.onChange(function () { noteWords(); });
   var SCENE_WORDS = {
+    sources: 'Two sources in step make a crest at the same moment. Here each ripple is drawn the same size everywhere. Real ripples get smaller as they spread, and the nearer source\u2019s is then bigger than the farther one\u2019s, so far from the middle they do not cancel completely. Where a crest meets a crest, the ripples add and the water moves the most. Where a crest meets a trough, they cancel and the water stays still there: no energy is lost, it goes to the places where they add. Ripples pass through each other and do not bounce off each other. They add where one source is a whole number of wavelengths (0, 1, 2 ...) farther than the other, and cancel where it is half a wavelength more than that. The note for P: within 0.05 of a whole number of wavelengths, adds; within 0.05 of a half more (0.5, 1.5 ...), cancels; else in between.',
     pulses: 'Waves pass through each other and do not bounce off each other. Where two pulses overlap, add their heights (a trough counts as negative). A crest and a trough of equal size make the string flat for an instant, but nothing is lost: both pulses carry on, with the same shape, size and speed as before.',
     pulse: 'The wall is a fixed end: the point at the wall never moves. A pulse that reaches it comes back upside down (a crest becomes a trough). The pulse is reflected: it comes back upside down, because the end of the string cannot move.',
     standing: 'A node is a point that stays still. An antinode is where the string moves the most. The strong line is the sum of two traveling waves of equal amplitude, one going right and one going left. Harmonic n has n loops, n + 1 nodes and n antinodes; its wavelength is 2 \u00d7 6 m \u00f7 n and its frequency is n times the first.'
@@ -604,7 +906,7 @@
   function sceneWords(which) { return SCENE_WORDS[which] || ''; }
   /* The step the Step button makes is an eighth of the run: its label and its announcement both come from this one number, in every scene.
      The traveling wave and the standing waves step an eighth of a cycle; Two pulses and one pulse at a wall an eighth of their run in seconds. */
-  function stepInSeconds() { return state.scene === 'travelling' || isStanding() ? 0 : runSeconds() / 8; }
+  function stepInSeconds() { return state.scene === 'travelling' || isStanding() || isSources() ? 0 : runSeconds() / 8; }
   function secs(v) { return two(v).replace(/0$/, ''); }
   function stepLabel() { return stepInSeconds() ? 'Step ' + secs(stepInSeconds()) + ' s' : 'Step 1/8 cycle'; }
   function stepWords() { return stepInSeconds() ? secs(stepInSeconds()) + ' seconds later.' : 'An eighth of a cycle later.'; }
@@ -613,10 +915,21 @@
   var rec = window.rec = SimKit.recorder({ max: 2400, minDt: 1 / 30 });
   var dataMenu = null;   /* SimKit.mountData, below */
   /* the travelling wave's graph is as it was (18 px text); the scenes' is drawn with 26 px text, so it is 22 px or more on a projector */
-  function makeGraph(big) {
+  /* Two sources: the axis is held at -2 to 2 (two ripples of size 1 at most add to 2), so a small swing is drawn small. SimKit.plot sets its own
+     axis from what it is given; a second, invisible series that holds 2 and -2 at the newest moment makes that axis the one wanted. */
+  function makeGraph(big, sources) {
+    var series = [{ key: 'y', label: sources ? 'Water at P' : 'Marked dot' }];
+    if (sources) series.push({ key: 'pad', label: ' ', color: 'rgba(0,0,0,0)' });
     return SimKit.plot(plotCanvas, {
-      series: [{ key: 'y', label: 'Marked dot' }], xLabel: 'Time (s)', yLabel: 'Displacement (units)', window: 8, w: 900, h: 200, font: big ? 26 : 18
+      series: series, xLabel: 'Time (s)', yLabel: sources ? 'Height of the water at P (units)' : 'Displacement (units)', window: 8, w: 900, h: 200, font: big ? 26 : 18
     });
+  }
+  function graphData() {
+    var list = rec.decimate(300);
+    if (!isSources() || !list.length) return list;
+    var last = list[list.length - 1], out = list.slice(0, -1);
+    out.push({ t: last.t, vals: { y: last.vals.y, pad: -2 } }, { t: last.t, vals: { y: last.vals.y, pad: 2 } });
+    return out;
   }
   var graph = window.graph = makeGraph(false);
   plotCanvas.setAttribute('aria-label', 'Graph of the marked dot\'s displacement against time');
@@ -632,7 +945,7 @@
   function render(alpha) {
     var c = cycles + (alpha || 0) * rate() * loop.dt;
     draw(c);
-    graph.draw(rec.decimate(300), { cursor: simT });
+    graph.draw(graphData(), { cursor: simT });
   }
 
   /* ── the tone ── */
@@ -658,6 +971,12 @@
     state.wmode = next.wmode === 'standing' ? 'standing' : next.wmode === 'pulse' ? 'pulse' : state.wmode;
     state.harm = next.harm === undefined ? state.harm : SimKit.clamp(Math.round(next.harm), W.HARMONICS.min, W.HARMONICS.max);
     state.parts = next.parts === undefined ? state.parts : next.parts !== false;
+    var SO = W.SOURCES;
+    state.sd = next.sd === undefined ? state.sd : SimKit.clamp(SimKit.roundTo(next.sd, SO.d.step), SO.d.min, SO.d.max);
+    state.sl = next.sl === undefined ? state.sl : SimKit.clamp(SimKit.roundTo(next.sl, SO.lambda.step), SO.lambda.min, SO.lambda.max);
+    state.qx = next.qx === undefined ? state.qx : SimKit.clamp(SimKit.roundTo(next.qx, SO.q.step), 0, SO.W);
+    state.qy = next.qy === undefined ? state.qy : SimKit.clamp(SimKit.roundTo(next.qy, SO.q.step), 0, SO.H);
+    state.bands = next.bands === undefined ? state.bands : next.bands !== false;
     if (state.scene !== prevScene && !keepMark && (next.mark === undefined || next.mark === state.mark)) {
       /* the marked dot starts where the two pulses meet (3 m, dot 30); it can still be moved; leaving the scene puts it back */
       next = Object.assign({}, next, { mark: state.scene === 'pulses' ? 30 : (prevScene === 'pulses' && state.mark === 30 ? 10 : state.mark) });
@@ -665,7 +984,8 @@
     if (state.scene !== prevScene) {
       /* a new scene starts at the beginning of its own run, the graph with it */
       cycles = startCycles(); simT = cycles / rate(); rec.clear(); rec.push(simT, { y: 0 });
-      graph = window.graph = makeGraph(state.scene !== 'travelling');
+      graph = window.graph = makeGraph(state.scene !== 'travelling', state.scene === 'sources');
+      plotCanvas.setAttribute('aria-label', state.scene === 'sources' ? 'Graph of the height of the water at point P against time' : 'Graph of the marked dot\'s displacement against time');
     }
     state.A = SimKit.clamp(next.A, R.A.min, R.A.max);
     state.f = SimKit.clamp(next.f, R.f.min, R.f.max);
@@ -675,19 +995,22 @@
     state.v = state.linked && next.v > 0 ? next.v : W.speed(state.f, state.lambda);
     state.mark = SimKit.clamp(Math.round(next.mark), 1, N);
     panel.setValues({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked,
-      scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: String(state.harm), parts: state.parts }, { silent: true });
+      scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: String(state.harm), parts: state.parts,
+      sd: state.sd, sl: state.sl, bands: state.bands }, { silent: true });
     applyScene();
     if (!loop.running) refill();
     readouts();
     render(0);
     handle.setPosition({ x: state.mark, y: 0 });
+    handleP.setPosition({ x: state.qx * PPM, y: state.qy * PPM });
     syncTone();
     showPhase();
     if (how) announcer.announce(how);
   }
   function setup(changes) {
     return Object.assign({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked, v: state.v, mark: state.mark,
-      scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: state.harm, parts: state.parts }, changes);
+      scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: state.harm, parts: state.parts,
+      sd: state.sd, sl: state.sl, qx: state.qx, qy: state.qy, bands: state.bands }, changes);
   }
   function showPhase() { panel.set('phase', SimKit.roundTo(cycles - Math.floor(cycles), 0.05) % 1, { silent: true }); }
 
@@ -706,6 +1029,9 @@
     else if (id === 'p2') apply(setup({ p2: val }), closeAsking('the right pulse changed.'));
     else if (id === 'w1') apply(setup({ w1: val }), closeAsking('the pulse changed.'));
     else if (id === 'parts') apply(setup({ parts: val }));
+    else if (id === 'bands') apply(setup({ bands: val }));
+    else if (id === 'sd') apply(setup({ sd: val }), closeAsking('the spacing changed.'));
+    else if (id === 'sl') apply(setup({ sl: val }), closeAsking('the wavelength changed.'));
     else if (id === 'wmode') apply(setup({ wmode: val }), closeAsking('what is on the string changed.') + (val === 'standing'
       ? 'Standing wave: the string is fixed at both ends. Pick a harmonic.' : 'One pulse on a string fixed at both ends.'));
     else if (id === 'harm') apply(setup({ harm: +val }), closeAsking('the harmonic changed.') + 'Harmonic ' + val + '.');
@@ -739,7 +1065,7 @@
     apply(setup({ scene: sc }));
     announcer.announce((closed ? 'The open question was closed: the scene changed. ' : '') + SCENE_SAYS[sc] + ' ' + describe());
   }
-  var SCENE_SAYS = { travelling: 'Traveling wave.', pulses: 'Two pulses.', wall: 'Wall.' };
+  var SCENE_SAYS = { travelling: 'Traveling wave.', pulses: 'Two pulses.', wall: 'Wall.', sources: 'Two sources.' };
 
   /* ── the marked dot: drag it along the line; a slider of its number to the keyboard ── */
   function dotFrom(ev) {
@@ -772,6 +1098,33 @@
     },
     onEnd: function () { announcer.announce('Marked dot ' + state.mark + ' of ' + N + '. The graph shows its movement.'); },
     valueText: function () { return 'Dot ' + state.mark + ' of ' + N + ', ' + f1(markX()) + ' meters along'; }
+  });
+
+  /* ── the marked point P of Two sources: drag it over the pool, or move it with the arrow keys (0.05 m a press, 0.25 m with Shift) ── */
+  function setPoint(x, y) {
+    var qx = SimKit.clamp(SimKit.roundTo(x, W.SOURCES.q.step), 0, W.SOURCES.W), qy = SimKit.clamp(SimKit.roundTo(y, W.SOURCES.q.step), 0, W.SOURCES.H);
+    if (qx === state.qx && qy === state.qy) return;
+    state.qx = qx; state.qy = qy;
+    refill(); readouts(); render(0);
+    handleP.setPosition({ x: qx * PPM, y: qy * PPM });
+  }
+  var handleP = window.handleP = SimKit.drag(markPG, {
+    bounds: { minX: 0, maxX: POOL_W, minY: 0, maxY: POOL_H },
+    snap: { x: 5, y: 5 },
+    label: 'Marked point P (move it over the pool)',
+    position: function () { return { x: state.qx * PPM, y: state.qy * PPM }; },
+    keyboardStep: 5, keyboardBig: 25,
+    onMove: function (p) { setPoint(p.x / PPM, p.y / PPM); },
+    onEnd: function () { announcer.announce(asking() ? 'Marked point P moved.' : pointSays()); },
+    valueText: function (p) { return 'across ' + two(p.x / PPM) + ' meters, down ' + two(p.y / PPM) + ' meters from the top left corner of the pool'; }
+  });
+
+  /* the arrow keys move P a step at a time: once the keys rest, the result is said once, as when P is dragged and let go */
+  var pKeyTimer = 0;
+  markPG.addEventListener('keydown', function (ev) {
+    if (!/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(ev.key)) return;
+    clearTimeout(pKeyTimer);
+    pKeyTimer = setTimeout(function () { pKeyTimer = 0; if (state.scene !== 'sources') return; announcer.announce(asking() ? 'Marked point P moved.' : pointSays()); }, 450);
   });
 
   /* ── the run ── */
@@ -807,7 +1160,7 @@
     render(0);
     showPhase();
     /* while a question is open the number would give the answer away: say only that it moved */
-    announcer.announce(asking() && inScene() ? stepWords() : stepWords() + ' Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.');
+    announcer.announce(asking() && inScene() ? stepWords() : stepWords() + (isSources() ? ' Water at P is ' + markDisp(cycles).toFixed(1) + ' units.' : ' Marked dot at ' + markDisp(cycles).toFixed(1) + ' units.'));
   }
   $('step').addEventListener('click', stepEighth);
   $('slower').addEventListener('click', function () { loop.slower(); });
@@ -828,7 +1181,12 @@
     h1: { scene: 'wall', wmode: 'standing', harm: 1, A: 2.5, say: 'Standing wave, harmonic 1.' },
     h2: { scene: 'wall', wmode: 'standing', harm: 2, A: 2.5, say: 'Standing wave, harmonic 2.' },
     h3: { scene: 'wall', wmode: 'standing', harm: 3, A: 2.5, say: 'Standing wave, harmonic 3.' },
-    h4: { scene: 'wall', wmode: 'standing', harm: 4, A: 2.5, say: 'Standing wave, harmonic 4.' }
+    h4: { scene: 'wall', wmode: 'standing', harm: 4, A: 2.5, say: 'Standing wave, harmonic 4.' },
+    s1: { scene: 'sources', sd: 2, sl: 0.8, say: 'Two sources in step.' },
+    s2: { scene: 'sources', sd: 3, sl: 0.8, say: 'Two sources, 3 meters apart.' },
+    s3: { scene: 'sources', sd: 1, sl: 0.8, say: 'Two sources, 1 meter apart.' },
+    s4: { scene: 'sources', sd: 2, sl: 0.5, say: 'Two sources, short ripples.' },
+    s5: { scene: 'sources', sd: 2, sl: 1.6, say: 'Two sources, long ripples.' }
   };
   function preset(id) {
     var p = PRESETS[id];
@@ -838,7 +1196,8 @@
     if (closed) gate.close();
     loop.pause('user');
     if (p.scene) {
-      apply(setup({ scene: p.scene, p1: p.p1, p2: p.p2, w1: p.w1, wmode: p.wmode, harm: p.harm, A: p.A === undefined ? state.A : p.A, parts: true }));
+      apply(setup({ scene: p.scene, p1: p.p1, p2: p.p2, w1: p.w1, wmode: p.wmode, harm: p.harm, A: p.A === undefined ? state.A : p.A, parts: true,
+        sd: p.sd, sl: p.sl, qx: p.sd === undefined ? undefined : W.SOURCES.q.x, qy: p.sd === undefined ? undefined : W.SOURCES.q.y }));
       /* a scene's setup starts its run from the beginning */
       cycles = startCycles(); simT = cycles / rate(); refill(); render(0); showPhase();
     } else apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v, scene: 'travelling' }));
@@ -886,9 +1245,22 @@
       { id: 'wFreq', question: 'A string fixed at both ends has a first harmonic of 0.25 hertz. Its second harmonic has the frequency:',
         choices: [{ id: 'half', label: '0.125 Hz' }, { id: 'double', label: '0.5 Hz' }, { id: 'same', label: '0.25 Hz' }],
         answer: 'double',
-        explain: 'Harmonic n has n times the frequency of the first: 2 \u00d7 0.25 = 0.5 hertz, and half the wavelength. The speed stays the same: 0.5 Hz \u00d7 6 m = 3 m/s.' }
+        explain: 'Harmonic n has n times the frequency of the first: 2 \u00d7 0.25 = 0.5 hertz, and half the wavelength. The speed stays the same: 0.5 Hz \u00d7 6 m = 3 m/s.' },
+      /* Two sources (WS17 part 2): the stage, the lines, the readouts and the scene's words are veiled while one is open */
+      { id: 'sAdd', question: 'Two sources make ripples in step. A spot on the water is the same distance from both. There the ripples:',
+        choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'less', label: 'Move the water, but less' }],
+        answer: 'add',
+        explain: 'Equal distances: the ripples arrive together, crest with crest, so they add. The whole line halfway between the sources is like this.' },
+      { id: 'sCancel', question: 'Two sources make ripples in step. A spot is half a wavelength farther from one source than from the other. There the ripples:',
+        choices: [{ id: 'add', label: 'Add: the water moves the most' }, { id: 'cancel', label: 'Cancel: the water stays still' }, { id: 'long', label: 'Make a longer ripple' }],
+        answer: 'cancel',
+        explain: 'One ripple arrives half a cycle behind, so a crest meets a trough and the water stays still. No energy is lost: it goes where the ripples add.' },
+      { id: 'sCount', question: 'Two sources make ripples in step. They are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
+        choices: [{ id: 'more', label: 'Get more' }, { id: 'fewer', label: 'Get fewer' }, { id: 'same', label: 'Stay the same' }],
+        answer: 'fewer',
+        explain: 'The difference of the two distances is at most the spacing. 3 wavelengths apart: 0, 1, 2 or 3 wavelengths, either way: 7 lines. 1.5 apart: 0 or 1: 3 lines.' }
     ],
-    hide: [svg, plotCanvas, outs.el, sceneNote],
+    hide: [svg, ripple, plotCanvas, outs.el, sceneNote],
     loop: loop,
     announcer: announcer,
     onShow: function (prompt) {
@@ -902,6 +1274,9 @@
       else if (prompt.id === 'wFlip') { apply(setup({ scene: 'wall', wmode: 'pulse', w1: 1.5 })); toMoment(0); }
       else if (prompt.id === 'wLoops') { apply(setup({ scene: 'wall', wmode: 'standing', harm: 3, A: 2.5, parts: true, mark: 15 })); toMoment(0); }
       else if (prompt.id === 'wFreq') { apply(setup({ scene: 'wall', wmode: 'standing', harm: 2, A: 2.5, parts: true, mark: 10 })); toMoment(0); }
+      else if (prompt.id === 'sAdd') { apply(setup({ scene: 'sources', sd: 2, sl: 0.8, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true })); toMoment(0); }
+      else if (prompt.id === 'sCancel') { apply(setup({ scene: 'sources', sd: 2, sl: 0.8, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true })); toMoment(0); }
+      else if (prompt.id === 'sCount') { apply(setup({ scene: 'sources', sd: 2.4, sl: 0.8, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true })); toMoment(0); }
     },
     /* a reveal that has something to show goes to that moment, paused: the meeting, after the crossing, after the bounce */
     onReveal: function (res) {
@@ -913,6 +1288,10 @@
       else if (res.prompt === 'wFlip') toMoment(((W.STRING.L - W.WALL.x0) / W.WALL.v + 0.5) / W.wallPeriod());
       else if (res.prompt === 'wLoops') toMoment(0);      // full swing: the antinodes at their farthest
       else if (res.prompt === 'wFreq') toMoment(0);
+      /* P goes to the answer: onto the middle line, onto a line where they cancel; the third moves the sources closer */
+      else if (res.prompt === 'sAdd') { apply(setup({ qx: 3, qy: 1.2 })); }
+      else if (res.prompt === 'sCancel') { var pc = W.pointOnLine(1, state.sd, state.sl, 1.2); apply(setup({ qx: pc.x, qy: pc.y })); }
+      else if (res.prompt === 'sCount') { apply(setup({ sd: 1.2, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y })); }
     }
   });
   /* after an answer the whole picture is in the window: the kit's focus on the answer may have scrolled the fullscreen stage's top away */
@@ -940,6 +1319,10 @@
     if (!asking() && note.textContent === REFUSAL) { note.hidden = true; note.textContent = ''; note.classList.remove('error'); }
     var h = panel.control('parts').querySelector('.sim-hint');
     if (h) h.textContent = asking() ? 'Shows or hides the faint line for each part.' : PARTS_HINT;
+    /* the lines' toggle names no answer while a question is open: not "add", not "cancel" */
+    var bh = panel.control('bands').querySelector('.sim-hint'), bl = panel.control('bands').querySelector('.sim-label');
+    if (bh) bh.textContent = asking() ? 'Shows or hides the lines over the water.' : BANDS_HINT;
+    if (bl) bl.textContent = asking() ? 'Show the lines over the water' : BANDS_LABEL;
   }
   /* the scene's own clock to a moment (a fraction of one run), paused, graph and readouts following */
   function toMoment(frac) {
@@ -954,8 +1337,8 @@
   new MutationObserver(function () { $('simApp').classList.toggle('we-asking', !gate.el.hidden); syncAsking(); }).observe(gate.el, { attributes: true, attributeFilter: ['hidden'] });
   /* The next question, from this scene's own list, round again; the teacher's own question follows the built-in ones in every
      scene. The travelling wave asks its three in the order it always has. */
-  var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'] };
-  var askAt = { travelling: 0, pulses: 0, wall: 0 };
+  var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'], sources: ['sAdd', 'sCancel', 'sCount'] };
+  var askAt = { travelling: 0, pulses: 0, wall: 0, sources: 0 };
   function ask() {
     if (!(gate.open === null || gate.revealed)) return;
     var ids = ASK[state.scene].slice();
@@ -967,11 +1350,30 @@
   $('ask').addEventListener('click', ask);
 
   /* ── snapshot: the dots and the graph, the settings as the caption ── */
+  /* The kit draws a caption on one line, 20 px, squeezed to fit if it is longer than the picture is wide: Two sources' is short enough not to be (the speed is
+     in the readouts). */
+  function snapCaption() {
+    if (!isSources()) return describe();
+    var bc = W.bandCounts(state.sd, state.sl);
+    return 'Sources in step, ' + state.sd.toFixed(1) + ' m apart, ripples ' + state.sl.toFixed(1) + ' m long. ' +
+      (bc.cancels > 0 ? bc.adds + ' lines add, ' + bc.cancels + ' cancel.' : 'Only the middle line adds.');
+  }
   $('shot').addEventListener('click', function () {
-    var name = state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
+    var name = isSources() ? 'wave-two-sources-' + state.sd.toFixed(1) + 'm-' + state.sl.toFixed(1) + 'm' : state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
       : 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
-    SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: describe(), announcer: announcer })
-      .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+    /* The kit draws an SVG on white, over a canvas: the water would be covered. In Two sources the water goes into the SVG as an image for the
+       moment of the snapshot, under the lines, and comes out again. */
+    var wimg = null;
+    if (isSources() && rfit) {
+      wimg = el('image', { x: 0, y: 0, width: POOL_W, height: POOL_H, preserveAspectRatio: 'none', id: 'shotWater' });
+      wimg.setAttribute('href', ripple.toDataURL('image/png'));
+      svg.insertBefore(wimg, svg.firstChild);
+    }
+    /* (the canvas itself steps aside for the moment: the kit draws the stage's canvases after its SVG, which would cover the lines) */
+    if (wimg) ripple.hidden = true;
+    var done = function () { if (wimg && wimg.parentNode) wimg.parentNode.removeChild(wimg); if (wimg) ripple.hidden = !isSources(); };
+    SimKit.snapshot.save($('stage'), { filename: name.replace(/\./g, '_'), width: 900, caption: snapCaption(), announcer: announcer })
+      .then(done, function (err) { done(); announcer.announce(err.message, { assertive: true }); });
   });
 
   /* ── share: the setup rides in ?sim=; nothing is stored on this device; the tone never travels ── */
@@ -990,11 +1392,11 @@
         source: rec,
         cols: [
           { key: 't', label: 'Time', units: 's', decimals: 2 },
-          { key: 'y', label: 'Displacement of dot ' + state.mark, units: 'units', decimals: 2 }
+          { key: 'y', label: isSources() ? 'Height of the water at P' : 'Displacement of dot ' + state.mark, units: 'units', decimals: 2 }
         ],
         chartType: 'scatter',
         title: inScene()
-          ? 'Wave explorer: ' + (state.scene === 'pulses' ? 'two pulses' : isStanding() ? 'standing wave, harmonic ' + state.harm : 'a pulse at a wall') + ', dot ' + state.mark
+          ? 'Wave explorer: ' + (isSources() ? 'two sources, spacing ' + state.sd.toFixed(1) + ' m, wavelength ' + state.sl.toFixed(1) + ' m, point P' : state.scene === 'pulses' ? 'two pulses' : isStanding() ? 'standing wave, harmonic ' + state.harm : 'a pulse at a wall') + (isSources() ? '' : ', dot ' + state.mark)
           : 'Wave explorer: ' + (isLong() ? 'longitudinal' : 'transverse') + ' wave, ' + two(state.f) + ' Hz, wavelength ' + two(state.lambda) + ' m, dot ' + state.mark,
         yLabel: 'Displacement (units)'
       };
@@ -1012,6 +1414,7 @@
         v: Math.round(state.v * 1000) / 1000, mark: state.mark };
       /* the travelling wave's link is the link it always was; only a new scene adds keys, and an older page ignores them */
       if (state.scene === 'pulses') { out.scene = 'pulses'; out.p1 = state.p1; out.p2 = state.p2; if (!state.parts) out.parts = false; }
+      else if (isSources()) { out.scene = 'sources'; out.sd = state.sd; out.sl = state.sl; out.qx = state.qx; out.qy = state.qy; if (!state.bands) out.bands = false; }
       else if (state.scene === 'wall') {
         out.scene = 'wall'; out.wmode = state.wmode;
         if (state.wmode === 'standing') out.harm = state.harm; else out.w1 = state.w1;
@@ -1047,6 +1450,13 @@
         clean.wmode = v.wmode === 'standing' ? 'standing' : 'pulse';
         clean.harm = Math.round(num(v.harm, W.HARMONICS.min, W.HARMONICS.max, W.HARMONICS.value));
         clean.parts = v.parts !== false;
+      } else if (v.scene === 'sources') {
+        clean.scene = 'sources';
+        clean.sd = SimKit.roundTo(num(v.sd, W.SOURCES.d.min, W.SOURCES.d.max, W.SOURCES.d.value), W.SOURCES.d.step);
+        clean.sl = SimKit.roundTo(num(v.sl, W.SOURCES.lambda.min, W.SOURCES.lambda.max, W.SOURCES.lambda.value), W.SOURCES.lambda.step);
+        clean.qx = SimKit.roundTo(num(v.qx, 0, W.SOURCES.W, W.SOURCES.q.x), W.SOURCES.q.step);
+        clean.qy = SimKit.roundTo(num(v.qy, 0, W.SOURCES.H, W.SOURCES.q.y), W.SOURCES.q.step);
+        clean.bands = v.bands !== false;
       } else clean.scene = 'travelling';
       return clean;
     },
@@ -1054,7 +1464,8 @@
     noun: 'this wave',
     filename: 'wave-explorer',
     note: function () {
-      return inScene() ? 'The scene, its settings (the two pulses, or the pulse or harmonic on the wall), the amplitude and the marked dot travel in the link. The tone does not: it is only ever turned on here.'
+      return isSources() ? 'The scene, the spacing, the wavelength, the marked point P and whether the lines show travel in the link. Nothing is stored.'
+        : inScene() ? 'The scene, its settings (the two pulses, or the pulse or harmonic on the wall), the amplitude and the marked dot travel in the link. The tone does not: it is only ever turned on here.'
         : 'The amplitude, frequency, wavelength, wave type, the same-medium lock and the marked dot travel in the link. The tone does not: it is only ever turned on here.';
     },
     onMessage: function (text, isError) {
@@ -1071,8 +1482,10 @@
   var SIM_WORDS_PULSES = ['pulse', 'crest', 'trough', 'amplitude', 'medium'];
   var SIM_WORDS_PULSE = ['pulse', 'crest', 'trough', 'fixed end', 'amplitude'];
   var SIM_WORDS_STANDING = ['node', 'antinode', 'harmonic', 'wavelength', 'frequency'];
+  var SIM_WORDS_SOURCES = ['source', 'in step', 'interference', 'path difference', 'wavelength'];
   function sceneWordList() {
     if (state.scene === 'pulses') return SIM_WORDS_PULSES;
+    if (isSources()) return SIM_WORDS_SOURCES;
     if (state.scene === 'wall') return isStanding() ? SIM_WORDS_STANDING : SIM_WORDS_PULSE;
     return SIM_WORDS;
   }
@@ -1252,7 +1665,96 @@
     if (p1 === 0 || p2 === 0) return 'What happened, and why: with one pulse nothing overlaps, so the string is just the pulse. It passes along the string and keeps its shape, size and speed.';
     return 'What happened, and why: the heights add where the pulses overlap. Waves pass through each other and do not bounce off each other, so afterward each pulse has the same shape, size and speed as before.';
   }
+  /* ── the sheet of Two sources: the pool from above, points A to D, a table of distances, and the answer key ── */
+  var paperSpot = null;
+  function PAPER_SPOT() {
+    if (!paperSpot) paperSpot = { num: (function () { var a = inkBox('1', 26, 700, 2.5), b = inkBox('2', 26, 700, 2.5); return { w: Math.max(a.w, b.w), h: Math.max(a.h, b.h), up: Math.max(a.up, b.up) }; })(),
+      words: { adds: inkBox('adds', 24, 700, 2.5), cancels: inkBox('cancels', 24, 700, 2.5) }, clear: 5, touch: 14 };
+    return paperSpot;
+  }
+  var PX0 = 30, PY0 = 12;   // the pool on the sheet: 100 units a meter, 600 by 400, in a 660 by 452 picture
+  function poolSvg(opts) {
+    var g = document.createElementNS(NS, 'svg');
+    g.setAttribute('viewBox', '0 0 660 ' + (opts.axisWords ? 466 : 436));
+    g.setAttribute('class', 'we-pool-svg');
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', opts.alt);
+    var i, d = opts.d;
+    var spots = W.wordSpots(d, opts.lambda, Object.assign({}, PAPER_SPOT(), { avoid: (opts.points || []).reduce(function (a, q) {
+      var x = q.x * 100, y = q.y * 100;
+      return a.concat([{ x0: x - 10, y0: y - 10, x1: x + 10, y1: y + 10 }, { x0: x + 7, y0: y - 32, x1: x + 36, y1: y + 3 }]);
+    }, []) }));
+    for (i = 0; i <= 12; i++) el('line', { x1: PX0 + i * 50, y1: PY0, x2: PX0 + i * 50, y2: PY0 + 400, stroke: '#ccc', 'stroke-width': 1 }, g);
+    for (i = 0; i <= 8; i++) el('line', { x1: PX0, y1: PY0 + i * 50, x2: PX0 + 600, y2: PY0 + i * 50, stroke: '#ccc', 'stroke-width': 1 }, g);
+    el('rect', { x: PX0, y: PY0, width: 600, height: 400, fill: 'none', stroke: '#000', 'stroke-width': 3 }, g);
+    for (i = 0; i <= 6; i++) el('text', { x: PX0 + i * 100, y: PY0 + 424, 'font-size': 20, fill: '#000', 'text-anchor': 'middle' }, g, String(i));
+    for (i = 0; i <= 4; i++) el('text', { x: PX0 - 6, y: PY0 + i * 100 + 7, 'font-size': 20, fill: '#000', 'text-anchor': 'end' }, g, String(i));
+    if (opts.axisWords) el('text', { x: PX0 + 600, y: 460, 'font-size': 19, fill: '#000', 'text-anchor': 'end' }, g, 'meters across the pool (0 to 6) and down (0 to 4)');
+    if (opts.bands) {
+      W.bandList(d, opts.lambda).forEach(function (b) {
+        var pts = W.bandPoints(b, d, 0.05).map(function (q) { return f1(PX0 + q.x * 100) + ' ' + f1(PY0 + q.y * 100); });
+        el('path', { d: 'M' + pts.join(' L'), fill: 'none', stroke: '#000', 'stroke-width': b.kind === 'adds' ? 3.5 : 2.5, 'stroke-dasharray': b.kind === 'adds' ? '' : '9 6' }, g);
+      });
+      var lab = function (x, y, t) {
+        el('text', { x: x, y: y, 'font-size': 24, 'font-weight': 700, fill: '#000', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g, t);
+      };
+      ['adds', 'cancels'].forEach(function (k) {
+        var sp = spots[k];
+        if (sp) lab(PX0 + sp.x + sp.w / 2, PY0 + sp.y + PAPER_SPOT().words[k].up, k);
+      });
+    }
+    [0, 1].forEach(function (k) {
+      var sp = W.sourceAt(k, d), sx0 = PX0 + sp.x * 100, sy0 = PY0 + sp.y * 100, nb = spots.numbers[k];
+      el('circle', { cx: sx0, cy: sy0, r: 9, fill: '#fff', stroke: '#000', 'stroke-width': 3 }, g);
+      el('circle', { cx: sx0, cy: sy0, r: 3, fill: '#000' }, g);
+      el('text', { x: PX0 + nb.x + nb.w / 2, y: PY0 + nb.y + PAPER_SPOT().num.up, 'font-size': 26, 'font-weight': 700, fill: '#000', 'text-anchor': 'middle', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g, String(k + 1));
+    });
+    (opts.points || []).forEach(function (q) {
+      var cx0 = PX0 + q.x * 100, cy0 = PY0 + q.y * 100;
+      el('circle', { cx: cx0, cy: cy0, r: 6, fill: '#000' }, g);
+      el('text', { x: cx0 + 10, y: cy0 - 8, 'font-size': 28, 'font-weight': 700, fill: '#000', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g, q.label);
+    });
+    return g;
+  }
+  function kindWord(k) { return k === 'adds' ? 'adds' : k === 'cancels' ? 'cancels' : 'in between'; }
+  function sourcesSheet() {
+    var d = state.sd, lam = state.sl, pts = W.sheetPoints(d, lam), bc = W.bandCounts(d, lam), sheet, box, key;
+    var mm = function (v) { return two(v); };
+    var rows = pts.map(function (q) { return [q.label, mm(q.read.r1), mm(q.read.r2), '', '', '']; });
+    sheet = SimKit.observationSheet({
+      title: 'Waves: two sources',
+      learningGoal: 'See where two ripples add, where they cancel, and why.',
+      setup: [
+        { label: 'Sources', value: 'Two, in step, ' + d.toFixed(1) + ' m apart, in a pool 6 m by 4 m' },
+        { label: 'Ripples', value: lam.toFixed(1) + ' m long (one wavelength), speed ' + two(W.SOURCES.v) + ' m/s' }
+      ],
+      prompts: [{ label: 'My prediction: where in the pool will the water stay still, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+      tables: [
+        { caption: 'Larger distance minus smaller, divided by the wavelength (' + lam.toFixed(1) + ' m). Within 0.05 of a whole number: adds. Within 0.05 of a half more (0.5, 1.5 ...): cancels. Else: in between.',
+          cols: ['Point', 'To source 1 (m)', 'To source 2 (m)', 'Difference (m)', 'Difference in wavelengths', 'Adds, cancels or in between?'], rows: rows }
+      ],
+      vocab: sceneWordList()
+    });
+    box = sketchBox('The pool from above, in meters. Points A to D are marked.',
+      poolSvg({ alt: 'The pool seen from above with the two sources and the points ' + pts.map(function (q) { return q.label; }).join(', '), d: d, lambda: lam, points: pts }), null);
+    key = keyPage('Waves: two sources',
+      poolSvg({ alt: 'The pool with the lines where the ripples add (solid) and cancel (dashed), and the points', d: d, lambda: lam, bands: true, points: pts, axisWords: true }),
+      keySvg([{ kind: 'line', width: 3.5, text: 'adds' }, { kind: 'line', dash: '9 6', width: 2.5, text: 'cancels' }]),
+      ['Point', 'To source 1 (m)', 'To source 2 (m)', 'Difference (m)', 'Difference in wavelengths', 'Adds, cancels or in between?'],
+      pts.map(function (q) { return [q.label, mm(q.read.r1), mm(q.read.r2), mm(q.read.dr), mm(q.read.dw), kindWord(q.read.kind)]; }),
+      'The distances, their difference, and what the ripples do at each point (the difference is the larger distance minus the smaller, as shown)',
+      ['The sources are ' + d.toFixed(1) + ' m apart, which is ' + (d / lam).toFixed(2) + ' wavelengths, so a spot can be at most that much farther from one source than from the other. '
+        + (bc.cancels > 0 && bc.adds === 1 ? 'That allows one line where the ripples add (the middle line, always) and ' + bc.cancels + ' where they cancel.'
+          : bc.cancels > 0 ? 'That allows ' + bc.adds + ' lines where the ripples add (the middle line, always, and ' + (bc.adds - 1) / 2 + ' on each side) and ' + bc.cancels + ' where they cancel.'
+          : 'That allows only the middle line, where the ripples add, and no line where they cancel.'),
+       'What happened, and why: where the ripples add, the water moves the most; where they cancel, a crest meets a trough and the water stays still. Ripples pass through each other and do not bounce off each other. Nothing is lost where they cancel: the energy goes to the places where they add.',
+       'The picture draws each ripple the same size everywhere. Real ripples get smaller as they spread, so far from the middle they do not cancel completely.']);
+    sheet.insertBefore(box, sheet.querySelector('.sim-sheet-prompt'));
+    sheet.appendChild(key);
+    return sheet;
+  }
   function sceneSheet() {
+    if (isSources()) return sourcesSheet();
     var sheet, box, key, i;
     if (state.scene === 'pulses') {
       var ts = W.pulsesMeetTime() - 0.25, p1 = state.p1, p2 = state.p2, tm = W.pulsesMeetTime();
@@ -1385,6 +1887,7 @@
     title: 'Wave Explorer', mount: $('phoneRemote'), loop: loop, gate: gate,
     buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
     preset: $('preset'),
+    /* fixed once, with their labels: the traveling wave's six, as always; a scene with no amplitude of its own shows a dash there */
     outs: outs, show: ['lambda', 'f', 'T', 'v', 'A', 'E']
   });
 
@@ -1394,7 +1897,15 @@
   });
 
   /* for the suite */
-  window.we = { state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
+  /* the pool's cells, for the suite: the value drawn in the cell that holds (x, y) meters, and the pixels of the canvas there */
+  var sourcesApi = {
+    size: function () { return { nx: NXC, ny: NYC, w: ripple.width, h: ripple.height, shown: !ripple.hidden }; },
+    cell: function (x, y) { var i = Math.min(NXC - 1, Math.max(0, Math.floor(x / W.SOURCES.W * NXC))), j = Math.min(NYC - 1, Math.max(0, Math.floor(y / W.SOURCES.H * NYC))); return cVals[j * NXC + i]; },
+    sample: function (pts) { return pts.map(function (p) { return sourcesApi.cell(p.x, p.y); }); },
+    pixel: function (x, y) { var c = rfit.ctx, k = rfit.dpr, d = c.getImageData(Math.floor(x / W.SOURCES.W * POOL_W * k), Math.floor(y / W.SOURCES.H * POOL_H * k), 1, 1).data; return [d[0], d[1], d[2]]; },
+    palette: function () { return { water: Array.prototype.slice.call(PAL_WATER), avg: Array.prototype.slice.call(PAL_AVG) }; }
+  };
+  window.we = { sources: sourcesApi, says: pointSays, snapCaption: snapCaption, state: state, apply: apply, preset: preset, setup: setup, cycles: function () { return cycles; }, moment: toMoment, ask: ask, setCycles: function (c) { cycles = c; simT = c / rate(); refill(); render(0); showPhase(); } };
 
   loop.reset();
   apply(state);

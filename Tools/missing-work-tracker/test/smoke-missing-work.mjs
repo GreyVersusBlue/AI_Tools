@@ -143,14 +143,16 @@ try {
 
   /* ── a roster with no ids, loaded again in another order, keeps its marks ── */
   {
-    const page = await open(browser, { seed: seedDoc(), extra: { np_rosters: { 'Period 3': ['Hana Cho', 'Ana Ruiz', 'Zed New'] } } });
+    const own = JSON.parse(JSON.stringify(seedDoc()).replace(/"k(\d)"/g, '"s$1"'));      // the ids 124 gives where the roster has none
+    const page = await open(browser, { seed: own, extra: { np_rosters: { 'Period 3': ['Hana Cho', 'Ana Ruiz', 'Zed New'] } } });
     await page.click('#setupSummary');
     await page.selectOption('#rosterSelect', 'Period 3');
     await page.click('#useRosterBtn');
+    if (await page.$('#leaveAsk[open]')) await page.click('#leaveAsk [data-answer="remove"]');   // AI-499: some who hold marks leave, so the page asks
     const sec = (await stored(page)).data.sections['Period 3 Science'];
     eq(sec.students.map(s => s.name), ['Hana Cho', 'Ana Ruiz', 'Zed New'], 'the roster is the class now');
-    eq([sec.cells.a1.k1, sec.cells.a2.k1, sec.cells.a4.k8], ['M', 'M', 'E'], 'a student who is still there keeps their marks, whatever their place');
-    ok(!JSON.stringify(sec.cells).includes('k2'), "and a student who is gone takes theirs");
+    eq([sec.cells.a1.s1, sec.cells.a2.s1, sec.cells.a4.s8], ['M', 'M', 'E'], 'a student who is still there keeps their marks, whatever their place');
+    ok(!JSON.stringify(sec.cells).includes('s2'), "and a student who is gone takes theirs, on the answer");
     await page.close();
   }
 
