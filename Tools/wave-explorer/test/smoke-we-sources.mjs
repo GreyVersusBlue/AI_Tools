@@ -62,7 +62,7 @@ try {
     eq(await page.evaluate(() => document.getElementById('marker').hasAttribute('hidden')), false, '1. Traveling: the old dot is there');
     eq(await page.evaluate(() => document.getElementById('wave').children.length), 1, '1. Traveling: the wave group holds what it did');
     eq(await page.textContent('#step'), 'Step 1/8 cycle', '1. Traveling: the Step button');
-    eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] input')].map(i => i.value)), ['travelling', 'pulses', 'wall', 'sources'], '1. the Scene choice: four, the old three first, in order');
+    eq(await page.evaluate(() => [...document.querySelectorAll('[data-sim-control="scene"] input')].map(i => i.value)), ['travelling', 'pulses', 'wall', 'sources', 'spectrum'], '1. the Scene choice: five, the old four first, in order');
     eq(await page.evaluate(() => [...document.querySelectorAll('#preset option')].slice(0, 14).map(o => o.value)), ['', 'gentle', 'big', 'fast', 'sound', 'medium', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4'], '1. the presets of the other scenes come first, in their order');
     /* the other scenes' links are what they were: no keys of this scene */
     for (const id of ['pp', 'wp', 'h2']) {
