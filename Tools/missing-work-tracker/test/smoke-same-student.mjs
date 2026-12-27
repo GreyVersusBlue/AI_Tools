@@ -37,6 +37,16 @@ const start = async (T, t, jon, john = [], names = P1) => {
   await T.newClass('P1', names); await t.add(T); for (const [i, k] of jon) await t.mark(T, 'Jon Ek', i, k);
   await T.rowRename('P1', 'Jon Ek', 'John Ek'); T.answer = 'keep'; await t.update(T); for (const [i, k] of john) await t.mark(T, 'John Ek', i, k);
 };
+/* 'Moved ...' stands only as long as its Undo does */
+const undoEnds = async (T, t) => {
+  const p = T.page, over = async why => eq([await undoOn(p), /^Moved/.test(await t.said(T))], [false, false], why + ': Undo is gone, and so are the words');
+  await start(T, t, [[0, 1], [1, 1]]); const was = await raw(T, t.key); await T.newClass('P2', ['Bea Cole']); await t.open(T);
+  if (t === TOOLS[123]) { await p.selectOption('#rosterSelect', 'P2'); await p.click('#addSectionBtn'); } else await T.add124('P2'); const two = await raw(T, t.key); void was;
+  const move = async () => { await put(T, t.key, two); await t.open(T); await press(T, t); await pick(T, 'John Ek'); await answer(T, 'move'); eq([await undoOn(p), /^Moved 2 marks/.test(await t.said(T))], [true, true], 'moved'); };
+  await move(); await p.selectOption('#sectionSelect', 'P2'); await settle(p, 40); await over('another class chosen');
+  await move(); if (t === TOOLS[123]) await p.locator('.tile', { hasText: 'Kai Oduya' }).locator('.lunch button').first().click(); else await p.locator('#gridBody tr', { hasText: 'Kai Oduya' }).locator('.cell').first().click(); await settle(p, 40); await over('the next change here');
+  await move(); const B = await T.tab(); await t.open(B); await t.mark(B, 'Kai Oduya', 1, 1); await settle(p, 80); await over('a change in another tab'); await B.close();
+};
 const press = async (T, t, name = 'Jon Ek') => { await T.page.locator(t.row, { hasText: name }).locator(t.same).first().click(); await settle(T.page, 40); };
 const pick = async (T, name) => { await T.page.selectOption('#leaveAskPick', await T.page.evaluate(n => [...document.querySelectorAll('#leaveAskPick option')].find(o => o.textContent === n).value, name)); await settle(T.page, 30); };
 const dlg = p => p.evaluate(() => { const d = document.getElementById('leaveAsk'), see = e => e.offsetParent !== null; if (!d || !d.open) return null; const s = d.querySelector('select');
@@ -47,6 +57,7 @@ const answer = async (T, a) => { await T.page.click(`#leaveAsk [data-answer="${a
 const undoOn = p => p.isVisible('#undoBtn');
 const focus = p => p.evaluate(() => document.activeElement.id || document.activeElement.dataset.f || document.activeElement.tagName);
 
+await both('when Undo ends', undoEnds);
 await both('Jon and John', async (T, t, n) => {
   const p = T.page; await start(T, t, [[1], [2], [3], [4]]); await t.open(T); const was = await raw(T, t.key);
   eq(await t.marks(T), { 'John Ek': [0], 'Ada Byron': [0], 'Zoe Ek': [0], 'Kai Oduya': [0], 'Jon Ek': [4] }, 'kept apart in a hurry');

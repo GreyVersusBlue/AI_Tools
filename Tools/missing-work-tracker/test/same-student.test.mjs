@@ -54,6 +54,10 @@ function suite(S, stats) {
     full = false; tabs.forEach((t, i) => { t.flush(); Object.assign(want, own[i]); }); eq(Object.entries(disk).sort(), Object.entries(want).sort(), 'and is stored in the end');
   }
 
+  // a held change that cannot be done any more is let go, and said once; one without words is let go in silence
+  { let disk = { t: 'Essay' }, full = true; const said = [], k = L.keeper({ read: () => clone(disk), write: d => { if (full) return false; disk = clone(d); return true; }, lost: l => said.push(...l) }), name = (from, to) => d => { if (d.t !== from) return false; d.t = to; };
+    k.hold(name('Essay', 'Two'), 'Two'); k.hold(name('Two', 'Three'), 'Three'); eq(k.read().t, 'Three', 'held changes are done in order'); disk.t = 'Theirs'; eq([k.read().t, said, k.waiting()], ['Theirs', ['Two', 'Three'], false], 'the title was changed elsewhere: both are let go and named'); k.read(); eq(said.length, 2, '... once'); k.hold(name('Essay', 'x')); k.read(); eq([said.length, k.waiting()], [2, false], 'without words: in silence'); }
+
   // 068: the way back
   const E = [{ id: 'e1', student: 'Jon Ek' }], doc = (list, entries = E) => ({ list, entries, guardians: { v: 1, byName: {} }, bare: {} }), hub = (...l) => l.map(([id, name]) => ({ id, name, preferred: '' })), run = (ids, now, people, d) => clone(C.renames(ids, {}, now, people, d));
   const start_ = run({ X: 'Jon Ek' }, { X: 'John Ek' }, hub(['X', 'John Ek']), doc(['Jon Ek'])).pairs[0], left = clone(C.leaveName({ X: 'Jon Ek' }, start_));
@@ -86,8 +90,9 @@ const MUT = [
   ['the number counts what is removed', 'ask', 'if (mine) out.moved.lunches--;', ''],
   ['the row stays', 'alc', 'removeStudent(section, from);', ''], ['the row stays (124)', 'mw', 'removeStudent(section, from);', ''],
   ['a stale mark of the other stays beside it', 'alc', 'delete d.a[to]; delete d.l[to];', ''],
-  ['a tab writes what it read before', 'ask', 'read: function () { var d = q.read();', 'read: function () { var d = this.d = this.d || q.read();'],
+  ['a tab writes what it read before', 'ask', 'var d = q.read(), gone = [];', 'var d = this.d = this.d || q.read(), gone = [];'],
   ['what could not be stored is forgotten', 'ask', 'if (ok) wait = []; return ok;', 'wait = []; return ok;'],
+  ['a held change that is refused later goes without a word', 'ask', 'if (gone.length && q.lost) q.lost(gone);', ''],
   ['what is stored is done again for ever', 'ask', 'if (ok) wait = []; return ok;', 'return ok;'],
   ['068 offers a way back whoever has the name', 'pcl', 'if (contested(id, from, to, key)) return;', ''],
   ['068: its own answer stands in the way', 'pcl', 'contested(id, from, to, key)', 'contested(id, from, to)'],

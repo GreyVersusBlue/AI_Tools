@@ -109,6 +109,12 @@ eq(CC.moveGuardian(g, 'Ada Okonkwo', 'Ben Marsh').byName, g.byName, 'a rename on
   eq([w(3, false), w(1, false), w(0, true), w(2, true)], ['Tom Ek is now Nia Cole on the roster. 3 contacts are still under Tom Ek.', 'Tom Ek is now Nia Cole on the roster. 1 contact is still under Tom Ek.', 'Tom Ek is now Nia Cole on the roster. The guardian note is still under Tom Ek.', 'Tom Ek is now Nia Cole on the roster. 2 contacts and the guardian note are still under Tom Ek.'], 'the words');
   ok(/Another student may have one of these names, so nothing is moved\. To change a contact, press Edit/.test(w(1, false, true)), '... and for a namesake');
 }
+{ // AI-501: what the form of 068 says about its student when another tab has moved the contacts
+  const D = (l, by = {}) => ({ entries: l.map(([id, student]) => ({ id, student })), guardians: { v: 1, byName: by } }), m = (was, now, name = 'Kai') => { const r = CC.movedAway(name, was, now); return r && CC.movedWords(r); };
+  eq([m(D([['1', 'Kai'], ['2', 'Kai'], ['3', 'Zoe']]), D([['1', 'Kay'], ['2', 'Kay'], ['3', 'Zoe']])), m(D([['1', 'Kai']]), D([['1', 'Kay'], ['4', 'Zoe']]))], ['Kai\u2019s contacts were moved to Kay in another tab.', 'Kai\u2019s contact was moved to Kay in another tab.'], 'moved');
+  eq([m(D([['1', 'Kai'], ['2', 'Kai']]), D([['1', 'Kay'], ['2', 'Kai']])), m(D([['1', 'Kai']]), D([])), m(D([['1', 'Kai'], ['2', 'Kai']]), D([['1', 'Kay'], ['2', 'Zoe']])), m(D([]), D([])), m(D([['1', 'Kai']]), D([['1', 'Kai']]))], [null, null, null, null, null], 'one contact given to somebody else, a contact deleted, two names, nothing: not a move');
+  const note = { guardian: 'Mr. O', prefer: '' }; eq([m(D([], { Kai: note }), D([], { Kay: note })), m(D([], { Kai: note }), D([], {})), m(D([], { Kai: note }), D([], { Kai: note, Kay: note }))], ['Kai\u2019s guardian note was moved to Kay in another tab.', null, null], 'the guardian note alone');
+}
 eq(CC.guardianOf(g, 'toString'), { guardian: '', prefer: '' }, 'guardianOf does not read the prototype');
 eq(CC.guardianOf(g, 'Ada Okonkwo').prefer, 'Email', 'guardianOf finds one');
 eq(CC.METHODS, ctx.ContactLog.METHODS, 'the six methods are the ones 068 and the shared log use');

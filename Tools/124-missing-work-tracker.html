@@ -448,6 +448,7 @@
   els.sectionSelect.addEventListener('change', function () {
     var n = els.sectionSelect.value, ok = change(function (d) { if (!d.sections[n]) return false; d.current = n; });
     renderAll();
+    if (ok && /Choose a class\.$/.test(els.msg.textContent)) say('');
     if (!ok) say(n + ' was removed in another tab.' + (sec() ? '' : ' Choose a class.'));
   });
   function addSectionNow() {
@@ -554,7 +555,7 @@
     var s = doc.sections[cls], st = s && s.students.filter(function (x) { return x.id === sid; })[0], off = offOf(s);
     if (!st || !off[sid]) { renderAll(); tell('Something changed in another tab, so nothing was done.'); return; }
     var held = { marks: M.holds(s, sid) }, list = s.students.filter(function (x) { return !off[x.id]; }), title = {}, seal = {};
-    if (!held.marks) { tell(st.name + ' has no marks, so there is nothing to move.'); return; }
+    if (!held.marks) { renderAll(); refocus('same|' + sid); tell(st.name + ' has no marks, so there is nothing to move.'); return; }
     if (!list.length) { tell('Nobody else in this class is on the roster, so there is nobody to choose.'); return; }
     s.assignments.forEach(function (a) { title[a.id] = a.title; });
     function part(x, id, o) { var y = x && x.students.filter(function (z) { return z.id === id; })[0]; return y ? JSON.stringify([y.name, x.assignments.filter(function (a) { return M.markAt(x, a.id, id); }).map(function (a) { return [a.id, a.title, M.markAt(x, a.id, id)]; }), !!o[id]]) : ''; }
@@ -770,18 +771,18 @@
   els.gridBody.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button.cell') : null;
     if (!b) return;
-    var s = sec(), cls = doc.current, was = shown;
-    var sid = b.getAttribute('data-sid'), aid = b.getAttribute('data-aid');
-    var stu = s.students.filter(function (x) { return x.id === sid; })[0], a = M.findAssignment(s, aid);
-    /* the mark after the one on the cell, which is what the teacher saw and pressed; under the same name and title only */
-    var next = M.nextMark(M.markAt(s, aid, sid)), same = true, title = a.title, name = stu.name;
+    var cls = doc.current, was = shown, sid = b.getAttribute('data-sid'), aid = b.getAttribute('data-aid');
+    /* the mark after the one on the cell, which is what the teacher saw and pressed; under the same name and title only. All
+       three from the cell itself: the document may have been read again since it was drawn */
+    var seen = nameAt(b).split('\n'), name = seen[0], title = seen[1], next = M.nextMark(b.textContent), same = true;
+    var stu = { name: name }, a = { id: aid, title: title };
     if (!change(function (d) {
       var x = d.sections[cls], y = x && M.findAssignment(x, aid);
       same = JSON.stringify(d) === was;
       if (!y || y.title !== title || !x.students.some(function (z) { return z.id === sid && z.name === name; })) return false;
       return M.setCell(x, aid, sid, next);
     }, name + ', ' + title + ': ' + WORD[next])) { keepPlace(); els.gridSaid.textContent = ELSEWHERE; return; }
-    if (same) { paintCell(b, stu, a); paintTotals(); renderList(); shown = face(); }
+    if (same) { stu.id = sid; paintCell(b, stu, a); paintTotals(); renderList(); shown = face(); }
     else keepPlace();      // another tab wrote as well: draw all of it
     document.getElementById('gridLive').textContent = cellLabel(stu, a, next);
   });

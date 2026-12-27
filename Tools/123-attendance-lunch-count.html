@@ -869,7 +869,7 @@
     var s = doc.sections[cls], st = s && s.students.filter(function (x) { return x.id === sid; })[0], off = offOf(s);
     if (!st || !off[sid]) { drawSections(); drawView(); say('Something changed in another tab, so nothing was done.'); return; }
     var held = C.holds(s, sid), list = s.students.filter(function (x) { return !off[x.id]; });
-    if (!LeaveAsk.what(held)) { say(st.name + ' has no marks, so there is nothing to move.'); return; }
+    if (!LeaveAsk.what(held)) { drawSections(); drawView(); refocus('same|' + sid); say(st.name + ' has no marks, so there is nothing to move.'); return; }
     if (!list.length) { say('Nobody else in this class is on the roster, so there is nobody to choose.'); return; }
     function part(x, id, o) { var y = x && x.students.filter(function (z) { return z.id === id; })[0]; return y ? JSON.stringify([y.name, C.record(x, id), !!o[id]]) : ''; }
     var seal = {};
@@ -925,7 +925,8 @@
     drawSections(); drawView(); say('Class removed.');
   });
   function pickClass(n) {
-    if (!change(function (d) { if (!d.sections[n]) return false; d.current = n; })) { drawSections(); say(n + ' was removed in another tab.' + pickAgain()); }
+    if (change(function (d) { if (!d.sections[n]) return false; d.current = n; })) { if (/Choose a class\.$/.test(els.status.textContent)) say(''); drawSections(); }
+    else { drawSections(); say(n + ' was removed in another tab.' + pickAgain()); }
     drawView();
   }
   els.sectionSelect.addEventListener('change', function () { pickClass(els.sectionSelect.value); });
