@@ -537,6 +537,56 @@ try {
     eq(page.__errs, [], '7. no errors');
   }
 
+  /* ── 9. BOTH HANDLES SAY WHAT THE READOUT SAYS, AFTER EVERY CHANGE (fix pass 1) ── */
+  if (want(9)) {
+    await fresh(); await preset('e2');
+    /* the words each handle should speak, made from the readout the board shows */
+    const spoken = () => page.evaluate(() => {
+      const S = window.WaveSpectrum, i = window.we.state.sw, r = S.reading(i);
+      const rows = window.outs.values ? null : null;
+      const rd = id => document.querySelector(`[data-sim-readout="${id}"] [data-sim-part="value"]`).textContent;
+      return {
+        i, readout: rd('spw') + ' | ' + rd('spf') + ' | ' + rd('spb'),
+        s: document.getElementById('markerS').getAttribute('aria-valuetext'), e: document.getElementById('markerE').getAttribute('aria-valuetext'),
+        wantS: r.band.plural + ', ' + r.wavelength.say + ', ' + r.frequency.say,
+        wantE: r.wavelength.say + (r.color ? ', about ' + r.color.name : ''),
+        wTxt: r.wavelength.text, fTxt: r.frequency.text, shownW: rd('spw'), shownF: rd('spf'),
+        eNow: document.getElementById('markerE').getAttribute('aria-valuenow'), hidden: document.getElementById('markerE').hasAttribute('hidden')
+      };
+    });
+    const bad = [];
+    const check = async label => {
+      const o = await spoken();
+      if (o.s !== o.wantS) bad.push([label, o.i, 'strip handle', o.s, o.wantS]);
+      if (o.e !== o.wantE) bad.push([label, o.i, 'color handle', o.e, o.wantE]);
+      if (o.shownW !== o.wTxt || o.shownF !== o.fTxt) bad.push([label, o.i, 'readout', o.shownW, o.wTxt]);
+    };
+    await check('start');
+    /* 40 places, set the way a link or a preset does, and by the slider */
+    const forty = Array.from({ length: 40 }, (_, k) => Math.round(k * 189 / 39));
+    for (const i of forty) { await setSw(i); await check('apply'); }
+    for (const i of forty) { await page.evaluate(i2 => { const el = document.querySelector('[data-sim-control="sw"] input'); el.value = String(i2); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, i); await settle(page, 20); await check('slider'); }
+    /* every preset (the board's list is what the phone's choices drive) */
+    for (const id of ['e1', 'e2', 'e3', 'e4']) { await preset(id); await check('preset ' + id); }
+    /* keys on each handle, then Reset, then drags */
+    await page.focus('#markerS');
+    for (const k of ['ArrowRight', 'ArrowRight', 'Shift+ArrowRight', 'ArrowLeft', 'End', 'Home']) { await page.keyboard.press(k); await settle(page, 30); await check('key S ' + k); }
+    await setSw(await placeOf(55, -8)); await page.focus('#markerE');
+    for (const k of ['ArrowRight', 'ArrowRight', 'Shift+ArrowLeft', 'ArrowLeft', 'End', 'Home']) { await page.keyboard.press(k); await settle(page, 30); await check('key E ' + k); }
+    for (const [id, step] of [['markerS', 40], ['markerE', 30]]) {
+      await setSw(await placeOf(55, -8));
+      const hp = await page.evaluate(id2 => { const r = document.querySelector('#' + id2 + ' circle.we-mark').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id);
+      await page.mouse.move(hp.x, hp.y); await page.mouse.down();
+      for (let k = 1; k <= 5; k++) { await page.mouse.move(hp.x + step * k, hp.y, { steps: 2 }); await check('drag ' + id + ' mid'); }
+      await page.mouse.up(); await settle(page, 40); await check('drag ' + id + ' end');
+    }
+    await setSw(await placeOf(10, -12)); await page.click('#reset'); await settle(page, 60); await check('Reset');
+    /* a link */
+    for (const i of [3, 70, 118, 150]) { await page.goto(URL_PAGE + '?sim=' + await enc({ schema: 1, values: { scene: 'spectrum', sw: i } })); await settle(page, 250); await check('link ' + i); }
+    eq(bad.slice(0, 4), [], `9. both handles' aria-valuetext say what the readout says after every change: apply and slider at 40 places, each preset, keys, drags, Reset, links (${bad.length} wrong)`);
+    eq(page.__errs, [], '9. no errors');
+  }
+
   /* ── 8. presets, drag, keys, Snapshot, axe, throttling ── */
   if (want(8)) {
     await fresh();

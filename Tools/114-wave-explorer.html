@@ -1202,7 +1202,7 @@
     render(0);
     handle.setPosition({ x: state.mark, y: 0 });
     handleP.setPosition({ x: state.qx * PPM, y: state.qy * PPM });
-    handleS.setPosition({ x: spX(SPK.PLACES[state.sw]), y: SP_HY });
+    syncMarkers();
     syncTone();
     showPhase();
     if (how) announcer.announce(how);
@@ -1329,9 +1329,14 @@
   });
 
   /* ── the marker of Light and its relatives: drag it along the strip (or the colors' own bar), or use the arrow keys ── */
+  /* both handles (the strip's and the colors') are put where the marker is, and each says it: aria-valuetext follows every change */
+  function syncMarkers() {
+    handleS.setPosition({ x: spX(SPK.PLACES[state.sw]), y: SP_HY });
+    if (handleE) handleE.setPosition({ x: barX(SPK.PLACES[state.sw].meters * 1e9), y: BAR_MID });
+  }
   function moveMarker(i) {
     i = SimKit.clamp(Math.round(i), 0, SPK.COUNT - 1);
-    if (i === state.sw) { handleS.setPosition({ x: spX(SPK.PLACES[state.sw]), y: SP_HY }); return; }
+    if (i === state.sw) { syncMarkers(); return; }
     var closed = closeAsking('the marker moved.');
     if (closed) spSaid = closed;
     apply(setup({ sw: i }));
