@@ -21,9 +21,9 @@
    The marker's places. A wavelength is held as an exact decimal, `m x 10^q` meters with m a whole number (10 to 125), never as a float, so the
    text shown is exact and the frequency c / wavelength (c = 3.00 x 10^8 m/s, in empty space) can be said to the figures shown. The places are
    10 to a power of ten (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5 x 10^k: each has an exact two-figure frequency, 3.0 / 1.2 = 2.5, 3.0 / 7.5 = 0.4 ...), from
-   1 km to 0.1 pm (161 places), plus every 10 nm from 410 to 700 nm (the colors, 28 more) and 12.5 cm (Wi-Fi's 2.4 GHz: 3.00e8 / 0.125 = 2.40e9).
-   The shown frequency has two figures; the shown wavelength has two (three for the 29 extras). The shown wavelength times the shown frequency
-   is 3.0 x 10^8 to the figures shown at every place (the test holds it). */
+   1 km to 0.1 pm (161 places), plus every 10 nm from 410 to 700 nm except 500 and 600 (the colors, 28 more) and 12.5 cm (Wi-Fi's 2.4 GHz: 3.00e8 / 0.125 = 2.40e9).
+   The shown frequency has two figures; the shown wavelength has two (three for most of the 28 colors). The shown wavelength times the shown
+   frequency is 3.0 x 10^8 to the figures shown at every place (the test holds it: exactly at the 162, to two figures at the other 28). */
 (function (global) {
   'use strict';
 
@@ -160,8 +160,8 @@
 
   /* ── the sheet's four wavelengths: the marker's own and three from other bands, in an order that is neither rising, falling nor zigzag ── */
   var POOL = {
-    radio: [place(30, 0), place(20, 1), place(60, 1), place(10, 2), place(25, 1)],
-    microwave: [place(12, -2), place(30, -3), place(50, -4), place(25, -2), place(20, -3), place(125, -3)],
+    radio: [place(30, -1), place(20, 1), place(60, 1), place(10, 2), place(25, 1)],
+    microwave: [place(12, -2), place(30, -3), place(50, -4), place(25, -2), place(20, -4), place(125, -3)],
     infrared: [place(10, -6), place(30, -7), place(10, -5), place(75, -8), place(20, -6)],
     visible: [place(45, -8), place(55, -8), place(60, -8), place(65, -8), place(42, -8)],
     ultraviolet: [place(30, -8), place(10, -8), place(20, -9), place(50, -9), place(15, -8)],
