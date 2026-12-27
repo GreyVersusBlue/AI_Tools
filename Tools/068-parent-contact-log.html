@@ -697,7 +697,8 @@
   function keepPlace(draw) {
     var a = document.activeElement, m = markOf(a), any = MARKS.some(function (x) { return a && a.hasAttribute(x); }), typed = {}, at = null;
     try { if (any && a.selectionStart != null) at = [a.selectionStart, a.selectionEnd]; } catch (e) { at = null; }
-    document.querySelectorAll('[data-was]').forEach(function (n) { if (n.value !== n.getAttribute('data-was')) typed[markOf(n)] = n.value; });
+    /* put back to what is stored first: a box with new text that is taken off the page would enter it as it goes */
+    document.querySelectorAll('[data-was]').forEach(function (n) { if (n.value !== n.getAttribute('data-was')) { typed[markOf(n)] = n.value; n.value = n.getAttribute('data-was'); } });
     draw();
     document.querySelectorAll('[data-was]').forEach(function (n) { if (typed[markOf(n)] !== undefined) n.value = typed[markOf(n)]; });
     if (!any || a.isConnected) return;
@@ -1133,7 +1134,12 @@
       openGuardians[d.getAttribute('data-guardian-for')] = d.open;
     }
   }, true);
-  els.rosterList.addEventListener('change', function (ev) {
+  /* also on leaving the box: text put back by keepPlace() is no change to the browser */
+  els.rosterList.addEventListener('focusout', function (ev) {
+    if (ev.target.isConnected && ev.target.hasAttribute('data-was') && ev.target.value !== ev.target.getAttribute('data-was')) guardianEntered(ev);
+  });
+  els.rosterList.addEventListener('change', guardianEntered);
+  function guardianEntered(ev) {
     var d = ev.target.closest ? ev.target.closest('[data-guardian-for]') : null;
     if (!d) return;
     var name = d.getAttribute('data-guardian-for');
@@ -1144,7 +1150,7 @@
     if (!files.guardians.write(guardians)) showToast(NOT_SAVED);
     ev.target.setAttribute('data-was', ev.target.value);
     d.querySelector('summary').textContent = guardianSummary(name);
-  });
+  }
   els.filterStudent.addEventListener('input', renderEntries);
   els.filterMethod.addEventListener('change', renderEntries);
   els.filterReason.addEventListener('change', renderEntries);

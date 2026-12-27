@@ -383,7 +383,8 @@
   function keepPlace() {
     var a = document.activeElement, f = a && a.getAttribute('data-f'), at = null, typed = {};
     try { if (f && a.selectionStart != null) at = [a.selectionStart, a.selectionEnd]; } catch (e) { at = null; }
-    document.querySelectorAll('[data-was]').forEach(function (n) { if (n.value !== n.getAttribute('data-was')) typed[n.getAttribute('data-f')] = n.value; });
+    /* put back to what is stored first: a box with new text that is taken off the page would enter it as it goes */
+    document.querySelectorAll('[data-was]').forEach(function (n) { if (n.value !== n.getAttribute('data-was')) { typed[n.getAttribute('data-f')] = n.value; n.value = n.getAttribute('data-was'); } });
     renderAll();
     document.querySelectorAll('[data-was]').forEach(function (n) { var t = typed[n.getAttribute('data-f')]; if (t !== undefined) n.value = t; });
     if (!f || (a.isConnected && a === document.activeElement)) return;
@@ -418,6 +419,11 @@
     setBox(els.namesBox, 'names|' + doc.current, typed);
   }
   /* A box that shows something stored: data-was tells what is typed in it and not entered yet */
+  /* Entered on change, and on leaving the box too: text put back by keepPlace() is no change to the browser */
+  function enter(n, f) {
+    n.addEventListener('change', f);
+    n.addEventListener('blur', function () { if (n.isConnected && n.value !== n.getAttribute('data-was')) f(); });
+  }
   function str(v) { return v.replace(/\s+/g, ' ').trim(); }
   function setBox(n, f, value) { n.value = value; n.setAttribute('data-f', f); n.setAttribute('data-was', n.value); }
   els.sectionSelect.addEventListener('change', function () {
@@ -611,8 +617,7 @@
         del.setAttribute('aria-label', 'Remove ' + a.title);
         renderGrid(); renderList(); shown = face();
       }
-      ti.addEventListener('change', function () { commit(ti); });
-      di.addEventListener('change', function () { commit(di); });
+      enter(ti, function () { commit(ti); }); enter(di, function () { commit(di); });
       del.addEventListener('click', function () {
         if (!window.confirm('Remove "' + a.title + '" and its marks?')) return;
         fresh();
@@ -818,7 +823,7 @@
   }
   els.sortSel.addEventListener('change', renderList);
   els.twoPlus.addEventListener('change', renderList);
-  els.teacherName.addEventListener('change', function () {
+  enter(els.teacherName, function () {
     var name = els.teacherName.value;
     change(function (d) { d.teacher = name; });
     doc = M.clean(doc); setBox(els.teacherName, 'teacher', doc.teacher);
