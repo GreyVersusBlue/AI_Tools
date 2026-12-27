@@ -203,7 +203,7 @@ if (process.argv.includes('--count')) {
     hits.forEach((w) => { shared[f + ' ' + w] = (shared[f + ' ' + w] || 0) + 1; });
   }
   console.log(rows.join('\n'));
-  console.log('shared scripts: ' + (Object.entries(shared).map((e) => e.join(' ') + ' x' + '').join('; ') || 'none'));
+  console.log('shared scripts: ' + (Object.entries(shared).map((e) => e.join(' ')).join('; ') || 'none'));
   console.log(`${rows.length} tool pages, ${total} visible British spellings (the guarded pages excluded)`);
   process.exit(0);
 }

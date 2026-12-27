@@ -8527,9 +8527,9 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55 and since AI-481 (v1050) 61:
+  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55 and since AI-481 (v1050) 61 and since AI-486 (v1052) 66 and since AI-502 (v1097) 68 (163 and 164 added):
   every precached projector tool from 092 to 149 and 155 to 160 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
-  heavy pages), 097-105 included (150, 151 and 152 are projector tools still waiting for their rows; 153 and 154 are teacher record-keeping pages with student names and no class display); and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
+  heavy pages), 097-105 included (150, 151 and 152 since AI-486, 161 and 162 since AI-486, 163 and 164 since AI-502; 153 and 154 are teacher record-keeping pages with student names and no class display); and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
   no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
   own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys
   pressed with focus inside a frame belong to the tool (Esc and a clicker do not reach the board until focus is back on it).
@@ -8983,6 +8983,85 @@ ticket's Latin-1-only text (names outside it lose characters).
 Cross-tool observations, extraction candidates and small defects, gathered by the
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
+
+#### American spelling (AI-502, v1097): the guard and the count of what is left
+
+The site is written in American English. `Tools/board-check/test/american-spelling.test.mjs` (`test:american-spelling`, no browser) scans the built strings of the pages named in its `PAGES`
+(now 114, 128 and 140; add a page's file name to guard it): the visible text of the HTML and every string literal in the page's own and local scripts, never code names, ids, classes, `data-*`,
+CSS, hrefs, comments or keys; an old link or stored value keeps its spelling (its `KEEP` list holds 114's `'travelling'` scene value, listed by file and exact string). `--count` prints the table below.
+**102 is not in `PAGES`:** its sheet has one "centre" ("the centre of Earth's shadow, so it misses the shadow."), left alone because this change touched 128 and 140 only; fix the word and add 102 to the list.
+Repaired here: 128 (meters, kilometers, centered, off-center: the readout, a hint, the walk sheet's number line and its axis label) and 140 (Distance traveled, an axes description).
+**Not repaired: the visible British spellings in all the other tools** (tool number: word count; counted from strings in each page and its own scripts, so a few may be a code string that never shows; the guarded pages left out, 102 counted):
+
+- 004: colour 1
+- 005: neighbours 2, neighbour 1
+- 007: colours 2
+- 008: colour 2, behaviour 1, summarise 1
+- 009: behaviour 2, behaviours 1, cancelled 1
+- 011: grey 2, cancelled 2
+- 012: labelled 2, centimetres 1
+- 015: neighbours 2, neighbour 1
+- 018: defence 1
+- 019: maths 2, defence 1
+- 020: defence 1, favour 1
+- 023: favourites 5, favourite 2
+- 026: colour 5, grey 1
+- 030: defence 1
+- 032: coloured 1
+- 035: kerb 1, cancelled 1
+- 040: colour 8, utilise 3, defence 1
+- 042: colour 2, colours 1
+- 044: cancellation 1
+- 045: greyed 1
+- 046: colour 4, labelled 2, coloured 1
+- 052: neighbours 1
+- 056: travelling 2, travellers 2, defence 1, neighbours 1, realising 1, travelled 1
+- 060: cancelled 1
+- 063: burnt 1, greyed 1
+- 064: colour 2, colours 1, endeavour 1
+- 065: labelled 1
+- 068: summarise 1
+- 071: kerb 1, colourful 1, grey 1, utilise 1
+- 072: labelled 6
+- 073: centre 1
+- 079: colour 1
+- 081: travellers 1
+- 086: plough 1
+- 087: colour 6
+- 088: practise 1, capitalises 1, capitalise 1, practised 1
+- 090: greyed 1
+- 102: centre 1
+- 103: colour 5
+- 104: fibre 1
+- 106: labelled 1
+- 110: labelled 1
+- 111: colour 1, modelling 1
+- 112: modelling 2, labelled 1
+- 115: grey 1, colour 1
+- 116: neighbouring 1
+- 118: defence 1
+- 121: colour 9, colours 5
+- 122: labelled 2, grey 1
+- 123: colour 1
+- 126: aluminium 7
+- 129: millimetres 1
+- 132: labelled 1
+- 135: neighbours 1
+- 138: centre 3, colour 1
+- 139: vapour 9
+- 141: colour 1
+- 142: metre 1
+- 146: colour 15, colours 1, centre 1
+- 147: colour 5, centimetre 2, millimetre 1
+- 148: colour 4, colours 3, centre 3
+- 149: cancelled 3, neighbouring 2
+- 150: centimetre 1
+- 151: travelling 2, neighbours 1
+- 156: centre 2
+- 157: labelled 3, colour 1, colours 1
+
+- shared scripts: a11y.js colour 6; a11y.js colours 3; handoffs.js labelled 1; safety-symbols.js labelling 1; tool-registry.js colours 1 (the shared scripts' own strings, counted once, not per tool)
+- 66 tool pages, 226 visible British spellings (the guarded pages excluded)
 
 #### Parked — needs a person at a real deployment or a real device
 
@@ -15278,7 +15357,7 @@ v722): see HISTORY.*
 
 *`Tools/161-text-dependent-questions.html`, support in `Tools/text-dependent-questions/` (`tdq-stems.js`, `tdq-core.js`). Wishlist WE02, parts A and B built (AI-482, v1052). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 161's board view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Built — 087's `FRAME_TOOLS` row** (AI-486, v1052; found in AI-502 already there, with its `CLICK` line).
 - **Open-response marker in the bank:** a flag on a bank question so that 019 and 040 leave such questions out (161's questions carry a plain note as their answer, so 019 would check typed answers against it and 040 would put the same note on the back of every card).
 - **Waits for WE13 part C:** the class text (`gvb-class-text`) does not yet prefill the title here.
 - **Not verified:** a real printer; the page counts are Chromium's PDF.
@@ -15308,14 +15387,20 @@ v722): see HISTORY.*
 
 - **Built — the four warm-ups on one screen** from 055, 132, 133 and 135's built-in banks (a sentence to edit, a mentor sentence, a sentence to name the device of, a sentence with a marked word), each with its own Reveal, 2x2 or One at a time, the week print with its key. The same day gives the same four (`ewd_day_v1`, the last 14 days, over a seeded draw); each tool's seen record is the one no-repeat list.
 - **Not built, by the spec:** the teacher's own sentences (only each tool's built-in rows are drawn; a sentence hidden in a tool stays hidden); a phone remote (WE16 has `projector-remote.js`, nothing here asks for it yet).
-- **Next G11 batch (WF04's rerun):** 087's `FRAME_TOOLS` row for 162 and a `CLICK` line in `smoke-frame.mjs`; the home page's `teach-reading` task (AI-331) does not name 162 yet. Not done here: `FRAME_TOOLS` is G11's only.
+- **Built — 087's `FRAME_TOOLS` row and its `CLICK` line** (AI-486, v1052) **and the home page's `teach-reading` task** (AI-502, v1097: the task holds four to six tools, so the organizer maker, which is in the list and nowhere else in the task, made room).
 - **Not verified:** a real projector, a real printer, a screen reader (the announcement is pinned as text), `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
+
+### 163 — Redistricting Grid
+
+*`Tools/163-redistricting-grid.html`, support in `Tools/redistricting-grid/`. Wishlist WH18 built (AI-489, v1065). See HISTORY.*
+
+- **Built — 087's `FRAME_TOOLS` row** (AI-502, v1097): its own Fullscreen button fills the screen from inside the frame; the plans it saves hold no student names.
 
 ### 164 — Trade & Opportunity Cost (PPF)
 
 *`Tools/164-trade-ppf.html`, support in `Tools/trade-ppf/` (`ppf-model.js`, `ppf-presets.js`, `ppf-sheet.js`). Wishlist WH19 built (AI-490, v1072). See HISTORY.*
 
-- **Next G11 batch:** 087's `FRAME_TOOLS` row for 164's board (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Built — 087's `FRAME_TOOLS` row** (AI-502, v1097): Present fills the screen from inside the frame (`allow="fullscreen"`); the worksheet key stays under a closed `<details>` the frame never opens.
 - **Not built, by the spec:** a curved (increasing-cost) frontier, and any view on trade policy.
 - **Small, from the last check (12-25):** with equal costs a good's name with ". " in it ("No. 1 cloth") cuts the Gains caption (`split('. ')` in `stepText`); typed goods read "6 fewer cloth" (no way to know a word that has no plural); the Specialize caption's "making less of one good" could add "than with no trade" if there is room.
 - **Open:** a country far larger than the other fully specializes in the model (the world can end with much less of one good, and the page says so); a "keep making both goods" option would be a design of its own.
