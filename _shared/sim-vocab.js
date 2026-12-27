@@ -74,7 +74,15 @@
       row('source', 'A place that makes waves, such as a spot where something taps the water to make ripples.'),
       row('in step', 'Making a crest at the same moment, so both waves rise and fall together.'),
       row('interference', 'What happens when waves meet: where they add the water moves more, and where they cancel it stays still.'),
-      row('path difference', 'How much farther a spot is from one source than from the other. A whole number of wavelengths: the waves add.')
+      row('path difference', 'How much farther a spot is from one source than from the other. A whole number of wavelengths: the waves add.'),
+      row('spectrum', 'All the kinds of light and its relatives in order, from long radio waves to short gamma rays.'),
+      row('radio wave', 'The longest kind on the strip: one meter or more from crest to crest. TV and AM or FM stations send programs with it.'),
+      row('microwave', 'A short kind on the strip, about 1 millimeter to 1 meter long. Ovens and Wi-Fi use it.'),
+      row('infrared', 'A kind just longer than red light. Warm things give it off, and some cameras see it.'),
+      row('visible light', 'The only kind our eyes can see, about 400 to 700 nanometers long. It runs from violet to red.'),
+      row('ultraviolet', 'A kind just shorter than violet. It causes sunburn and can damage living cells.'),
+      row('X-ray', 'A very short kind that goes through skin more easily than bone, so it can make pictures of bones.'),
+      row('gamma ray', 'The shortest kind on the strip. It comes from the center of an atom and can damage living cells.')
     ],
     'density-buoyancy': [
       row('density', 'How much mass is packed into each unit of volume, such as grams per cubic centimeter.'),
