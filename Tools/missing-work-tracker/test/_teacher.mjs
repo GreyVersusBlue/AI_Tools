@@ -70,6 +70,8 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
       const li = p.locator('#leftNote li', { hasText: from + ' is now ' }).first(); await li.locator('[data-pair="' + answer + '"]').click(); await settle(p, 40);
       return p.innerText('#leftSaid');
     },
+    /* the first pair of the box, whatever it says */
+    async pair068x(answer) { await p.locator('#leftNote li [data-pair="' + answer + '"]').first().click(); await settle(p, 40); },
     entries: async () => Object.fromEntries((await T.read('pcl_entries_v1') || []).map(e => [e.outcome, e.student])),
 
     /* ---- the question of 123 and 124 ---- */
