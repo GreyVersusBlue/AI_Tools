@@ -509,7 +509,8 @@
   function parsed(raw) { try { return JSON.parse(raw || 'null'); } catch (e) { return null; } }
   function rosterStores() {
     return {
-      np_rosters: parsed(localStorage.getItem('np_rosters')),
+      /* through store.js, as _shared/roster.js reads it: only 007 parses np_rosters by hand (smoke-picker-rollout) */
+      np_rosters: Store.get('np_rosters', { default: null, migrate: function (v, d) { return d; } }),
       crh_students_v1: parsed(localStorage.getItem('crh_students_v1')),
       crh_archived_students: parsed(localStorage.getItem('crh_archived_students')),
       crh_archive_v1: parsed(localStorage.getItem('crh_archive_v1'))
