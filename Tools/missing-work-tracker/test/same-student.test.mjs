@@ -72,6 +72,7 @@ function suite(S, stats) {
     const set = (o, what, bulk) => ({ f: d => { Object.assign(d, o); }, at: d => Object.fromEntries(Object.keys(o).map(x => [x, d[x]])), what, bulk }), press = c => k.make(k.read(), c);
     press(set({ t: 'Two' }, 'title Two')); press(set({ t: 'Three' }, 'title Three')); eq(k.read().t, 'Three', 'changes that wait are done in order'); disk.t = 'Theirs'; eq([k.read().t, said, k.waiting()], ['Theirs', ['Not kept, because this was changed in another tab: title Three.'], false], 'changed elsewhere: let go, and the last one is named'); k.read(); eq(said.length, 1, '... once');
     said.length = 0; k = K(); press(set({ m: 'A', l: '' }, 'absent')); disk.l = 'cold'; eq([k.read(), said.length], [{ t: 'Theirs', m: '', l: 'cold' }, 1], 'absent takes the lunch along, so a lunch chosen later stops it'); press(set({ m: 'A', l: '' }, 'absent')); press(set({ m: 'T' }, 'tardy')); disk.l = 'bag'; said.length = 0; eq([k.read(), said], [{ t: 'Theirs', m: 'T', l: 'bag' }, []], 'tardy after that: the mark is done, the later lunch stays, nothing was lost'); eq([k.read().m, said.length], ['T', 0], '... also at the next read');
+    k = K(); disk = { m: '', l: 'bag' }; press(set({ m: 'A', l: '' }, 'absent')); disk.l = ''; k.read(); disk.l = 'bag'; eq([k.read(), said.splice(0).length], [{ m: '', l: 'bag' }, 1], 'the lunch was taken away there and chosen again: chosen later');
     k = K(); disk = { m: '', l: '' }; press(set({ m: 'P' }, 'present')); press(set({ m: 'A', l: '' }, 'absent')); disk.l = 'bag'; eq([k.read(), said.splice(0)], [{ m: '', l: 'bag' }, ['Not kept, because this was changed in another tab: absent.']], 'Present on the way to Absent is not done when Absent is let go');
     k = K(); disk = { m: '' }; press(set({ m: 'P' }, 'p')); press(set({ m: 'A' }, 'a')); disk.m = 'P'; eq([k.read().m, said.splice(0).length], ['P', 1], 'the value of a step in between, set elsewhere, is a later value too'); disk.m = ''; press(set({ m: 'P' }, 'p')); press(set({ m: 'A' }, 'a')); disk.m = 'A'; eq([k.read().m, said.length, k.waiting()], ['A', 0, false], 'the same on both sides: done'); disk.m = ''; eq(k.read().m, '', '... and taken back there: it stays back');
     k = K(); disk = { m: '' }; press(set({ m: 'P' }, 'p')); disk.m = 'L'; ok(!press(set({ m: 'A' }, 'a')) && k.read().m === 'L', 'a press on a value that was let go in the same moment does nothing'); said.length = 0;
@@ -115,7 +116,8 @@ const MUT = [
   ['a step in between is taken for the old value', 'ask', 'own(bad, s) || ', ''],
   ['a press on a value that was let go is done', 'ask', 'slots.some(function (s) { return own(off, s); }) || ', ''],
   ['what the other tab stored too is still waiting', 'ask', 'wait = wait.filter(function (w) { return w.open; });', ''],
-  ['what is left forgets the value it was made against', 'ask', 'w.was[s] = first[s];', ''],
+  ['what is left forgets the value it was made against', 'ask', 'w.was[s] = now[s] === last[s] ? now[s] : first[s];', ''],
+  ['chosen again there is taken for never changed', 'ask', 'now[s] === last[s] ? now[s] : first[s]', 'first[s]'],
   ['every step is said', 'ask', 'x.key === w.key && all.indexOf(x) > all.indexOf(w)', 'false'],
   ['a step on the way is done when the last one is let go', 'ask', 'w.dead = true; n++;', ''],
   ['five students are named', 'ask', "n > 3 ? n + ' students", "n > 9 ? n + ' students"],

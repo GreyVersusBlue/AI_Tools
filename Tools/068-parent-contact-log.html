@@ -1171,6 +1171,7 @@
     els.entryFollowUp.value = '';
     els.entryOutcome.value = '';
     editingId = null; begun = editPick = false;
+    if (movedOff && movedOff.edit) movedOff = null;      // that was about the contact that was open
     presetMethod();
     drawFormSaid();
     els.logEntryBtn.textContent = 'Log contact';

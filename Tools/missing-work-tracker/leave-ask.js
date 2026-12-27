@@ -244,9 +244,10 @@
           });
         } while (n);
         wait = wait.filter(function (w) { return w.open; });
-        /* a step on the way is gone: what is left was still made on what was stored before all of them */
+        /* what is left was made on what was stored before all of them, also when a step on the way is gone; where the other tab
+           stored what is wanted here, on that */
         open = {};
-        wait.forEach(function (w) { slots(w).forEach(function (s) { if (!own(open, s)) { open[s] = true; w.was[s] = first[s]; } }); });
+        wait.forEach(function (w) { slots(w).forEach(function (s) { if (!own(open, s)) { open[s] = true; w.was[s] = now[s] === last[s] ? now[s] : first[s]; } }); });
         /* of several changes of one thing only the last is said, and none when that one is done */
         gone = gone.filter(function (w) { return w.what && !all.some(function (x) { return x.key === w.key && all.indexOf(x) > all.indexOf(w); }); });
         if (gone.length && q.lost) q.lost(gone);
