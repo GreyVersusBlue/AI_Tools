@@ -769,7 +769,7 @@
     /* every line of text is a box 42 units tall (30.5 px type): rows are 43 apart, so no two boxes touch */
     spText(16, 34, 'Light and its relatives. Sound is not here:', 'spCap1');
     spText(16, 77, 'it needs a material to travel through.', 'spCap2');
-    spText(16, 120, 'Each tick to the right is 10 times shorter.', 'spCap3');
+    spText(16, 120, 'Each tick to the right: a wavelength 10 times shorter.', 'spCap3');
     /* the bands: edges at the long edge of each band's neighbor */
     var edges = [SP_X0].concat(SPK.EDGES.map(function (e) { return spXk(SPK.keyOf(e)); }), [SP_X0 + 16 * SP_DEC]);
     var cx = [];
@@ -846,7 +846,7 @@
       t.setAttribute('data-color', r.c.id);
       if (r.row === 2) el('line', { x1: f1(r.cx), y1: BAR_Y + BAR_H, x2: f1(r.cx), y2: row2 - 35, 'class': 'we-sp-lead', 'data-lead-color': r.c.id }, spG);
     });
-    spText(892, row2, 'Colors blend into each other.', 'spBlend', 'end', 'we-halo');
+    spText(892, row2, 'The colors blend together.', 'spBlend', 'end', 'we-halo');
     spText(16, 538, '', 'spL1'); spText(16, 581, '', 'spL2a'); spText(548, 581, '', 'spL2b');
   }
   /* the band's name for the stage's first line: the color goes with it (the use follows the colon) */
@@ -1472,11 +1472,11 @@
     s3: { scene: 'sources', sd: 1, sl: 0.8, say: 'Two sources, 1 meter apart.' },
     s4: { scene: 'sources', sd: 2, sl: 0.5, say: 'Two sources, short ripples.' },
     s5: { scene: 'sources', sd: 2, sl: 1.6, say: 'Two sources, long ripples.' },
-    /* Light and its relatives: each value is true of the thing (an FM station 100 MHz, 3 m; Wi-Fi 2.4 GHz, 12.5 cm; a red laser pointer about 650 nm; a dentist's X-ray about 20 pm) */
+    /* Light and its relatives: each value is true of the thing (an FM station 100 MHz, 3 m; Wi-Fi 2.4 GHz, 12.5 cm; a red laser pointer about 650 nm; a dentist's X-ray about 40 pm: 7.5 EHz) */
     e1: { scene: 'spectrum', sw: pl(30, -1), say: 'An FM radio station.' },
     e2: { scene: 'spectrum', sw: pl(125, -3), say: 'Wi-Fi.' },
     e3: { scene: 'spectrum', sw: pl(65, -8), say: 'A red laser pointer.' },
-    e4: { scene: 'spectrum', sw: pl(20, -12), say: 'A dentist\'s X-ray.' }
+    e4: { scene: 'spectrum', sw: pl(40, -12), say: 'A dentist\'s X-ray.' }
   };
   function preset(id) {
     var p = PRESETS[id];

@@ -15,8 +15,12 @@
 
    The edges agree with each other: every band's short edge is the next shorter band's long edge, so there is no gap and no wavelength
    is in two bands. A wavelength exactly on an edge belongs to the band whose SHORT edge it is (1 m is radio, 1 mm is microwave, 700 nm is
-   infrared, 400 nm is visible, 10 nm is ultraviolet, 10 pm is X-ray). In nature the edges are rounded and neighbors overlap: X-rays and gamma
+   visible (the one exception, below), 400 nm is visible, 10 nm is ultraviolet, 10 pm is X-ray). In nature the edges are rounded and neighbors overlap: X-rays and gamma
    rays are told apart by where they come from (gamma rays from the nucleus of an atom), not by a number. The page says so.
+
+   ONE EXCEPTION, 700 nm (fix pass 1): the red end of the bar is "about 700 nm", so at 700 nm the marker reads as VISIBLE LIGHT, red. VISIBLE OWNS THE
+   700 nm EDGE: infrared is wavelengths LONGER than 700 nm (the first infrared place is 750 nm).
+   Every other edge is as above (the band whose short edge it is).
 
    The marker's places. A wavelength is held as an exact decimal, `m x 10^q` meters with m a whole number (10 to 125), never as a float, so the
    text shown is exact and the frequency c / wavelength (c = 3.00 x 10^8 m/s, in empty space) can be said to the figures shown. The places are
@@ -92,7 +96,7 @@
   var BANDS = [
     { id: 'radio', name: 'Radio', plural: 'radio waves', lo: place(10, -1), range: '1 m and longer', use: 'radio and TV broadcasts',
       note: 'Radio waves are not sound: a radio turns them into sound.' },
-    { id: 'microwave', name: 'Microwave', plural: 'microwaves', lo: place(10, -4), range: '1 mm to 1 m', use: 'microwave ovens',
+    { id: 'microwave', name: 'Microwave', plural: 'microwaves', lo: place(10, -4), range: '1 mm to 1 m', use: 'Wi-Fi, phones and microwave ovens',
       note: 'A microwave oven uses microwaves to warm food.' },
     { id: 'infrared', name: 'Infrared', plural: 'infrared', lo: place(70, -8), range: '700 nm to 1 mm', use: 'cameras that see warm things',
       note: 'Warm things give off infrared.' },
@@ -106,10 +110,11 @@
       note: 'Ultraviolet, X-rays and gamma rays can damage living cells.' }
   ];
   /* `lo` is each band's SHORT edge (inclusive); the last band has none, it goes on to shorter waves */
+  BANDS[2].visibleOwnsEdge = true;                     // infrared is LONGER than 700 nm: at exactly 700 nm the marker reads as visible light (red)
   BANDS.forEach(function (b, i) { b.i = i; b.loKey = i === BANDS.length - 1 ? -Infinity : key(b.lo); });
   function bandIndex(p) {
     /* longest band first: the first whose short edge is not longer than this wavelength */
-    for (var i = 0; i < BANDS.length - 1; i++) if (p.key >= BANDS[i].loKey - 1e-12) return i;
+    for (var i = 0; i < BANDS.length - 1; i++) if (p.key >= BANDS[i].loKey - 1e-12 && !(BANDS[i].visibleOwnsEdge && p.key <= BANDS[i].loKey + 1e-12)) return i;
     return BANDS.length - 1;
   }
   function band(p) { return BANDS[bandIndex(p)]; }

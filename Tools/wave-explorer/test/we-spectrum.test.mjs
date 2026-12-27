@@ -34,7 +34,8 @@ const SAY_F = { hertz: 1, kilohertz: 1e3, megahertz: 1e6, gigahertz: 1e9, terahe
 /* the edges, in meters, as the page says them: 1 m, 1 mm, 700 nm, 400 nm, 10 nm, 10 pm; a band holds its short edge */
 const EDGES = [1, 1e-3, 7e-7, 4e-7, 1e-8, 1e-11];
 const BAND_IDS = ['radio', 'microwave', 'infrared', 'visible', 'ultraviolet', 'xray', 'gamma'];
-function bandOf(meters) { for (let i = 0; i < EDGES.length; i++) if (meters >= EDGES[i] * (1 - 1e-9)) return i; return 6; }
+/* a band holds its short edge, except 700 nm, which VISIBLE owns (the red end of the bar is about 700 nm) */
+function bandOf(meters) { for (let i = 0; i < EDGES.length; i++) if (i === 2 ? meters > EDGES[i] * (1 + 1e-9) : meters >= EDGES[i] * (1 - 1e-9)) return i; return 6; }
 const sig = (x, n) => Number(x.toPrecision(n));
 
 function check(S, heavy) {
@@ -82,13 +83,14 @@ function check(S, heavy) {
   eq(at(125, -3).frequency.text, '2.4 GHz', 'Wi-Fi: 12.5 cm is 2.4 GHz');
   eq(at(125, -3).wavelength.text, '12.5 cm', '12.5 cm is shown in centimeters');
   eq(at(65, -8).wavelength.text, '650 nm', 'a red laser pointer: 650 nm'); eq(at(65, -8).color.id, 'red', '650 nm is red');
-  eq(at(20, -12).wavelength.text, '20 pm', 'a dentist\'s X-ray: 20 pm'); eq(at(20, -12).band.id, 'xray', '20 pm is an X-ray');
+  eq(at(40, -12).wavelength.text, '40 pm', 'a dentist\'s X-ray: 40 pm'); eq(at(40, -12).band.id, 'xray', '40 pm is an X-ray'); eq(at(40, -12).frequency.text, '7.5 EHz', '40 pm is 7.5 EHz');
   eq([at(10, 2).wavelength.text, at(10, -1).wavelength.text, at(10, -4).wavelength.text, at(10, -7).wavelength.text, at(10, -10).wavelength.text, at(10, -14).wavelength.text],
     ['1 km', '1 m', '1 mm', '1 micrometer', '1 nm', '0.1 pm'], 'the unit follows the size: km, m, mm, micrometer, nm, pm');
 
   // the edges agree with each other: on an edge the band whose short edge it is; no gap and no overlap along a sweep
   eq([at(10, -1).band.id, at(10, -4).band.id, at(70, -8).band.id, at(40, -8).band.id, at(10, -9).band.id, at(10, -12).band.id],
-    ['radio', 'microwave', 'infrared', 'visible', 'ultraviolet', 'xray'], 'a wavelength on an edge belongs to the band that has it as its short edge');
+    ['radio', 'microwave', 'visible', 'visible', 'ultraviolet', 'xray'], 'a wavelength on an edge belongs to the band that has it as its short edge, except 700 nm: visible owns that edge');
+  eq([at(70, -8).color.id, at(75, -8).band.id, at(70, -8).wavelength.text], ['red', 'infrared', '700 nm'], '700 nm reads as red visible light (the red end of the bar is about 700 nm); 750 nm is infrared');
   let last = -1, jumps = 0, seen = new Set();
   for (let k = 0; k <= 20000; k++) {
     const lg = 4 - 18 * k / 20000, bi = S.bandIndex({ key: lg });
@@ -105,7 +107,7 @@ function check(S, heavy) {
 
   // the colors of the visible band
   const vis = P.filter(p => bandOf(p.meters) === 3);
-  eq(vis.length, 30, 'the visible band has 30 places: 400 to 690 nm, every 10 nm');
+  eq(vis.length, 31, 'the visible band has 31 places: 400 to 700 nm, every 10 nm (visible owns 700 nm)');
   const order = ['red', 'orange', 'yellow', 'green', 'blue', 'violet'];
   let prev = -1;
   P.forEach((p, i) => {
@@ -122,7 +124,7 @@ function check(S, heavy) {
   // the words
   const FORBID = [/radiation is dangerous/i, /infrared is heat/i, /from the inside/i, /sound .*on the (electromagnetic )?spectrum/i, /light needs nothing/i, /colour|metre|travelling/i, /\bUV rays are dangerous/i];
   for (let i = 0; i < P.length; i++) { const t = S.says(i); FORBID.forEach(re => ok(!re.test(t), `place ${i}: "${t}" must not match ${re}`)); ok(/^[A-Z]/.test(t) && /\.$/.test(t), `place ${i}: says() is a sentence`); }
-  eq(S.BANDS.map(b => b.use), ['radio and TV broadcasts', 'microwave ovens', 'cameras that see warm things', 'what our eyes see', 'UV lamps that kill germs', 'pictures of bones', 'treating some cancers'], 'one use for each band');
+  eq(S.BANDS.map(b => b.use), ['radio and TV broadcasts', 'Wi-Fi, phones and microwave ovens', 'cameras that see warm things', 'what our eyes see', 'UV lamps that kill germs', 'pictures of bones', 'treating some cancers'], 'one use for each band');
   S.BANDS.forEach(b => FORBID.forEach(re => ok(!re.test(b.note || '') && !re.test(b.use), `band ${b.id}: note and use must not match ${re}`)));
   [4, 5, 6].forEach(i => ok(/Ultraviolet, X-rays and gamma rays can damage living cells\./.test(S.BANDS[i].note), `band ${S.BANDS[i].id}: the cell-damage sentence names the three bands`));
   ok(!/damage/.test(S.BANDS[0].note + S.BANDS[1].note + S.BANDS[2].note + S.BANDS[3].note), 'and on none of the others');
@@ -160,7 +162,8 @@ const MUTANTS = {
   'the visible edge is 750 nm': s => s.replace("lo: place(70, -8), range: '700 nm to 1 mm'", "lo: place(75, -8), range: '700 nm to 1 mm'"),
   'a frequency of one figure': s => s.replace('toExponential(1)', 'toExponential(0)'),
   'frequency in the wrong unit step': s => s.replace("{ u: 9, sym: 'GHz', say: 'gigahertz' }", "{ u: 8, sym: 'GHz', say: 'gigahertz' }"),
-  'a band holds its long edge, not its short': s => s.replace('if (p.key >= BANDS[i].loKey - 1e-12) return i;', 'if (p.key > BANDS[i].loKey + 1e-12) return i;'),
+  'a band holds its long edge, not its short': s => s.replace('p.key >= BANDS[i].loKey - 1e-12 &&', 'p.key > BANDS[i].loKey + 1e-12 &&'),
+  'infrared owns the 700 nm edge again': s => s.replace('BANDS[2].visibleOwnsEdge = true;', ''),
   'micrometers plural for one': s => s.replace("var sym = u.sym === 'micrometers' && one ? 'micrometer' : u.sym;", "var sym = u.sym;"),
   'the colors are out of order': s => s.replace("{ id: 'orange', name: 'orange', from: 620, to: 590, fill: '#f08a1a' },\n    { id: 'yellow', name: 'yellow', from: 590, to: 570, fill: '#f2d21a' },", "{ id: 'yellow', name: 'yellow', from: 620, to: 590, fill: '#f2d21a' },\n    { id: 'orange', name: 'orange', from: 590, to: 570, fill: '#f08a1a' },"),
   'the sheet may zigzag': s => s.replace('return !mono && !zig;', 'return !mono;'),

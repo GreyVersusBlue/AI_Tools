@@ -40,7 +40,7 @@ const W_UNIT = { km: 1e3, m: 1, cm: 1e-2, mm: 1e-3, micrometer: 1e-6, micrometer
 const F_UNIT = { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, THz: 1e12, PHz: 1e15, EHz: 1e18, ZHz: 1e21 };
 const EDGES = [1, 1e-3, 7e-7, 4e-7, 1e-8, 1e-11];
 const BANDS = ['radio', 'microwave', 'infrared', 'visible', 'ultraviolet', 'xray', 'gamma'];
-const bandOf = m => { for (let i = 0; i < EDGES.length; i++) if (m >= EDGES[i] * (1 - 1e-9)) return i; return 6; };
+const bandOf = m => { for (let i = 0; i < EDGES.length; i++) if (i === 2 ? m > EDGES[i] * (1 + 1e-9) : m >= EDGES[i] * (1 - 1e-9)) return i; return 6; };   // 700 nm is VISIBLE's edge
 const sig2 = x => Number(x.toPrecision(2));
 
 const server = await serve(PORT);
@@ -163,7 +163,7 @@ try {
     [['red', 700, 620], ['orange', 620, 590], ['yellow', 590, 570], ['green', 570, 495], ['blue', 495, 450], ['violet', 450, 400]].forEach(([c, a, z]) => ok(geo.cells[c] && Math.abs(geo.cells[c][0] - nmX(a)) < 0.1 && Math.abs(geo.cells[c][1] - nmX(z)) < 0.1, `3. the ${c} cell runs from ${a} nm to ${z} nm on the enlargement`));
     const tied = await page.evaluate(() => [...document.querySelectorAll('#wedgeL, #wedgeR')].map(p => p.getAttribute('d')));
     ok(/^M510\.\d+ 266/.test(tied[0]) && /^M523\.\d+ 266/.test(tied[1]) && /150 382$/.test(tied[0]) && /750 382$/.test(tied[1]), `3. the sliver is tied to the enlargement by two lines from its two edges to the two ends of the bar (${tied.join(' / ')})`);
-    ok(await page.evaluate(() => /Each tick to the right is 10 times shorter\./.test(document.getElementById('svg').textContent)), '3. the strip says that it is a scale of powers of ten: "Each tick to the right is 10 times shorter."');
+    ok(await page.evaluate(() => /Each tick to the right: a wavelength 10 times shorter\./.test(document.getElementById('svg').textContent)), '3. the strip says that it is a scale of powers of ten: "Each tick to the right is 10 times shorter."');
     eq(await page.evaluate(() => [...document.querySelectorAll('#spectrum text[id^="spAx"]')].map(t => t.textContent)), ['1 km', '1 m', '1 mm', '1 µm', '1 nm', '1 pm'], '3. the scale is labeled every three ticks');
     /* every place */
     const bad = { band: [], marker: [], words: [], product: [], enl: [], rows: [] };
@@ -295,14 +295,14 @@ try {
       const bar = document.querySelector('#spectrum rect[data-bar]'), sl = document.querySelector('#spectrum rect[data-band="visible"]');
       const cells = [...document.querySelectorAll('#spectrum rect[data-color]')];
       const stops = id => [...document.querySelectorAll('#spectrum linearGradient[id="' + id + '"] stop')].map(t => t.getAttribute('offset') + ':' + t.getAttribute('stop-color'));
-      const bl = [...document.querySelectorAll('#spectrum text')].filter(t => /blend into each other/.test(t.textContent)), bb = bl[0] && bl[0].getBBox();
+      const bl = [...document.querySelectorAll('#spectrum text')].filter(t => /colors blend together/.test(t.textContent)), bb = bl[0] && bl[0].getBBox();
       return { barFill: bar && bar.getAttribute('fill'), sliver: sl.getAttribute('fill'), solid: cells.filter(c => c.getAttribute('fill') && c.getAttribute('fill') !== 'none').length, cells: cells.length,
         names: ['red', 'orange', 'yellow', 'green', 'blue', 'violet'].every(c => document.querySelector('#spectrum text[data-color="' + c + '"]')),
         blend: bl.length, inside: !!bb && bb.x >= 0 && bb.x + bb.width <= 900 && bb.y >= 0 && bb.y + bb.height <= 600, stops: stops('spGrad').length };
     });
     eq([gr.barFill, gr.sliver], ['url(#spGrad)', 'url(#spGrad)'], '4. the enlargement is filled with the same gradient as the sliver');
     eq([gr.solid, gr.cells, gr.names], [0, 6, true], '4. no solid-color cell with hard edges is drawn; the six names stay');
-    eq([gr.blend, gr.inside], [1, true], '4. "the colors blend into each other" is in the picture, inside it');
+    eq([gr.blend, gr.inside], [1, true], '4. "The colors blend together." is in the picture, inside it');
     /* what the marker's own words do at the longest: every place, in the font in use */
     await setSw(0);
     const wide = await page.evaluate(() => {
@@ -507,7 +507,7 @@ try {
           const meters = Number(mm[1]) * U[mm[2]], hz = Number(fm[1]) * F[fm[2]];
           if (Number((meters * hz).toPrecision(2)) !== 3e8) out.keyBad.push([i, 'product', r]);
           if (Math.abs(sciHz - hz) > 1e-9 * hz) out.keyBad.push([i, 'powers of ten and prefixed form differ', r]);
-          const bi = [1, 1e-3, 7e-7, 4e-7, 1e-8, 1e-11].findIndex(e => meters >= e * (1 - 1e-9)), band = bi < 0 ? 6 : bi;
+          const E6 = [1, 1e-3, 7e-7, 4e-7, 1e-8, 1e-11], bi = E6.findIndex((e, k) => k === 2 ? meters > e * (1 + 1e-9) : meters >= e * (1 - 1e-9)), band = bi < 0 ? 6 : bi;
           const names = ['radio waves', 'microwaves', 'infrared', 'visible light', 'ultraviolet', 'X-rays', 'gamma rays'];
           if (!r[2].toLowerCase().startsWith(names[band].toLowerCase())) out.keyBad.push([i, 'band', r, names[band]]);
         });
@@ -624,12 +624,16 @@ try {
   /* ── 8. presets, drag, keys, Snapshot, axe, throttling ── */
   if (want(8)) {
     await fresh();
-    for (const [id, say, w, f, band] of [['e1', /FM radio station/, '3 m', '100 MHz', 'Radio waves'], ['e2', /Wi-Fi/, '12.5 cm', '2.4 GHz', 'Microwaves'], ['e3', /red laser pointer/, '650 nm', '460 THz', 'Visible light (about red)'], ['e4', /dentist/, '20 pm', '15 EHz', 'X-rays']]) {
+    for (const [id, say, w, f, band] of [['e1', /FM radio station/, '3 m', '100 MHz', 'Radio waves'], ['e2', /Wi-Fi/, '12.5 cm', '2.4 GHz', 'Microwaves'], ['e3', /red laser pointer/, '650 nm', '460 THz', 'Visible light (about red)'], ['e4', /dentist/, '40 pm', '7.5 EHz', 'X-rays']]) {
       await page.evaluate(() => { window.__calls = []; const o = window.live.announce; if (!window.__wrapped) { window.live.announce = function (t, a) { window.__calls.push(t); return o.call(window.live, t, a); }; window.__wrapped = true; } window.__calls.length = 0; });
       await preset(id);
       eq([await txt('spw'), await txt('spf'), await txt('spb')], [w, f, band], `8. preset ${id}: ${w}, ${f}, ${band}`);
       ok(say.test((await page.evaluate(() => window.__calls)).join(' ')), `8. preset ${id}: said`);
     }
+    /* the Wi-Fi preset shows a use that fits it, on the stage's first line and in the readout */
+    await preset('e2');
+    eq(await page.evaluate(() => [document.getElementById('spL1').textContent, document.querySelector('[data-sim-readout="spu"] [data-sim-part="value"]').textContent]),
+      ['Microwaves: Wi-Fi, phones and microwave ovens', 'Wi-Fi, phones and microwave ovens'], '8. the Wi-Fi preset shows Wi-Fi among the uses');
     /* Flashcards sends the eight words of this scene, each with its definition (a spy takes the place of the hand-off) */
     const sent = await page.evaluate(() => { let got = null; const o = window.Handoffs.open; window.Handoffs.open = (e, p) => { got = p; return { ok: true, message: 'Sent.' }; }; document.getElementById('words').click(); window.Handoffs.open = o; return got; });
     const ws = sent && Array.isArray(sent.words) ? sent.words : [];
@@ -657,7 +661,7 @@ try {
     await page.keyboard.press('Shift+ArrowLeft'); await settle(page, 60);
     eq(await page.evaluate(() => Math.round(window.WaveSpectrum.PLACES[window.we.state.sw].meters * 1e9)), 640, '8. Shift+Arrow Left: ten places toward red, to 640 nm');
     await page.keyboard.press('Home'); await settle(page, 60);
-    eq(await page.evaluate(() => Math.round(window.WaveSpectrum.PLACES[window.we.state.sw].meters * 1e9)), 690, '8. Home on the colors: the red end (690 nm)');
+    eq(await page.evaluate(() => Math.round(window.WaveSpectrum.PLACES[window.we.state.sw].meters * 1e9)), 700, '8. Home on the colors: the red end (700 nm, visible light, red)');
     /* drag on the strip and on the colors */
     await page.evaluate(() => window.we.apply(window.we.setup({ sw: window.WaveSpectrum.indexOfPlace(window.WaveSpectrum.place(30, -1)) })));
     await settle(page, 60);
