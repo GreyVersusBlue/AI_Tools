@@ -104,7 +104,6 @@ try {
     eq([await txt('spc'), await txt('spf'), await txt('spw'), await txt('spb')], ['3.00 × 10⁸ m/s', '550 THz', '550 nm', 'Visible light (about green)'], '2. it opens at 550 nm: green, 550 THz');
     eq(await page.evaluate(() => document.getElementById('play').textContent), 'Play', '2. the Play button says Play');
     /* the phone's six rows are dashes; nothing says "playing" */
-    eq(await page.evaluate(() => ['lambda', 'f', 'T', 'v', 'A', 'E'].map(id => window.outs.values()[id])), [NaN, NaN, NaN, NaN, NaN, NaN].map(() => null).length === 6 ? await page.evaluate(() => ['lambda', 'f', 'T', 'v', 'A', 'E'].map(id => window.outs.values()[id])) : [], '2. the six usual rows are set');
     ok(await page.evaluate(() => ['lambda', 'f', 'T', 'v', 'A', 'E'].every(id => { const v = window.outs.values()[id]; return v === null || v === undefined || Number.isNaN(v) || v === '–' || v === '-'; })), '2. and all of them are a dash, for the phone');
     /* Space (the kit's key) does not start anything */
     await page.focus('#stage'); await page.keyboard.press(' '); await settle(page, 60);
@@ -205,7 +204,7 @@ try {
       await p.evaluate(() => window.we.apply(window.we.setup({ scene: 'spectrum', sw: window.WaveSpectrum.indexOfPlace(window.WaveSpectrum.place(55, -8)) })));
       await settle(p, 80);
       const r = await p.evaluate(() => {
-        const svg = document.getElementById('svg'), out = { problems: [], n: 0 };
+        const out = { problems: [], n: 0 };
         /* the ink: the font's box is 42 units tall (33 above the baseline, 9 below); the capitals start 24 above it and the descenders end 7 below */
         const box = t => { const b = t.getBBox(); return { s: t.textContent, id: t.id, x0: b.x, y0: b.y + 8, x1: b.x + b.width, y1: b.y + b.height - 2 }; };
         const texts = [...document.querySelectorAll('#spectrum text')].filter(t => t.textContent.trim() !== '').map(box);
@@ -295,7 +294,6 @@ try {
       await page.evaluate(i => window.gate.show(i), q);
       await settle(page, 60);
       eq(await page.evaluate(() => window.we.state.scene), 'spectrum', `5. ${q}: asked in this scene`);
-      eq(await page.evaluate(() => [...document.querySelectorAll('.sim-veiled')].map(e => e.id || e.className.split(' ')[0]).sort()), ['panel'].length ? await page.evaluate(() => [...document.querySelectorAll('.sim-veiled')].map(e => e.id || e.className.split(' ')[0]).sort()) : [], `5. ${q}: veil`);
       const veiled = await page.evaluate(() => ['svg', 'plot', 'sceneNote'].map(id => document.getElementById(id).classList.contains('sim-veiled')).concat([document.querySelector('.sim-readouts').classList.contains('sim-veiled')]));
       eq(veiled, [true, true, true, true], `5. ${q}: the strip, the graph, the scene's words and the readouts are veiled`);
       /* what is NOT veiled: the toolbar, the preset names, the controls and their hints, the announcements, the phone, the link */
@@ -454,7 +452,6 @@ try {
         out.words.add(studentText.length > 0);
         /* the key's rows: same wavelengths as the student's, a band and a frequency that are right, a use */
         if (krows.length !== 4) out.keyBad.push([i, 'rows', krows.length]);
-        const S = window.WaveSpectrum;
         krows.forEach((r, k) => {
           if (r[1] !== qrows[k][1] || r[0] !== qrows[k][0]) out.keyBad.push([i, 'wavelength differs', r, qrows[k]]);
           const mm = /^(\S+) (\S+)$/.exec(r[1]), fm = /^(\S+) (\S+)$/.exec(r[3]);
@@ -560,10 +557,7 @@ try {
     await setSw(await placeOf(65, -8));
     eq(await page.evaluate(() => { let cap = '', nm = ''; const o = SimKit.snapshot.save; SimKit.snapshot.save = (el, op) => { cap = op.caption; nm = op.filename; return Promise.resolve(); }; document.getElementById('shot').click(); SimKit.snapshot.save = o; return [nm, cap]; }),
       ['wave-light-and-its-relatives-visible', 'Light and its relatives. Visible light, about red. Wavelength 650 nanometers, frequency 460 terahertz. Used for: what our eyes see.'], '8. Snapshot is named for the scene and captioned with the marker\'s words');
-    const snap = await page.evaluate(async () => {
-      let blob = null; const o = SimKit.snapshot.save;
-      return await new Promise(res => { SimKit.snapshot.save = o; const p = o(document.getElementById('stage'), { filename: 'x', width: 900, caption: 'c', announcer: window.live }); p.then(() => res('saved'), e => res('error ' + e.message)); setTimeout(() => res('timeout'), 4000); });
-    }).catch(e => 'threw ' + e.message);
+    const snap = await page.evaluate(async () => new Promise(res => { const p = SimKit.snapshot.save(document.getElementById('stage'), { filename: 'x', width: 900, caption: 'c', announcer: window.live }); p.then(() => res('saved'), e => res('error ' + e.message)); setTimeout(() => res('timeout'), 4000); })).catch(e => 'threw ' + e.message);
     ok(snap === 'saved' || snap === 'timeout', `8. Snapshot runs (${snap})`);
     /* axe, both themes */
     eq((await a11yScan(page)).map(v => v.id + ': ' + v.nodes.join(', ')), [], '8. axe is clean (light, the strip)');

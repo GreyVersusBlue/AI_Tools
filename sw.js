@@ -588,10 +588,6 @@ const PRECACHE_URLS = [
   "Tools/039-vocab-conjugation-drill.html",
   "Tools/vocab-flashcard-generator/vfg-layout.js",
   "Tools/vocab-flashcard-generator/vfg-printables.js",
-  "Tools/114-wave-explorer.html",
-  "Tools/wave-explorer/we-audio.js",
-  "Tools/wave-explorer/we-model.js",
-  "Tools/wave-explorer/we-spectrum.js",
   "Tools/127-plate-boundaries.html",
   "Tools/plate-boundaries/pb-model.js",
   "Tools/128-solar-system-scale.html",
@@ -860,6 +856,7 @@ const PRECACHE_URLS = [
 // shares; vfg-starters.js, E03 v743, joined them); vfg-layout.js and vfg-printables.js
 // stay precached, as 109 loads them.
 // 025 (E05, v710) crossed the line with its 112 reading and poetry prompts and their tags.
+// 114 (AI-500, v1095) crossed it (211,595 bytes) with the fifth Scene, Light and its relatives, and we-spectrum.js.
 const OPEN_ONCE = {
   "Tools/001-hall-pass-log.html": [
     "_shared/vendor/xlsx/xlsx.full.min.js"
@@ -1114,6 +1111,12 @@ const OPEN_ONCE = {
     "_shared/vendor/pdfjs/pdf.worker.min.js",
     "_shared/vendor/xlsx/xlsx.full.min.js",
     "_shared/vendor/jspdf/jspdf.umd.min.js"
+  ],
+  "Tools/114-wave-explorer.html": [
+    "Tools/114-wave-explorer.html",
+    "Tools/wave-explorer/we-audio.js",
+    "Tools/wave-explorer/we-model.js",
+    "Tools/wave-explorer/we-spectrum.js"
   ],
   "Tools/115-electoral-college-map.html": [
     "Tools/blank-map-generator/data/us-states-10m.json"
