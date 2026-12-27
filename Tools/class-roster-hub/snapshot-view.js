@@ -11,7 +11,7 @@
                            { source: { key: true } } says which are on; said: the tick for what was said, offered once a contact is ticked.
         audience 'print'   (opts.caps { attendance, missing, contacts } lowers or raises the rows per table; the sheet fits itself to one page with it)
                            Built from results read with ctx.include (the ticks). Only attendance, missing work and family
-                           contacts. NEVER: the flags (teacherOnly), a sentence for the teacher (a group, leftNote), the text of any note but
+                           contacts (and what is ticked in the fold, below). NEVER: the flags (teacherOnly), a sentence for the teacher (a group, leftNote), the text of any note but
                            the 200-day one, a record that is held and not ticked, a contact that is not ticked (a contacts result read without
                            include prints as held), a clean record ('No record', '0 absences'): only what was FOUND (true in every
                            world: a record can hang on a name nothing ties to this child). A source with anything left out
@@ -28,6 +28,9 @@
      render(doc, container, model, kind)    builds the sections into `container` ('screen' or 'print')
      formatDate(iso, todayIso)              'Dec 1' (the year is added when it is not today's year)
      KEEP_DAYS                              123 keeps 200 days of marks (the suite reads 123's own number)
+
+   Points, hall passes, reading, awards and fitness (WG01 part c) are _shared/snapshot-tools.js's: the closed fold on the screen
+   (model.fold), and on paper the sections of what is ticked, after these.
 
    A section: { source, tool, label, href, byName, notes[], notComplete, none, summary[[k,v]], columns[], rows[[..]],
                 more, keepNote, ask: null | { warn, lead, after, moreText, said, groups: [{ key, head, columns[], rows[[..]], more, label, on, warn }] } }. */
@@ -236,7 +239,8 @@
 
   function model(results, opts) {
     var o = isObj(opts) ? opts : {}, print = o.audience === 'print';
-    var list = (Array.isArray(results) ? results : []).filter(isObj);
+    var all = (Array.isArray(results) ? results : []).filter(isObj), more = root.SnapshotTools;
+    var list = all.filter(function (r) { return !more || !more.owns(r.source); });
     var out = { audience: print ? 'print' : 'screen', sections: [], nothing: false, nothingText: '', foot: '' };
     list.forEach(function (res) {
       if (print) {
@@ -247,8 +251,9 @@
     if (print) {
       out.nothing = out.sections.length > 0 && out.sections.every(function (s) { return s.none === NO_RECORD && !s.keepNote; });   // a gap ('no day marked', 'no assignments entered') is said as that, never as an empty record
       if (out.nothing) { out.nothingText = NOTHING_AT_ALL; out.sections = []; }
+      if (more) out.sections = out.sections.concat(more.print(all, o, HELP));      // points, passes, reading, awards, fitness: what is ticked, no word of the rest
       out.foot = FOOT;
-    }
+    } else if (more) out.fold = more.screen(all, o, HELP);
     return out;
   }
 
@@ -294,7 +299,7 @@
     }
   }
   function render(doc, container, m, kind) {
-    var print = kind === 'print';
+    var print = kind === 'print', was = m.fold && !print ? container.querySelector('.snap-fold') : null;
     container.textContent = '';
     if (m.nothingText) container.appendChild(el(doc, 'p', 'snap-nothing', m.nothingText));
     m.sections.forEach(function (s) {
@@ -312,14 +317,16 @@
         box.appendChild(dl);
       }
       if (s.notComplete) { var nc = el(doc, 'p', s.source === 'contacts' && print && !s.rows.length ? 'snap-none' : 'snap-notcomplete', s.source === 'contacts' && print && !s.rows.length ? CONTACTS_OFF : NOT_COMPLETE); nc.setAttribute('data-snap', 'not-complete'); box.appendChild(nc); }
-      if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table', dateCols(s.source)));
+      if (s.rows.length) box.appendChild(table(doc, s.columns, s.rows, 'snap-table', s.source === 'awards' ? [0] : dateCols(s.source)));
       if (s.more) box.appendChild(el(doc, 'p', 'snap-more', s.more));
       if (s.keepNote) box.appendChild(el(doc, 'p', 'snap-keep', s.keepNote));
       if (s.ask && !print) renderAsk(doc, box, s);
       container.appendChild(box);
     });
+    if (m.fold && !print) root.SnapshotTools.render(doc, container, m.fold, HELP).open = !!was && was.open;      // a tick redraws the card: the fold stays as it was
     if (m.foot) container.appendChild(el(doc, 'p', 'snap-foot', m.foot));
   }
 
+  var HELP = { formatDate: formatDate, el: el, table: table, tick: tick, HELD_WARNING: HELD_WARNING };
   root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, CONTACTS_OFF: CONTACTS_OFF, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

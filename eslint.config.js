@@ -54,6 +54,7 @@ const SITE_GLOBALS = {
   StudentDetails: 'readonly',
   StudentFlags: 'readonly',
   StudentSnapshot: 'readonly',
+  SnapshotTools: 'readonly',
   SnapshotView: 'readonly',
   TodayPlan: 'readonly',
   SampleData: 'readonly',

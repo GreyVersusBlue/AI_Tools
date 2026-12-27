@@ -250,7 +250,11 @@
   function unwrap(raw) {
     return isObj(raw) && typeof raw.v === 'number' && own(raw, 'data') ? raw.data : raw;
   }
-  function readDoc(ctx, key) { return unwrap(safeRead(ctx, key)); }
+  function readDoc(ctx, key) {      // one collect() call reads each key once
+    if (!during) return unwrap(safeRead(ctx, key));
+    var docs = during.docs || (during.docs = Object.create(null));
+    return key in docs ? docs[key] : (docs[key] = unwrap(safeRead(ctx, key)));
+  }
 
   /* Cut to `max` whole characters (a surrogate pair or an accent is never split), then an ellipsis. */
   function cut(s, max) {
@@ -311,7 +315,12 @@
     flags:      { tool: '006', label: 'Flags',               href: '006-class-roster-hub.html',     columns: [] },
     attendance: { tool: '123', label: 'Attendance',          href: '123-attendance-lunch-count.html', columns: ['Date', 'Mark', 'Section'] },
     missing:    { tool: '124', label: 'Missing work',        href: '124-missing-work-tracker.html', columns: ['Assignment', 'Due', 'Section'] },
-    contacts:   { tool: '068', label: 'Family contacts',     href: '068-parent-contact-log.html',   columns: ['Date', 'Method', 'Reason', 'Outcome'] }
+    contacts:   { tool: '068', label: 'Family contacts',     href: '068-parent-contact-log.html',   columns: ['Date', 'Method', 'Reason', 'Outcome'] },
+    points:     { tool: '008', label: 'Points',              href: '008-behavior-points-tracker.html', columns: ['Date', 'Points', 'Positive', 'Negative', 'List'] },
+    passes:     { tool: '001', label: 'Hall passes',         href: '001-hall-pass-log.html',        columns: ['Date', 'Minutes', 'List'] },
+    reading:    { tool: '033', label: 'Reading log',         href: '033-ssr-log-tracker.html',      columns: ['Date', 'Minutes', 'List'] },
+    awards:     { tool: '042', label: 'Awards',              href: '042-certificate-award-maker.html', columns: ['Date', 'Award'] },
+    fitness:    { tool: '060', label: 'Fitness results',     href: '060-fitness-skill-assessment-tracker.html', columns: ['Test', 'Pre-test', 'Post-test', 'List'] }
   };
   function blankBase(source, rangeStr, note) {
     var s = SOURCES[source];
@@ -398,8 +407,59 @@
     });
     var map = readDoc(ctx, 'pcl_idnames_v1');
     if (isObj(map) && isObj(map.ids)) Object.keys(map.ids).forEach(function (id) { add(id, map.ids[id], '', '', 'map'); });
+    // the lists of 008, 001, 033 and 060: places where a namesake may be. `more`: not used to name a class (entryClass)
+    toolLists(ctx).forEach(function (l) {
+      var from = out.rows.length;
+      Object.keys(l.toks).forEach(function (t) { out.rows.push({ id: '', t: t, p: '', cls: l.cls, at: l.toks[t] > 1 ? 'twice' : 'list' }); });
+      Object.keys(l.ids).forEach(function (id) { add(id, l.ids[id], '', l.cls, 'map'); });
+      for (; from < out.rows.length; from++) out.rows[from].more = true;
+    });
     return out;
   }
+  /* The lists of the four tools that keep records under a NAME, one for each section or class of a tool:
+     { source, name, cls, section, names: { name as stored: true }, toks: { tok: how often it stands in the list's own names }, ids }.
+     cls: the roster it was last loaded from (060 has none: its own name). */
+  var LISTS = { points: 'behavior-points-tracker-sections', passes: 'hall-pass-log-sections', reading: 'sslt_sections_v1', fitness: 'fsat_tracker_v1' };
+  function toolLists(ctx) {
+    if (during && during.lists) return during.lists;
+    var out = [];
+    function list(source, name, section, cls, typed, stored) {
+      var l = { source: source, name: name, section: section, cls: plain(cls), names: Object.create(null), toks: Object.create(null), ids: isObj(section.idNames) ? section.idNames : {} };
+      arr(typed).forEach(function (n) { if (tok(n)) { l.names[n] = true; l.toks[tok(n)] = (l.toks[tok(n)] || 0) + 1; } });
+      Object.keys(stored).forEach(function (n) { if (tok(n)) { l.names[n] = true; if (!l.toks[tok(n)]) l.toks[tok(n)] = 1; } });
+      out.push(l);
+    }
+    function lines(s) { return typeof s.namesText === 'string' ? s.namesText.split('\n') : []; }
+    function each(rows, into) { arr(rows).forEach(function (r) { if (isObj(r) && typeof r.name === 'string') into[r.name] = true; }); }
+    ['points', 'passes'].forEach(function (source) {
+      var doc = readDoc(ctx, LISTS[source]), sets = isObj(doc) && isObj(doc.sets) ? doc.sets : {};
+      Object.keys(sets).forEach(function (name) {
+        var s = sets[name], got = Object.create(null);
+        if (!isObj(s)) return;
+        ['points', 'posCount', 'negCount'].forEach(function (bag) { if (source === 'points' && isObj(s[bag])) Object.keys(s[bag]).forEach(function (n) { got[n] = true; }); });
+        each(s.log, got); each(s.outNow, got);
+        arr(s.history).forEach(function (h) { if (isObj(h)) each(h.rows, got); });
+        list(source, name, s, s.rosterName, lines(s), got);
+      });
+    });
+    var ssr = readDoc(ctx, LISTS.reading);
+    if (isObj(ssr)) Object.keys(ssr).forEach(function (name) {
+      var s = ssr[name], got = Object.create(null);
+      if (!isObj(s)) return;
+      ['logs', 'finished'].forEach(function (bag) { if (isObj(s[bag])) Object.keys(s[bag]).forEach(function (n) { if (arr(s[bag][n]).length) got[n] = true; }); });
+      list('reading', name, s, s.rosterName, s.roster, got);
+    });
+    var fit = readDoc(ctx, LISTS.fitness), classes = isObj(fit) ? (isObj(fit.classes) ? fit.classes : Array.isArray(fit.roster) ? { 'My class': fit } : {}) : {};
+    Object.keys(classes).forEach(function (name) {
+      var s = classes[name], got = Object.create(null);
+      if (!isObj(s)) return;
+      ['results', 'post'].forEach(function (bag) { if (isObj(s[bag])) Object.keys(s[bag]).forEach(function (k) { var i = k.lastIndexOf('|'); if (i > 0 && filled(s[bag][k])) got[k.slice(0, i)] = true; }); });
+      list('fitness', name, { roster: s.roster, events: s.events, results: s.results, post: s.post }, name, s.roster, got);
+    });
+    if (during) during.lists = out;
+    return out;
+  }
+  function filled(v) { return (typeof v === 'string' && v.trim() !== '') || num(v) !== null; }
   /* The same for the three readers of one collect() call, which reads the stores once for it; nothing is kept after the call. */
   var during = null;
   function people(ctx) { return during ? during.all || (during.all = everyone(ctx)) : everyone(ctx); }
@@ -689,7 +749,7 @@
   function entryClass(e, all) {
     if (!entryStudentId(e)) return '';
     var short = e.id.slice(15, e.id.lastIndexOf('-')), names = [];
-    all.rows.forEach(function (x) { if (x.cls && x.cls.replace(/[^a-z0-9]/gi, '').slice(0, 12) === short && names.indexOf(x.cls) < 0) names.push(x.cls); });
+    all.rows.forEach(function (x) { if (!x.more && x.cls && x.cls.replace(/[^a-z0-9]/gi, '').slice(0, 12) === short && names.indexOf(x.cls) < 0) names.push(x.cls); });
     return cut(names.length === 1 ? names[0] : short, 40);
   }
 
@@ -748,16 +808,243 @@
     return res;
   }
 
-  var READERS = { flags: readFlags, attendance: readAttendance, missing: readMissing, contacts: readContacts };
-  function guard(source) {
+
+  /* ===== WG01 part c: points (008), hall passes (001), reading (033), awards (042) and fitness (060). See the table: ALL FIVE KEEP
+     THEIR RECORDS UNDER A NAME. Nothing private to the teacher leaves here at all: no destination, no reason, no note, no book title. */
+
+  /* 008, 001 and 033 carry a record to the new name whenever a row of 006 gets one, without a question. So when his id has, or had,
+     another name anywhere (123 / 124's 'k1-<id>' and 068's 'was:<id>' stand for that too), what they keep under his name may be the
+     earlier child's: held. */
+  function hadAnotherName(all, w) {
+    if (!w.id) return false;
+    var mine = Object.create(null);
+    Object.keys(w.names).forEach(function (n) { mine[tok(n)] = true; });
+    return all.rows.some(function (x) { return x.id && x.t && !mine[x.t] && x.id.replace(/^(was:|now:|k\d+-)/, '') === w.id; });
+  }
+  function parsed(text) { return typeof text === 'string' ? localIso(Date.parse(text)) : ''; }
+  /* The day 008 filed. Its `iso` is the UTC date (an evening in New York is filed as tomorrow), `date` the local one: that one when the two are a day apart at most. */
+  function pointDay(h) {
+    var iso = isIso(h.iso) ? h.iso : '', local = parsed(h.date);
+    if (!iso) return local;
+    return local && (local === iso || addDays(local, 1) === iso || addDays(iso, 1) === local) ? local : iso;
+  }
+  /* A number for the summary; `paper` marks what a sheet may print (SnapshotTools prints nothing without the mark). */
+  function pair(label, value, paper) { return [label, String(value), paper ? 'paper' : 'screen']; }
+
+  /* One entry for each tool: read(pile, rg, out) puts what one stored name of one list has into `out`; total(out) makes the summary.
+     out = { n, rows, sum, undated, from (oldest day still kept, when older ones are gone) } */
+  var MORE = {
+    points: { days: 90, words: 'day', read: function (p, rg, out) {
+      arr(p.section.history).forEach(function (h) {
+        if (!isObj(h)) return;
+        var iso = pointDay(h), got = null;
+        arr(h.rows).forEach(function (r) {
+          if (!isObj(r) || !p.raw[r.name] || !(num(r.points) || num(r.pos) || num(r.neg))) return;      // a day with no tap holds a row of zeros
+          got = got || [0, 0, 0];
+          got[0] += num(r.points) || 0; got[1] += num(r.pos) || 0; got[2] += num(r.neg) || 0;
+        });
+        if (!got || (iso && !inRange(rg, iso))) return;
+        if (!iso && !rg.open) { out.undated++; return; }
+        out.n++;
+        [0, 1, 2].forEach(function (i) { out.sum[i] += got[i]; });
+        out.rows.push([iso, String(got[0]), String(got[1]), String(got[2]), p.label]);
+      });
+      ['points', 'posCount', 'negCount'].forEach(function (bag, i) {
+        if (isObj(p.section[bag])) Object.keys(p.raw).forEach(function (n) { if (own(p.section[bag], n) && num(p.section[bag][n])) { out.sum[3 + i] += num(p.section[bag][n]); out.live = true; } });
+      });
+    }, total: function (o) {
+      var s = o.n ? [pair('Points', o.sum[0], true), pair('Positive', o.sum[1]), pair('Negative', o.sum[2])] : [];
+      if (o.live) s.push(pair('Points not filed under a day', o.sum[3], true));
+      if (o.undated) s.push(pair('Days with no date, not counted', o.undated, true));
+      return s;
+    }, short: function (o) { return o.n ? String(o.sum[0]) : o.live ? o.sum[3] + ' not filed under a day' : 'no date'; },
+    head: function (o) { return o.n ? 'Points on ' + pl(o.n, 'day') + (o.live ? ', and some not filed under a day,' : '') : o.live ? 'Points not filed under a day' : 'Points with no date'; } },
+
+    passes: { days: 200, live: 300, words: 'pass', read: function (p, rg, out) {
+      function add(r, day) {
+        if (!isObj(r) || !p.raw[r.name]) return;
+        var iso = num(r.outMs) !== null ? localIso(r.outMs) : day, min = num(r.durationMin);
+        if (iso && !inRange(rg, iso)) return;
+        if (!iso && !rg.open) { out.undated++; return; }
+        out.n++;
+        if (min === null) out.sum[2]++; else { out.sum[0] += min; out.sum[1] = Math.max(out.sum[1], min); }
+        out.rows.push([iso, min === null ? '' : String(min), p.label]);
+      }
+      arr(p.section.log).forEach(function (r) { add(r, ''); });
+      arr(p.section.history).forEach(function (h) { if (isObj(h)) { var day = num(h.dateMs) !== null ? localIso(h.dateMs) : parsed(h.date); arr(h.rows).forEach(function (r) { add(r, day); }); } });
+      arr(p.section.outNow).forEach(function (r) { if (isObj(r) && p.raw[r.name]) out.sum[3]++; });
+    }, total: function (o) {
+      var s = o.n ? [pair('Hall passes', o.n, true), pair('Minutes in all', o.sum[0], true), pair('Longest', pl(o.sum[1], 'minute'))] : [];
+      if (o.sum[2]) s.push(pair('Passes with no minutes', o.sum[2], true));
+      if (o.undated) s.push(pair('Passes with no date, not counted', o.undated, true));
+      if (o.sum[3]) s.push(pair('Out now, not counted', o.sum[3]));
+      return s;
+    }, short: function (o) { return o.n ? String(o.n) : o.undated ? 'no date' : 'out now'; },
+    head: function (o) { return o.n ? pl(o.n, 'hall pass', 'hall passes') : o.undated ? 'Hall passes with no date' : 'A hall pass that is out now'; } },
+
+    reading: { words: 'entry', read: function (p, rg, out) {
+      Object.keys(p.raw).forEach(function (n) {
+        arr(isObj(p.section.logs) && own(p.section.logs, n) ? p.section.logs[n] : []).forEach(function (e) {
+          if (!isObj(e)) return;
+          var iso = isIso(e.date) ? e.date : '', min = num(e.minutes);
+          if (iso && !inRange(rg, iso)) return;
+          if (!iso && !rg.open) { out.undated++; return; }
+          out.n++;
+          if (min === null) out.sum[1]++; else out.sum[0] += min;
+          out.rows.push([iso, min === null ? '' : String(min), p.label]);
+        });
+        out.sum[2] += arr(isObj(p.section.finished) && own(p.section.finished, n) ? p.section.finished[n] : []).length;
+      });
+    }, total: function (o) {
+      var s = o.n ? [pair('Reading entries', o.n, true)] : [];
+      if (o.n > o.sum[1]) s.push(pair('Minutes in all', o.sum[0], true));
+      if (o.sum[1]) s.push(pair('Entries with no minutes', o.sum[1], true));
+      if (o.sum[2]) s.push(pair('Books finished, all dates', o.sum[2], true));
+      if (o.undated) s.push(pair('Entries with no date, not counted', o.undated, true));
+      return s;
+    }, short: function (o) { return o.n ? pl(o.n, 'entry', 'entries') : o.sum[2] ? pl(o.sum[2], 'book') + ' finished' : 'no date'; },
+    head: function (o) { return o.n ? pl(o.n, 'reading entry', 'reading entries') : o.sum[2] ? pl(o.sum[2], 'book') + ' finished' : 'Reading entries with no date'; } },
+
+    awards: { words: 'award', read: function (p, rg, out) {
+      p.section.forEach(function (e) {
+        var iso = isIso(e.iso) ? e.iso : '';
+        if (iso && !inRange(rg, iso)) return;
+        if (!iso && !rg.open) { out.undated++; return; }
+        out.n++;
+        out.rows.push([iso, cut(e.title, 70) || 'Award']);
+      });
+    }, total: function (o) {
+      var s = o.n ? [pair('Awards', o.n, true)] : [];
+      if (o.undated) s.push(pair('Awards with no date, not counted', o.undated, true));
+      return s;
+    }, short: function (o) { return o.n ? String(o.n) : 'no date'; }, head: function (o) { return o.n ? pl(o.n, 'award') : 'Awards with no date'; } },
+
+    fitness: { words: 'result', undatable: true, read: function (p, rg, out) {
+      var events = arr(p.section.events).filter(function (e) { return isObj(e) && typeof e.id === 'string' && e.id; }), known = Object.create(null);
+      function of(bag, n, id) { var m = p.section[bag], k = n + '|' + id; return isObj(m) && own(m, k) && filled(m[k]) ? cut(String(m[k]), 20) : ''; }
+      events.forEach(function (e) { known[e.id] = true; });
+      Object.keys(p.raw).forEach(function (n) {
+        events.forEach(function (e) {
+          var a = of('results', n, e.id), b = of('post', n, e.id);
+          if (a || b) { out.n++; out.rows.push([cut(e.name, 60) || 'Test', a, b, p.label]); }
+        });
+        ['results', 'post'].forEach(function (bag) {      // a test that was deleted leaves its results behind
+          if (isObj(p.section[bag])) Object.keys(p.section[bag]).forEach(function (k) { var i = k.lastIndexOf('|'); if (k.slice(0, i) === n && !known[k.slice(i + 1)] && filled(p.section[bag][k])) out.sum[0]++; });
+        });
+      });
+    }, total: function (o) {
+      var s = o.n ? [pair('Tests with a result', o.n, true)] : [];
+      if (o.sum[0]) s.push(pair('Results of a deleted test, not listed', o.sum[0]));
+      return s;
+    }, short: function (o) { return o.n ? pl(o.n, 'test') : 'a deleted test'; }, head: function (o) { return o.n ? 'Results of ' + pl(o.n, 'test') : 'Results of a deleted test'; } }
+  };
+  var AWARDS_KEPT = 600;      // 042 keeps this many, for all students together
+
+  /* Where this source has the name or a linked one: [{ label, section, raw: { stored name: true }, who, cls, counted, byId }], one for each
+     list and name (case and spaces aside). */
+  function piles(ctx, source, all, w) {
+    var L = linked(all, w), out = [], doubt = source !== 'awards' && source !== 'fitness' && hadAnotherName(all, w), solo = Object.create(null);
+    function put(name, l) {
+      if (!L.toks[tok(name)]) return;
+      var key = normName(name), at = out.filter(function (p) { return p.list === l && p.name === key; })[0];
+      if (!at) {
+        var his = !!w.names[key] && !doubt && (!l || l.cls === w.rosterName);
+        if (his) his = key in solo ? solo[key] : (solo[key] = alone(all, w, key));
+        out.push(at = { list: l, name: key, who: plain(name), label: l ? cut(l.name, 40) : '', section: l ? l.section : [], raw: Object.create(null), counted: his,
+          byId: his && !!l && !!w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key,
+          cls: l && l.cls !== plain(l.name) ? cut(l.cls, 40) : '', mine: !l || l.cls === w.rosterName });
+      }
+      at.raw[name] = true;
+      return at;
+    }
+    if (source === 'awards') arr(readDoc(ctx, 'gvb-certificate-maker:awards')).forEach(function (e) {
+      if (!isObj(e) || !normName(e.name)) return;
+      var p = put(e.name, null);
+      if (p) p.section.push(e);
+    });
+    else toolLists(ctx).forEach(function (l) { if (l.source === source) Object.keys(l.names).forEach(function (n) { put(n, l); }); });
+    return out;
+  }
+  function readMore(source) {
+    var T = MORE[source];
     return function (ctx, who) {
-      try { return READERS[source](ctx, who); } catch (e) { return noData(source, ''); }
+      var rg = isObj(ctx) ? readRange(ctx.range) : { ok: true, from: null, to: null }, w = cleanWho(who);
+      if (!rg.ok) return badRange(source);
+      var rs = T.undatable ? 'No dates' : rangeText(rg);
+      if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData(source, rs);
+      rg.open = rg.from === null && rg.to === null;
+      var all = people(ctx), res = blankResult(source, rs), sheet = isObj(ctx.include);
+      function read(list) {
+        var out = { n: 0, rows: [], sum: [0, 0, 0, 0, 0, 0], undated: 0, live: false };
+        list.forEach(function (p) { T.read(p, rg, out); });
+        out.total = T.total(out);
+        if (!T.undatable) out.rows.sort(function (x, y) { return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0; });
+        return out;
+      }
+      var found = piles(ctx, source, all, w).filter(function (p) { p.out = read([p]); return p.out.total.length > 0; });
+      var his = found.filter(function (p) { return p.counted; }), held = found.filter(function (p) { return !p.counted; });
+      held.sort(function (a, b) { return a.mine === b.mine ? 0 : a.mine ? -1 : 1; });
+      /* columns and rows of some piles: the list is named only when there are several */
+      function table(out, list) {
+        var cols = res.columns.slice(), many = list.length > 1 && cols[cols.length - 1] === 'List';
+        var drop = cols[cols.length - 1] === 'List' && !many;
+        return { columns: drop ? cols.slice(0, -1) : cols, rows: out.rows.slice(0, 10).map(function (r) { return drop ? r.slice(0, -1) : r.slice(); }), total: out.rows.length };
+      }
+      function group(list, counted, key) {
+        var o = read(list), t = table(o, list), p = list[0];
+        return { key: key, counted: counted, n: o.n, short: T.short(o), summary: o.total, columns: t.columns, rows: t.rows, total: t.total, list: list,
+          head: counted ? '' : T.head(o) + ' for ' + p.who + (p.label ? ' under ' + p.label : '') + (p.cls ? ', a list of ' + p.cls : '') };
+      }
+      var groups = (his.length ? [group(his, true, '["his"]')] : []).concat(held.map(function (p) { return group([p], false, JSON.stringify([p.label ? p.list.name : '', p.name])); }));
+      var used = [];
+      res.heldCount = 0; res.included = 0;
+      groups.forEach(function (g, i) {
+        if (sheet ? i < MAX_GROUPS && ticked(ctx, source, g.key) : g.counted) { used = used.concat(g.list); if (sheet) res.included++; } else res.heldCount++;
+      });
+      res.asked = sheet;
+      res.moreGroups = Math.max(0, groups.length - MAX_GROUPS);
+      res.groups = groups.slice(0, MAX_GROUPS).map(function (g) { return { key: g.key, counted: g.counted, head: g.head, n: g.n, short: g.short, summary: g.summary, columns: g.columns, rows: g.rows, total: g.total }; });
+      res.ambiguous = res.noteTeacherOnly = res.heldCount > 0;
+      if (!groups.length) { res.note = NOTHING; return res; }
+      // what the tool no longer keeps: a full store starts at its oldest day
+      var oldest = '';
+      (sheet ? used : found).forEach(function (p) {
+        var full = p.section, days = arr(full.history), from = '';
+        function older(d) { if (d && (from === '' || d < from)) from = d; }
+        if (source === 'points' && days.length >= T.days) days.forEach(function (h) { if (isObj(h)) older(pointDay(h)); });
+        if (source === 'passes' && (days.length >= T.days || arr(full.log).length >= T.live)) {
+          days.forEach(function (h) { if (isObj(h)) older(num(h.dateMs) !== null ? localIso(h.dateMs) : parsed(h.date)); });
+          arr(full.log).forEach(function (r) { if (isObj(r) && num(r.outMs) !== null) older(localIso(r.outMs)); });
+        }
+        if (from > oldest) oldest = from;
+      });
+      if (source === 'awards') { var log = arr(readDoc(ctx, 'gvb-certificate-maker:awards')); if (log.length >= AWARDS_KEPT) oldest = log.reduce(function (d, e) { return isObj(e) && isIso(e.iso) && (d === '' || e.iso < d) ? e.iso : d; }, ''); }
+      res.keptFrom = oldest && (rg.from === null || rg.from < oldest) ? oldest : '';
+      if (!used.length) return res;
+      var out = read(used), t = table(out, used);
+      res.summary = out.total; res.columns = t.columns; res.rows = t.rows; res.total = t.total;
+      res.matchedBy = used.every(function (p) { return p.byId; }) ? 'id' : 'name';
+      return res;
     };
   }
-  var readers = { flags: guard('flags'), attendance: guard('attendance'), missing: guard('missing'), contacts: guard('contacts') };
+
+  var READERS = { flags: readFlags, attendance: readAttendance, missing: readMissing, contacts: readContacts,
+    points: readMore('points'), passes: readMore('passes'), reading: readMore('reading'), awards: readMore('awards'), fitness: readMore('fitness') };
+  var ORDER = ['flags', 'attendance', 'missing', 'contacts', 'points', 'passes', 'reading', 'awards', 'fitness'];
+  function guard(source) {
+    return function (ctx, who) {
+      try { return READERS[source](ctx, who); } catch (e) {
+        var res = noData(source, '');
+        if (own(MORE, source)) { res.failed = true; res.note = ''; }      // 'nothing was found' would not be true
+        return res;
+      }
+    };
+  }
+  var readers = {};
+  ORDER.forEach(function (k) { readers[k] = guard(k); });
   function collect(ctx, who) {
     during = {};
-    try { return ['flags', 'attendance', 'missing', 'contacts'].map(function (k) { return readers[k](ctx, who); }); } finally { during = null; }
+    try { return ORDER.map(function (k) { return readers[k](ctx, who); }); } finally { during = null; }
   }
 
   var api = root.StudentSnapshot || {};

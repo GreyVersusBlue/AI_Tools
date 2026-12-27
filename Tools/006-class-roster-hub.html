@@ -34,6 +34,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
 <script src="../_shared/student-snapshot.js"></script>
+<script src="../_shared/snapshot-tools.js"></script>
 <script src="class-roster-hub/snapshot-view.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/state-link.js"></script>
@@ -263,6 +264,10 @@
   .snap-ask-h { margin: 0 0 .2rem; font-size: .82rem; font-weight: 600; overflow-wrap: anywhere; }
   .snap-ask .snap-table th, .snap-ask .snap-table td { padding: .2rem; letter-spacing: 0; }
   .snap-ask .snap-tick { margin: .4rem 0 .1rem; overflow-wrap: anywhere; }
+  .snap-fold { padding: .55rem 0; border-top: 1px dashed var(--line); }
+  .snap-fold > summary { cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; }
+  .snap-fold-h { font-weight: 700; font-size: .92rem; }
+  .snap-fold-found { color: var(--muted); font-size: .8rem; }
   .snap-status { margin: 0 0 .4rem; font-size: .8rem; color: var(--muted); }
   .snap-status:empty { display: none; }
   #snapBody:focus { outline: none; }
@@ -2923,8 +2928,8 @@
   });
 
   // ── Student snapshot (WG01 b) ───────────────────────────────────────────────
-  /* One student's attendance (123), missing work (124) and family contacts (068), read-only, on screen and on one
-     printed page. Privacy: nothing here is typed, stored or sent. The student picked lives in SNAP only: not in
+  /* One student's attendance (123), missing work (124) and family contacts (068), and in a closed fold 008, 001, 033, 042 and
+     060, read-only, on screen and on one printed page. Privacy: nothing here is typed, stored or sent. The student picked lives in SNAP only: not in
      storage, the share link, the exports, the device handoff, the roster print, document.title or a file name. Any
      change to the roster or the student wipes the page, the print sheet and an open preview at once. The pages and
      sources are decided in Tools/class-roster-hub/snapshot-view.js (the printed sheet never carries a flag, a note
@@ -3060,6 +3065,7 @@
     snapCandidates().forEach(function (c) { if (c.id === id) found = c; });
     snapClosePreview(); snapClearSheet();
     snapTicksOff('');   // no tick carries over to the next child
+    snapEls.snapBody.textContent = '';   // nor an open fold
     SNAP.key = ''; SNAP.seen = '';
     SNAP.picked = found ? { id: found.id, name: found.name, preferred: found.preferred, rosterName: currentName } : null;
     snapDraw();
@@ -3191,7 +3197,8 @@
   window.addEventListener('pageshow', function () { snapStart(); setTimeout(snapStart, 0); });
   els.stuList.addEventListener('input', function (e) { if (e.target && e.target.classList && e.target.classList.contains('nm')) snapSync(); });
   /* Another tab: Command Center's projector switch, or a tool this page reads. */
-  var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY, ARCHIVE_KEY, ROSTER_ARCHIVE_KEY];
+  var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY, ARCHIVE_KEY, ROSTER_ARCHIVE_KEY,
+    'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1', 'gvb-certificate-maker:awards', 'fsat_tracker_v1'];
   window.addEventListener('storage', function (e) {
     if (e.key !== null && SNAP_KEYS.indexOf(e.key) < 0) return;
     if (snapProjector() && (e.key === SETTINGS_KEY || e.key === null)) { SNAP.override = false; snapClosePreviewAndSheet(); }

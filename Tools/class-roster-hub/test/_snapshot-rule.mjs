@@ -305,7 +305,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
       Object.values(alc).forEach(q => Object.keys(q.days).forEach(t => Object.keys(q.days[t].a).forEach(i => all.attendance.push({ tag: t, id: i, name: (q.students.find(y => y.id === i) || {}).name, cls: q.rosterName, q }))));
       Object.values(mwt).forEach(q => q.assignments.forEach(a => Object.keys(q.cells[a.id] || {}).forEach(i => all.missing.push({ tag: a.title, id: i, name: (q.students.find(y => y.id === i) || {}).name, cls: q.rosterName, q }))));
       w.get('pcl_entries_v1', []).forEach(e => all.contacts.push({ tag: e.reason, id: /^mwt-/.test(e.id) ? e.id.slice(e.id.lastIndexOf('-') + 1) : '', name: e.student }));
-      res.slice(1).forEach(q => {
+      res.slice(1, 4).forEach(q => {
         const got = q.rows.map(y => (q.source === 'missing' ? y[0] : q.source === 'contacts' ? y[2] : y[0])), typed = i => !i || /^n:/.test(i) || /^s\d{1,6}$/.test(i), mine = [norm(s.name), norm(s.preferred)];
         all[q.source].forEach(a => {
           const his = w.truth[a.tag] === x.k, shown = got.includes(a.tag);
@@ -329,7 +329,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
       const bare = paper({}), tags = (q, rows) => rows.map(y => (q.source === 'missing' ? (y[2] === 'Turned in late' ? null : y[0]) : q.source === 'contacts' ? y[2] : SV.formatDate(y[0], TODAY))).filter(Boolean);
       if (bare.contacts.rows.length) { unasked++; say('(d) a contact prints unasked:', seed, n, x, 'contacts', JSON.stringify(bare.contacts), w); }
       const everything = {};
-      res.slice(1).forEach(q => {
+      res.slice(1, 4).forEach(q => {
         const own = q.source === 'contacts' ? [] : tags(q, q.rows), there = q.groups.length > 0;
         if (bare[q.source].line !== there || String(bare[q.source].rows) !== String(own.sort()) || (there && bare[q.source].none)) { unsaid++; say('(d) with no tick, what is left out is not said:', seed, n, x, q.source, JSON.stringify(bare[q.source]), w); }
         everything[q.source] = Object.fromEntries(q.groups.map(g => [g.key, true])); count.more += q.moreGroups;
@@ -341,7 +341,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
         });
       });
       const full = paper(everything);
-      res.slice(1).forEach(q => { const want = (q.source === 'contacts' ? [] : tags(q, q.rows)).concat(...q.groups.map(g => tags(q, g.rows))).sort(); if (String(full[q.source].rows) !== String(want) || full[q.source].line !== q.moreGroups > 0) { inexact++; say('(d) all ticked is not all printed:', seed, n, x, q.source, JSON.stringify([full[q.source], want]), w); } });
+      res.slice(1, 4).forEach(q => { const want = (q.source === 'contacts' ? [] : tags(q, q.rows)).concat(...q.groups.map(g => tags(q, g.rows))).sort(); if (String(full[q.source].rows) !== String(want) || full[q.source].line !== q.moreGroups > 0) { inexact++; say('(d) all ticked is not all printed:', seed, n, x, q.source, JSON.stringify([full[q.source], want]), w); } });
       const m = SV.model(SS.collect({ read: k => w.get(k, null), today: TODAY, range: null, include: {} }, who), { audience: 'print', today: TODAY, rangeKind: 'all' }), text = JSON.stringify([m.nothingText, m.sections.map(y => [y.none, y.summary, y.keepNote])]);
       if (CLAIM.test(text)) { claims++; console.log(`  FAIL (c) world #${seed}: the paper claims a clean record: ${text.slice(0, 200)}`); }
       if (!/may|only what was found/.test(m.foot)) vague++;
