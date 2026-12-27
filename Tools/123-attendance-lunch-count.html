@@ -740,6 +740,7 @@
       C.setLunch(d.sections[cls], day, st.id, choice);
     })) { redraw(); say(ELSEWHERE); return; }
     drawToday();
+    if (els.status.textContent === ELSEWHERE) say('');
     if (!choice || !refocus(choice + '|' + st.id)) refocus('who|' + st.id);
   }
   els.allPresentBtn.addEventListener('click', function () {

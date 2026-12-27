@@ -23,6 +23,12 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
     /* a second tab of the same browser: the same hands, the same stores */
     tab: async () => teacher(browser, base, { page: await p.context().newPage() }),
     close: () => p.close(),
+    /* from the next page this tab opens it hears nothing of the other tabs (no storage events), or hears them again: a
+       listener added to an open page comes after the page's own, so this has to be there first */
+    async deaf(on) {
+      if (!T.earplugs) { T.earplugs = true; await p.addInitScript(() => { if (sessionStorage.getItem('deaf')) window.addEventListener('storage', e => e.stopImmediatePropagation(), true); }); }
+      await p.evaluate(on => (on ? sessionStorage.setItem('deaf', '1') : sessionStorage.removeItem('deaf')), on);
+    },
     read: k => p.evaluate(k => { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && v.data && v.v ? v.data : v; }, k),
 
     /* ---- 006 ---- */

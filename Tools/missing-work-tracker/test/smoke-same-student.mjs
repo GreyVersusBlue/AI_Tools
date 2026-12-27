@@ -67,8 +67,8 @@ await both('Jon and John', async (T, t, n) => {
   await put(T, t.key, before); await t.open(T); await press(T, t); await pick(T, 'Kai Oduya'); await answer(T, 'move'); eq((await t.marks(T))['Kai Oduya'], [4], 'to the one who is picked, likely or not');
   const other = await T.tab(); await t.open(other); await t.mark(other, 'Ada Byron', 1); await p.bringToFront(); await settle(p, 80); eq([await undoOn(p), (await t.marks(T))['Ada Byron']], [false, [1]], 'a mark in another tab: gone too');
   // the event has not come yet: Undo looks at what is stored
-  await put(T, t.key, before); await t.open(T); await press(T, t); await pick(T, 'John Ek'); await answer(T, 'move'); await p.evaluate(() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true));
-  await t.open(other); await t.mark(other, 'Ada Byron', 1); const now = await data(T, t.key); await p.bringToFront(); if (await undoOn(p)) { await p.click('#undoBtn'); await settle(p, 40); ok(/nothing was undone/.test(await t.said(T)), 'Undo after another tab wrote: ' + await t.said(T)); } eq(await data(T, t.key), now, '... nothing of the other tab goes'); await other.close();
+  await put(T, t.key, before); await T.deaf(true); await t.open(T); await press(T, t); await pick(T, 'John Ek'); await answer(T, 'move');
+  await t.open(other); await t.mark(other, 'Ada Byron', 1); const now = await data(T, t.key); await p.bringToFront(); eq(await undoOn(p), true, '(Undo still stands there)'); await p.click('#undoBtn'); await settle(p, 40); ok(/nothing was undone/.test(await t.said(T)), 'Undo after another tab wrote: ' + await t.said(T)); eq(await data(T, t.key), now, '... nothing of the other tab goes'); await other.close(); await T.deaf(false);
   // the next update asks nothing about him any more
   await t.update(T); eq([T.asked.length, await t.marks(T)], [1, { 'John Ek': [4], 'Ada Byron': [1], 'Zoe Ek': [0], 'Kai Oduya': [0] }], 'the next update has nothing to ask');
 });
@@ -112,13 +112,13 @@ await both('the class is not what the dialog said', async (T, t, n) => {
     'Jon Ek is removed': async () => { await other.page.locator(t.row, { hasText: 'Jon Ek' }).locator(t.off).click(); await other.page.click('#leaveAsk [data-answer="remove"]'); },
   };
   for (const deaf of [false, true]) for (const [what, act] of Object.entries(acts)) {
-    await put(T, t.key, was); await put(T, 'np_rosters', hub[0]); await put(T, 'crh_students_v1', hub[1]); await t.open(T); await t.open(other); if (deaf) await p.evaluate(() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true));
+    await put(T, t.key, was); await put(T, 'np_rosters', hub[0]); await put(T, 'crh_students_v1', hub[1]); await T.deaf(deaf); await t.open(T); await t.open(other);
     await p.bringToFront(); await press(T, t); await pick(T, 'John Ek'); await other.page.bringToFront(); await act(); await settle(p, 60); const now = (await data(T, t.key)).sections; await p.bringToFront();
     eq((await dlg(p))?.buttons[0], `Move 2 marks to John Ek`, `${what}: the question stands as it was`); await answer(T, 'move');
     eq((await data(T, t.key)).sections, now, `${what}, then Move${deaf ? ', no event' : ''}: nothing is changed`); const d = await dlg(p);
     if (/removed/.test(what)) eq([d, /nothing was done/.test(await t.said(T))], [null, true], '... and it is said'); else ok(d && /^Something changed while this was open/.test(d.why) && d.chosen === 'Choose a student…', '... asked again, with why, nobody chosen: ' + JSON.stringify(d)); await p.keyboard.press('Escape');
   }
-  await put(T, t.key, was); await put(T, 'np_rosters', hub[0]); await put(T, 'crh_students_v1', hub[1]); await t.open(T); await t.open(other); await press(T, t); await pick(T, 'John Ek'); await t.mark(other, 'Kai Oduya', 9); await p.bringToFront(); await answer(T, 'move');
+  await T.deaf(false); await put(T, t.key, was); await put(T, 'np_rosters', hub[0]); await put(T, 'crh_students_v1', hub[1]); await t.open(T); await t.open(other); await press(T, t); await pick(T, 'John Ek'); await t.mark(other, 'Kai Oduya', 9); await p.bringToFront(); await answer(T, 'move');
   eq(await t.marks(T), { 'John Ek': [3], 'Ada Byron': [0], 'Zoe Ek': [0], 'Kai Oduya': [1] }, 'a mark it does not touch: done, and the mark is there'); await other.close();
   // the browser refuses the write
   const full = () => p.evaluate(() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__open) return real.call(this, k, v); throw new DOMException('full', 'QuotaExceededError'); }; });
