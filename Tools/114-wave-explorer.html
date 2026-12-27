@@ -782,7 +782,7 @@
     el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-mu', id: 'spMarkUnder' }, spG);
     el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-ml', id: 'spMarkLine' }, spG);
     /* the names: in the band when the name fits with room to spare; Microwave, a little wider than its band, stands centered right over it with no leader;
-       the others go above on a leader of 12 units or more. Visible and Ultraviolet share one row (tier B): Visible ENDS at its own leader (the line at the
+       the others go above on a leader of 12 units or more. Visible and Ultraviolet share one row (tier B): Visible ENDS at its own leader (a slanted line down to the
        sliver), and Ultraviolet starts just right of that line, with its own leader down to the middle of its band, so it stands mostly over it. Gamma ray is on
        that row too, at the right edge. */
     var TIER_A = 207, TIER_B = 164, lbl = [], VIS_LX = edges[3] + 4.5;
@@ -798,13 +798,13 @@
         return;
       }
       var tier = (i === 3 || i === 4 || i === 6) ? TIER_B : TIER_A, anchor, x, lx = cx[i];
-      if (i === 3) { anchor = 'end'; x = VIS_LX + 2; lx = VIS_LX; }
+      if (i === 3) { anchor = 'end'; x = VIS_LX - 10; lx = VIS_LX; }
       else if (i === 6) { anchor = 'end'; x = 892; }
       else if (i === 4) { anchor = 'start'; x = VIS_LX + 10.5; }
       else { anchor = 'middle'; x = cx[i]; }
       var t = spText(x, tier, b.name, 'spName-' + b.id, anchor, 'we-halo');
       t.setAttribute('data-band', b.id); t.setAttribute('data-outside', '1');
-      el('line', { x1: f1(lx), y1: tier + 10, x2: f1(lx), y2: SP_Y, 'class': 'we-sp-lead', 'data-lead': b.id }, spG);
+      el('line', { x1: f1(i === 3 ? lx - 13 : lx), y1: tier + 10, x2: f1(lx), y2: SP_Y, 'class': 'we-sp-lead', 'data-lead': b.id }, spG);   // Visible's slants, so that its name stands clear of Ultraviolet
       lbl.push(b.id);
     });
     /* the scale: a tick for each power of ten, a label every three (1 km, 1 m, 1 mm, 1 micrometer, 1 nm, 1 pm) */
@@ -2127,7 +2127,7 @@
       'The four waves: band, frequency (c \u00f7 wavelength, to two figures, in powers of ten and with its prefix) and one use',
       ['Highest frequency: wave ' + hi.label + ' (' + hi.wavelength.text + ', ' + hi.frequency.text + '): the shortest wavelength has the highest frequency, because all of them travel at the same speed in empty space.',
        'A wavelength 10 times shorter has a frequency 10 times higher. The bands, longest wavelength first: ' + SPK.BANDS.map(function (b) { return b.plural + ' (' + b.range + ')'; }).join('; ') + '.',
-       'The edges are rounded, and neighbors overlap: X-rays and gamma rays are told apart by where they come from. The colors of visible light are about: red about 700 nm to violet about 400 nm. Sound is not on the strip: it needs a material to travel through.']);
+       'The edges are rounded, and neighbors overlap: for a wavelength exactly on an edge, either band is right. X-rays and gamma rays are told apart by where they come from. The colors of visible light are about: red about 700 nm to violet about 400 nm. Sound is not on the strip: it needs a material to travel through.']);
     sheet.appendChild(key);
     return sheet;
   }

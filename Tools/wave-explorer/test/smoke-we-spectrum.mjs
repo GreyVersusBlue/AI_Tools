@@ -238,7 +238,7 @@ try {
             if (!(tb.x0 >= R.x0 + 2 && tb.x1 <= R.x1 - 2 && tb.y0 >= R.y0 && tb.y1 <= R.y1)) out.problems.push('the name ' + tb.s + ' is not inside its band');
           } else {
             const L = document.querySelector('#spectrum line[data-lead="' + b + '"]'), lx = +L.getAttribute('x1'), ya = +L.getAttribute('y1'), yb = +L.getAttribute('y2');
-            if (!(lx >= R.x0 && lx <= R.x1)) out.problems.push('the leader of ' + tb.s + ' does not reach its own band');
+            const lx2 = +L.getAttribute('x2'); if (!(lx2 >= R.x0 && lx2 <= R.x1)) out.problems.push('the leader of ' + tb.s + ' does not reach its own band');
             if (Math.abs(yb - R.y0) > 0.01) out.problems.push('the leader of ' + tb.s + ' stops short of the strip');
             if (!(lx >= tb.x0 && lx <= tb.x1)) out.problems.push('the leader of ' + tb.s + ' is not under its own name');
             if (ya - tb.y1 > 14 || ya < tb.y1 - 8) out.problems.push('the leader of ' + tb.s + ' does not start at its name (' + (ya - tb.y1).toFixed(1) + ' below)');
@@ -249,7 +249,8 @@ try {
               if (Math.abs(lx - (R.x0 + R.x1) / 2) > 1) out.problems.push('the leader of Ultraviolet is not at the middle of its band');
               if (share(tb.x0, tb.x1, R.x0, R.x1) <= 0.5) out.problems.push('Ultraviolet does not stand mostly over its band (' + (100 * share(tb.x0, tb.x1, R.x0, R.x1)).toFixed(0) + '%)');
               if (Math.abs(vb.y0 - tb.y0) > 0.5) out.problems.push('Ultraviolet is not on the row of Visible');
-              if (!(tb.x0 > +VL.getAttribute('x1'))) out.problems.push('Ultraviolet starts left of the leader of Visible');
+              if (tb.x0 - vb.x1 < 18) out.problems.push('Visible and Ultraviolet read as one phrase (' + (tb.x0 - vb.x1).toFixed(1) + ' apart)');
+              if (!(tb.x0 > +VL.getAttribute('x2'))) out.problems.push('Ultraviolet starts left of the leader of Visible');
             }
             if (b === 'visible') {
               if (!(tb.x1 <= lx + 4 && tb.x1 >= lx - 1)) out.problems.push('Visible does not end at its own leader (ends ' + tb.x1.toFixed(1) + ', leader ' + lx.toFixed(1) + ')');
