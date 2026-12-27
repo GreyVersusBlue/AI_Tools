@@ -3735,10 +3735,6 @@
      "why": "Build a claim, evidence and reasoning paragraph, then print it."
     },
     {
-     "tool": "graphic-organizer-maker",
-     "why": "Make an organizer and print blank copies for the class."
-    },
-    {
      "tool": "ela-warmup",
      "why": "Four short warm-ups on one screen, a different set each day."
     }
