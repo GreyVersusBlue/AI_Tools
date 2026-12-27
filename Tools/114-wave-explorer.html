@@ -800,7 +800,7 @@
       var tier = (i === 3 || i === 4 || i === 6) ? TIER_B : TIER_A, anchor, x, lx = cx[i];
       if (i === 3) { anchor = 'end'; x = VIS_LX + 2; lx = VIS_LX; }
       else if (i === 6) { anchor = 'end'; x = 892; }
-      else if (i === 4) { anchor = 'start'; x = VIS_LX + 8; }
+      else if (i === 4) { anchor = 'start'; x = VIS_LX + 10.5; }
       else { anchor = 'middle'; x = cx[i]; }
       var t = spText(x, tier, b.name, 'spName-' + b.id, anchor, 'we-halo');
       t.setAttribute('data-band', b.id); t.setAttribute('data-outside', '1');
