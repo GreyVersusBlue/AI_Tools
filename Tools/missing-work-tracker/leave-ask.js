@@ -209,43 +209,50 @@
     var wait = [], off = {};
     return {
       read: function () {
-        var d = q.read(), first = {}, last = {}, now = {}, bad = {}, all = wait, gone = [], open = {}, n;
-        off = {};
+        var d = q.read(), first = {}, last = {}, now = {}, all = wait, gone = [], open = {}, bad, n;
+        function slots(w) { return Object.keys(w.was); }
         all.forEach(function (w) {
-          Object.keys(w.was).forEach(function (s) { if (!own(first, s)) first[s] = w.was[s]; last[s] = w.now[s]; });
+          slots(w).forEach(function (s) { if (!own(first, s)) first[s] = w.was[s]; last[s] = w.now[s]; });
         });
-        wait = all.filter(function (w, i) {
-          var v = w.at(d), slots = Object.keys(w.was);
-          var clash = slots.filter(function (s) {
-            if (v && !own(now, s)) now[s] = v[s];
-            return !v || own(bad, s) || (v[s] !== w.was[s] && v[s] !== first[s] && v[s] !== last[s]);
+        function run() {
+          bad = {}; gone = [];
+          wait = all.filter(function (w) {
+            if (w.dead) return false;
+            var v = w.at(d), clash = slots(w).filter(function (s) {
+              if (v && !own(now, s)) now[s] = v[s];
+              return !v || own(bad, s) || (v[s] !== w.was[s] && v[s] !== first[s] && v[s] !== last[s]);
+            });
+            if (!clash.length && w.f(d) !== false) return true;
+            (clash.length ? clash : slots(w)).forEach(function (s) { bad[s] = true; });
+            gone.push(w);
+            return false;
           });
-          if (!clash.length && w.f(d) !== false) return true;
-          (clash.length ? clash : slots).forEach(function (s) { bad[s] = off[s] = true; });
-          gone.push(i);
-          return false;
-        });
+          /* Present and then Absent waited, and Absent is let go: Present was only the way there */
+          n = 0;
+          wait.forEach(function (w) { if (w.key && gone.some(function (g) { return g.key === w.key && all.indexOf(g) > all.indexOf(w); })) { w.dead = true; n++; } });
+          if (n) { d = q.read(); run(); }
+        }
+        run();
+        off = bad;
         /* where the other tab stored the same there is nothing left to do: a later change over there is not this tab's to undo */
-        wait.forEach(function (w) { w.open = !Object.keys(w.was).length; });
+        wait.forEach(function (w) { w.open = !w.key; });
         do {
           n = 0;
           wait.forEach(function (w) {
-            var slots = Object.keys(w.was);
-            if (w.open || !slots.some(function (s) { return now[s] !== last[s] || own(open, s); })) return;
-            w.open = true; n++; slots.forEach(function (s) { open[s] = true; });
+            if (w.open || !slots(w).some(function (s) { return now[s] !== last[s] || own(open, s); })) return;
+            w.open = true; n++; slots(w).forEach(function (s) { open[s] = true; });
           });
         } while (n);
         wait = wait.filter(function (w) { return w.open; });
         /* of several changes of one thing only the last is said, and none when that one is done */
-        gone = gone.filter(function (i) { return !all.some(function (w, k) { return k > i && w.key === all[i].key; }); }).map(function (i) { return all[i]; });
-        gone = gone.filter(function (w) { return w.what; });
+        gone = gone.filter(function (w) { return w.what && !all.some(function (x) { return x.key === w.key && all.indexOf(x) > all.indexOf(w); }); });
         if (gone.length && q.lost) q.lost(gone);
         return d;
       },
       make: function (d, c) {
         var at = c.at || function () { return {}; }, was = at(d), slots = Object.keys(was || {});
         if (!was || slots.some(function (s) { return own(off, s); }) || c.f(d) === false) return false;
-        wait.push({ f: c.f, at: at, what: c.what || '', bulk: c.bulk || '', key: slots[0], was: was, now: at(d) });
+        wait.push({ f: c.f, at: at, what: c.what || '', bulk: c.bulk || '', key: slots[0] || '', was: was, now: at(d) });
         return true;
       },
       write: function (d) { var ok = q.write(d); if (ok) wait = []; return ok; },
