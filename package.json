@@ -116,6 +116,7 @@
     "test:wiki-race-scoreboard": "node Tools/wiki-race/test/smoke-scoreboard.mjs",
     "test:wiki-race-seed": "node Tools/wiki-race/test/seed-logic.test.mjs",
     "test:build-index": "node Tools/board-check/test/build-index.test.mjs",
+    "test:american-spelling": "node Tools/board-check/test/american-spelling.test.mjs",
     "test:home": "node Tools/board-check/test/smoke-home.mjs",
     "test:works-with": "node Tools/board-check/test/smoke-works-with.mjs",
     "test:ss-glossary": "node Tools/ss-glossary/test/ss-glossary.test.mjs",
