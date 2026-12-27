@@ -449,24 +449,30 @@ try {
         const student = tbs.filter(t => !key.contains(t));
         const ref = student[0], quiz = student[1];
         const qrows = [...quiz.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
-        const krows = [...key.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+        /* a cell as text, a real superscript (<sup>) written ^ */
+        const cellText = td => { const w = n => n.nodeName === 'SUP' ? '^' + n.textContent : n.nodeType === 3 ? n.textContent : [...n.childNodes].map(w).join(''); return w(td).trim(); };
+        const krows = [...key.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(cellText));
+        const fsup = [...key.querySelectorAll('tbody tr')].map(tr => tr.children[3].querySelectorAll('sup').length);
+        if (fsup.some(n => n !== 1)) out.keyBad.push([i, 'the frequency has no real superscript', fsup]);
         out.n++;
         out.titles.add(area.querySelector('.sim-sheet-title').textContent);
         const cl = area.cloneNode(true); cl.querySelectorAll('.we-key').forEach(k => k.remove());
         const studentText = cl.textContent;
         /* the student's page prints no answer: the band cell and the frequency cell are empty, and no frequency or band of the four rows appears */
         if (qrows.length !== 4 || qrows.some((r, k) => r[2] !== '' || r[3] !== '' || r[0] !== 'ABCD'[k])) out.leaks.push([i, 'a cell is filled', qrows]);
-        krows.forEach((r, k) => { if (new RegExp('(^|[^0-9.])' + r[3].replace(/[.]/g, '\\.') + '([^0-9]|$)').test(studentText)) out.leaks.push([i, 'the frequency ' + r[3] + ' is on the student\'s page']); });
+        krows.forEach((r, k) => { const pf = (/\((.*)\)$/.exec(r[3]) || [0, '?'])[1]; if (new RegExp('(^|[^0-9.])' + pf.replace(/[.]/g, '\\.') + '([^0-9]|$)').test(studentText)) out.leaks.push([i, 'the frequency ' + pf + ' is on the student\'s page']); });
         out.words.add(studentText.length > 0);
         /* the key's rows: same wavelengths as the student's, a band and a frequency that are right, a use */
         if (krows.length !== 4) out.keyBad.push([i, 'rows', krows.length]);
         krows.forEach((r, k) => {
           if (r[1] !== qrows[k][1] || r[0] !== qrows[k][0]) out.keyBad.push([i, 'wavelength differs', r, qrows[k]]);
-          const mm = /^(\S+) (\S+)$/.exec(r[1]), fm = /^(\S+) (\S+)$/.exec(r[3]);
-          if (!mm || !fm) { out.keyBad.push([i, 'unreadable', r]); return; }
+          const mm = /^(\S+) (\S+)$/.exec(r[1]), fm0 = /^(\d\.\d) \u00d7 10\^([\u2212-]?\d+) Hz \((\S+) (\S+)\)$/.exec(r[3]);
+          if (!mm || !fm0) { out.keyBad.push([i, 'unreadable: want 3.0 x 10^20 Hz (300 EHz)', r]); return; }
+          const fm = [0, fm0[3], fm0[4]], sciHz = Number(fm0[1] + 'e' + fm0[2].replace('\u2212', '-'));
           const U = { km: 1e3, m: 1, cm: 1e-2, mm: 1e-3, micrometer: 1e-6, micrometers: 1e-6, nm: 1e-9, pm: 1e-12 }, F = { Hz: 1, kHz: 1e3, MHz: 1e6, GHz: 1e9, THz: 1e12, PHz: 1e15, EHz: 1e18, ZHz: 1e21 };
           const meters = Number(mm[1]) * U[mm[2]], hz = Number(fm[1]) * F[fm[2]];
           if (Number((meters * hz).toPrecision(2)) !== 3e8) out.keyBad.push([i, 'product', r]);
+          if (Math.abs(sciHz - hz) > 1e-9 * hz) out.keyBad.push([i, 'powers of ten and prefixed form differ', r]);
           const bi = [1, 1e-3, 7e-7, 4e-7, 1e-8, 1e-11].findIndex(e => meters >= e * (1 - 1e-9)), band = bi < 0 ? 6 : bi;
           const names = ['radio waves', 'microwaves', 'infrared', 'visible light', 'ultraviolet', 'X-rays', 'gamma rays'];
           if (!r[2].toLowerCase().startsWith(names[band].toLowerCase())) out.keyBad.push([i, 'band', r, names[band]]);
@@ -479,6 +485,18 @@ try {
         /* the reference table lists the seven bands with the ranges, in order, with no uses or frequencies */
         const rr = [...ref.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
         if (rr.length !== 7 || rr[0][1] !== '1 m and longer' || rr[6][1] !== 'shorter than 10 pm' || rr.some(r => r.length !== 2)) out.refBad.push([i, rr]);
+        /* the prefix line under the instruction: exactly the prefixes this sheet's four wavelengths can use, in powers of ten, real superscripts */
+        {
+          const POW = { km: 3, cm: -2, mm: -3, micrometer: -6, micrometers: -6, nm: -9, pm: -12 }, ORDER = ['km', 'cm', 'mm', 'micrometer', 'nm', 'pm'];
+          const used = new Set(qrows.map(r => r[1].split(' ')[1]).filter(u => u !== 'm').map(u => u === 'micrometers' ? 'micrometer' : u));
+          const want = ORDER.filter(u => used.has(u)).map(u => '1 ' + (u === 'micrometer' ? 'micrometer (\u00b5m)' : u) + ' = 10^' + String(POW[u]).replace('-', '\u2212') + ' m');
+          const cap = quiz.querySelector('caption'), pre = cap.querySelector('.we-prefixes');
+          const got = pre ? [...pre.childNodes].map(n => n.nodeName === 'SUP' ? '^' + n.textContent : n.textContent).join('') : '';
+          const exp = want.length ? 'Prefixes: ' + want.join(', ') + '.' : '';
+          if (got !== exp) out.keyBad.push([i, 'prefix line', got, exp]);
+          if (pre && pre.querySelectorAll('sup').length !== want.length) out.keyBad.push([i, 'prefix exponents are not real superscripts']);
+          if (!/Find the band of a wavelength, and work out its frequency\./.test(area.querySelector('.sim-sheet-goal').textContent)) out.keyBad.push([i, 'goal', area.querySelector('.sim-sheet-goal').textContent]);
+        }
         /* the key says which has the highest frequency: the shortest wavelength */
         const shortest = krows.reduce((a, r, k) => { const mm = /^(\S+) (\S+)$/.exec(r[1]); const m = Number(mm[1]) * ({ km: 1e3, m: 1, cm: 1e-2, mm: 1e-3, micrometer: 1e-6, micrometers: 1e-6, nm: 1e-9, pm: 1e-12 })[mm[2]]; return m < a.m ? { m, k } : a; }, { m: Infinity, k: -1 });
         if (!key.textContent.includes('Highest frequency: wave ' + 'ABCD'[shortest.k] + ' ')) out.keyBad.push([i, 'highest', 'ABCD'[shortest.k]]);
@@ -501,16 +519,21 @@ try {
     ok(/where they come from/.test(t.key) && /about: red about 700 nm to violet about 400 nm/.test(t.key), '7. the key says how X-rays and gamma rays are told apart, and that the colors are about');
     ok(!/colour|metre|travelling/i.test(t.all), '7. American spelling');
     /* two pages in the preview and in Chromium's PDF, at 25 states */
-    const states = [0, 8, 20, 30, 39, 47, 55, 63, 71, 80, 92, 100, 110, 120, 128, 135, 140, 150, 160, 168, 175, 181, 185, 188, 189];
+    const states = Array.from({ length: 190 }, (_, i) => i);   // all 190 settings
     const pdfN = [];
     for (const i of states) {
       await setSw(i);
       await page.evaluate(() => window.sheet.render());
       const pdf = await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true }).catch(e => null);
       pdfN.push(pdf ? pdfPageCount(pdf) : -1);
-      if (SHOTS && (i === 39 || i === 128)) fs.writeFileSync(path.join(SHOTS, `sheet-${i}${DEJAVU}.pdf`), pdf);
+      if (SHOTS && [0, 12, 32, 39, 70, 128].includes(i)) fs.writeFileSync(path.join(SHOTS, `sheet-${i}${DEJAVU}.pdf`), pdf);
     }
-    eq([...new Set(pdfN)], [2], `7. the page prints as two pages at 25 states (${pdfN.join(',')})`);
+    /* the prefix line is ONE line in print at every setting */
+    await page.emulateMedia({ media: 'print' });
+    const wraps = await page.evaluate(() => { const bad = []; for (let i = 0; i < window.WaveSpectrum.COUNT; i++) { window.we.apply(window.we.setup({ scene: 'spectrum', sw: i })); window.sheet.render(); const p = document.querySelector('#printArea .we-prefixes'); if (p) { const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.4, h = p.getBoundingClientRect().height; if (h > lh * 1.5) bad.push([i, Math.round(h), Math.round(lh)]); } } return bad; });
+    await page.emulateMedia({ media: null });
+    eq(wraps, [], '7. the prefix line is one line in print at every setting');
+    eq([...new Set(pdfN)], [2], `7. the page prints as two pages at all 190 settings (${pdfN.filter(n => n !== 2).length} do not)`);
     eq(page.__errs, [], '7. no errors');
   }
 

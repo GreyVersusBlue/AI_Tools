@@ -1946,7 +1946,7 @@
     cols.forEach(function (c) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = c; hd.appendChild(th); });
     var thead = document.createElement('thead'); thead.appendChild(hd); tb.appendChild(thead);
     var body = document.createElement('tbody');
-    rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }); body.appendChild(tr); });
+    rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c) { var td = document.createElement('td'); if (c && c.nodeType) td.appendChild(c); else td.textContent = c; tr.appendChild(td); }); body.appendChild(tr); });
     tb.appendChild(body); k.appendChild(tb);
     sentences.forEach(function (t) { var p = document.createElement('p'); p.className = 'sim-sheet-goal'; p.textContent = t; k.appendChild(p); });
     return k;
@@ -2052,11 +2052,43 @@
     return sheet;
   }
   /* ── the sheet of Light and its relatives: the seven bands as a reference, four wavelengths A to D to place and turn into frequencies, and the answer key ── */
+  /* a real superscript: text, then the exponent in <sup> */
+  function powerOfTen(parent, exp) {
+    parent.appendChild(document.createTextNode('10'));
+    var sp = document.createElement('sup'); sp.textContent = String(exp).replace('-', '\u2212'); parent.appendChild(sp);
+  }
+  /* the key gives the frequency in powers of ten first, the prefixed form after it: 3.0 \u00d7 10^20 Hz (300 EHz) */
+  function freqCell(f) {
+    var c = document.createElement('span');
+    c.appendChild(document.createTextNode(f.mant + ' \u00d7 ')); powerOfTen(c, f.exp);
+    c.appendChild(document.createTextNode(' Hz '));
+    var pf = document.createElement('span'); pf.style.whiteSpace = 'nowrap'; pf.textContent = '(' + f.text + ')'; c.appendChild(pf);   // the prefixed form never breaks across lines
+    return c;
+  }
+  /* one line under the table's instruction: the prefixes the four wavelengths of this sheet can use, in powers of ten */
+  var PREFIX_ORDER = [['km', 'km', 3], ['cm', 'cm', -2], ['mm', 'mm', -3], ['micrometer', 'micrometer (\u00b5m)', -6], ['nm', 'nm', -9], ['pm', 'pm', -12]];
+  function prefixLine(rows) {
+    var used = {};
+    rows.forEach(function (r) { used[r.wavelength.unit === 'micrometers' ? 'micrometer' : r.wavelength.unit] = 1; });
+    var list = PREFIX_ORDER.filter(function (u) { return used[u[0]]; });
+    if (!list.length) return null;
+    var p = document.createElement('span');
+    p.className = 'we-prefixes';
+    p.style.display = 'block'; p.style.fontWeight = '400'; p.style.fontSize = '0.88em';
+    p.appendChild(document.createTextNode('Prefixes: '));
+    list.forEach(function (u, i) {
+      p.appendChild(document.createTextNode((i ? ', ' : '') + '1 ' + u[1] + ' = '));
+      powerOfTen(p, u[2]);
+      p.appendChild(document.createTextNode(' m'));
+    });
+    p.appendChild(document.createTextNode('.'));
+    return p;
+  }
   function spectrumSheet() {
     var rows4 = SPK.sheetRows(state.sw), c = '3.00 \u00d7 10\u2078';
     var sheet = SimKit.observationSheet({
       title: 'Waves: light and its relatives',
-      learningGoal: 'Place a wavelength on the strip, and work out its frequency.',
+      learningGoal: 'Find the band of a wavelength, and work out its frequency.',
       setup: [],
       prompts: [{ label: 'My prediction: which wave below has the highest frequency, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
       tables: [
@@ -2068,11 +2100,13 @@
       /* the word box is six of the eight (the table above already names radio waves and visible light), so it is one line and the page holds */
       vocab: ['spectrum', 'microwave', 'infrared', 'ultraviolet', 'X-ray', 'gamma ray']
     });
+    var pre = prefixLine(rows4);
+    if (pre) sheet.querySelectorAll('caption')[1].appendChild(pre);
     var hi = rows4.reduce(function (a, r) { return r.place.key < a.place.key ? r : a; }, rows4[0]);
     var key = keyPage('Waves: light and its relatives', null, null,
       ['Wave', 'Wavelength', 'Band', 'Frequency', 'An everyday use'],
-      rows4.map(function (r) { return [r.label, r.wavelength.text, cap1(r.band.plural) + (r.color ? ' (about ' + r.color.name + ')' : ''), r.frequency.text, r.use]; }),
-      'The four waves: band, frequency (c \u00f7 wavelength, to two figures) and one use',
+      rows4.map(function (r) { return [r.label, r.wavelength.text, cap1(r.band.plural) + (r.color ? ' (about ' + r.color.name + ')' : ''), freqCell(r.frequency), r.use]; }),
+      'The four waves: band, frequency (c \u00f7 wavelength, to two figures, in powers of ten and with its prefix) and one use',
       ['Highest frequency: wave ' + hi.label + ' (' + hi.wavelength.text + ', ' + hi.frequency.text + '): the shortest wavelength has the highest frequency, because all of them travel at the same speed in empty space.',
        'A wavelength 10 times shorter has a frequency 10 times higher. The bands, longest wavelength first: ' + SPK.BANDS.map(function (b) { return b.plural + ' (' + b.range + ')'; }).join('; ') + '.',
        'The edges are rounded, and neighbors overlap: X-rays and gamma rays are told apart by where they come from. The colors of visible light are about: red about 700 nm to violet about 400 nm. Sound is not on the strip: it needs a material to travel through.']);

@@ -83,7 +83,9 @@
     var val = Number(digits) * Math.pow(10, e10), k = 0;
     for (var i = 0; i < F_UNITS.length; i++) if (e10 + (digits.length - 1) >= F_UNITS[i].u) k = i;
     var un = F_UNITS[k], num = plain(Number(digits), e10 - un.u);
-    return { num: num, unit: un.sym, text: num + ' ' + un.sym, say: num + ' ' + un.say, hz: val };
+    /* the same two figures in powers of ten (3.0 x 10^20 Hz): the sheet's key gives this first and the prefixed form after it */
+    var sciExp = e10 + digits.length - 1, mant = digits.charAt(0) + '.' + digits.slice(1);
+    return { num: num, unit: un.sym, text: num + ' ' + un.sym, say: num + ' ' + un.say, hz: val, mant: mant, exp: sciExp };
   }
 
   /* ── the bands ── */
