@@ -289,6 +289,20 @@ try {
       await checkLabels(`4. ${w}x${h}`, p2);
       await p2.close();
     }
+    /* fix pass 1: the enlargement is a gradient like the sliver (no hard cell edges), the names stay, and the class reads that the colors blend */
+    await setSw(await placeOf(55, -8));
+    const gr = await page.evaluate(() => {
+      const bar = document.querySelector('#spectrum rect[data-bar]'), sl = document.querySelector('#spectrum rect[data-band="visible"]');
+      const cells = [...document.querySelectorAll('#spectrum rect[data-color]')];
+      const stops = id => [...document.querySelectorAll('#spectrum linearGradient[id="' + id + '"] stop')].map(t => t.getAttribute('offset') + ':' + t.getAttribute('stop-color'));
+      const bl = [...document.querySelectorAll('#spectrum text')].filter(t => /blend into each other/.test(t.textContent)), bb = bl[0] && bl[0].getBBox();
+      return { barFill: bar && bar.getAttribute('fill'), sliver: sl.getAttribute('fill'), solid: cells.filter(c => c.getAttribute('fill') && c.getAttribute('fill') !== 'none').length, cells: cells.length,
+        names: ['red', 'orange', 'yellow', 'green', 'blue', 'violet'].every(c => document.querySelector('#spectrum text[data-color="' + c + '"]')),
+        blend: bl.length, inside: !!bb && bb.x >= 0 && bb.x + bb.width <= 900 && bb.y >= 0 && bb.y + bb.height <= 600, stops: stops('spGrad').length };
+    });
+    eq([gr.barFill, gr.sliver], ['url(#spGrad)', 'url(#spGrad)'], '4. the enlargement is filled with the same gradient as the sliver');
+    eq([gr.solid, gr.cells, gr.names], [0, 6, true], '4. no solid-color cell with hard edges is drawn; the six names stay');
+    eq([gr.blend, gr.inside], [1, true], '4. "the colors blend into each other" is in the picture, inside it');
     /* what the marker's own words do at the longest: every place, in the font in use */
     await setSw(0);
     const wide = await page.evaluate(() => {

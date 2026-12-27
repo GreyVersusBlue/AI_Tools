@@ -147,6 +147,7 @@
   .we-src-in { fill: #111; }
   /* light and its relatives: the strip's bands, leaders, ticks, the two lines to the enlargement, the marker */
   .we-sp-band { stroke: var(--ink); stroke-width: 2; }
+  .we-sp-cell { pointer-events: none; }
   .we-sp-lead { stroke: var(--ink); stroke-width: 2.5; fill: none; }
   .we-sp-tick { stroke: var(--ink); stroke-width: 2.5; }
   .we-sp-wedge { stroke: var(--muted); stroke-width: 2.5; fill: none; stroke-dasharray: 8 6; }
@@ -823,9 +824,12 @@
     /* straight down past the scale's labels (so no line crosses one), then out to the ends of the bar */
     el('path', { d: 'M' + f1(vx0) + ' ' + (SP_Y + SP_H) + ' L' + f1(vx0) + ' 354 L' + BAR_X0 + ' ' + BAR_Y, 'class': 'we-sp-wedge', id: 'wedgeL' }, spG);
     el('path', { d: 'M' + f1(vx1) + ' ' + (SP_Y + SP_H) + ' L' + f1(vx1) + ' 354 L' + BAR_X1 + ' ' + BAR_Y, 'class': 'we-sp-wedge', id: 'wedgeR' }, spG);
+    /* the enlargement is one gradient, the sliver's own (colors blend into each other: no hard edges are drawn). The six cells stay as invisible geometry:
+       they are where each color's name stands and where the marker's handle snaps. */
+    el('rect', { x: BAR_X0, y: BAR_Y, width: BAR_X1 - BAR_X0, height: BAR_H, fill: 'url(#spGrad)', 'class': 'we-sp-band', 'data-bar': '1' }, spG);
     SPK.COLORS.forEach(function (c) {
       var a = barX(c.from), z = barX(c.to);
-      el('rect', { x: f1(a), y: BAR_Y, width: f1(z - a), height: BAR_H, fill: c.fill, 'class': 'we-sp-band', 'data-color': c.id }, spG);
+      el('rect', { x: f1(a), y: BAR_Y, width: f1(z - a), height: BAR_H, fill: 'none', stroke: 'none', 'class': 'we-sp-cell', 'data-color': c.id }, spG);
     });
     spText(BAR_X0 - 10, BAR_MID - 10, 'about', 'spEndL1', 'end'); spText(BAR_X0 - 10, BAR_MID + 33, '700 nm', 'spEndL2', 'end');
     spText(BAR_X1 + 10, BAR_MID - 10, 'about', 'spEndR1', 'start'); spText(BAR_X1 + 10, BAR_MID + 33, '400 nm', 'spEndR2', 'start');
@@ -842,6 +846,7 @@
       t.setAttribute('data-color', r.c.id);
       if (r.row === 2) el('line', { x1: f1(r.cx), y1: BAR_Y + BAR_H, x2: f1(r.cx), y2: row2 - 35, 'class': 'we-sp-lead', 'data-lead-color': r.c.id }, spG);
     });
+    spText(892, row2, 'Colors blend into each other.', 'spBlend', 'end', 'we-halo');
     spText(16, 538, '', 'spL1'); spText(16, 581, '', 'spL2a'); spText(548, 581, '', 'spL2b');
   }
   /* the band's name for the stage's first line: the color goes with it (the use follows the colon) */
