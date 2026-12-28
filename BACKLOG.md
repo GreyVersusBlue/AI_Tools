@@ -15458,8 +15458,9 @@ v722): see HISTORY.*
   same contact meanwhile. Wanted: "This contact was changed in another tab", both texts, and the teacher chooses. And in 123 and 124
   "Not kept, because ..." is a small gray line that is easy to miss.
 - **Fixed, 123 and 124 (AI-506, v1103):** the first ids of a class that began in the Name Picker gave one child's marks to a later child of the
-  same name without a word. Now one question for the class (`missing-work-tracker/first-ids.js`). Open: until it is answered, 010's
-  "2+ missing" does not count those marks.
+  same name without a word. Now one question for the class (`missing-work-tracker/first-ids.js`). Until it is answered
+  every count, list, sheet and file says that marks wait. Open, 123: "All present" on a past day whose marks wait puts a newer Present beside
+  a waiting Absent; the question names the one that goes, but the button could leave those students out.
 - **Built (AI-501, v1096):** "Same student as..." with Undo on that row in 123 and 124, the same in 068, and two tabs of 123, 124 or 068 that
   no longer overwrite each other. Open: 010's "Needs attention" panel is not drawn again when only the roster changes (a reload does it).
 
