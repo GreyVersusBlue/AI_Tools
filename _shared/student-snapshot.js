@@ -173,6 +173,23 @@
     });
     return out;
   }
+  /* AI-506: marks that wait in 124 for the teacher's answer (`kept` with `ask`, the student they may be). Until then they count together
+     with those of that student: a number and no name, so nobody is given them, and "Nothing needs attention" is not said over them.
+     -> { waiting id: the id it counts under }, which is then in `live`; null when nobody waits */
+  function waitFor(s, live) {
+    var at = null;
+    s.students.forEach(function (st) {
+      if (!isObj(st) || typeof st.id !== 'string' || !st.id || !st.kept || typeof st.ask !== 'string' || !st.ask) return;
+      if (!s.students.some(function (x) { return isObj(x) && !x.kept && (x.id === st.ask || normName(x.name) === normName(st.name)); })) return;
+      at = at || {}; at[st.id] = own(live, st.ask) ? st.ask : st.id; live[at[st.id]] = 0;
+    });
+    return at;
+  }
+  function together(row, at) {
+    var out = {};
+    Object.keys(row).forEach(function (sid) { var id = own(at, sid) ? at[sid] : sid; if (row[sid] === 'M' || !own(out, id)) out[id] = row[sid]; });
+    return out;
+  }
   function missing2plus(ctx) {
     var raw = safeRead(ctx, 'mwt_v1');
     var doc = isObj(raw) && isObj(raw.sections) ? raw : (isObj(raw) && isObj(raw.data) ? raw.data : null);
@@ -184,9 +201,11 @@
       var live = {};
       var out = notInClass(ctx, s);
       s.students.forEach(function (st) { if (isObj(st) && typeof st.id === 'string' && st.id && !own(out, st.id)) live[st.id] = 0; });
+      var at = waitFor(s, live);
       s.assignments.forEach(function (a) {
         if (!isObj(a) || typeof a.id !== 'string' || !own(s.cells, a.id) || !isObj(s.cells[a.id])) return;
         var row = s.cells[a.id];
+        if (at) row = together(row, at);
         Object.keys(row).forEach(function (sid) { if (row[sid] === 'M' && own(live, sid)) live[sid]++; });
       });
       Object.keys(live).forEach(function (sid) { if (live[sid] >= 2) n++; });
