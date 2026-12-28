@@ -60,7 +60,7 @@ await block('half written', async (X, A) => {
   const B = await X.tab(), p = A.p;
   if (X.id === '008') { await p.fill('#teamGiveLabel', 'tidy'); await p.fill('#goalValue', '4'); await p.click('.student-card[data-name="Ada Byron"]', { modifiers: ['Shift'] }); }
   if (X.id === '001') await p.fill('#rangeFrom', '2026-01-05');
-  if (X.id === '033') { await p.click('.student-item >> nth=0'); await p.fill('#entryBook', 'Holes'); await p.fill('#entryPages', '12'); await p.fill('#noteText', 'half a note'); await p.click('#bulkDetails summary'); await p.fill('#bulkTableBody tr >> nth=1 >> [data-f=pages]', '9'); await p.fill('#rosterInput', 'Tom Ek\nAda Byron\nKai Oduya\nNew'); }
+  if (X.id === '033') { await p.click('.student-item >> nth=0'); await p.fill('#entryBook', 'Holes'); await p.fill('#entryPages', '12'); await p.fill('#noteText', 'half a note'); await p.click('#bulkDetails summary'); /* the toggle event is its own task and redraws the table: type after it */ await settle(p, 120); await p.fill('#bulkTableBody tr >> nth=1 >> [data-f=pages]', '9'); await p.fill('#rosterInput', 'Tom Ek\nAda Byron\nKai Oduya\nNew'); }
   if (X.id === '013') { await p.fill('.s-note >> nth=0', 'half a'); }
   await B.D('record', 'Kai Oduya', 'm1b'); await settle(p, 120);
   if (X.id === '008') { X.eq(await p.evaluate(() => [document.getElementById('teamGiveLabel').value, document.getElementById('goalValue').value, document.querySelectorAll('.student-card.picked').length]), ['tidy', '4', 1], 'typed text and ticks stay'); await p.mouse.click(5, 5); await settle(p, 150); }
