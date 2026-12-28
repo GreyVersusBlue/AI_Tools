@@ -375,7 +375,7 @@
   var outs = window.outs = SimKit.readouts(panelEl, [
     { id: 'planet', label: 'Highlighted planet' },
     { id: 'au', label: 'Distance from the Sun' },
-    { id: 'km', label: 'Distance in kilometres' },
+    { id: 'km', label: 'Distance in kilometers' },
     { id: 'diam', label: 'Mean diameter' },
     { id: 'period', label: 'Orbital period (one year there)' },
     { id: 'speed', label: 'Orbital speed (on the circle drawn here)' },
@@ -399,7 +399,7 @@
       options: [{ value: 'month', label: '1 second = 1 month' }, { value: 'year', label: '1 second = 1 year' }, { value: 'decade', label: '1 second = 10 years' }],
       hint: 'At 10 years a second Mercury goes round about 40 times a second and Earth 10, so the inner planets flicker.' },
     { type: 'stepper', id: 'pace', label: 'Pace length', min: R.pace.min, max: R.pace.max, step: R.pace.step, value: state.pace, unit: 'm',
-      format: function (v) { return v.toFixed(2); }, hint: 'Turns metres into paces on the screen and on the sheet.' },
+      format: function (v) { return v.toFixed(2); }, hint: 'Turns meters into paces on the screen and on the sheet.' },
     { type: 'slider', id: 'walk', label: 'Walk position (model walk)', min: 0, max: M.walkMax(), step: 0.05, value: state.walk, unit: 'AU',
       format: function (v) { return v.toFixed(2); }, hint: 'Slides the strip along the walk from the Sun, in astronomical units; 1 AU is the average distance from the Sun to Earth.' }
   ], { legend: 'The picture' });
@@ -657,10 +657,10 @@
     box.className = 'ss-line';
     var h = document.createElement('h2');
     h.className = 'sim-sheet-h';
-    h.textContent = 'Mark each planet on the walk, Sun to Neptune (metres)';
+    h.textContent = 'Mark each planet on the walk, Sun to Neptune (meters)';
     box.appendChild(h);
     var end = M.distanceM('neptune', S), step = nice(end / 7);
-    var g = el('svg', { viewBox: '0 0 720 80', role: 'img', 'aria-label': 'A blank number line in metres from the Sun to past Neptune' });
+    var g = el('svg', { viewBox: '0 0 720 80', role: 'img', 'aria-label': 'A blank number line in meters from the Sun to past Neptune' });
     var px = 640 / (Math.ceil(end / step) * step);
     el('line', { x1: 40, y1: 38, x2: 680, y2: 38, stroke: '#000', 'stroke-width': 2 }, g);
     for (var m = 0; m * px <= 641; m += step) {
@@ -669,7 +669,7 @@
       el('text', { x: x, y: 64, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, String(Math.round(m * 100) / 100));
     }
     el('text', { x: 40, y: 16, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, 'Sun');
-    el('text', { x: 360, y: 79, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, 'metres from the Sun');
+    el('text', { x: 360, y: 79, 'font-size': 13, fill: '#000', 'text-anchor': 'middle' }, g, 'meters from the Sun');
     box.appendChild(g);
     return box;
   }

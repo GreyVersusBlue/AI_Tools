@@ -86,7 +86,7 @@ eq(CC.moveGuardian(g, 'Ada Okonkwo', 'Ben Marsh').byName, g.byName, 'a rename on
   const h = go(two, doc(['Tom Ek'], ['Tom Ek', 'Ada'])); eq([h.pairs.length, offered(h)], [1, 0], 'another class has a Tom Ek: told, no move offered');
   const later = P({ P1: ['Tom Ekman'], P2: ['Thomas Ek'] }, { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] }, P2: { students: [{ id: 'Y', name: 'Thomas Ek' }] } });
   for (const [m, w] of [[{ ...left, Y: 'Tom Ek' }, 'answered'], [{ ...was, Y: 'Tom Ek' }, 'not answered']]) eq(offered(go(later, doc(['Tom Ek'], ['Tom Ek']), m, { X: 'Tom Ekman', Y: 'Thomas Ek' })), 0, "then P2's is renamed too, P1's note " + w + ": the contact might be P1's, so still no move");
-  eq(go(later, doc([], []), { ...left, Y: 'Tom Ek' }, { X: 'Tom Ekman', Y: 'Thomas Ek' }), { pairs: [], ids: { X: 'Tom Ekman', A: 'Ada', Y: 'Thomas Ek' } }, 'with nothing under the old name the new one simply comes in, and the mark in the map goes');
+  eq(go(later, doc([], []), { ...left, Y: 'Tom Ek' }, { X: 'Tom Ekman', Y: 'Thomas Ek' }), { pairs: [], apart: [], ids: { X: 'Tom Ekman', A: 'Ada', Y: 'Thomas Ek' } }, 'with nothing under the old name the new one simply comes in, and the mark in the map goes');
   eq(go(later, doc(['Tom Ek'], [])).ids.X, 'Tom Ek', '... but not while the old name is still on the saved list: a contact could yet be logged for it');
   eq(offered(go(one, doc(['Tom Ek'], ['Tom Ek']), { ...was, Y: 'tom  ek' }, { ...now, Y: 'tom  ek' })), 0, 'a second id in the map with the name (a class that is gone)');
   const X = { P1: { students: [{ id: 'X', name: 'Tom Ekman' }] } }, np = { P1: ['Tom Ekman'] };
@@ -108,6 +108,12 @@ eq(CC.moveGuardian(g, 'Ada Okonkwo', 'Ben Marsh').byName, g.byName, 'a rename on
   const w = (contacts, guardian, clash) => CC.pairWords({ from: 'Tom Ek', to: 'Nia Cole', contacts, guardian, clash });
   eq([w(3, false), w(1, false), w(0, true), w(2, true)], ['Tom Ek is now Nia Cole on the roster. 3 contacts are still under Tom Ek.', 'Tom Ek is now Nia Cole on the roster. 1 contact is still under Tom Ek.', 'Tom Ek is now Nia Cole on the roster. The guardian note is still under Tom Ek.', 'Tom Ek is now Nia Cole on the roster. 2 contacts and the guardian note are still under Tom Ek.'], 'the words');
   ok(/Another student may have one of these names, so nothing is moved\. To change a contact, press Edit/.test(w(1, false, true)), '... and for a namesake');
+}
+{ // AI-501: what the form of 068 says about its student when another tab has moved the contacts
+  const D = (l, by = {}) => ({ entries: l.map(([id, student]) => ({ id, student })), guardians: { v: 1, byName: by } }), m = (was, now, name = 'Kai') => { const r = CC.movedAway(name, was, now); return r && CC.movedWords(r); };
+  eq([m(D([['1', 'Kai'], ['2', 'Kai'], ['3', 'Zoe']]), D([['1', 'Kay'], ['2', 'Kay'], ['3', 'Zoe']])), m(D([['1', 'Kai']]), D([['1', 'Kay'], ['4', 'Zoe']]))], ['Kai\u2019s contacts were moved to Kay in another tab.', 'Kai\u2019s contact was moved to Kay in another tab.'], 'moved');
+  eq([m(D([['1', 'Kai'], ['2', 'Kai']]), D([['1', 'Kay'], ['2', 'Kai']])), m(D([['1', 'Kai']]), D([])), m(D([['1', 'Kai'], ['2', 'Kai']]), D([['1', 'Kay'], ['2', 'Zoe']])), m(D([]), D([])), m(D([['1', 'Kai']]), D([['1', 'Kai']]))], [null, null, null, null, null], 'one contact given to somebody else, a contact deleted, two names, nothing: not a move');
+  const note = { guardian: 'Mr. O', prefer: '' }; eq([m(D([], { Kai: note }), D([], { Kay: note })), m(D([], { Kai: note }), D([], {})), m(D([], { Kai: note }), D([], { Kai: note, Kay: note }))], ['Kai\u2019s guardian note was moved to Kay in another tab.', null, null], 'the guardian note alone');
 }
 eq(CC.guardianOf(g, 'toString'), { guardian: '', prefer: '' }, 'guardianOf does not read the prototype');
 eq(CC.guardianOf(g, 'Ada Okonkwo').prefer, 'Email', 'guardianOf finds one');

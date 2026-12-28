@@ -216,7 +216,7 @@ function check(W, heavy) {
   }
   eq([W.harmonic(1).f, W.harmonic(2).f / W.harmonic(1).f, W.harmonic(3).f / W.harmonic(1).f, W.harmonic(4).f / W.harmonic(1).f], [0.25, 2, 3, 4], 'frequency is n times the first');
   eq([W.sceneSeconds('pulses'), W.sceneSeconds('wall', 'pulse', 1), W.sceneSeconds('wall', 'standing', 2), W.sceneSeconds('wall', 'standing', 4), W.sceneSeconds('travelling')], [6.4, 4, 2, 1, 0], 'one run of each scene');
-  eq([W.SCENES, W.HARMONICS.min, W.HARMONICS.max], [['travelling', 'pulses', 'wall', 'sources'], 1, 4], 'four scenes; harmonics 1 to 4 only');
+  eq([W.SCENES, W.HARMONICS.min, W.HARMONICS.max], [['travelling', 'pulses', 'wall', 'sources', 'spectrum'], 1, 4], 'five scenes; harmonics 1 to 4 only');
   // the travelling wave is untouched by all of this
   ok(near(W.displacement(0, 0.5, 1, 0.5, 4), -1, 1e-9), 'the travelling wave is as it was');
   // ── two sources, from above (AI-498): first principles, not the model's own words ──
@@ -357,7 +357,7 @@ function check(W, heavy) {
       for (let lT = 5; lT <= 16; lT++) { const w = W.lineWidths(lT / 10); if (!(w.under <= 0.42 * w.gap + 0.1 && w.adds >= 2 && w.cancels >= 2 && w.under > w.adds && w.adds >= w.cancels)) wid += ` ${lT / 10}:${JSON.stringify(w)}`; }
       ok(wid === '' && W.lineWidths(1.6).under === 8 && W.lineWidths(1.6).adds === 3.5, 'line widths: ' + wid);
     }
-    eq(W.SCENES, ['travelling', 'pulses', 'wall', 'sources'], 'the scenes');
+    eq(W.SCENES, ['travelling', 'pulses', 'wall', 'sources', 'spectrum'], 'the scenes');
     ok(W.sceneSeconds('sources', 'pulse', 0.8) === 1.6, 'one run of the sources is one period, lambda / v = 1.6 s');
   }
   return bad;

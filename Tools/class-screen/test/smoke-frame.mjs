@@ -3,7 +3,7 @@
 //   node Tools/class-screen/test/smoke-frame.mjs
 //
 // A "Site tool" widget shows one of cs-core's FRAME_TOOLS (024 Number Talks and
-// 080 Virtual Manipulatives first, seventeen since G11, sixty-six since AI-486) in a same-origin frame.
+// 080 Virtual Manipulatives first, seventeen since G11, sixty-eight since AI-502) in a same-origin frame.
 // Every row is checked here: its file exists, is precached or (a heavy tool) open-once,
 // and its page loads in the board's frame with no console error and no serious
 // axe violation inside the frame, takes one click, and comes back after a reload. The list is fixed: the widget saves an id and the address
@@ -189,7 +189,8 @@ await page.waitForTimeout(1600);
 const zBefore = (await cur()).widgets.find((w) => w.id === live.id).z;
 const topZ = Math.max(...(await cur()).widgets.map((w) => w.z));
 ok(zBefore < topZ, 'the frame widget is not on top to begin with');
-await ln.locator('iframe').click({ position: { x: 300, y: 250 } });
+// on its heading: what stands at a fixed point depends on the font (in CI's it was the tool's own Fullscreen button)
+await ln.locator('iframe').contentFrame().locator('h1').first().click();
 await settle(page, 300);
 const zAfter = (await cur()).widgets.find((w) => w.id === live.id).z;
 ok(zAfter > topZ - 1 && zAfter >= topZ, `a click inside the frame brings its widget to the front (z ${zBefore} → ${zAfter})`);
@@ -290,7 +291,7 @@ const CLICK = {
     await fr.locator('#boxes textarea').first().fill('Test thesis: recess helps learning.', { timeout: 5000 });
     await fr.locator('#presentBtn').click({ timeout: 5000 });
     await fr.locator('#presentContent').getByText('recess helps learning').first().waitFor({ timeout: 5000 });
-  }, '158': '#startBtn', '159': '#tab-triangle', '160': '#tab-worksheet', '161': '#makeBtn', '162': '.ew-rev'
+  }, '158': '#startBtn', '159': '#tab-triangle', '160': '#tab-worksheet', '161': '#makeBtn', '162': '.ew-rev', '163': '[data-plan="B"]', '164': '#presentBtn'
 };
 eq(FRAME_TOOLS.filter((t) => !CLICK[t.id]).map((t) => t.id), [], 'every row has a click to try');
 {

@@ -663,7 +663,7 @@
     dvs: [
       { id: 'accel', label: 'the acceleration of the cart', name: 'Acceleration', units: 'm/s²' },
       { id: 'vel', label: 'the velocity of the cart after a set time', name: 'Velocity', units: 'm/s' },
-      { id: 'dist', label: 'the distance the cart travels in a set time', name: 'Distance travelled', units: 'm' }
+      { id: 'dist', label: 'the distance the cart travels in a set time', name: 'Distance traveled', units: 'm' }
     ],
     /* what a velocity or a distance depends on besides the three sliders, and what a start needs */
     fixed: function () { return ['The cart starts at rest', 'The push is held for the whole run', 'The push is over 1.25 times the friction force, so the cart starts']; },
@@ -743,7 +743,7 @@
     var g = document.createElementNS(NS, 'svg');
     g.setAttribute('viewBox', '0 0 620 200');
     g.setAttribute('role', 'img');
-    g.setAttribute('aria-label', 'Blank axes: velocity in metres per second up, time in seconds across, 0 to 10 s');
+    g.setAttribute('aria-label', 'Blank axes: velocity in meters per second up, time in seconds across, 0 to 10 s');
     var L = 70, R = 600, T = 10, B = 156;
     for (var i = 0; i <= 10; i++) {
       var x = L + i * (R - L) / 10;

@@ -556,6 +556,7 @@
     "Tools/grade-distribution-visualizer/test/chart-svg-parity.test.mjs": 2,
     "Tools/grade-distribution-visualizer/test/gd-items.test.mjs": 1,
     "Tools/board-check/test/build-index.test.mjs": 1,
+    "Tools/board-check/test/american-spelling.test.mjs": 1,
     "Tools/board-check/test/smoke-home.mjs": 74,
     "Tools/board-check/test/smoke-works-with.mjs": 7,
     "Tools/phone-toolbar/test/smoke-phone-toolbar.mjs": 8,

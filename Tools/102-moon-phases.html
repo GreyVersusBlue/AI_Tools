@@ -486,7 +486,7 @@
     if (ecl.kind === 'solar') return 'Solar eclipse: the Moon is between the Sun and Earth, and near a node, so its shadow falls on Earth.';
     if (ecl.kind === 'lunar') return 'Lunar eclipse: Earth is between the Sun and the Moon, and the Moon is near a node, so it passes through Earth’s shadow.';
     if (ecl.at === 'new') return 'No eclipse: the Moon passes ' + wordsDeg(h) + (h > 0 ? ' above' : ' below') + ' the Sun as seen from Earth.';
-    if (ecl.at === 'full') return 'No eclipse: the Moon passes ' + wordsDeg(h) + (h > 0 ? ' above' : ' below') + ' the centre of Earth’s shadow, so it misses the shadow.';
+    if (ecl.at === 'full') return 'No eclipse: the Moon passes ' + wordsDeg(h) + (h > 0 ? ' above' : ' below') + ' the center of Earth’s shadow, so it misses the shadow.';
     return 'No eclipse: an eclipse can happen only at a new moon or a full moon.';
   }
   function heightWords(h) {

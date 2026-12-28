@@ -22,15 +22,24 @@
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  /** A day's ISO date (YYYY-MM-DD), or '' when it cannot be told. */
-  function isoOf(day) {
-    if (!day) return '';
-    var m = typeof day.iso === 'string' && ISO.exec(day.iso);
-    if (m && validDate(+m[1], +m[2], +m[3])) return day.iso;
-    var t = typeof day.date === 'string' ? Date.parse(day.date) : NaN;
+  function localIso(t) {
     if (!isFinite(t)) return '';
     var d = new Date(t);
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  /** A day's ISO date (YYYY-MM-DD), or '' when it cannot be told. Until AI-504 the
+      page filed the UTC date as `iso`, so an evening in New York is filed as
+      tomorrow; `date`, the local one, stands beside it and is read when the two
+      are at most a day apart. What is stored is not rewritten. */
+  function isoOf(day) {
+    if (!day) return '';
+    var m = typeof day.iso === 'string' && ISO.exec(day.iso);
+    var local = typeof day.date === 'string' ? localIso(Date.parse(day.date)) : '';
+    if (!m || !validDate(+m[1], +m[2], +m[3])) return local;
+    if (!local) return day.iso;
+    var l = parts(local), apart = Math.abs(Date.UTC(l.y, l.m - 1, l.d) - Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return apart <= 86400000 ? local : day.iso;
   }
 
   function validDate(y, mo, d) {

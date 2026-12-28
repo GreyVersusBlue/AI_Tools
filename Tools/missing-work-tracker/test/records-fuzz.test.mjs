@@ -174,8 +174,8 @@ if (real.bad.length) failed++; else console.log(`  ok   ${N} random years: every
 if (Object.values(real.st).some(x => !x)) { failed++; console.log('  FAIL the random years do not reach every case: ' + JSON.stringify(real.st)); }
 const ON = "return norm(t.name) === norm(s.name) || (";
 const MUT = [
-  ['068 offers a move whoever has the names', 'pcl', /var clash = shared[\s\S]*?=== k; \}\)\);/, 'var clash = false;'],
-  ['068 looks at the old name only', 'pcl', 'shared(id, from) || shared(id, to)', 'shared(id, from)'],
+  ['068 offers a move whoever has the names', 'pcl', 'var clash = contested(id, from, to);', 'var clash = false;'],
+  ['068 looks at the old name only', 'pcl', 'shared(id, from, line) || shared(id, to, line)', 'shared(id, from, line)'],
   ['068 does not look at the other classes', 'pcl', 'return people.some(', 'return [].some('],
   ['068 forgets the names of a class without ids', 'pcl', "return other('', n); }); }) ||", 'return false; }); }) ||'],
   ['068 as it was: moves without a question', 'pcl', 'words: words }', 'words: true }'],

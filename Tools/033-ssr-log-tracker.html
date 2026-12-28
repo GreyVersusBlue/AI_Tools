@@ -37,6 +37,8 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/book-titles.js"></script>
 <script src="../_shared/roster.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
+<script src="../_shared/name-records.js"></script>
 <script src="../_shared/export.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="ssr-log-tracker/ssr-report.js"></script>
@@ -364,6 +366,7 @@
       <button type="button" class="small" id="saveRosterBtn">Save roster</button>
       <span id="rosterCount" class="hint" style="margin:0;"></span>
     </div>
+    <div id="namesBox"></div>
   </div>
 
   <details class="card bulk-details" id="bulkDetails">
@@ -599,7 +602,7 @@
   var els = {};
   [
     'toolbar', 'sectionSwitch', 'newSectionBtn', 'deleteSectionBtn', 'sectionName',
-    'rosterInput', 'saveRosterBtn', 'rosterCount', 'rosterHubSelect', 'rosterHubLoadBtn',
+    'rosterInput', 'saveRosterBtn', 'rosterCount', 'namesBox', 'rosterHubSelect', 'rosterHubLoadBtn',
     'studentList', 'noStudentsHint',
     'logCard', 'activeStudentName', 'printStudentBtn',
     'entryForm', 'entryDate', 'entryBook', 'entryPages', 'entryMinutes',
@@ -780,35 +783,41 @@
     } catch (e) { return {}; }
   }
   function writeAllSections(map) {
-    try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(map)); } catch (e) { /* storage full/blocked */ }
+    var ok = true;
+    try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(map)); } catch (e) { ok = false; }
+    records.wrote(ok);
+    if (!ok) records.say('Couldn\u2019t save: this browser\u2019s storage is full or blocked.');
+    return ok;
   }
   function listSections() { return Object.keys(readAllSections()); }
   function loadSectionData(name) {
     var all = readAllSections();
     return all[name] || null;
   }
-  function saveCurrentState() {
-    if (!state) return;
+  function saveCurrentState() { return !!state && put(state); }
+  /* `was`: the name the class is stored under until now, when it is being renamed. */
+  function put(s, was) {
     var all = readAllSections();
-    all[state.name] = {
-      roster: state.roster, logs: state.logs, finished: state.finished, genres: state.genres || {},
-      weeklyGoalPages: state.weeklyGoalPages || 0, weeklyGoalMinutes: state.weeklyGoalMinutes || 0,
+    if (was) delete all[was];
+    all[s.name] = {
+      roster: s.roster, logs: s.logs, finished: s.finished, genres: s.genres || {},
+      weeklyGoalPages: s.weeklyGoalPages || 0, weeklyGoalMinutes: s.weeklyGoalMinutes || 0,
       /* Path 3 P4: which saved roster this section follows, and which name each
          stable id had last time. Neither is a thing the teacher typed — they
          are what lets a rename in Class Roster Hub carry a student's reading
          log across instead of orphaning it. */
-      rosterName: state.rosterName, idNames: state.idNames
+      rosterName: s.rosterName, idNames: s.idNames
     };
-    if (state.classGoalPages > 0) all[state.name].classGoalPages = state.classGoalPages;
-    addOptionalFields(all[state.name]);
-    writeAllSections(all);
+    if (s.classGoalPages > 0) all[s.name].classGoalPages = s.classGoalPages;
+    addOptionalFields(all[s.name], s);
+    return writeAllSections(all);
   }
   /* Conference notes and the book challenge are written only once a class uses them, so a class that
      never does is saved with exactly the keys it always had. */
-  function addOptionalFields(rec) {
-    var notes = SsrNotes.clean(state.notes);
+  function addOptionalFields(rec, s) {
+    var notes = SsrNotes.clean(s.notes);
     if (SsrNotes.count(notes)) rec.notes = notes;
-    if (state.bookChallenge > 0) rec.bookChallenge = state.bookChallenge;
+    if (s.bookChallenge > 0) rec.bookChallenge = s.bookChallenge;
   }
   function deleteSectionData(name) {
     var all = readAllSections();
@@ -845,8 +854,10 @@
     state = { name: name, roster: [], logs: {}, finished: {}, genres: {}, weeklyGoalPages: 0, weeklyGoalMinutes: 0, classGoalPages: 0, notes: {}, bookChallenge: 0, rosterName: '', idNames: {} };
     activeStudent = null;
     editingEntryId = null;
+    rosterShown = null;
     setCurrentName(name);
     saveCurrentState();
+    records.opened();
     applyStateToForm();
     refreshSectionSwitch();
     els.toolbar.style.display = '';
@@ -858,10 +869,8 @@
     renderBulkTable();
   }
 
-  function loadSection(name) {
-    var data = loadSectionData(name);
-    if (!data) return;
-    state = {
+  function fromStored(name, data) {
+    return {
       name: name, roster: data.roster || [], logs: data.logs || {}, finished: data.finished || {},
       // Sections saved before this round have no genres map at all; an empty
       // one reads identically to "nothing tagged yet", so nothing migrates.
@@ -872,9 +881,17 @@
       rosterName: typeof data.rosterName === 'string' ? data.rosterName : '',
       idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {}
     };
+  }
+
+  function loadSection(name) {
+    var data = loadSectionData(name);
+    if (!data) return;
+    state = fromStored(name, data);
     activeStudent = (state.roster.indexOf(activeStudent) !== -1) ? activeStudent : null;
     editingEntryId = null;
+    rosterShown = null;
     setCurrentName(name);
+    records.opened();
     applyStateToForm();
     refreshSectionSwitch();
     els.toolbar.style.display = '';
@@ -886,9 +903,28 @@
     renderBulkTable();
   }
 
+  /* The class again as it is stored now (another tab, or an answer about a name). An entry or a note that is half written
+     stays, and so does a day that is being filled in for the whole class, while the students are the same. */
+  function redraw() {
+    var shown = els.logCard.style.display !== 'none' ? els.activeStudentName.textContent : '';
+    if (activeStudent && state.roster.indexOf(activeStudent) === -1) activeStudent = null;
+    applyStateToForm();
+    refreshSectionSwitch();
+    renderStudentList();
+    var half = editingEntryId || editingNoteId || [els.entryBook, els.entryPages, els.entryMinutes, els.entryGenre, els.noteText].some(function (e) { return e.value !== ''; });
+    if (activeStudent && activeStudent === shown && half) drawActiveStudent(); else renderActiveStudent();
+    renderSummaryTable();
+    renderBookDatalist();
+    var rows = Array.prototype.slice.call(els.bulkTableBody.querySelectorAll('tr'));
+    var filled = rows.some(function (tr) { return Array.prototype.some.call(tr.querySelectorAll('input'), function (i) { return i.value !== i.defaultValue; }); });
+    if (!filled || rows.map(function (tr) { return tr.dataset.student; }).join('\n') !== state.roster.join('\n')) renderBulkTable();
+  }
+
   function applyStateToForm() {
     els.sectionName.value = state.name;
-    els.rosterInput.value = state.roster.join('\n');
+    var text = state.roster.join('\n');
+    if (rosterShown === null || els.rosterInput.value === rosterShown) els.rosterInput.value = text;
+    rosterShown = text;
     els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
     els.goalPages.value = state.weeklyGoalPages ? state.weeklyGoalPages : '';
     els.goalMinutes.value = state.weeklyGoalMinutes ? state.weeklyGoalMinutes : '';
@@ -935,17 +971,18 @@
     var oldName = state.name;
     var newName = els.sectionName.value.trim() || oldName;
     if (newName !== oldName) {
-      if (listSections().indexOf(newName) !== -1) {
-        alert('A class named "' + newName + '" already exists. Choose a different name.');
+      var there = NameRecords.sectionNamed(listSections().filter(function (n) { return n !== oldName; }), newName);
+      if (there !== undefined) {
+        alert('A class named "' + there + '" already exists. Choose a different name.');
         els.sectionName.value = oldName;
         return;
       }
-      deleteSectionData(oldName);
+      /* one write: the class is never away, or there twice */
       state.name = newName;
-      saveCurrentState();
+      if (!put(state, oldName)) { state.name = oldName; els.sectionName.value = oldName; return; }
       setCurrentName(newName);
       refreshSectionSwitch();
-    }
+    } else els.sectionName.value = oldName;
   });
 
   els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
@@ -955,8 +992,10 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
-    if (listSections().indexOf(name) !== -1) {
-      loadSection(name);
+    var there = NameRecords.sectionNamed(listSections(), name);
+    if (there !== undefined) {
+      loadSection(there);
+      records.say('There is already a class \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
       return;
     }
     newSection(name);
@@ -966,21 +1005,20 @@
     if (!state) return;
     if (!confirm('Delete "' + state.name + '" completely, including its roster and all logs?')) return;
     var deletedName = state.name;
-    var deletedData = {
-      roster: state.roster, logs: state.logs, finished: state.finished,
-      weeklyGoalPages: state.weeklyGoalPages || 0, weeklyGoalMinutes: state.weeklyGoalMinutes || 0
-    };
-    if (state.classGoalPages > 0) deletedData.classGoalPages = state.classGoalPages;
-    addOptionalFields(deletedData);
+    put(state);
+    var deletedData = loadSectionData(deletedName);      // the whole of it: the genre tags and the roster it follows too
     deleteSectionData(deletedName);
     var remaining = listSections();
     if (remaining.length) loadSection(remaining[0]);
     else newSection('New Class');
+    if (!deletedData) return;
     showUndo('Deleted class "' + deletedName + '".', function () {
-      var all = readAllSections();
-      all[deletedName] = deletedData;
-      writeAllSections(all);
-      loadSection(deletedName);
+      var all = readAllSections(), back = deletedName, i = 1, there;
+      /* a class made since then under that name is not written over, unless there is nothing in it */
+      while ((there = NameRecords.sectionNamed(Object.keys(all), back)) !== undefined && ((all[there].roster || []).length || Object.keys(all[there].logs || {}).length)) back = deletedName + ' (restored' + (i++ > 1 ? ' ' + i : '') + ')';
+      if (there !== undefined) delete all[there];
+      all[back] = deletedData;
+      if (writeAllSections(all)) loadSection(back);
     });
   });
 
@@ -996,82 +1034,50 @@
     });
   }
   els.rosterHubLoadBtn.addEventListener('click', function () {
-    var list = rosterPicker ? rosterPicker.getNames() : [];
-    if (!list.length) return;
-    state.rosterName = rosterPicker.getSelected() || '';
-    /* BEFORE the new names land, not after: Save roster gives every name it
-       does not recognise an empty log, and an empty log at the new name is
-       exactly what stops the old one moving into it. */
-    var moved = followRenames(list);
-    els.rosterInput.value = list.join('\n');
-    els.saveRosterBtn.click();
-    if (moved) {
-      els.rosterCount.textContent += ' — ' + moved + ' renamed in Class Roster Hub, logs moved';
+    var name = rosterPicker ? rosterPicker.getSelected() : null;
+    if (state && name) records.load(name);
+  });
+
+  /* ── Whose records are whose (AI-504) ─────────────────────────────────────
+     Every log entry, finished book and conference note is
+     kept under the student's NAME. Nothing moves to another name, and nothing
+     goes, but by the teacher's answer: the rule, the one question, the list of
+     names that are not on the roster and two tabs of one class are
+     _shared/name-records.js's. Opening the page writes nothing. */
+  var rosterShown = '';      // the roster box as the page last filled it: typing that is not saved yet stays
+  function tidy(list) {
+    var seen = {};
+    return list.filter(function (n) { var k = '=' + n.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
+  }
+  var records = NameRecords.keeper({
+    kind: 'reading', key: SECTIONS_KEY, box: els.namesBox, tidy: tidy,
+    raw: function () { return localStorage.getItem(SECTIONS_KEY); },
+    section: function (raw) {
+      try { var all = JSON.parse(raw); return (state && all && Object.prototype.hasOwnProperty.call(all, state.name) && all[state.name]) || null; } catch (e) { return null; }
+    },
+    get: function () { return state; },
+    put: put,
+    names: function (s) { return s.roster; },
+    setNames: function (s, list) {
+      s.roster = list.slice();
+      list.forEach(function (n) { if (!s.logs[n]) s.logs[n] = []; });
+    },
+    replace: function (s) { state = fromStored(state.name, s); },
+    adopt: function (s, moves) {
+      state = s; rosterShown = null;
+      moves.forEach(function (m) { if (activeStudent === m[0]) activeStudent = m[1] || null; });
+      if (moves.length) hideUndo();      // it would put an entry back under the old name
+    },
+    redraw: redraw,
+    gone: function () {
+      var was = state.name, names = listSections(), current = getCurrentName();
+      if (names.length) loadSection(names.indexOf(current) !== -1 ? current : names[0]); else newSection('New Class');
+      records.say('\u201c' + was + '\u201d was renamed or deleted in another tab. This is \u201c' + state.name + '\u201d.');
     }
   });
 
-  /* ── Following a rename (Path 3 P4) ──────────────────────────────────────
-     Every log entry, finished book and roster slot here is keyed by the
-     student's NAME, so editing a roster name in Class Roster Hub used to
-     orphan a term's reading: the student comes back with nothing logged and
-     their history belongs to a name nobody has. _shared/roster.js's
-     trackRenames() does the id bookkeeping — which stable id had which name
-     last time, and which of those changes is really a rename rather than two
-     students; what a rename means to THIS tool's records is below.
-     Best-effort: no Class Roster Hub, no ids, nothing moves. */
-  function followRenames(names) {
-    if (!state) return 0;
-    var tracked = Roster.trackRenames(state.rosterName, names || state.roster, state.idNames);
-    state.idNames = tracked.idNames;
-    var moved = 0;
-    tracked.renames.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
-    /* Saved even when nothing moved, and that is not belt-and-braces: the map
-       IS the record of what each id was called last time, so a boot that seeds
-       it and does not write it leaves the next rename invisible. */
-    saveCurrentState();
-    return moved;
-  }
-
-  /** Moves one student's roster slot, log entries and finished-book list from
-      `from` to `to`. Refuses when `to` already has records of its own — a
-      rename onto a name already in use — because merging two students' reading
-      logs is not something to do without being asked. `genres` is keyed by BOOK
-      title, not by student, so it is deliberately left alone. */
-  function renameStudentData(from, to) {
-    if (!state.notes) state.notes = {};
-    if ((state.logs[to] && state.logs[to].length) || (state.finished[to] && state.finished[to].length) ||
-        (state.notes[to] && state.notes[to].length)) return false;
-    var moved = false;
-    var i = state.roster.indexOf(from);
-    if (i !== -1 && state.roster.indexOf(to) === -1) { state.roster[i] = to; moved = true; }
-    ['logs', 'finished', 'notes'].forEach(function (bag) {
-      if (state[bag][from] === undefined) return;
-      state[bag][to] = state[bag][from];
-      delete state[bag][from];
-      moved = true;
-    });
-    if (activeStudent === from) activeStudent = to;
-    return moved;
-  }
-
   els.saveRosterBtn.addEventListener('click', function () {
-    if (!state) return;
-    var names = parseRoster(els.rosterInput.value);
-    // De-dupe while preserving order.
-    var seen = {}, deduped = [];
-    names.forEach(function (n) {
-      var key = n.toLowerCase();
-      if (!seen[key]) { seen[key] = true; deduped.push(n); }
-    });
-    state.roster = deduped;
-    deduped.forEach(function (n) { if (!state.logs[n]) state.logs[n] = []; });
-    saveCurrentState();
-    els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
-    if (activeStudent && state.roster.indexOf(activeStudent) === -1) activeStudent = null;
-    renderStudentList();
-    renderActiveStudent();
-    renderSummaryTable();
-    renderBulkTable();
+    if (state) records.typed(state.roster.slice(), tidy(parseRoster(els.rosterInput.value)));
   });
 
   /* ---------- student list ---------- */
@@ -1307,12 +1313,15 @@
     els.noStudentCard.style.display = 'none';
     els.activeStudentName.textContent = activeStudent;
     resetForm();
+    resetNoteForm();
+    drawActiveStudent();
+  }
+  function drawActiveStudent() {
     renderBookProgress();
     renderStudentGenreChips(); // switching students changes whose diet is on screen
     renderLogTable();
     renderReadingRate();
     renderChallengePanel();
-    resetNoteForm();
     renderNotes();
   }
 
@@ -1375,7 +1384,8 @@
     if (!state.notes) state.notes = {};
     var list = state.notes[activeStudent] || (state.notes[activeStudent] = []);
     if (editingNoteId) {
-      list.forEach(function (n) { if (n.id === editingNoteId) { n.text = text; n.date = date; } });
+      var old = list.filter(function (n) { return n.id === editingNoteId; })[0];
+      if (old) { old.text = text; old.date = date; } else list.push({ id: makeId(), date: date, text: text });      // deleted in another tab meanwhile
     } else {
       list.push({ id: makeId(), date: date, text: text });
     }
@@ -1547,6 +1557,7 @@
     if (editingEntryId) {
       var e = entries.find(function (x) { return x.id === editingEntryId; });
       if (e) { e.date = date; e.book = book; e.pagesTo = pagesTo; e.minutes = minutes; }
+      else entries.push({ id: makeId(), date: date, book: book, pagesTo: pagesTo, minutes: minutes });      // deleted in another tab meanwhile
     } else {
       entries.push({ id: makeId(), date: date, book: book, pagesTo: pagesTo, minutes: minutes });
     }
@@ -2298,10 +2309,6 @@
   }
   resetForm();
   populateRosterHubSelect();
-  /* Seeds state.idNames on first sight of each student, which is what makes the
-     NEXT rename visible. It moves nothing today: this tool's names only change
-     when a roster is re-loaded, and that path follows the rename itself. */
-  followRenames();
   renderGenreUI();
   refreshReportCard();
   // A title added in 027 or 049 (another tab included) joins the suggestions.

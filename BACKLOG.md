@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 2 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `name-records.js` 4 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `student-snapshot.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -8527,9 +8527,9 @@ ranked against anything else. Moving them up is a re-rank, which is his call.
   on a screen is refused. Sandboxed (scripts, same-origin, modals, downloads: no top navigation, popups or forms), a
   frame that leaves its page is sent back, and offline with the tool not cached it shows a note. A frame is sized like
   any widget. **Which tools behave in a frame:** no tool page sets a CSP or frame rule or looks at its parent
-  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55 and since AI-481 (v1050) 61:
+  (`smoke-frame.mjs` holds that). Since G11 (v664, AI-136) the list had 17 rows and since AI-331 (v871, WF04/WE21/WH24) it has 55 and since AI-481 (v1050) 61 and since AI-486 (v1052) 66 and since AI-502 (v1097) 68 (163 and 164 added):
   every precached projector tool from 092 to 149 and 155 to 160 except 108, 109, 116, 117, 119, 123, 124, 134 (not projector tools, or open-once
-  heavy pages), 097-105 included (150, 151 and 152 are projector tools still waiting for their rows; 153 and 154 are teacher record-keeping pages with student names and no class display); and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
+  heavy pages), 097-105 included (150, 151 and 152 since AI-486, 161 and 162 since AI-486, 163 and 164 since AI-502; 153 and 154 are teacher record-keeping pages with student names and no class display); and `smoke-frame.mjs` loops over every row: file there, precached and not open-once, loads in the frame with
   no console error, one click changes it, axe clean inside the frame, a reload keeps it. A new projector tool adds its
   own row and a line in that suite's `CLICK`; tools not on the list are untested in a frame. Keys
   pressed with focus inside a frame belong to the tool (Esc and a clicker do not reach the board until focus is back on it).
@@ -8984,6 +8984,83 @@ Cross-tool observations, extraction candidates and small defects, gathered by th
 sessions that hit them. Not a queue in themselves — but if one lands naturally inside a
 tool you are already working on, take it. The ranked rows above point here.
 
+#### American spelling (AI-502, v1097): the guard and the count of what is left
+
+The site is written in American English. `Tools/board-check/test/american-spelling.test.mjs` (`test:american-spelling`, no browser) scans the built strings of the pages named in its `PAGES`
+(now 114, 128 and 140; add a page's file name to guard it): the visible text of the HTML and every string literal in the page's own and local scripts, never code names, ids, classes, `data-*`,
+CSS, hrefs, comments or keys; an old link or stored value keeps its spelling (its `KEEP` list holds 114's `'travelling'` scene value, listed by file and exact string). `--count` prints the table below.
+Repaired here: 128 (meters, kilometers, centered, off-center: the readout, a hint, the walk sheet's number line and its axis label) and 140 (Distance traveled, an axes description).
+**Not repaired: the visible British spellings in all the other tools** (tool number: word count; counted from strings in each page and its own scripts, so a few may be a code string that never shows; the guarded pages left out, 102 counted):
+
+- 004: colour 1
+- 005: neighbours 2, neighbour 1
+- 007: colours 2
+- 008: colour 2, behaviour 1, summarise 1
+- 009: behaviour 2, behaviours 1, cancelled 1
+- 011: grey 2, cancelled 2
+- 012: labelled 2, centimetres 1
+- 015: neighbours 2, neighbour 1
+- 018: defence 1
+- 019: maths 2, defence 1
+- 020: defence 1, favour 1
+- 023: favourites 5, favourite 2
+- 026: colour 5, grey 1
+- 030: defence 1
+- 032: coloured 1
+- 035: kerb 1, cancelled 1
+- 040: colour 8, utilise 3, defence 1
+- 042: colour 2, colours 1
+- 044: cancellation 1
+- 045: greyed 1
+- 046: colour 4, labelled 2, coloured 1
+- 052: neighbours 1
+- 056: travelling 2, travellers 2, defence 1, neighbours 1, realising 1, travelled 1
+- 060: cancelled 1
+- 063: burnt 1, greyed 1
+- 064: colour 2, colours 1, endeavour 1
+- 065: labelled 1
+- 068: summarise 1
+- 071: kerb 1, colourful 1, grey 1, utilise 1
+- 072: labelled 6
+- 073: centre 1
+- 079: colour 1
+- 081: travellers 1
+- 086: plough 1
+- 087: colour 6
+- 088: practise 1, capitalises 1, capitalise 1, practised 1
+- 090: greyed 1
+- 103: colour 5
+- 104: fibre 1
+- 106: labelled 1
+- 110: labelled 1
+- 111: colour 1, modelling 1
+- 112: modelling 2, labelled 1
+- 115: grey 1, colour 1
+- 116: neighbouring 1
+- 118: defence 1
+- 121: colour 9, colours 5
+- 122: labelled 2, grey 1
+- 123: colour 1
+- 126: aluminium 7
+- 129: millimetres 1
+- 132: labelled 1
+- 135: neighbours 1
+- 138: centre 3, colour 1
+- 139: vapour 9
+- 141: colour 1
+- 142: metre 1
+- 146: colour 15, colours 1, centre 1
+- 147: colour 5, centimetre 2, millimetre 1
+- 148: colour 4, colours 3, centre 3
+- 149: cancelled 3, neighbouring 2
+- 150: centimetre 1
+- 151: travelling 2, neighbours 1
+- 156: centre 2
+- 157: labelled 3, colour 1, colours 1
+
+- shared scripts: a11y.js colour 6; a11y.js colours 3; handoffs.js labelled 1; safety-symbols.js labelling 1; tool-registry.js colours 1 (the shared scripts' own strings, counted once, not per tool)
+- 66 tool pages, 226 visible British spellings (the guarded pages excluded)
+
 #### Parked — needs a person at a real deployment or a real device
 
 **Not ranked, and deliberately not in the table**, because no session can do it and a row a
@@ -9238,6 +9315,7 @@ existing sections from 107 on keep the order they were first written, and each n
 
 #### Major Features
 
+- **Fixed (AI-504, v1099):** records no longer move to another child, and sections and tabs no longer overwrite each other: see 008's section, with the limits.
 - **Done (AI-18, v315, Path 9 P3) — Correlate with the schedule.** Each trip shows the period it fell
   in (a Period column in the log, history and range report, and a "By period" table in the report and its
   workbook), read from 032 School Calendar's bell schedules through `_shared/school-day.js` at display time
@@ -9282,6 +9360,7 @@ room and what was happening in class at the time.
 
 #### Major Features
 
+- Open (AI-504): the pair history, absence marks and the keep-apart list still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
 - **Roles built in** (P7). **Done in this tool's own code (v277, AI-31-002).** Section 6 on the page takes a
   list of roles, one per line (twelve at most); every Make Groups and Reshuffle then gives each group its
   roles so that nobody holds a role again before the others in their group have had a turn (the cheapest
@@ -9595,6 +9674,8 @@ five tools.
 
 #### Major Features
 
+- Open (AI-504): the hint under "Other tools holding these students" says that a rename is followed by 008, 001, 033 and 013 "the next time" they open. They ask now, when the roster is loaded there
+  (`RENAME_FOLLOWERS`, `smoke-rename-hint.mjs`). Not changed because AI-503 had 006 on its branch.
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
   when the text list is saved (the token match runs before the exact names of the others are taken).
@@ -9737,6 +9818,10 @@ hold that responsibility.
 
 #### Major Features
 
+- **Fixed (AI-504, v1099): 008, 001, 033 and 013 moved a child's records to another child.** One rule and one question for the four (`_shared/name-records.js`); a section
+  name that exists is opened, never written over; a day filed in the evening has the local date; two tabs of one section, and 005 or 010 writing it, no longer overwrite each other.
+- **Open (AI-504), 008, 001, 033 and 013, the limits of keeping records under a name:** two students of one name on one list share one set of records; the four tools have no ids of their own for a record.
+  A row typed over in 006 and typed back to the very same name between two loads cannot be told. A move that was answered with a tick has no Undo; "Same student as..." puts two sets together for good.
 - **Done (2026-10-07, v282) — Team / house points.** A Teams / houses card: two to eight
   teams per section (a name each, an optional colour that is never the only cue), students
   put on a team by hand or by an even deal that is the same for the same seed
@@ -10034,6 +10119,8 @@ lesson is about — with an answer key, true to scale, on one sheet.
 
 #### Quick Wins
 
+- **Fixed (AI-504, v1099):** records no longer move to another child, and sections and tabs no longer overwrite each other: see 008's section, with the limits.
+- Open (AI-504): the code on a printed form holds the class and the student's name. A form printed for a student who left is recorded for a new student of the very same name. An id in the code would settle it.
 - **Digital acknowledgement option.** A student signing on screen isn't legally
   equivalent to a parent signature, but for classroom-rules acknowledgements
   it's often enough and saves a paper cycle.
@@ -10785,6 +10872,7 @@ because the gym wifi does not work.
 
 #### Quick Wins
 
+- Open (AI-504): the role history, absence marks and the keep-apart list still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
 - **Done (v514) —** **Lock a group or a role and reshuffle the rest.** A *Keep this group* box on each
   group card holds its students, roles, station and checkout row at the same number while Shuffle
   regroups everyone else; a *Keep role* box on a student holds that role in whatever group they land
@@ -11125,6 +11213,7 @@ as the student improves.
 
 #### Major Features
 
+- Open (AI-504): the role history, circles and past meetings still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
 - **Done (v541) — Discussion assessment.** In Meeting History each meeting has a *Discussion assessment* table:
   a box per student for Participated, Prepared and Advanced the conversation, tapped round blank, yes, some,
   not yet; the row shows its points over the boxes marked. A *Discussion Record* card adds the meetings up per
@@ -11575,6 +11664,7 @@ it is read by twenty.
 
 #### Quick Wins
 
+- **Fixed (AI-504, v1099):** records no longer move to another child, and sections and tabs no longer overwrite each other: see 008's section, with the limits.
 - **Timer for the SSR period itself** (P7 — the timer already exists).
 
 #### Major Features
@@ -12348,6 +12438,7 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
+- Open (AI-504): "Fill from a threshold" also offers names that are not on the section's list any more (008's archived days, 033's logs), as before. 008 and 033 say "not on the roster" beside them; here nothing does.
 - **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
   files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
   "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a
@@ -15190,7 +15281,8 @@ list G28, v673): see HISTORY.*
 - **Built — wishlist WS17 part 1 (AI-496, v1078): a Scene choice with Traveling (unchanged), Two pulses and Wall (a pulse on a string fixed at both ends, and harmonics 1 to 4 as standing waves). See HISTORY. `npm run test:we-scenes`.**
 - **Sim kit (shared, found by AI-496's check, not changed there):** after a keyboard Reveal, focus falls to the body instead of the answer or the next control; worth a look in `SimKit.predict` (every sim with a Predict panel).
 - **Built — wishlist WS17 part 2 (AI-498, v1091): a fourth scene, Two sources seen from above, fix pass 1 in v1091 (a canvas of 300 x 200 cells, solid lines where the ripples add and dashed lines where they cancel, a marked point P with its distances, the difference in wavelengths and a word, three predict questions, five presets, a sheet with its answer key). See HISTORY. `npm run test:we-sources`.**
-- Wishlist WS17, part 3 (not built): an electromagnetic-spectrum strip (`we-spectrum.js`; says sound is not on it). Its control is not on the page. Part 2 (Two sources) is built, below.
+- **Sim kit (shared, found by AI-500's check, not changed there):** on the phone, Play in a scene where nothing moves (114's Light and its relatives) answers "The run is at its end: Reset or pick a setup.", which is false: `remoteSpec`'s `play` command (`_shared/sim-kit.js`, in `onCommand`) refuses with that sentence whenever the loop did not start. A page cannot reword it (an `extra` command of the same id would list Play twice, and `says` is private to the spec). Needs a small option in `SimKit.remote` (for example `stillWhen: function () { return 'Nothing moves in this scene.'; }`), then 114 passes it. Until then the board says the right words ("Nothing moves in this scene. Move the marker along the strip."), only the phone's line is wrong.
+- **Built — wishlist WS17 part 3 (AI-500, v1095): a fifth scene, Light and its relatives, the electromagnetic spectrum (one strip of seven bands on a scale of powers of ten, visible light enlarged with its colors, a marker with the band, wavelength, frequency and a use, three predict questions, four presets, a sheet with its answer key; `we-spectrum.js`; says sound is not on it). 114 is now open-once in `sw.js` (over 200,000 bytes). Fix pass 1 (v1095): the sheet's prefixes and powers of ten, labels, gradient, 700 nm, preset values; see HISTORY. `npm run test:we-spectrum`.** WS17 is finished.
 - **Built — the Data button (wishlist WS01 part b, AI-377, v917).** One dot's displacement against time (a scatter; the column is named for the marked dot), through `SimKit.mountData`. `npm run test:we-data-smoke`.
 
 
@@ -15277,7 +15369,7 @@ v722): see HISTORY.*
 
 *`Tools/161-text-dependent-questions.html`, support in `Tools/text-dependent-questions/` (`tdq-stems.js`, `tdq-core.js`). Wishlist WE02, parts A and B built (AI-482, v1052). See HISTORY.*
 
-- **Not built, listed for the next G11 batch:** 087's `FRAME_TOOLS` row for 161's board view (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Built — 087's `FRAME_TOOLS` row** (AI-486, v1052; found in AI-502 already there, with its `CLICK` line).
 - **Open-response marker in the bank:** a flag on a bank question so that 019 and 040 leave such questions out (161's questions carry a plain note as their answer, so 019 would check typed answers against it and 040 would put the same note on the back of every card).
 - **Waits for WE13 part C:** the class text (`gvb-class-text`) does not yet prefill the title here.
 - **Not verified:** a real printer; the page counts are Chromium's PDF.
@@ -15307,14 +15399,20 @@ v722): see HISTORY.*
 
 - **Built — the four warm-ups on one screen** from 055, 132, 133 and 135's built-in banks (a sentence to edit, a mentor sentence, a sentence to name the device of, a sentence with a marked word), each with its own Reveal, 2x2 or One at a time, the week print with its key. The same day gives the same four (`ewd_day_v1`, the last 14 days, over a seeded draw); each tool's seen record is the one no-repeat list.
 - **Not built, by the spec:** the teacher's own sentences (only each tool's built-in rows are drawn; a sentence hidden in a tool stays hidden); a phone remote (WE16 has `projector-remote.js`, nothing here asks for it yet).
-- **Next G11 batch (WF04's rerun):** 087's `FRAME_TOOLS` row for 162 and a `CLICK` line in `smoke-frame.mjs`; the home page's `teach-reading` task (AI-331) does not name 162 yet. Not done here: `FRAME_TOOLS` is G11's only.
+- **Built — 087's `FRAME_TOOLS` row and its `CLICK` line** (AI-486, v1052) **and the home page's `teach-reading` task** (AI-502, v1097: the task holds four to six tools, so the organizer maker, which is in the list and nowhere else in the task, made room).
 - **Not verified:** a real projector, a real printer, a screen reader (the announcement is pinned as text), `test:brand` and `test:theme` (no per-page filter, and the full runs are not allowed in a parallel batch).
+
+### 163 — Redistricting Grid
+
+*`Tools/163-redistricting-grid.html`, support in `Tools/redistricting-grid/`. Wishlist WH18 built (AI-489, v1065). See HISTORY.*
+
+- **Built — 087's `FRAME_TOOLS` row** (AI-502, v1097): its own Fullscreen button fills the screen from inside the frame; the plans it saves hold no student names.
 
 ### 164 — Trade & Opportunity Cost (PPF)
 
 *`Tools/164-trade-ppf.html`, support in `Tools/trade-ppf/` (`ppf-model.js`, `ppf-presets.js`, `ppf-sheet.js`). Wishlist WH19 built (AI-490, v1072). See HISTORY.*
 
-- **Next G11 batch:** 087's `FRAME_TOOLS` row for 164's board (`Tools/class-screen/cs-core.js`; the G11 batch owns that file).
+- **Built — 087's `FRAME_TOOLS` row** (AI-502, v1097): Present fills the screen from inside the frame (`allow="fullscreen"`); the worksheet key stays under a closed `<details>` the frame never opens.
 - **Not built, by the spec:** a curved (increasing-cost) frontier, and any view on trade policy.
 - **Small, from the last check (12-25):** with equal costs a good's name with ". " in it ("No. 1 cloth") cuts the Gains caption (`split('. ')` in `stepText`); typed goods read "6 fewer cloth" (no way to know a word that has no plural); the Specialize caption's "making less of one good" could add "than with no trade" if there is room.
 - **Open:** a country far larger than the other fully specializes in the model (the world can end with much less of one good, and the page says so); a "keep making both goods" option would be a design of its own.
@@ -15353,12 +15451,11 @@ v722): see HISTORY.*
 - **Fixed, 123 and 124 (AI-499, v1094; found by AI-497):** "Update from roster" (123) and "Use this roster" / "Use these names" (124) deleted
   the marks of every name no longer on the list without a word, and gave them to whoever's name was typed over the row in 006. They
   now ask (`missing-work-tracker/leave-ask.js`); keeping the marks with the name they were made for is the default.
-- Open: two tabs of 123 overwrite each other's marks outside that question (the last one to tap wins).
-- Open, 123 and 124 (AI-499's second check): "keep apart" pressed in a hurry on a spelling fix (Jon to John) has no easy way back: the next
-  update does not ask again, and renaming the row back to Jon does not rejoin the two. The marks are whole, under Jon. Wanted: a "Same
-  student as ..." button on the row of a kept student. And 123's "All present" could name the one it left unmarked because
-  006 has that row as absent today (another child typed over it).
-- Open: 010's "with 2+ missing" (`_shared/student-snapshot.js`, `attention`) counts a student who was kept in 124 but is not on the roster.
+- Open, 068 (AI-501's last check; as before it): an Edit left open replaces, without a word, the text and follow-up that another tab saved in the
+  same contact meanwhile. Wanted: "This contact was changed in another tab", both texts, and the teacher chooses. And in 123 and 124
+  "Not kept, because ..." is a small gray line that is easy to miss.
+- **Built (AI-501, v1096):** "Same student as..." with Undo on that row in 123 and 124, the same in 068, and two tabs of 123, 124 or 068 that
+  no longer overwrite each other. Open: 010's "Needs attention" panel is not drawn again when only the roster changes (a reload does it).
 
 
 ### 124 — Missing-Work Tracker

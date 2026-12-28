@@ -39,6 +39,8 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/state-link.js"></script>
 <script src="../_shared/share.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
+<script src="../_shared/name-records.js"></script>
 <script src="behavior-points-tracker/teams.js"></script>
 <script src="behavior-points-tracker/term.js"></script>
 <script src="behavior-points-tracker/store.js"></script>
@@ -387,6 +389,7 @@
         <label for="namesInput">One name per line</label>
         <textarea id="namesInput" placeholder="Aiden Smith&#10;Brooklyn Jones&#10;Charlie Patel&#10;..." spellcheck="false"></textarea>
         <div class="hint" id="nameCount">0 names</div>
+        <div id="namesBox"></div>
       </div>
 
       <div class="card">
@@ -596,7 +599,7 @@
 
   var els = {};
   ['toolbar', 'setSwitch', 'newSetBtn', 'deleteSetBtn', 'setName',
-   'rosterSelect', 'loadRosterBtn', 'namesInput', 'nameCount',
+   'rosterSelect', 'loadRosterBtn', 'namesInput', 'nameCount', 'namesBox',
    'tagsEditor', 'addTagBtn', 'archiveBtn', 'exportHistoryBtn', 'historyWrap', 'cumulativeWrap',
    'tagChips', 'sortMode', 'printBtn', 'studentGrid', 'activityFeed',
    'printArea', 'printTitle', 'printSub', 'printBody', 'msg',
@@ -658,15 +661,17 @@
     } catch (e) { return { current: null, sets: {} }; }
   }
   function saveStore(store) {
+    var ok = true;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
-    catch (e) { /* private browsing / storage full — silently skip */ }
+    catch (e) { ok = false; showMsg('Couldn\u2019t save: this browser\u2019s storage is full or blocked.', 'error'); }
+    return records.wrote(ok);
   }
-  function save() {
-    if (!state) return;
+  function save() { return !!state && put(state); }
+  function put(s) {
     var store = loadStore();
-    store.sets[state.name] = state;
-    store.current = state.name;
-    saveStore(store);
+    store.sets[s.name] = s;
+    store.current = s.name;
+    return saveStore(store);
   }
   function listNames() {
     var store = loadStore();
@@ -729,10 +734,11 @@
 
   function newSet(name) {
     state = normalizeState({ name: name, namesText: '' });
+    save();
+    records.opened();
     applyStateToForm();
     refreshSwitcher();
     els.toolbar.style.display = '';
-    save();
   }
 
   function loadSetByName(name) {
@@ -740,19 +746,25 @@
     var loaded = store.sets[name];
     if (!loaded) return;
     state = normalizeState(loaded);
+    records.opened();
     applyStateToForm();
     refreshSwitcher();
   }
 
   function applyStateToForm() {
     lastLead = undefined;
+    picked = {};
+    redraw();
+  }
+  /* The whole page again for the section it shows; the ticks and the team board's leader stay. */
+  function redraw() {
     els.setName.value = state.name;
-    els.namesInput.value = state.namesText;
+    if (els.namesInput.value !== state.namesText) els.namesInput.value = state.namesText;
+    listBefore = parseNames();
     els.sortMode.value = state.sortMode;
     els.displayMode.value = state.displayMode;
     els.noteMode.checked = !!state.noteMode;
     els.layoutMode.value = state.boardLayout;
-    picked = {};
     updateNameCount();
     renderTagsEditor();
     renderChips();
@@ -816,62 +828,32 @@
     return same ? { big: name, sub: '' } : { big: d.preferred, sub: name };
   }
 
-  /**
-   * Follows any student whose roster name changed since this section last saw
-   * them, moving every per-student record from the old name to the new one.
-   * Returns the number of students moved.
-   *
-   * Only ever moves data the *old* name owned and the new name does not: if
-   * both names somehow carry points (a rename onto a name already in use), the
-   * two are left alone rather than merged, because merging two students'
-   * behaviour records is not something to do without being asked.
-   */
-  function followRenames() {
-    if (!state) return 0;
-    /* The id bookkeeping — which stable id had which name last time, and which
-       of those changes is really a rename — is _shared/roster.js's now (Path 3
-       P4). This tool keeps the half only it can do: what a rename means to a
-       student's points, goals, log and archived days. The other seven
-       history-keeping tools adopt the same helper and each answer that half
-       their own way. */
-    var tracked = Roster.trackRenames(state.rosterName, parseNames(), state.idNames);
-    state.idNames = tracked.idNames;
-    var moved = 0;
-    tracked.renames.forEach(function (r) {
-      if (renameStudentData(r.from, r.to)) moved++;
-    });
-    return moved;
-  }
-
-  /** Moves one student's points, counts, goal, today's log and every archived
-      day from `from` to `to`. No-op (returns false) if there is nothing to
-      move, or if `to` already has data of its own. */
-  function renameStudentData(from, to) {
-    /* So do their spends and a note-home mark. */
-    BPStore.rename(state, from, to);
-    /* A student's team follows the rename too, whether or not they have points. */
-    if (state.teamOf && state.teamOf[from] !== undefined && state.teamOf[to] === undefined) {
-      state.teamOf[to] = state.teamOf[from];
-      delete state.teamOf[from];
+  /* ── Whose records are whose (AI-504) ─────────────────────────────────────
+     Points, counts, goals, team, purchases, today's log and every archived day
+     are kept under the student's NAME. Nothing moves to another name, and
+     nothing goes, but by the teacher's answer: the rule, the one question, the
+     list of names that are not on the roster and two tabs of one section are
+     _shared/name-records.js's. Opening the page writes nothing. */
+  var records = NameRecords.keeper({
+    kind: 'points', key: STORAGE_KEY, box: els.namesBox,
+    raw: function () { return localStorage.getItem(STORAGE_KEY); },
+    section: function (raw) {
+      try { var s = JSON.parse(raw); return (state && s && s.sets && s.sets[state.name]) || null; } catch (e) { return null; }
+    },
+    get: function () { return state; },
+    put: put,
+    names: function () { return parseNames(); },
+    setNames: function (s, list) { s.namesText = list.join('\n'); },
+    replace: function (s) { state = normalizeState(s); },
+    adopt: function (s, moves) { state = s; if (moves.length) picked = {}; closeSpend(); },
+    redraw: redraw,
+    gone: function () {
+      var was = state.name, store = loadStore(), left = Object.keys(store.sets);
+      closeSpend();
+      if (left.length) loadSetByName(store.sets[store.current] ? store.current : left[0]); else newSet('New Section');
+      records.say('\u201c' + was + '\u201d was renamed or deleted in another tab. This is \u201c' + state.name + '\u201d.');
     }
-    var hasOld = state.points[from] !== undefined || state.goals[from] !== undefined ||
-      state.posCount[from] !== undefined || state.negCount[from] !== undefined ||
-      state.log.some(function (ev) { return ev.name === from; }) ||
-      state.history.some(function (h) { return h.rows.some(function (r) { return r.name === from; }); });
-    if (!hasOld) return false;
-    if (state.points[to] !== undefined || state.goals[to] !== undefined) return false;
-
-    ['points', 'posCount', 'negCount', 'goals'].forEach(function (bag) {
-      if (state[bag][from] === undefined) return;
-      state[bag][to] = state[bag][from];
-      delete state[bag][from];
-    });
-    state.log.forEach(function (ev) { if (ev.name === from) ev.name = to; });
-    state.history.forEach(function (h) {
-      h.rows.forEach(function (r) { if (r.name === from) r.name = to; });
-    });
-    return true;
-  }
+  });
 
   /* ── Seating-chart board layout ────────────────────────────────────────────
      Read-only. Like the shared student record above, this reads another
@@ -975,6 +957,14 @@
     els.nameCount.textContent = n + ' name' + (n === 1 ? '' : 's');
   }
 
+  /* The list as it was when it was last a whole one: before this typing began. */
+  var listBefore = [];
+  els.namesInput.addEventListener('change', function () {
+    var was = listBefore.slice(), now = parseNames();
+    listBefore = now;
+    clearTimeout(longPressTimer);
+    if (was.join('\n') !== now.join('\n')) records.typed(was, now, function () { state.namesText = was.join('\n'); save(); redraw(); });
+  });
   els.namesInput.addEventListener('input', function () {
     state.namesText = els.namesInput.value;
     updateNameCount();
@@ -996,24 +986,9 @@
   }
   els.loadRosterBtn.addEventListener('click', function () {
     var name = rosterPicker ? rosterPicker.getSelected() : null;
-    var list = rosterPicker ? rosterPicker.getNames() : [];
-    if (!name || !list.length) return;
-    els.namesInput.value = list.join('\n');
-    state.namesText = els.namesInput.value;
-    /* Remember which saved roster this section is following, so the shared
-       record is read from the right class — two periods can both have a Sam
-       who goes by different things. */
-    state.rosterName = name;
+    if (!name) return;
     refreshSharedRecord();
-    var moved = followRenames();
-    updateNameCount();
-    renderBoard();
-    refreshDependentViews();
-    save();
-    if (moved) {
-      showMsg(moved + ' student' + (moved === 1 ? '' : 's') +
-        ' renamed in Class Roster Hub — their points and history came with them.', 'info');
-    }
+    records.load(name);
   });
 
   // ── Behavior tags editor ─────────────────────────────────────────────────
@@ -1413,7 +1388,7 @@
         : '';
       var noteHtml = ev.note ? '<span class="note-pill" title="' + escapeAttr(ev.note) + '">' + escapeHtml(ev.note.length > 40 ? ev.note.slice(0, 40) + '\u2026' : ev.note) + '</span>' : '';
       return '<div class="activity-item">' +
-        '<span><span class="a-who">' + escapeHtml(ev.name) + '</span> <span class="a-what">&mdash; ' + escapeHtml(ev.tagLabel) + '</span>' + noteHtml + '</span>' +
+        '<span><span class="a-who">' + escapeHtml(ev.name) + records.tag(ev.name) + '</span> <span class="a-what">&mdash; ' + escapeHtml(ev.tagLabel) + '</span>' + noteHtml + '</span>' +
         '<span><span class="a-delta ' + sign + '">' + (ev.delta > 0 ? '+' : '') + ev.delta + '</span> <span class="a-time">' + escapeHtml(ev.ts) + '</span>' + undoBtn + '</span>' +
         '</div>';
     }).join('');
@@ -1463,10 +1438,17 @@
       if (!ev.note) return;
       (notesByName[ev.name] = notesByName[ev.name] || []).push({ label: ev.tagLabel, delta: ev.delta, note: ev.note });
     });
-    var todayIso = new Date().toISOString().slice(0, 10);
+    /* A student who left the list today keeps today's points: in the day like the others. */
+    var on = {};
+    names.forEach(function (n) { on['=' + n] = true; });
+    Object.keys(state.points).concat(Object.keys(state.posCount), Object.keys(state.negCount), state.log.map(function (ev) { return ev.name; })).forEach(function (n) {
+      if (on['=' + n]) return;
+      on['=' + n] = true;
+      if (state.points[n] || state.posCount[n] || state.negCount[n] || state.log.some(function (ev) { return ev.name === n; })) names.push(n);
+    });
     state.history.unshift({
       date: new Date().toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
-      iso: todayIso,
+      iso: todayLocalIso(),
       rows: names.map(function (n) {
         return {
           name: n, points: state.points[n] || 0, pos: state.posCount[n] || 0, neg: state.negCount[n] || 0,
@@ -1561,7 +1543,7 @@
       var rec = goalRecord(n);
       var today = state.points[n] || 0;
       var onTrack = today >= rec.goal;
-      return '<div class="trend-row"><span class="t-name">' + escapeHtml(n) + '</span>' +
+      return '<div class="trend-row"><span class="t-name">' + escapeHtml(n) + records.tag(n) + '</span>' +
         '<span class="t-goal">target ' + (rec.goal > 0 ? '+' : '') + rec.goal + '</span>' +
         '<span class="t-total" style="color:' + (onTrack ? 'var(--good)' : 'var(--err)') + ';">' + (today > 0 ? '+' : '') + today + '</span>' +
         '<span class="t-goal">' + rec.met + ' of ' + rec.days + ' days</span>' +
@@ -1723,6 +1705,11 @@
       from: els.termFrom.value, to: els.termTo.value, by: els.termBy.value
     });
   }
+  /* Is this line of the term view somebody who is not on the list of the section any more? */
+  function termOff(lists, s) {
+    if (!lists[s.section]) lists[s.section] = String((termSets()[s.section] || {}).namesText || '').split('\n').map(function (l) { return l.trim(); });
+    return lists[s.section].indexOf(s.name) === -1;
+  }
   function signed(n) { return (n > 0 ? '+' : '') + n; }
   function renderTerm() {
     if (!els.termWrap || !state) return;
@@ -1732,8 +1719,9 @@
       els.termWrap.innerHTML = '<p class="empty-hint">' + (r.from || r.to ? 'No archived days fall in that range.' : 'Archive at least one day and the term view appears here.') + '</p>';
       return;
     }
+    var lists = {}, gone = r.students.filter(function (s) { return termOff(lists, s); }).length, here = r.studentCount - gone;
     var html = '<p class="p-sub" style="margin:.4rem 0;">' + r.days + ' archived day' + (r.days === 1 ? '' : 's') + ', ' +
-      r.studentCount + ' student' + (r.studentCount === 1 ? '' : 's') + ', ' + signed(r.points) + ' points' +
+      here + ' student' + (here === 1 ? '' : 's') + (gone ? ' and ' + gone + ' not on the roster' : '') + ', ' + signed(r.points) + ' points' +
       (r.undated ? ' (' + r.undated + ' day' + (r.undated === 1 ? '' : 's') + ' with no readable date counted in the total, not in a ' + (r.by === 'month' ? 'month' : 'week') + ')' : '') + '.</p>';
     html += '<table class="history-table"><thead><tr><th>' + (r.by === 'month' ? 'Month' : 'Week') + '</th><th>Days</th><th>Points</th><th>+</th><th>&minus;</th></tr></thead><tbody>' +
       r.buckets.map(function (b) {
@@ -1742,7 +1730,7 @@
     html += '<table class="history-table" style="margin-top:.8rem;"><thead><tr><th>Student</th>' + (all ? '<th>Section</th>' : '') +
       '<th>Days</th><th>Points</th><th>+</th><th>&minus;</th><th>Target met</th></tr></thead><tbody>' +
       r.students.map(function (s) {
-        return '<tr><td>' + escapeHtml(s.name) + '</td>' + (all ? '<td>' + escapeHtml(s.section) + '</td>' : '') +
+        return '<tr><td>' + escapeHtml(s.name) + (termOff(lists, s) ? ' <span class="nr-off">(not on the roster)</span>' : '') + '</td>' + (all ? '<td>' + escapeHtml(s.section) + '</td>' : '') +
           '<td>' + s.days + '</td><td>' + signed(s.points) + '</td><td>' + s.pos + '</td><td>' + s.neg + '</td>' +
           '<td>' + (s.goalDays ? s.met + ' of ' + s.goalDays : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -1794,7 +1782,7 @@
     els.cumulativeWrap.innerHTML =
       '<table class="history-table"><thead><tr><th>Student</th><th>Points</th><th>+</th><th>&minus;</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td>' + escapeHtml(r.name) + '</td><td>' + (r.points > 0 ? '+' : '') + r.points + '</td><td>' + r.pos + '</td><td>' + r.neg + '</td></tr>';
+        return '<tr><td>' + escapeHtml(r.name) + records.tag(r.name) + '</td><td>' + (r.points > 0 ? '+' : '') + r.points + '</td><td>' + r.pos + '</td><td>' + r.neg + '</td></tr>';
       }).join('') +
       '</tbody></table>';
   }
@@ -1819,7 +1807,7 @@
     els.historyWrap.innerHTML = state.history.map(function (h, i) {
       var total = h.rows.reduce(function (s, r) { return s + r.points; }, 0);
       var rowsHtml = h.rows.slice().sort(function (a, b) { return b.points - a.points || a.name.localeCompare(b.name); })
-        .map(function (r) { return '<tr><td>' + escapeHtml(r.name) + '</td><td>' + (r.points > 0 ? '+' : '') + r.points + '</td><td>' + r.pos + '</td><td>' + r.neg + '</td></tr>'; })
+        .map(function (r) { return '<tr><td>' + escapeHtml(r.name) + records.tag(r.name) + '</td><td>' + (r.points > 0 ? '+' : '') + r.points + '</td><td>' + r.pos + '</td><td>' + r.neg + '</td></tr>'; })
         .join('');
       return '<details class="history-entry"' + (i === 0 ? ' open' : '') + '>' +
         '<summary><b>' + escapeHtml(h.date) + '</b> &middot; ' + h.rows.length + ' students &middot; ' + (total > 0 ? '+' : '') + total + ' total points</summary>' +
@@ -1838,6 +1826,7 @@
        social" says something a single number does not. */
     var byCat = {};
     state.log.forEach(function (ev) {
+      if (records.off(ev.name)) return;      // the sheet is about the students on it
       var c = ev.cat || 'other';
       if (!byCat[c]) byCat[c] = { count: 0, points: 0 };
       byCat[c].count++;
@@ -2040,7 +2029,7 @@
     if (!btn) return;
     var t = BPTeams.find(state, btn.dataset.removeTeam);
     if (!t) return;
-    var members = Object.keys(state.teamOf).filter(function (n) { return state.teamOf[n] === t.id; }).length;
+    var members = Object.keys(state.teamOf).filter(function (n) { return state.teamOf[n] === t.id && !records.off(n); }).length;
     if (!confirm('Remove "' + t.name + '"? Its ' + members + ' student' + (members === 1 ? '' : 's') + ' go back to no team and its points are dropped. Students’ own points are not touched.')) return;
     BPTeams.removeTeam(state, t.id);
     renderTeams();
@@ -2057,7 +2046,10 @@
     var seed = parseInt(els.teamSeed.value, 10);
     if (isNaN(seed)) seed = 1;
     state.teamSeed = seed;
-    state.teamOf = BPTeams.deal(names, ids, seed);
+    /* Only the students on the list are dealt; whoever is not keeps the team there was. */
+    var before = state.teamOf, dealt = BPTeams.deal(names, ids, seed);
+    Object.keys(before).forEach(function (n) { if (records.off(n)) dealt[n] = before[n]; });
+    state.teamOf = dealt;
     renderTeamAssign();
     renderTeamBoard();
     save();
@@ -2181,7 +2173,7 @@
     els.spendLog.textContent = '';
     log.forEach(function (e) {
       var line = el('div', { className: 'store-line' });
-      line.appendChild(el('span', null, e.name + ' — ' + e.label + ' (−' + e.cost + ')'));
+      line.appendChild(el('span', null, e.name + (records.off(e.name) ? ' (not on the roster)' : '') + ' — ' + e.label + ' (−' + e.cost + ')'));
       line.appendChild(el('button', { type: 'button', className: 'link-btn', 'data-undo-spend': e.id, 'aria-label': 'Undo ' + e.label + ' for ' + e.name }, 'Undo'));
       els.spendLog.appendChild(line);
     });
@@ -2349,21 +2341,33 @@
     var newName = els.setName.value.trim() || oldName;
     if (newName !== oldName) {
       var store = loadStore();
+      var there = NameRecords.sectionNamed(Object.keys(store.sets).filter(function (n) { return n !== oldName; }), newName);
+      if (there !== undefined) {
+        els.setName.value = oldName;
+        records.say('There is already a section \u201c' + there + '\u201d, so this one is still \u201c' + oldName + '\u201d.');
+        return;
+      }
       delete store.sets[oldName];
       state.name = newName;
       store.sets[newName] = state;
       store.current = newName;
-      saveStore(store);
+      if (!saveStore(store)) { state.name = oldName; els.setName.value = oldName; return; }
+      records.say('');
       refreshSwitcher();
-    }
+    } else els.setName.value = oldName;
   });
 
   els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
 
   els.newSetBtn.addEventListener('click', function () {
     var name = prompt('Name for the new section:', 'New Section');
+    name = (name || '').trim();
     if (!name) return;
-    newSet(name.trim());
+    var there = NameRecords.sectionNamed(listNames(), name);
+    if (there === undefined) { newSet(name); return; }
+    loadSetByName(there);
+    save();
+    records.say('There is already a section \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
   });
 
   els.deleteSetBtn.addEventListener('click', function () {
@@ -2435,25 +2439,10 @@
   }
 
   /* student-details.js is an ES module, so it evaluates after this classic
-     script. Catching up once it lands is what makes a rename made in Class
-     Roster Hub since the last visit get followed on open, rather than only
-     when a roster is re-loaded by hand. */
+     script: the preferred names are drawn once it lands. */
   function adoptSharedRecord() {
     refreshSharedRecord();
-    if (!state) return;
-    var moved = followRenames();
-    renderBoard();
-    /* Saved even when nothing moved: state.idNames IS the record of what each
-       id was called last time, so a boot that seeds it and does not write it
-       leaves the NEXT rename invisible. Path 3 P4 found this here. */
-    save();
-    if (moved) {
-      refreshDependentViews();
-      renderHistory();
-      renderCumulative(); renderTerm();
-      showMsg(moved + ' student' + (moved === 1 ? '' : 's') +
-        ' renamed in Class Roster Hub — their points and history came with them.', 'info');
-    }
+    if (state) renderBoard();
   }
   if (window.StudentDetails) adoptSharedRecord();
   else window.addEventListener('student-details-ready', adoptSharedRecord, { once: true });

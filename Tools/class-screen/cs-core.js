@@ -156,7 +156,9 @@
     { id: '159', title: 'Angle Relationships Explorer', file: '159-angle-relationships.html' },
     { id: '160', title: 'Growing Patterns and Sequences', file: '160-growing-patterns.html' },
     { id: '161', title: 'Text-Dependent Question Builder', file: '161-text-dependent-questions.html' },
-    { id: '162', title: 'ELA Warm-up of the Day', file: '162-ela-warmup.html' }
+    { id: '162', title: 'ELA Warm-up of the Day', file: '162-ela-warmup.html' },
+    { id: '163', title: 'Redistricting Grid', file: '163-redistricting-grid.html' },
+    { id: '164', title: 'Trade & Opportunity Cost (PPF)', file: '164-trade-ppf.html' }
   ];
   function frameTool(id) {
     for (var i = 0; i < FRAME_TOOLS.length; i++) if (FRAME_TOOLS[i].id === id) return { id: id, title: FRAME_TOOLS[i].title, file: FRAME_TOOLS[i].file };

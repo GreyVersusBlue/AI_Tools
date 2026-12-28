@@ -35,6 +35,8 @@
 <!-- gvb:social:end -->
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
+<script src="../_shared/name-records.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/vendor/jsqr/jsqr.js"></script>
 <script src="../_shared/qr-scan.js"></script>
@@ -156,6 +158,7 @@
   .s-note::placeholder { color: var(--muted); }
   .doc-groups { display: flex; gap: .8rem; flex-wrap: wrap; }
   .doc-group { display: flex; align-items: center; gap: .35rem; }
+  @media (max-width: 480px) { .doc-group { flex-wrap: wrap; } }
 
   footer.note { color: var(--muted); font-size: .82rem; margin-top: 2rem; }
 
@@ -360,12 +363,13 @@
       <button type="button" class="small" id="rosterHubLoadBtn">Load</button>
     </div>
     <label for="rosterInput">Roster (one student name per line)</label>
-    <p class="hint">Paste your class list, one name per line. Saving the roster keeps existing contract records, even for names you remove.</p>
+    <p class="hint">Paste your class list, one name per line. Saving the roster keeps existing contract records: a name you remove stays below, under &ldquo;Not on the roster&rdquo;.</p>
     <textarea id="rosterInput" placeholder="Aiden Smith&#10;Brooklyn Jones&#10;Charlie Patel" spellcheck="false"></textarea>
     <div class="btn-row">
       <button type="button" class="small" id="saveRosterBtn">Save roster</button>
       <span id="rosterCount" class="hint" style="margin:0;"></span>
     </div>
+    <div id="namesBox"></div>
   </div>
 
   <div class="card">
@@ -527,7 +531,7 @@
   [
     'toolbar', 'sectionSwitch', 'newSectionBtn', 'deleteSectionBtn',
     'sectionName', 'dueDate',
-    'rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'rosterCount',
+    'rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'rosterCount', 'namesBox',
     'docsEditor', 'addDocBtn', 'addRulesDocBtn', 'printFormsBtn',
     'summaryCount', 'docBreakdown', 'dueNote', 'downloadReminderBtn', 'missingWrap', 'allSignedHint', 'missingList', 'noRosterHint',
     'studentRows', 'noStudentsHint', 'allCaughtUpHint', 'missingOnlyToggle', 'markAllSignedBtn',
@@ -596,25 +600,31 @@
     catch (e) { return {}; }
   }
   function writeAllSections(map) {
-    try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(map)); } catch (e) { /* storage full/blocked */ }
+    var ok = true;
+    try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(map)); } catch (e) { ok = false; }
+    records.wrote(ok);
+    if (!ok) records.say('Couldn\u2019t save: this browser\u2019s storage is full or blocked.');
+    return ok;
   }
   function listSections() { return Object.keys(readAllSections()); }
   function loadSectionData(name) {
     var all = readAllSections();
     return all[name] || null;
   }
-  function saveCurrentState() {
-    if (!state) return;
+  function saveCurrentState() { return !!state && put(state); }
+  /* `was`: the name the class is stored under until now, when it is being renamed. */
+  function put(s, was) {
     var all = readAllSections();
-    all[state.name] = {
-      roster: state.roster, contracts: state.contracts, dueDate: state.dueDate, documents: state.documents,
+    if (was) delete all[was];
+    all[s.name] = {
+      roster: s.roster, contracts: s.contracts, dueDate: s.dueDate, documents: s.documents,
       /* Path 3 P4: which saved roster this section follows, and which name each
          stable id had last time. Neither is student data a teacher entered —
          they are what lets a rename in Class Roster Hub carry the contract
          records across instead of orphaning them. */
-      rosterName: state.rosterName, idNames: state.idNames
+      rosterName: s.rosterName, idNames: s.idNames
     };
-    writeAllSections(all);
+    return writeAllSections(all);
   }
   function deleteSectionData(name) {
     var all = readAllSections();
@@ -677,15 +687,15 @@
       (a flat {signed, date, note} per student) into the new {docs, note}
       shape, mapping the old single boolean onto today's first document so
       existing "N of M signed" history isn't lost. */
-  function migrateContracts() {
-    var firstDocId = state.documents.length ? state.documents[0].id : null;
-    Object.keys(state.contracts).forEach(function (name) {
-      var c = state.contracts[name];
-      if (!c || typeof c !== 'object') { state.contracts[name] = defaultContract(); return; }
+  function migrateContracts(s) {
+    var firstDocId = s.documents.length ? s.documents[0].id : null;
+    Object.keys(s.contracts).forEach(function (name) {
+      var c = s.contracts[name];
+      if (!c || typeof c !== 'object') { s.contracts[name] = defaultContract(); return; }
       if (c.docs && typeof c.docs === 'object') return; // already in the new shape
       var docs = {};
       if (firstDocId) docs[firstDocId] = { signed: !!c.signed, date: c.date || '' };
-      state.contracts[name] = { docs: docs, note: c.note || '' };
+      s.contracts[name] = { docs: docs, note: c.note || '' };
     });
   }
 
@@ -735,18 +745,18 @@
 
   function newSection(name) {
     state = { name: name, dueDate: '', documents: defaultDocuments(), roster: [], contracts: {}, rosterName: '', idNames: {} };
+    rosterShown = null;
     setCurrentName(name);
     saveCurrentState();
+    records.opened();
     applyStateToForm();
     refreshSectionSwitch();
     els.toolbar.style.display = '';
     renderAll();
   }
 
-  function loadSection(name) {
-    var data = loadSectionData(name);
-    if (!data) return;
-    state = {
+  function fromStored(name, data) {
+    var s = {
       name: name,
       dueDate: data.dueDate || '',
       documents: (Array.isArray(data.documents) && data.documents.length) ? data.documents : defaultDocuments(),
@@ -755,22 +765,35 @@
       rosterName: typeof data.rosterName === 'string' ? data.rosterName : '',
       idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {}
     };
-    state.documents.forEach(function (d) {
+    s.documents.forEach(function (d) {
       if (typeof d.body !== 'string') d.body = '';
       if (typeof d.fee !== 'string' && typeof d.fee !== 'number') d.fee = '';
     });
-    migrateContracts();
+    migrateContracts(s);
+    return s;
+  }
+
+  function loadSection(name) {
+    var data = loadSectionData(name);
+    if (!data) return;
+    state = fromStored(name, data);
+    rosterShown = null;
     setCurrentName(name);
+    records.opened();
     applyStateToForm();
     refreshSectionSwitch();
     els.toolbar.style.display = '';
     renderAll();
   }
+  /* The class again as it is stored now: another tab, or an answer about a name. */
+  function redraw() { applyStateToForm(); renderAll(); }
 
   function applyStateToForm() {
     els.sectionName.value = state.name;
     els.dueDate.value = state.dueDate || '';
-    els.rosterInput.value = state.roster.join('\n');
+    var text = state.roster.join('\n');
+    if (rosterShown === null || els.rosterInput.value === rosterShown) els.rosterInput.value = text;
+    rosterShown = text;
     els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
     renderDocsEditor();
   }
@@ -929,17 +952,18 @@
     var oldName = state.name;
     var newName = els.sectionName.value.trim() || oldName;
     if (newName !== oldName) {
-      if (listSections().indexOf(newName) !== -1) {
-        alert('A class named "' + newName + '" already exists. Choose a different name.');
+      var there = NameRecords.sectionNamed(listSections().filter(function (n) { return n !== oldName; }), newName);
+      if (there !== undefined) {
+        alert('A class named "' + there + '" already exists. Choose a different name.');
         els.sectionName.value = oldName;
         return;
       }
-      deleteSectionData(oldName);
+      /* one write: the class is never away, or there twice */
       state.name = newName;
-      saveCurrentState();
+      if (!put(state, oldName)) { state.name = oldName; els.sectionName.value = oldName; return; }
       setCurrentName(newName);
       refreshSectionSwitch();
-    }
+    } else els.sectionName.value = oldName;
   });
 
   els.dueDate.addEventListener('change', function () {
@@ -956,7 +980,12 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
-    if (listSections().indexOf(name) !== -1) { loadSection(name); return; }
+    var there = NameRecords.sectionNamed(listSections(), name);
+    if (there !== undefined) {
+      loadSection(there);
+      records.say('There is already a class \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+      return;
+    }
     newSection(name);
   });
 
@@ -981,73 +1010,46 @@
     });
   }
   els.rosterHubLoadBtn.addEventListener('click', function () {
-    var list = rosterPicker ? rosterPicker.getNames() : [];
-    if (!list.length) return;
-    state.rosterName = rosterPicker.getSelected() || '';
-    /* BEFORE the new names land, not after: Save roster creates a blank
-       contract for every name it does not recognise, and a blank record at the
-       new name is exactly what stops the old one moving into it. */
-    var moved = followRenames(list);
-    els.rosterInput.value = list.join('\n');
-    els.saveRosterBtn.click();
-    if (moved) {
-      els.rosterCount.textContent += ' — ' + moved + ' renamed in Class Roster Hub, records moved';
+    var name = rosterPicker ? rosterPicker.getSelected() : null;
+    if (state && name) records.load(name);
+  });
+
+  /* ── Whose records are whose (AI-504) ─────────────────────────────────────
+     Every contract (signatures, dates, payments, a note) is
+     kept under the student's NAME. Nothing moves to another name, and nothing
+     goes, but by the teacher's answer: the rule, the one question, the list of
+     names that are not on the roster and two tabs of one class are
+     _shared/name-records.js's. Opening the page writes nothing. */
+  var rosterShown = '';      // the roster box as the page last filled it: typing that is not saved yet stays
+  function tidy(list) {
+    var seen = {};
+    return list.filter(function (n) { var k = '=' + n.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
+  }
+  var records = NameRecords.keeper({
+    kind: 'contracts', key: SECTIONS_KEY, box: els.namesBox, tidy: tidy,
+    raw: function () { return localStorage.getItem(SECTIONS_KEY); },
+    section: function (raw) {
+      try { var all = JSON.parse(raw); return (state && all && Object.prototype.hasOwnProperty.call(all, state.name) && all[state.name]) || null; } catch (e) { return null; }
+    },
+    get: function () { return state; },
+    put: put,
+    names: function (s) { return s.roster; },
+    setNames: function (s, list) {
+      s.roster = list.slice();
+      list.forEach(function (n) { if (!s.contracts[n]) s.contracts[n] = defaultContract(); });
+    },
+    replace: function (s) { state = fromStored(state.name, s); },
+    adopt: function (s) { state = s; rosterShown = null; },
+    redraw: redraw,
+    gone: function () {
+      var was = state.name, names = listSections(), current = getCurrentName();
+      if (names.length) loadSection(names.indexOf(current) !== -1 ? current : names[0]); else newSection('New Class');
+      records.say('\u201c' + was + '\u201d was renamed or deleted in another tab. This is \u201c' + state.name + '\u201d.');
     }
   });
 
-  /* ── Following a rename (Path 3 P4) ──────────────────────────────────────
-     Every contract record here is keyed by the student's NAME, so editing a
-     roster name in Class Roster Hub used to orphan the lot: the student comes
-     back with an empty contract and their signed record belongs to a name
-     nobody has. _shared/roster.js's trackRenames() does the id bookkeeping —
-     which stable id had which name last time, and which of those changes is
-     really a rename rather than two students; what a rename means to THIS
-     tool's records is the part below. Best-effort: a teacher who has never
-     opened Class Roster Hub has no ids, so nothing ever moves. */
-  function followRenames(names) {
-    if (!state) return 0;
-    var tracked = Roster.trackRenames(state.rosterName, names || state.roster, state.idNames);
-    state.idNames = tracked.idNames;
-    var moved = 0;
-    tracked.renames.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
-    /* Saved even when nothing moved, and that is not belt-and-braces: the map
-       IS the record of what each id was called last time, so a boot that seeds
-       it and does not write it leaves the next rename invisible. */
-    saveCurrentState();
-    return moved;
-  }
-
-  /** Moves one student's roster slot and contract record from `from` to `to`.
-      Refuses when `to` already has a record of its own: that is a rename onto a
-      name already in use, and merging two students' signed documents is not
-      something to do without being asked. */
-  function renameStudentData(from, to) {
-    var moved = false;
-    var i = state.roster.indexOf(from);
-    if (i !== -1 && state.roster.indexOf(to) === -1) { state.roster[i] = to; moved = true; }
-    if (state.contracts[from] !== undefined && state.contracts[to] === undefined) {
-      state.contracts[to] = state.contracts[from];
-      delete state.contracts[from];
-      moved = true;
-    }
-    return moved;
-  }
-
   els.saveRosterBtn.addEventListener('click', function () {
-    if (!state) return;
-    var names = parseRoster(els.rosterInput.value);
-    var seen = {}, deduped = [];
-    names.forEach(function (n) {
-      var key = n.toLowerCase();
-      if (!seen[key]) { seen[key] = true; deduped.push(n); }
-    });
-    state.roster = deduped;
-    // Preserve existing contract records for names kept (and for names removed —
-    // they just stop showing up in the active roster view).
-    deduped.forEach(function (n) { if (!state.contracts[n]) state.contracts[n] = defaultContract(); });
-    saveCurrentState();
-    els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
-    renderAll();
+    if (state) records.typed(state.roster.slice(), tidy(parseRoster(els.rosterInput.value)));
   });
 
   /* ---------- student rows ---------- */
@@ -1476,7 +1478,7 @@
      (see the smoke test) and reusable if a future page ever wants a scan
      entry point that isn't this one modal. */
   function processScannedCode(text) {
-    if (!state) return { status: 'no-class', message: 'No class is loaded.' };
+    if (!state || !records.sync()) return { status: 'no-class', message: state ? 'This class was renamed or deleted in another tab.' : 'No class is loaded.' };
     var decoded = decodeStudentCode(text);
     if (!decoded) {
       return { status: 'bad-code', message: 'That doesn’t look like a code this tracker printed.' };
@@ -1841,10 +1843,6 @@
     else newSection('New Class');
   }
   populateRosterHubSelect();
-  /* Seeds state.idNames on first sight of each student, which is what makes the
-     NEXT rename visible. It moves nothing today: this tool's names only change
-     when a roster is re-loaded, and that path follows the rename itself. */
-  followRenames();
 
 })();
 </script>

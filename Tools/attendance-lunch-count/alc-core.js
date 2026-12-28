@@ -324,6 +324,31 @@
     });
     return out;
   }
+  /* One student's records as LeaveAsk.join() takes them: { marks: { day: letter }, lunches: { day: choice } } */
+  function slots(section, sid) {
+    var out = { marks: {}, lunches: {} };
+    Object.keys(section.days || {}).sort().forEach(function (iso) {
+      var m = markOf(section, iso, sid), l = lunchOf(section, iso, sid);
+      if (m) out.marks[iso] = m;
+      if (l) out.lunches[iso] = l;
+    });
+    return out;
+  }
+  /* 'Same student as...' (AI-501): what giving everything of `from`, who is not on the roster, to `to` would do. Where both
+     have a mark or a lunch for a day, those of `to` stay, or with `other` those of `from`; a day marked absent has no lunch. */
+  function joinPlan(section, from, to, other) {
+    return root.LeaveAsk.join(slots(section, from), slots(section, to), { other: !!other, away: function (m) { return m === 'A' || m === 'E'; } });
+  }
+  /* The same, done: `from` is off the list. Only ever on the teacher's answer. */
+  function joinStudents(section, from, to, other) {
+    var p = joinPlan(section, from, to, other);
+    removeStudent(section, from);
+    Object.keys(section.days || {}).forEach(function (iso) { var d = dayOf(section, iso, false); delete d.a[to]; delete d.l[to]; });
+    Object.keys(p.to.marks).forEach(function (iso) { dayOf(section, iso, true).a[to] = p.to.marks[iso]; });
+    Object.keys(p.to.lunches).forEach(function (iso) { dayOf(section, iso, true).l[to] = p.to.lunches[iso]; });
+    Object.keys(section.days || {}).forEach(function (iso) { dropEmptyDay(section, iso); });
+    return p;
+  }
   /* One student off the list with every mark: only ever on the teacher's answer. */
   function removeStudent(section, sid) {
     section.students = section.students.filter(function (s) { return s.id !== sid; });
@@ -380,6 +405,6 @@
     blank: blank, blankSection: blankSection, clean: clean, cleanName: cleanName,
     nextMark: nextMark, markOf: markOf, lunchOf: lunchOf, setMark: setMark, setLunch: setLunch, markAllPresent: markAllPresent,
     totals: totals, summaryLine: summaryLine, makeupList: makeupList, patternWindow: patternWindow, patterns: patterns, studentSummary: studentSummary, week: week, weekCsvRows: weekCsvRows,
-    syncPlan: syncPlan, syncStudents: syncStudents, outOf: outOf, record: record, removeStudent: removeStudent, holds: holds, prune: prune
+    syncPlan: syncPlan, syncStudents: syncStudents, outOf: outOf, record: record, slots: slots, joinPlan: joinPlan, joinStudents: joinStudents, removeStudent: removeStudent, holds: holds, prune: prune
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

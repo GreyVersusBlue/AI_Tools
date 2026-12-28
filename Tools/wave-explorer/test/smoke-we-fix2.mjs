@@ -95,11 +95,14 @@ try {
       wFreq: s => s.scene === 'wall' && s.wmode === 'standing' && s.harm === 2,
       sAdd: s => s.scene === 'sources',
       sCancel: s => s.scene === 'sources',
-      sCount: s => s.scene === 'sources' && s.sd === 2.4 && s.sl === 0.8
+      sCount: s => s.scene === 'sources' && s.sd === 2.4 && s.sl === 0.8,
+      eLong: s => s.scene === 'spectrum',
+      eTenth: s => s.scene === 'spectrum',
+      eNot: s => s.scene === 'spectrum'
     })`;
     const ANTI = { wLoops: 3, wFreq: 2 };
     let looked = 0, openAfter = 0, closedAfter = 0;
-    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq', 'sAdd', 'sCancel', 'sCount']) {
+    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq', 'sAdd', 'sCancel', 'sCount', 'eLong', 'eTenth', 'eNot']) {
       await fresh();
       await page.evaluate(() => { window.__calls = []; const o = window.live.announce; window.live.announce = function (t, a) { window.__calls.push(t); return o.call(window.live, t, a); }; });
       await page.evaluate(i => window.gate.show(i), q);
@@ -110,14 +113,16 @@ try {
         else if (c === 'parts' || c === 'bands') actions.push([c, 'click']);
         else for (const k of ['ArrowRight', 'ArrowLeft', 'End', 'Home']) actions.push([c, 'key', k]);
       }
-      actions.push(['mark', 'key', 'ArrowRight'], ['reset', 'click'], ['step', 'click'], ['play', 'click'], ['slower', 'click']);
+      /* Light and its relatives has no clock: Play, Step and the speed are hidden there (a hidden button is not pressed) */
+      if (q.startsWith('e')) actions.push(['mark', 'key', 'ArrowRight'], ['reset', 'click']);
+      else actions.push(['mark', 'key', 'ArrowRight'], ['reset', 'click'], ['step', 'click'], ['play', 'click'], ['slower', 'click']);
       for (const [c, how, v] of actions) {
         await page.evaluate(i => { window.gate.close(); window.gate.show(i); window.__calls.length = 0; }, q);
         const before = await page.evaluate(() => JSON.stringify([window.we.state.p1, window.we.state.p2, window.we.state.w1, window.we.state.wmode, window.we.state.harm]));
         if (how === 'pick') await page.check(`[data-sim-control="${c}"] input[value="${v}"]`, { force: true }).catch(() => {});
         else if (how === 'click' && (c === 'parts' || c === 'bands')) await page.click(`[data-sim-control="${c}"] input`);
         else if (how === 'click') await page.click('#' + c);
-        else if (c === 'mark') { await page.focus(q.startsWith('s') ? '#markerP' : '#marker'); await page.keyboard.press(v); }
+        else if (c === 'mark') { await page.focus(q.startsWith('e') ? '#markerS' : q.startsWith('s') ? '#markerP' : '#marker'); await page.keyboard.press(v); }
         else { await page.focus(`[data-sim-control="${c}"] input`); await page.keyboard.press(v); }
         await page.evaluate(() => { if (window.loop.running) window.loop.pause('user'); });
         const r = await page.evaluate(({ q, PREMISE }) => {
@@ -159,7 +164,9 @@ try {
     const SECRET = { pAdd: /twice|4\.0 units|double/i, pCancel: /flat|zero|0\.00 units/i, pAfter: /same shape|carry on|keeps moving/i, wFlip: /upside|trough/i,
       wLoops: /3 antinodes|antinodes? (is|are|:)? ?3|four nodes|4 nodes/i, wFreq: /0\.50|0\.5 ?hertz|0\.5 Hz|twice the/i,
       /* Two sources (AI-498): what the answers say; the kit's announcement of the question itself is not counted */
-      sAdd: /\badds?\b|moves the most|0\.00 m|same distance/i, sCancel: /cancel|stays still|0\.50 wavelengths|half a wavelength/i, sCount: /fewer|\b(7|3) lines|\b(7|3) wavelengths/i };
+      sAdd: /\badds?\b|moves the most|0\.00 m|same distance/i, sCancel: /cancel|stays still|0\.50 wavelengths|half a wavelength/i, sCount: /fewer|\b(7|3) lines|\b(7|3) wavelengths/i,
+      /* Light and its relatives (AI-500): the longest, tenfold, and what is not on the strip */
+      eLong: /longest|longer wavelength|a meter to many kilomet/i, eTenth: /10 times higher|\bhigher\b|100 GHz|3 mm/i, eNot: /not on the strip|sound is not|needs a material/i };
     const WALKED = [];
     for (const q of Object.keys(SECRET)) {
       await fresh(); await spies();
@@ -198,7 +205,7 @@ try {
       const hint2 = await page.evaluate(() => { const h = document.querySelector('[data-sim-control="parts"] .sim-hint'); return h ? h.textContent : null; });
       if (hint2 !== null) ok(/added/.test(hint2), `3. ${q}: after the reveal the hint is the full one again`);
     }
-    ok(WALKED.length === 9 * 8, '3. every button was walked for every question: ' + WALKED.length);
+    ok(WALKED.length === 12 * 8, '3. every button was walked for every question: ' + WALKED.length);
     console.log('  3. the list: shot, print, preview, words refused; data disabled by the kit; plan hidden in the scenes; share and the phone carry the setup only (no answer); ' + WALKED.filter(w => /refused/.test(w)).length + ' refusals seen');
   }
   if (want(4)) {
@@ -365,7 +372,7 @@ try {
     const readme = fs.readFileSync(new URL('../../../README.md', import.meta.url), 'utf8').split('\n').filter(l => l.includes('`Tools/114-wave-explorer.html`'));
     ok(readme.length === 1 && !BRIT.test(readme[0]), '9. the README row for 114 uses American spelling' + (BRIT.test(readme[0]) ? ': ' + readme[0].match(BRIT)[0] : ''));
     const seen = [];
-    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq', 'sAdd', 'sCancel', 'sCount']) {
+    for (const q of ['pAdd', 'pCancel', 'pAfter', 'wFlip', 'wLoops', 'wFreq', 'sAdd', 'sCancel', 'sCount', 'eLong', 'eTenth', 'eNot']) {
       await fresh();
       await page.evaluate(i => window.gate.show(i), q);
       seen.push(await page.evaluate(() => document.querySelector('.sim-predict').textContent));
@@ -373,7 +380,7 @@ try {
       seen.push(await page.evaluate(() => document.querySelector('.sim-predict').textContent));
     }
     await fresh();
-    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's2', 's3', 's4', 's5']) {
+    for (const id of ['gentle', 'pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's2', 's3', 's4', 's5', 'e1', 'e2', 'e3', 'e4']) {
       await preset(id);
       seen.push(await page.evaluate(() => { window.sheet.render(); return document.getElementById('bar').innerText + ' ' + document.getElementById('simApp').innerText + ' ' + document.getElementById('printArea').textContent + ' ' + [...document.querySelectorAll('#bar [aria-label], #simApp [aria-label], #bar option')].map(e => e.getAttribute('aria-label') + ' ' + e.textContent).join(' '); }));
     }
@@ -386,7 +393,7 @@ try {
     for (const [w, h] of [[1024, 768], [1280, 720], [1920, 1080]]) {
       const pp = await prepPage(browser, BASE, { width: w, height: h });
       await pp.goto(URL_PAGE); await settle(pp, 300);
-      for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's3', 's4']) {
+      for (const id of ['pp', 'pt', 'pu', 'wp', 'h1', 'h2', 'h3', 'h4', 's1', 's3', 's4', 'e1', 'e3']) {
         await pp.selectOption('#preset', id); await settle(pp, 60);
         await pp.evaluate(() => window.we.moment(0.5));
         const r = await pp.evaluate(() => {

@@ -48,8 +48,7 @@
      pulses, the wall by images, the standing wave as the SUM of its two traveling waves); a scene draws its own picture
      (drawScene), with its own clock (`cycles` counts runs of the scene, so the phase slider and the step work as before)
      and its own readouts, sliders, questions and sheet. The link carries `scene` only for the new scenes, so a link made
-     with Traveling is the link it always was. Two sources and the spectrum strip are the later parts of the row: no
-     control for them here. Nothing is stored. It always opens paused, with no sound.
+     with Traveling is the link it always was. Nothing is stored. It always opens paused, with no sound.
 
      TWO SOURCES (wishlist WS17 part 2, AI-498, 2026-12-25). A fourth Scene: a pool seen from above, 6 m by 4 m, two sources in step
      (one ripple each, the same size at every distance: see we-model.js). The picture is a canvas of 300 x 200 cells (SimKit.fitCanvas,
@@ -58,7 +57,14 @@
      a color-blind viewer read them too. The marked point P moves in two directions (a second drag handle); its distances to the sources,
      their difference (the difference of the shown, rounded distances), that difference in wavelengths and the words add / cancel / in
      between are in the readouts. Under reduced motion (and in the first snapshot of a still) the picture is the average over a cycle
-     (how much the water moves), with the same lines. The link carries scene=sources, sd, sl, qx, qy (and bands=false) only for this scene. -->
+     (how much the water moves), with the same lines. The link carries scene=sources, sd, sl, qx, qy (and bands=false) only for this scene.
+
+     LIGHT AND ITS RELATIVES (wishlist WS17 part 3, AI-500, 2026-12-26). A fifth Scene: the electromagnetic spectrum as one strip, long waves at the
+     left, seven bands (radio, microwave, infrared, visible, ultraviolet, X-ray, gamma ray) on a scale of powers of ten (each tick is 10 times shorter),
+     the thin visible sliver enlarged below with its six colors, and a marker (slider, arrow keys, drag) that names the band, the wavelength, the
+     frequency (c / wavelength, c = 3.00 x 10^8 m/s, the same speed in empty space for all of them) and one everyday use. Every other Scene is as it was:
+     no strip, no marker. Nothing moves here, so Play, Step, the speed, Data and the plan are hidden, the graph is hidden and the phone shows a dash.
+     The data is Tools/wave-explorer/we-spectrum.js (WaveSpectrum). The link carries scene=spectrum and wl (the marker's wavelength in meters) only for this scene. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
 <script src="../_shared/a11y.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
@@ -99,7 +105,7 @@
   #marker:focus { outline: none; }
   #marker:focus-visible .we-ring { stroke: var(--accent); }
   #panel [data-sim-readout="pitch"] > dd { white-space: normal; }
-  body[data-we-scene="sources"] #panel .sim-value { white-space: normal; }
+  body[data-we-scene="sources"] #panel .sim-value, body[data-we-scene="spectrum"] #panel .sim-value { white-space: normal; }
 
   /* The new scenes, fullscreen under 1100 px wide (a 1024 by 768 projector): the column goes under the stage, so while a question is open
      (veiled, then answered) the graph, which is veiled and then only a second picture, makes way: the picture and the answer fit the window. */
@@ -108,6 +114,14 @@
   @media (max-width: 1099px) {
     body:not([data-we-scene="travelling"]) #panel .sim-readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1.5rem; }
     body:not([data-we-scene="travelling"]) #panel .sim-readouts > [hidden] { display: none; }
+  }
+  /* Light and its relatives, fullscreen under 1100 px wide (a 1024 by 768 projector), a question open: the strip is 900 by 600, so a column
+     under it would run off the window; the stage is 712 px wide (30.5 units draw at 24.1 px) and the question stands beside it. */
+  @media (max-width: 1099px) {
+    body[data-we-scene="spectrum"] #simApp.is-fullscreen.we-asking { grid-template-columns: 712px minmax(0, 1fr); grid-template-rows: max-content; }
+    body[data-we-scene="spectrum"] #simApp.is-fullscreen.we-asking .sim-stage { width: 712px; justify-self: start; }
+    /* only the question is in the column while one is open: the strip's own lines say what the marker says, and the controls are not what the class is looking at */
+    body[data-we-scene="spectrum"] #simApp.is-fullscreen.we-asking .sim-side > :not(.sim-predict) { display: none; }
   }
   /* the scenes (WS17): stage text 30.5 viewBox px, so 24 px or more drawn at 708 px wide or more (the page's stage at 1024 x 768 is 713 px, at 1280 x 720 it is 740) */
   #svg text.we-s, #svg text.we-pl { font-size: 30.5px; }
@@ -131,6 +145,17 @@
   .we-pool { fill: none; stroke: var(--ink); stroke-width: 3; }
   .we-src { fill: #fff; stroke: #111; stroke-width: 4; }
   .we-src-in { fill: #111; }
+  /* light and its relatives: the strip's bands, leaders, ticks, the two lines to the enlargement, the marker */
+  .we-sp-band { stroke: var(--ink); stroke-width: 2; }
+  .we-sp-cell { pointer-events: none; }
+  .we-sp-lead { stroke: var(--ink); stroke-width: 2.5; fill: none; }
+  .we-sp-tick { stroke: var(--ink); stroke-width: 2.5; }
+  .we-sp-wedge { stroke: var(--muted); stroke-width: 2.5; fill: none; stroke-dasharray: 8 6; }
+  .we-sp-mu { stroke: #fff; stroke-width: 11; stroke-linecap: round; opacity: 0.9; }
+  .we-sp-ml { stroke: #b4400d; stroke-width: 5; stroke-linecap: round; }
+  #markerS, #markerE { cursor: grab; }
+  #markerS:focus, #markerE:focus { outline: none; }
+  #markerS:focus-visible .we-ring, #markerE:focus-visible .we-ring { stroke: var(--accent); }
   #markerP { cursor: grab; }
   #markerP:focus { outline: none; }
   #markerP:focus-visible .we-ring { stroke: var(--accent); }
@@ -178,6 +203,10 @@
       <option value="s3">Two sources: spacing 1 m</option>
       <option value="s4">Two sources: short ripples</option>
       <option value="s5">Two sources: long ripples</option>
+      <option value="e1">Light and its relatives: an FM radio station</option>
+      <option value="e2">Light and its relatives: Wi-Fi</option>
+      <option value="e3">Light and its relatives: a red laser pointer</option>
+      <option value="e4">Light and its relatives: a dentist's X-ray</option>
     </select>
     <button type="button" class="sim-btn" id="play">Play</button>
     <button type="button" class="sim-btn" id="step">Step 1/8 cycle</button>
@@ -204,6 +233,9 @@
         <g id="sources" hidden></g>
         <g id="marker"></g>
         <g id="markerP" hidden></g>
+        <g id="spectrum" hidden></g>
+        <g id="markerE" hidden></g>
+        <g id="markerS" hidden></g>
       </svg>
       <canvas id="ripple" hidden role="img" aria-label="A pool seen from above: the water of two ripples, crests light and troughs dark"></canvas>
       <canvas id="plot" class="sim-plot"></canvas>
@@ -229,6 +261,7 @@
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="wave-explorer/we-model.js"></script>
+<script src="wave-explorer/we-spectrum.js"></script>
 <script src="wave-explorer/we-audio.js"></script>
 <script>
 (function () {
@@ -246,7 +279,7 @@
   /* the setup (what a link carries) and the run */
   var state = { A: 1.5, f: 0.5, lambda: 2, type: 'transverse', linked: false, v: 1, mark: 10,
     scene: 'travelling', p1: 2, p2: 2, wmode: 'pulse', w1: 1.5, harm: 1, parts: true,
-    sd: W.SOURCES.d.value, sl: W.SOURCES.lambda.value, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true };
+    sd: W.SOURCES.d.value, sl: W.SOURCES.lambda.value, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true, sw: 0 };
   var keepMark = false;   // a link brings its own marked dot
   var cycles = 0, simT = 0;
 
@@ -315,6 +348,7 @@
   /* the marked dot's displacement now, in units of amplitude (+ is up, or to the right) */
   function markDisp(c) {
     /* a dot no pulse has reached is at 0, not at 1e-12 (which would rescale the graph's axis to nothing) */
+    if (isSpectrum()) return 0;   // nothing moves
     if (isSources()) return W.twoSourceSum(state.qx, state.qy, c, state.sd, state.sl);
     if (inScene()) { var y = sceneParts(markX(), c).sum; return Math.abs(y) < 1e-6 ? 0 : y; }
     return W.displacementAtCycles(markX(), c, state.A, state.lambda);
@@ -332,7 +366,7 @@
   el('text', { x: 18, y: -16, 'class': 'we-pl we-halo', id: 'pLabel' }, markPG, 'P');
 
   function draw(c) {
-    var src = isSources();
+    var src = isSources() || isSpectrum();
     if (src) { if (live.firstChild) clear(live); drawScene(c); return; }
     if (inScene()) { drawScene(c); return; }
     var A = state.A, lambda = state.lambda;
@@ -429,6 +463,7 @@
   }
   window.pulsesCaption = pulsesCaption;
   function drawScene(c) {
+    if (isSpectrum()) { drawSpectrum(); return; }
     if (isSources()) { drawSources(c); return; }
     var pulses = state.scene === 'pulses', standing = isStanding(), reduced = SimKit.motion.reduced();
     sceneX0 = pulses ? -0.5 : 0; sceneX1 = pulses ? ST.L + 0.5 : ST.L;
@@ -699,6 +734,152 @@
     lab.setAttribute('y', py0 < 50 ? 40 : -16);
   }
 
+
+  /* ── Light and its relatives (WS17 part 3): the strip of the electromagnetic spectrum ──
+     A fifth Scene, picture only: nothing moves, so the picture has no play clock, no amplitude and no tone (their controls and rows are hidden, and
+     the phone shows a dash). The SVG is 900 x 600 here (the graph under it is hidden), the same shape as the page's stage with its graph.
+     From the top: the words; the names of the bands (inside a band where the name fits, above it on a line where not); the strip itself on a scale of
+     powers of ten (16 of them, 1 km to 0.1 pm: each tick is 10 times shorter than the one before, and the page says so); the marker; the scale's
+     labels; the visible band enlarged (tied to its sliver by two lines) with the six colors in order; what the marker says, in words. The data is
+     Tools/wave-explorer/we-spectrum.js (WaveSpectrum). */
+  var SPK = window.WaveSpectrum;
+  var spG = $('spectrum'), markSG = $('markerS'), markEG = $('markerE');
+  var SP_X0 = 30, SP_DEC = 52.5, SP_Y = 220, SP_H = 46, SP_HY = 284;       // the strip: x of 1 km, units per power of ten, top, height, the marker's handle row
+  var BAR_X0 = 150, BAR_X1 = 750, BAR_Y = 382, BAR_H = 30, BAR_MID = BAR_Y + BAR_H / 2;
+  function isSpectrum() { return state.scene === 'spectrum'; }
+  var DEFAULT_SW = SPK.indexOfPlace(SPK.place(55, -8));            // 550 nm, green: where the strip opens
+  state.sw = DEFAULT_SW;
+  function pl(m, q) { return SPK.indexOfPlace(SPK.place(m, q)); }
+  function spXk(k) { return SP_X0 + (3 - k) * SP_DEC; }
+  function spX(p) { return spXk(p.key); }
+  function barX(nm) { return BAR_X0 + (700 - nm) * (BAR_X1 - BAR_X0) / 300; }
+  var BAND_FILL = ['#dbe6f7', '#f6e2bd', '#f4c7c7', 'url(#spGrad)', '#d9c9ef', '#c6e4d4', '#e2e2e2'];
+  var SP_GRAD = [[0, '#d02a2a'], [0.133, '#d02a2a'], [0.317, '#f08a1a'], [0.4, '#f2d21a'], [0.56, '#3a9a3a'], [0.76, '#2a5fd0'], [0.917, '#7b3fa0'], [1, '#7b3fa0']];
+  var spBuilt = '', spInfoKey = '';
+  function spText(x, y, text, id, anchor, extra) {
+    return el('text', { x: f1(x), y: f1(y), 'text-anchor': anchor || 'start', 'class': 'we-s' + (extra ? ' ' + extra : ''), id: id }, spG, text);
+  }
+  function buildSpectrum() {
+    var fam = getComputedStyle(document.body).fontFamily;
+    if (spBuilt === fam) return;
+    spBuilt = fam; spInfoKey = '';
+    clear(spG);
+    var defs = el('defs', {}, spG), gr = el('linearGradient', { id: 'spGrad', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+    SP_GRAD.forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1] }, gr); });
+    /* every line of text is a box 42 units tall (30.5 px type): rows are 43 apart, so no two boxes touch */
+    spText(16, 34, 'Light and its relatives. Sound is not here:', 'spCap1');
+    spText(16, 77, 'it needs a material to travel through.', 'spCap2');
+    spText(16, 120, 'Each tick to the right: a wavelength 10 times shorter.', 'spCap3');
+    /* the bands: edges at the long edge of each band's neighbor */
+    var edges = [SP_X0].concat(SPK.EDGES.map(function (e) { return spXk(SPK.keyOf(e)); }), [SP_X0 + 16 * SP_DEC]);
+    var cx = [];
+    SPK.BANDS.forEach(function (b, i) {
+      var x0 = edges[i], x1 = edges[i + 1];
+      el('rect', { x: f1(x0), y: SP_Y, width: f1(x1 - x0), height: SP_H, fill: BAND_FILL[i], 'class': 'we-sp-band', 'data-band': b.id }, spG);
+      cx.push((x0 + x1) / 2);
+    });
+    /* the marker's line goes between the bands and their names (a name is never under it); the handle below the strip is the marker's own group */
+    el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-mu', id: 'spMarkUnder' }, spG);
+    el('line', { x1: 0, y1: SP_Y - 4, x2: 0, y2: SP_HY - 12, 'class': 'we-sp-ml', id: 'spMarkLine' }, spG);
+    /* the names: in the band when the name fits with room to spare; Microwave, a little wider than its band, stands centered right over it with no leader;
+       the others go above on a leader of 12 units or more. Visible and Ultraviolet share one row (tier B): Visible ENDS at its own leader (a slanted line down to the
+       sliver), and Ultraviolet starts just right of that line, with its own leader down to the middle of its band, so it stands mostly over it. Gamma ray is on
+       that row too, at the right edge. */
+    var TIER_A = 207, TIER_B = 164, lbl = [], VIS_LX = edges[3] + 4.5;
+    SPK.BANDS.forEach(function (b, i) {
+      var w = inkBox(b.name, 30.5, 400, 3).w, bw = edges[i + 1] - edges[i];
+      if (i !== 3 && i !== 1 && w + 14 <= bw) {
+        spText(cx[i], SP_Y + 34, b.name, 'spName-' + b.id, 'middle').setAttribute('data-band', b.id);
+        return;
+      }
+      if (i === 1) {                                                // Microwave: centered over its band, no leader
+        var tm = spText(cx[i], TIER_A, b.name, 'spName-' + b.id, 'middle', 'we-halo');
+        tm.setAttribute('data-band', b.id); tm.setAttribute('data-outside', '1'); tm.setAttribute('data-over', '1');
+        return;
+      }
+      var tier = (i === 3 || i === 4 || i === 6) ? TIER_B : TIER_A, anchor, x, lx = cx[i];
+      if (i === 3) { anchor = 'end'; x = VIS_LX - 10; lx = VIS_LX; }
+      else if (i === 6) { anchor = 'end'; x = 892; }
+      else if (i === 4) { anchor = 'start'; x = VIS_LX + 10.5; }
+      else { anchor = 'middle'; x = cx[i]; }
+      var t = spText(x, tier, b.name, 'spName-' + b.id, anchor, 'we-halo');
+      t.setAttribute('data-band', b.id); t.setAttribute('data-outside', '1');
+      el('line', { x1: f1(i === 3 ? lx - 13 : lx), y1: tier + 10, x2: f1(lx), y2: SP_Y, 'class': 'we-sp-lead', 'data-lead': b.id }, spG);   // Visible's slants, so that its name stands clear of Ultraviolet
+      lbl.push(b.id);
+    });
+    /* the scale: a tick for each power of ten, a label every three (1 km, 1 m, 1 mm, 1 micrometer, 1 nm, 1 pm) */
+    var AX = ['1 km', '1 m', '1 mm', '1 µm', '1 nm', '1 pm'];
+    for (var k = 0; k <= 16; k++) {
+      var tx = SP_X0 + k * SP_DEC, big = k % 3 === 0;
+      el('line', { x1: f1(tx), y1: SP_Y + SP_H, x2: f1(tx), y2: SP_Y + SP_H + (big ? 14 : 8), 'class': 'we-sp-tick' }, spG);
+      if (big) {
+        var lab = AX[k / 3], lw = inkBox(lab, 30.5, 400, 3).w;
+        /* the label of 1 micrometer stands to the left of its tick: the two lines to the enlargement run down just to its right */
+        var left = k === 9;
+        spText(left ? tx - 3 : Math.max(tx, lw / 2 + 4), 339, lab, 'spAx' + k, left ? 'end' : 'middle').setAttribute('data-tick', k);
+      }
+    }
+    /* the visible band enlarged, tied to its sliver by two lines */
+    var vx0 = edges[3], vx1 = edges[4];
+    /* straight down past the scale's labels (so no line crosses one), then out to the ends of the bar */
+    el('path', { d: 'M' + f1(vx0) + ' ' + (SP_Y + SP_H) + ' L' + f1(vx0) + ' 354 L' + BAR_X0 + ' ' + BAR_Y, 'class': 'we-sp-wedge', id: 'wedgeL' }, spG);
+    el('path', { d: 'M' + f1(vx1) + ' ' + (SP_Y + SP_H) + ' L' + f1(vx1) + ' 354 L' + BAR_X1 + ' ' + BAR_Y, 'class': 'we-sp-wedge', id: 'wedgeR' }, spG);
+    /* the enlargement is one gradient, the sliver's own (colors blend into each other: no hard edges are drawn). The six cells stay as invisible geometry:
+       they are where each color's name stands and where the marker's handle snaps. */
+    el('rect', { x: BAR_X0, y: BAR_Y, width: BAR_X1 - BAR_X0, height: BAR_H, fill: 'url(#spGrad)', 'class': 'we-sp-band', 'data-bar': '1' }, spG);
+    SPK.COLORS.forEach(function (c) {
+      var a = barX(c.from), z = barX(c.to);
+      el('rect', { x: f1(a), y: BAR_Y, width: f1(z - a), height: BAR_H, fill: 'none', stroke: 'none', 'class': 'we-sp-cell', 'data-color': c.id }, spG);
+    });
+    spText(BAR_X0 - 10, BAR_MID - 10, 'about', 'spEndL1', 'end'); spText(BAR_X0 - 10, BAR_MID + 33, '700 nm', 'spEndL2', 'end');
+    spText(BAR_X1 + 10, BAR_MID - 10, 'about', 'spEndR1', 'start'); spText(BAR_X1 + 10, BAR_MID + 33, '400 nm', 'spEndR2', 'start');
+    /* the color names under their cells, a row apart where two would touch: yellow's cell is narrow and goes on a second line with a line up to it */
+    var rows = [], row1 = BAR_Y + BAR_H + 37, row2 = row1 + 43;
+    SPK.COLORS.forEach(function (c) {
+      var a = barX(c.from), z = barX(c.to), w = inkBox(c.name, 30.5, 400, 3).w;
+      rows.push({ c: c, cx: (a + z) / 2, w: w, row: c.id === 'yellow' ? 2 : 1 });
+    });
+    var yel = rows.filter(function (r) { return r.c.id === 'yellow'; })[0], org = rows.filter(function (r) { return r.c.id === 'orange'; })[0];
+    org.cx = Math.min(org.cx, yel.cx - 16 - org.w / 2);
+    rows.forEach(function (r) {
+      var t = spText(r.cx, r.row === 1 ? row1 : row2, r.c.name, 'spColor-' + r.c.id, 'middle', 'we-halo');
+      t.setAttribute('data-color', r.c.id);
+      if (r.row === 2) el('line', { x1: f1(r.cx), y1: BAR_Y + BAR_H, x2: f1(r.cx), y2: row2 - 35, 'class': 'we-sp-lead', 'data-lead-color': r.c.id }, spG);
+    });
+    spText(892, row2, 'The colors blend together.', 'spBlend', 'end', 'we-halo');
+    spText(16, 538, '', 'spL1'); spText(16, 581, '', 'spL2a'); spText(548, 581, '', 'spL2b');
+  }
+  /* the band's name for the stage's first line: the color goes with it (the use follows the colon) */
+  function spTitle(r) { return r.band.id === 'visible' ? 'Visible (about ' + r.color.name + ')' : cap1(r.band.plural); }
+  function spInfo() {
+    var r = SPK.reading(state.sw), k = [r.i, spBuilt].join('|');
+    if (k === spInfoKey) return;
+    spInfoKey = k;
+    $('spL1').textContent = spTitle(r) + ': ' + r.use;
+    $('spL2a').textContent = 'Wavelength ' + r.wavelength.text;
+    $('spL2b').textContent = 'Frequency ' + r.frequency.text;
+  }
+  function drawSpectrum() {
+    buildSpectrum();
+    spInfo();
+    var p = SPK.PLACES[state.sw], x = spX(p), nm = p.meters * 1e9;
+    markSG.setAttribute('transform', 'translate(' + f1(x) + ' ' + SP_HY + ')');
+    ['spMarkUnder', 'spMarkLine'].forEach(function (id) { var ln = $(id); ln.setAttribute('x1', f1(x)); ln.setAttribute('x2', f1(x)); });
+    var inVis = SPK.band(p).id === 'visible';
+    if (inVis) markEG.removeAttribute('hidden'); else markEG.setAttribute('hidden', '');
+    if (inVis) markEG.setAttribute('transform', 'translate(' + f1(barX(nm)) + ' ' + f1(BAR_MID) + ')');
+  }
+  /* the marker's two handles: the strip's (every place) and the enlargement's (the colors, every 10 nm) */
+  el('rect', { x: -24, y: -80, width: 48, height: 100, 'class': 'we-hit' }, markSG);
+  el('circle', { cx: 0, cy: 0, r: 20, 'class': 'we-ring' }, markSG);
+  el('circle', { cx: 0, cy: 0, r: 12, 'class': 'we-mark' }, markSG);
+  el('rect', { x: -24, y: -40, width: 48, height: 80, 'class': 'we-hit' }, markEG);
+  el('line', { x1: 0, y1: -24, x2: 0, y2: 24, 'class': 'we-sp-mu' }, markEG);
+  el('line', { x1: 0, y1: -24, x2: 0, y2: 24, 'class': 'we-sp-ml' }, markEG);
+  el('circle', { cx: 0, cy: 0, r: 16, 'class': 'we-ring' }, markEG);
+  el('circle', { cx: 0, cy: 0, r: 9, 'class': 'we-mark' }, markEG);
+  var visIdx = SPK.PLACES.filter(function (p) { return SPK.band(p).id === 'visible'; }).map(function (p) { return p.i; });   // the places on the enlargement, long to short
+
   /* ── the side column ── */
   var announcer = window.live = SimKit.announcer(document.body);
   var outs = window.outs = SimKit.readouts(panelEl, [
@@ -725,7 +906,14 @@
     { id: 'r2', label: 'P: distance to source 2', format: function (v) { return two(v) + ' m'; } },
     { id: 'dr', label: 'P: difference of the two distances', format: function (v) { return two(v) + ' m'; } },
     { id: 'dw', label: 'P: that difference in wavelengths', format: function (v) { return two(v) + ' wavelengths'; } },
-    { id: 'vd', label: 'At P the ripples', format: function () { return ''; } }
+    { id: 'vd', label: 'At P the ripples', format: function () { return ''; } },
+    /* Light and its relatives: text rows, said from the marker */
+    { id: 'spb', label: 'Band', format: function () { return ''; } },
+    { id: 'spr', label: 'This band is about (the edges are rounded)', format: function () { return ''; } },
+    { id: 'spw', label: 'Wavelength at the marker', format: function () { return ''; } },
+    { id: 'spf', label: 'Frequency at the marker (f = c \u00f7 wavelength)', format: function () { return ''; } },
+    { id: 'spu', label: 'One everyday use', format: function () { return ''; } },
+    { id: 'spc', label: 'Speed of all of them in empty space (c)', format: function () { return ''; } }
   ]);
   function sgn(v) { return (v > 0.005 ? '+' : v < -0.005 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' units'; }
   function pulseFmt(v) { return v === 0 ? 'no pulse' : (v > 0 ? 'crest ' : 'trough ') + Math.abs(v).toFixed(1) + ' units'; }
@@ -737,8 +925,8 @@
   sceneNote.hidden = true;
   var panel = window.panel = SimKit.controls(panelEl, [
     { type: 'choice', id: 'scene', label: 'Scene', value: 'travelling',
-      options: [{ value: 'travelling', label: 'Traveling' }, { value: 'pulses', label: 'Two pulses' }, { value: 'wall', label: 'Wall' }, { value: 'sources', label: 'Two sources' }],
-      hint: 'Traveling: a wave runs along the line. Two pulses: two pulses start toward each other. Wall: a string fixed to a wall at each end. Two sources: a pool seen from above, with ripples from two places.' },
+      options: [{ value: 'travelling', label: 'Traveling' }, { value: 'pulses', label: 'Two pulses' }, { value: 'wall', label: 'Wall' }, { value: 'sources', label: 'Two sources' }, { value: 'spectrum', label: 'Light and its relatives' }],
+      hint: 'Traveling: a wave runs along the line. Two pulses: two pulses start toward each other. Wall: a string fixed to a wall at each end. Two sources: a pool seen from above, with ripples from two places. Light and its relatives: one strip of waves, with a marker.' },
     { type: 'slider', id: 'p1', label: 'Left pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p1, format: pulseFmt },
     { type: 'slider', id: 'p2', label: 'Right pulse (a crest is up, a trough is down)', min: W.PULSES.aMin, max: W.PULSES.aMax, step: W.PULSES.step, value: state.p2, format: pulseFmt },
     { type: 'choice', id: 'wmode', label: 'On the string', value: 'pulse',
@@ -753,6 +941,9 @@
       format: function (v) { return v.toFixed(1); } },
     { type: 'toggle', id: 'bands', label: BANDS_LABEL, value: true,
       hint: BANDS_HINT },
+    { type: 'slider', id: 'sw', label: 'Wavelength at the marker (long on the left of the strip, short on the right)', min: 0, max: SPK.COUNT - 1, step: 1, value: state.sw,
+      format: function (v) { return SPK.reading(v).wavelength.text; },
+      hint: 'Moves the marker along the strip. You can also drag it, or use the arrow keys when it has focus.' },
     { type: 'slider', id: 'A', label: 'Amplitude', min: R.A.min, max: R.A.max, step: R.A.step, value: state.A, unit: 'units',
       format: function (v) { return v.toFixed(1); } },
     { type: 'toggle', id: 'parts', label: 'Show each part on its own (faint)', value: true,
@@ -794,6 +985,15 @@
       outs.set('lambda', h.lambda); outs.set('f', h.f); outs.set('T', h.T);
       outs.set('v', W.speed(h.f, h.lambda)); outs.set('A', state.A); outs.set('E', dash);
       outs.set('harm', h.n); outs.set('loops', h.loops); outs.set('nodes', h.nodeCount); outs.set('anti', h.antinodeCount);
+    } else if (isSpectrum()) {
+      var sr = SPK.reading(state.sw);
+      outs.set('lambda', dash); outs.set('f', dash); outs.set('T', dash); outs.set('A', dash); outs.set('E', dash); outs.set('v', dash);
+      outs.setText('spb', cap1(sr.band.plural) + (sr.color ? ' (about ' + sr.color.name + ')' : ''));
+      outs.setText('spr', sr.range);
+      outs.setText('spw', sr.wavelength.text);
+      outs.setText('spf', sr.frequency.text);
+      outs.setText('spu', sr.use.charAt(0).toUpperCase() + sr.use.slice(1));
+      outs.setText('spc', '3.00 \u00d7 10\u2078 m/s');
     } else if (isSources()) {
       var bc = W.bandCounts(state.sd, state.sl), rp = W.readPoint(state.qx, state.qy, state.sd, state.sl), fq = W.SOURCES.v / state.sl;
       outs.set('lambda', state.sl); outs.set('f', fq); outs.set('T', 1 / fq); outs.set('v', W.SOURCES.v); outs.set('A', dash); outs.set('E', dash);
@@ -808,7 +1008,7 @@
   }
   /* the marked dot's own numbers, every frame */
   function sceneReadouts(c) {
-    if (isSources()) return;
+    if (isSources() || isSpectrum()) return;
     var q = sceneParts(markX(), c);
     /* the sum shown is the sum of the two shown (rounded) parts, so the three numbers add up on the board */
     if (state.scene === 'pulses') { outs.set('m1', q.a); outs.set('m2', q.b); outs.set('ms', (Math.round(q.a * 100) + Math.round(q.b * 100)) / 100); }
@@ -819,9 +1019,10 @@
     pulses: ['v', 'm1', 'm2', 'ms'],
     pulse: ['v', 'md'],
     standing: ['harm', 'lambda', 'f', 'v', 'loops', 'nodes', 'anti'],
-    sources: ['f', 'v', 'na', 'nc', 'r1', 'r2', 'dr', 'dw', 'vd']
+    sources: ['f', 'v', 'na', 'nc', 'r1', 'r2', 'dr', 'dw', 'vd'],
+    spectrum: ['spb', 'spr', 'spw', 'spf', 'spu', 'spc']
   };
-  var ALL_ROWS = ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch', 'm1', 'm2', 'ms', 'md', 'harm', 'loops', 'nodes', 'anti', 'na', 'nc', 'r1', 'r2', 'dr', 'dw', 'vd'];
+  var ALL_ROWS = ['lambda', 'f', 'T', 'v', 'A', 'E', 'pitch', 'm1', 'm2', 'ms', 'md', 'harm', 'loops', 'nodes', 'anti', 'na', 'nc', 'r1', 'r2', 'dr', 'dw', 'vd', 'spb', 'spr', 'spw', 'spf', 'spu', 'spc'];
   function readoutRow(id) { return outs.el.querySelector('[data-sim-readout="' + id + '"]'); }
   var F_LABEL = readoutRow('f').querySelector('dt').textContent, V_LABEL = readoutRow('v').querySelector('dt').textContent, A_LABEL = readoutRow('A').querySelector('dt').textContent;
   function describe() {
@@ -833,6 +1034,7 @@
   function pulseWords(a) { return a === 0 ? 'no pulse' : (a > 0 ? 'a crest of ' : 'a trough of ') + Math.abs(a).toFixed(1) + ' units'; }
   /* the setup only, never what will happen (it is read out on Play and Pause, also while a question is open) */
   function describeScene() {
+    if (isSpectrum()) return asking() ? 'Light and its relatives.' : 'Light and its relatives. ' + SPK.says(state.sw);
     if (isSources()) {
       /* the premise only while a question is open (the spacing and the wavelength are what a question is about); the lines and the point come after */
       var base = 'Two sources in step, ' + state.sd.toFixed(1) + ' meters apart, each making ripples ' + state.sl.toFixed(1) + ' meters long.';
@@ -854,15 +1056,16 @@
   }
   /* which controls, readouts and buttons this scene uses; the traveling wave's are exactly as they were */
   function applyScene() {
-    var sc = state.scene, which = sc === 'travelling' ? 'travelling' : sc === 'pulses' ? 'pulses' : sc === 'sources' ? 'sources' : (state.wmode === 'standing' ? 'standing' : 'pulse');
+    var sc = state.scene, which = sc === 'travelling' ? 'travelling' : sc === 'pulses' ? 'pulses' : sc === 'sources' ? 'sources' : sc === 'spectrum' ? 'spectrum' : (state.wmode === 'standing' ? 'standing' : 'pulse');
     var show = {
       travelling: ['A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'],
       pulses: ['p1', 'p2', 'parts', 'phase'],
       pulse: ['wmode', 'w1', 'phase'],
       standing: ['wmode', 'harm', 'A', 'parts', 'phase'],
-      sources: ['sd', 'sl', 'bands', 'phase']
+      sources: ['sd', 'sl', 'bands', 'phase'],
+      spectrum: ['sw']
     }[which];
-    ['p1', 'p2', 'parts', 'wmode', 'w1', 'harm', 'sd', 'sl', 'bands', 'A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'].forEach(function (id) {
+    ['p1', 'p2', 'parts', 'wmode', 'w1', 'harm', 'sd', 'sl', 'bands', 'sw', 'A', 'f', 'lambda', 'linked', 'type', 'phase', 'tone'].forEach(function (id) {
       panel.control(id).hidden = show.indexOf(id) < 0;
     });
     var rows = SCENE_ROWS[which];
@@ -873,10 +1076,16 @@
     panel.control('A').querySelector('.sim-label').textContent = which === 'standing' ? 'Amplitude of each traveling wave' : 'Amplitude';
     panel.control('phase').querySelector('.sim-label').textContent = which === 'pulses' || which === 'pulse' ? 'Moment in the run' : which === 'sources' ? 'Moment in the ripple cycle' : 'Moment in the wave cycle';
     ripple.hidden = which !== 'sources';
+    /* nothing moves in Light and its relatives: no play clock, no graph, no recorder table, and the picture is taller (the graph's room) */
+    var still = which === 'spectrum';
+    ['play', 'step', 'slower', 'faster', 'speed', 'data'].forEach(function (id) { $(id).hidden = still; });
+    plotCanvas.hidden = still;
+    svg.setAttribute('viewBox', still ? '0 0 900 600' : '0 0 900 400');
+    if (!still && spG.firstChild) { clear(spG); spBuilt = ''; spInfoKey = ''; }
     /* leaving Two sources: nothing of its picture is left in the page (its words would be text in the traveling wave's SVG) */
     if (which !== 'sources' && srcG.firstChild) { clear(srcG); ovKey = ''; }
     /* SVG groups have no .hidden property: the attribute does it (and [hidden] is display: none) */
-    [[markPG, which !== 'sources'], [srcG, which !== 'sources'], [markG, which === 'sources']].forEach(function (h) {
+    [[markPG, which !== 'sources'], [srcG, which !== 'sources'], [markG, which === 'sources' || still], [spG, !still], [markSG, !still], [markEG, !still]].forEach(function (h) {
       if (h[1]) h[0].setAttribute('hidden', ''); else h[0].removeAttribute('hidden');
     });
     $('step').textContent = stepLabel();
@@ -885,6 +1094,7 @@
     svg.setAttribute('aria-label', sc === 'travelling'
       ? 'A line of 60 dots carrying a wave to the right, with rulers for one wavelength and the amplitude'
       : sc === 'pulses' ? 'A line of dots with two pulses moving toward each other, the string shown as their sum, and each pulse faint'
+      : sc === 'spectrum' ? 'A strip of light and its relatives from radio waves on the left to gamma rays on the right, on a scale of powers of ten, with a marker you can move and the colors of visible light enlarged below'
       : sc === 'sources' ? 'A pool seen from above with two sources in step, the water light at crests and dark at troughs, solid lines where the ripples add, dashed lines where they cancel, and a marked point P'
       : which === 'standing' ? 'A string fixed at both ends at a wall, a standing wave with nodes marked by squares and antinodes by circles'
       : 'A string fixed at both ends at a wall, with a pulse bouncing back and forth');
@@ -903,6 +1113,7 @@
     pulse: 'The wall is a fixed end: the point at the wall never moves. A pulse that reaches it comes back upside down (a crest becomes a trough). The pulse is reflected: it comes back upside down, because the end of the string cannot move.',
     standing: 'A node is a point that stays still. An antinode is where the string moves the most. The strong line is the sum of two traveling waves of equal amplitude, one going right and one going left. Harmonic n has n loops, n + 1 nodes and n antinodes; its wavelength is 2 \u00d7 6 m \u00f7 n and its frequency is n times the first.'
   };
+  SCENE_WORDS.spectrum = 'Light and its relatives are waves with different wavelengths, from radio waves to gamma rays, in order on one strip. All of them travel at the same speed in empty space, 3.00 \u00d7 10\u2078 meters per second, so a wavelength 10 times shorter means a frequency 10 times higher: frequency = speed \u00f7 wavelength. Each tick on the strip is 10 times shorter than the one before it, so visible light is a thin sliver; it is shown larger below, with its colors in order (about: they blend into each other). The edges are rounded, and neighbors overlap: X-rays and gamma rays are told apart by where they come from. Sound is not here: it needs a material to travel through. Radio waves are not sound: a radio turns them into sound. Warm things give off infrared. Ultraviolet, X-rays and gamma rays can damage living cells. Nothing moves in this picture.';
   function sceneWords(which) { return SCENE_WORDS[which] || ''; }
   /* The step the Step button makes is an eighth of the run: its label and its announcement both come from this one number, in every scene.
      The traveling wave and the standing waves step an eighth of a cycle; Two pulses and one pulse at a wall an eighth of their run in seconds. */
@@ -977,6 +1188,7 @@
     state.qx = next.qx === undefined ? state.qx : SimKit.clamp(SimKit.roundTo(next.qx, SO.q.step), 0, SO.W);
     state.qy = next.qy === undefined ? state.qy : SimKit.clamp(SimKit.roundTo(next.qy, SO.q.step), 0, SO.H);
     state.bands = next.bands === undefined ? state.bands : next.bands !== false;
+    state.sw = next.sw === undefined ? state.sw : SimKit.clamp(Math.round(next.sw), 0, SPK.COUNT - 1);
     if (state.scene !== prevScene && !keepMark && (next.mark === undefined || next.mark === state.mark)) {
       /* the marked dot starts where the two pulses meet (3 m, dot 30); it can still be moved; leaving the scene puts it back */
       next = Object.assign({}, next, { mark: state.scene === 'pulses' ? 30 : (prevScene === 'pulses' && state.mark === 30 ? 10 : state.mark) });
@@ -996,13 +1208,14 @@
     state.mark = SimKit.clamp(Math.round(next.mark), 1, N);
     panel.setValues({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked,
       scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: String(state.harm), parts: state.parts,
-      sd: state.sd, sl: state.sl, bands: state.bands }, { silent: true });
+      sd: state.sd, sl: state.sl, bands: state.bands, sw: state.sw }, { silent: true });
     applyScene();
     if (!loop.running) refill();
     readouts();
     render(0);
     handle.setPosition({ x: state.mark, y: 0 });
     handleP.setPosition({ x: state.qx * PPM, y: state.qy * PPM });
+    syncMarkers();
     syncTone();
     showPhase();
     if (how) announcer.announce(how);
@@ -1010,7 +1223,7 @@
   function setup(changes) {
     return Object.assign({ A: state.A, f: state.f, lambda: state.lambda, type: state.type, linked: state.linked, v: state.v, mark: state.mark,
       scene: state.scene, p1: state.p1, p2: state.p2, w1: state.w1, wmode: state.wmode, harm: state.harm, parts: state.parts,
-      sd: state.sd, sl: state.sl, qx: state.qx, qy: state.qy, bands: state.bands }, changes);
+      sd: state.sd, sl: state.sl, qx: state.qx, qy: state.qy, bands: state.bands, sw: state.sw }, changes);
   }
   function showPhase() { panel.set('phase', SimKit.roundTo(cycles - Math.floor(cycles), 0.05) % 1, { silent: true }); }
 
@@ -1030,6 +1243,7 @@
     else if (id === 'w1') apply(setup({ w1: val }), closeAsking('the pulse changed.'));
     else if (id === 'parts') apply(setup({ parts: val }));
     else if (id === 'bands') apply(setup({ bands: val }));
+    else if (id === 'sw') { var spClosed = closeAsking('the marker moved.'); apply(setup({ sw: +val }), spClosed + SPK.says(+val)); }
     else if (id === 'sd') apply(setup({ sd: val }), closeAsking('the spacing changed.'));
     else if (id === 'sl') apply(setup({ sl: val }), closeAsking('the wavelength changed.'));
     else if (id === 'wmode') apply(setup({ wmode: val }), closeAsking('what is on the string changed.') + (val === 'standing'
@@ -1065,7 +1279,7 @@
     apply(setup({ scene: sc }));
     announcer.announce((closed ? 'The open question was closed: the scene changed. ' : '') + SCENE_SAYS[sc] + ' ' + describe());
   }
-  var SCENE_SAYS = { travelling: 'Traveling wave.', pulses: 'Two pulses.', wall: 'Wall.', sources: 'Two sources.' };
+  var SCENE_SAYS = { travelling: 'Traveling wave.', pulses: 'Two pulses.', wall: 'Wall.', sources: 'Two sources.', spectrum: 'Light and its relatives. Sound is not here: it needs a material to travel through.' };
 
   /* ── the marked dot: drag it along the line; a slider of its number to the keyboard ── */
   function dotFrom(ev) {
@@ -1127,6 +1341,68 @@
     pKeyTimer = setTimeout(function () { pKeyTimer = 0; if (state.scene !== 'sources') return; announcer.announce(asking() ? 'Marked point P moved.' : pointSays()); }, 450);
   });
 
+  /* ── the marker of Light and its relatives: drag it along the strip (or the colors' own bar), or use the arrow keys ── */
+  /* both handles (the strip's and the colors') are put where the marker is, and each says it: aria-valuetext follows every change */
+  function syncMarkers() {
+    handleS.setPosition({ x: spX(SPK.PLACES[state.sw]), y: SP_HY });
+    if (handleE) handleE.setPosition({ x: barX(SPK.PLACES[state.sw].meters * 1e9), y: BAR_MID });
+  }
+  function moveMarker(i) {
+    i = SimKit.clamp(Math.round(i), 0, SPK.COUNT - 1);
+    if (i === state.sw) { syncMarkers(); return; }
+    var closed = closeAsking('the marker moved.');
+    if (closed) spSaid = closed;
+    apply(setup({ sw: i }));
+  }
+  var spSaid = '';
+  function saySp() { announcer.announce(spSaid + SPK.says(state.sw)); spSaid = ''; }
+  var SP_KEYS = /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/;
+  function spNudge(ev, list) {
+    var k = ev.key, by = ev.shiftKey || k === 'PageUp' || k === 'PageDown' ? 10 : 1, at = list.indexOf(state.sw), n = at < 0 ? 0 : at;
+    if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp') n += by;
+    else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown') n -= by;
+    else if (k === 'Home') n = 0;
+    else if (k === 'End') n = list.length - 1;
+    moveMarker(list[SimKit.clamp(n, 0, list.length - 1)]);
+  }
+  var allIdx = SPK.PLACES.map(function (p) { return p.i; });
+  var handleS = window.handleS = SimKit.drag(markSG, {
+    axis: 'x',
+    bounds: { minX: SP_X0, maxX: SP_X0 + 16 * SP_DEC },
+    label: 'Marker on the strip (wavelength: long on the left, short on the right)',
+    position: function () { return { x: spX(SPK.PLACES[state.sw]), y: SP_HY }; },
+    keyboardStep: 1, keyboardBig: 10,
+    onMove: function (p) { moveMarker(SPK.nearestDecades((p.x - SP_X0) / SP_DEC)); },
+    onNudge: function (dx, dy, ev) { spNudge(ev, allIdx); },
+    onEnd: function () { saySp(); },
+    valueText: function () { var r = SPK.reading(state.sw); return r.band.plural + ', ' + r.wavelength.say + ', ' + r.frequency.say; }
+  });
+  /* on the enlargement the places are the colors, every 10 nm from 700 (red) toward 400 (violet) */
+  var handleE = window.handleE = SimKit.drag(markEG, {
+    axis: 'x',
+    bounds: { minX: BAR_X0, maxX: BAR_X1 },
+    label: 'Marker on the colors (700 nm at the left, 400 nm at the right)',
+    position: function () { return { x: barX(SPK.PLACES[state.sw].meters * 1e9), y: BAR_MID }; },
+    keyboardStep: 1, keyboardBig: 10,
+    onMove: function (p) {
+      var nm = 700 - (p.x - BAR_X0) * 300 / (BAR_X1 - BAR_X0), best = visIdx[0], bd = Infinity;
+      visIdx.forEach(function (i) { var d = Math.abs(SPK.PLACES[i].meters * 1e9 - nm); if (d < bd) { bd = d; best = i; } });
+      moveMarker(best);
+    },
+    onNudge: function (dx, dy, ev) { spNudge(ev, visIdx); },
+    onEnd: function () { saySp(); },
+    valueText: function () { var r = SPK.reading(state.sw); return r.wavelength.say + (r.color ? ', about ' + r.color.name : ''); }
+  });
+  /* the arrow keys move the marker a step at a time: once the keys rest, the result is said once, as when it is dragged and let go */
+  var spKeyTimer = 0;
+  [markSG, markEG].forEach(function (g) {
+    g.addEventListener('keydown', function (ev) {
+      if (!SP_KEYS.test(ev.key)) return;
+      clearTimeout(spKeyTimer);
+      spKeyTimer = setTimeout(function () { spKeyTimer = 0; if (isSpectrum()) saySp(); }, 450);
+    });
+  });
+
   /* ── the run ── */
   var loop = window.loop = SimKit.loop({
     dt: 1 / 60,
@@ -1141,7 +1417,11 @@
 
   var playBtn = $('play'), speedOut = $('speed');
   function showSpeed() { speedOut.textContent = loop.speed + 'x'; }
-  loop.on('play', function () { playBtn.textContent = 'Pause'; syncTone(); announcer.announce('Playing. ' + describe()); });
+  loop.on('play', function () {
+    /* nothing moves in Light and its relatives (the Space key could still ask): put it away without a word about the clock */
+    if (isSpectrum()) { loop.pause('still'); announcer.announce('Nothing moves in this scene. Move the marker along the strip.'); return; }
+    playBtn.textContent = 'Pause'; syncTone(); announcer.announce('Playing. ' + describe());
+  });
   loop.on('pause', function (reason) {
     playBtn.textContent = 'Play';
     syncTone();
@@ -1149,10 +1429,11 @@
     if (reason === 'hidden') announcer.announce(loop.hiddenNote);
     else if (reason === 'user') announcer.announce('Paused. ' + describe());
   });
-  loop.on('speed', function () { showSpeed(); announcer.announce('Speed ' + loop.speed + 'x.'); });
+  loop.on('speed', function () { showSpeed(); if (!isSpectrum()) announcer.announce('Speed ' + loop.speed + 'x.'); });   // (no clock in Light and its relatives: the hotkeys for the speed say nothing there)
   playBtn.addEventListener('click', function () { loop.toggle(); });
   /* exactly an eighth of a cycle, whatever the frequency (whole loop steps would round it) */
   function stepEighth() {
+    if (isSpectrum()) return;
     loop.pause('user');
     cycles += 0.125;
     simT += 0.125 / rate();
@@ -1165,7 +1446,11 @@
   $('step').addEventListener('click', stepEighth);
   $('slower').addEventListener('click', function () { loop.slower(); });
   $('faster').addEventListener('click', function () { loop.faster(); });
-  $('reset').addEventListener('click', function () { loop.reset(); announcer.announce('Back to the start.'); });
+  $('reset').addEventListener('click', function () {
+    loop.reset();
+    if (isSpectrum()) { var rc = state.sw === DEFAULT_SW ? '' : closeAsking('the marker went back to the start.'); apply(setup({ sw: DEFAULT_SW }), rc + 'Back to the start. ' + (asking() ? '' : SPK.says(DEFAULT_SW))); return; }
+    announcer.announce('Back to the start.');
+  });
 
   var PRESETS = {
     gentle: { A: 1, f: 0.5, lambda: 2, type: 'transverse', linked: false, say: 'Gentle.' },
@@ -1186,7 +1471,12 @@
     s2: { scene: 'sources', sd: 3, sl: 0.8, say: 'Two sources, 3 meters apart.' },
     s3: { scene: 'sources', sd: 1, sl: 0.8, say: 'Two sources, 1 meter apart.' },
     s4: { scene: 'sources', sd: 2, sl: 0.5, say: 'Two sources, short ripples.' },
-    s5: { scene: 'sources', sd: 2, sl: 1.6, say: 'Two sources, long ripples.' }
+    s5: { scene: 'sources', sd: 2, sl: 1.6, say: 'Two sources, long ripples.' },
+    /* Light and its relatives: each value is true of the thing (an FM station 100 MHz, 3 m; Wi-Fi 2.4 GHz, 12.5 cm; a red laser pointer about 650 nm; a dentist's X-ray about 40 pm: 7.5 EHz) */
+    e1: { scene: 'spectrum', sw: pl(30, -1), say: 'An FM radio station.' },
+    e2: { scene: 'spectrum', sw: pl(125, -3), say: 'Wi-Fi.' },
+    e3: { scene: 'spectrum', sw: pl(65, -8), say: 'A red laser pointer.' },
+    e4: { scene: 'spectrum', sw: pl(40, -12), say: 'A dentist\'s X-ray.' }
   };
   function preset(id) {
     var p = PRESETS[id];
@@ -1197,7 +1487,7 @@
     loop.pause('user');
     if (p.scene) {
       apply(setup({ scene: p.scene, p1: p.p1, p2: p.p2, w1: p.w1, wmode: p.wmode, harm: p.harm, A: p.A === undefined ? state.A : p.A, parts: true,
-        sd: p.sd, sl: p.sl, qx: p.sd === undefined ? undefined : W.SOURCES.q.x, qy: p.sd === undefined ? undefined : W.SOURCES.q.y }));
+        sd: p.sd, sl: p.sl, qx: p.sd === undefined ? undefined : W.SOURCES.q.x, qy: p.sd === undefined ? undefined : W.SOURCES.q.y, sw: p.sw }));
       /* a scene's setup starts its run from the beginning */
       cycles = startCycles(); simT = cycles / rate(); refill(); render(0); showPhase();
     } else apply(setup({ A: p.A, f: p.f, lambda: p.lambda, type: p.type, linked: p.linked, v: p.v, scene: 'travelling' }));
@@ -1258,7 +1548,20 @@
       { id: 'sCount', question: 'Two sources make ripples in step. They are 3 wavelengths apart. We move them to 1.5 wavelengths apart. The lines where the ripples add:',
         choices: [{ id: 'more', label: 'Get more' }, { id: 'fewer', label: 'Get fewer' }, { id: 'same', label: 'Stay the same' }],
         answer: 'fewer',
-        explain: 'The difference of the two distances is at most the spacing. 3 wavelengths apart: 0, 1, 2 or 3 wavelengths, either way: 7 lines. 1.5 apart: 0 or 1: 3 lines.' }
+        explain: 'The difference of the two distances is at most the spacing. 3 wavelengths apart: 0, 1, 2 or 3 wavelengths, either way: 7 lines. 1.5 apart: 0 or 1: 3 lines.' },
+      /* Light and its relatives (WS17 part 3): the strip, the marker, the readouts and the scene's words are veiled while one is open; the marker's control closes it */
+      { id: 'eLong', question: 'Radio waves and visible light both travel through empty space. Which has the longer wavelength?',
+        choices: [{ id: 'radio', label: 'Radio waves' }, { id: 'light', label: 'Visible light' }, { id: 'same', label: 'They are the same' }],
+        answer: 'radio',
+        explain: 'Radio waves are the longest waves on the strip: a meter to many kilometers. Visible light is tiny by comparison, about 400 to 700 nanometers: less than a thousandth of a millimeter.' },
+      { id: 'eTenth', question: 'In empty space, a wave has its wavelength made 10 times shorter. Its frequency becomes:',
+        choices: [{ id: 'higher', label: '10 times higher' }, { id: 'lower', label: '10 times lower' }, { id: 'same', label: 'The same' }],
+        answer: 'higher',
+        explain: 'All of them travel at the same speed in empty space, and frequency = speed \u00f7 wavelength, so a wavelength 10 times shorter has a frequency 10 times higher. A 3 cm wave is 10 GHz; a 3 mm wave is 100 GHz.' },
+      { id: 'eNot', question: 'Which of these is NOT on the strip of light and its relatives?',
+        choices: [{ id: 'uv', label: 'Ultraviolet' }, { id: 'gamma', label: 'Gamma rays' }, { id: 'sound', label: 'Sound waves' }],
+        answer: 'sound',
+        explain: 'Sound is not on the strip: it needs a material (air, water or a solid) to travel through. Light and its relatives can travel through empty space.' }
     ],
     hide: [svg, ripple, plotCanvas, outs.el, sceneNote],
     loop: loop,
@@ -1277,6 +1580,9 @@
       else if (prompt.id === 'sAdd') { apply(setup({ scene: 'sources', sd: 2, sl: 0.8, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true })); toMoment(0); }
       else if (prompt.id === 'sCancel') { apply(setup({ scene: 'sources', sd: 2, sl: 0.8, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true })); toMoment(0); }
       else if (prompt.id === 'sCount') { apply(setup({ scene: 'sources', sd: 2.4, sl: 0.8, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y, bands: true })); toMoment(0); }
+      else if (prompt.id === 'eLong') apply(setup({ scene: 'spectrum', sw: DEFAULT_SW }));
+      else if (prompt.id === 'eTenth') apply(setup({ scene: 'spectrum', sw: pl(30, -3) }));
+      else if (prompt.id === 'eNot') apply(setup({ scene: 'spectrum', sw: DEFAULT_SW }));
     },
     /* a reveal that has something to show goes to that moment, paused: the meeting, after the crossing, after the bounce */
     onReveal: function (res) {
@@ -1292,6 +1598,10 @@
       else if (res.prompt === 'sAdd') { apply(setup({ qx: 3, qy: 1.2 })); }
       else if (res.prompt === 'sCancel') { var pc = W.pointOnLine(1, state.sd, state.sl, 1.2); apply(setup({ qx: pc.x, qy: pc.y })); }
       else if (res.prompt === 'sCount') { apply(setup({ sd: 1.2, qx: W.SOURCES.q.x, qy: W.SOURCES.q.y })); }
+      /* the marker goes to the answer: a radio wave (3 m), a wave 10 times shorter than 3 cm (3 mm), a gamma ray (1 pm) */
+      else if (res.prompt === 'eLong') apply(setup({ sw: pl(30, -1) }));
+      else if (res.prompt === 'eTenth') apply(setup({ sw: pl(30, -4) }));
+      else if (res.prompt === 'eNot') apply(setup({ sw: pl(10, -13) }));
     }
   });
   /* after an answer the whole picture is in the window: the kit's focus on the answer may have scrolled the fullscreen stage's top away */
@@ -1337,8 +1647,8 @@
   new MutationObserver(function () { $('simApp').classList.toggle('we-asking', !gate.el.hidden); syncAsking(); }).observe(gate.el, { attributes: true, attributeFilter: ['hidden'] });
   /* The next question, from this scene's own list, round again; the teacher's own question follows the built-in ones in every
      scene. The travelling wave asks its three in the order it always has. */
-  var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'], sources: ['sAdd', 'sCancel', 'sCount'] };
-  var askAt = { travelling: 0, pulses: 0, wall: 0, sources: 0 };
+  var ASK = { travelling: ['energy', 'medium', 'long'], pulses: ['pAdd', 'pCancel', 'pAfter'], wall: ['wFlip', 'wLoops', 'wFreq'], sources: ['sAdd', 'sCancel', 'sCount'], spectrum: ['eLong', 'eTenth', 'eNot'] };
+  var askAt = { travelling: 0, pulses: 0, wall: 0, sources: 0, spectrum: 0 };
   function ask() {
     if (!(gate.open === null || gate.revealed)) return;
     var ids = ASK[state.scene].slice();
@@ -1359,7 +1669,7 @@
       (bc.cancels > 0 ? bc.adds + ' lines add, ' + bc.cancels + ' cancel.' : 'Only the middle line adds.');
   }
   $('shot').addEventListener('click', function () {
-    var name = isSources() ? 'wave-two-sources-' + state.sd.toFixed(1) + 'm-' + state.sl.toFixed(1) + 'm' : state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
+    var name = isSpectrum() ? 'wave-light-and-its-relatives-' + SPK.reading(state.sw).band.id : isSources() ? 'wave-two-sources-' + state.sd.toFixed(1) + 'm-' + state.sl.toFixed(1) + 'm' : state.scene === 'pulses' ? 'wave-two-pulses' : state.scene === 'wall' ? (isStanding() ? 'wave-standing-harmonic' + state.harm : 'wave-wall-pulse')
       : 'wave-' + state.type + '-f' + two(state.f) + '-l' + two(state.lambda);
     /* The kit draws an SVG on white, over a canvas: the water would be covered. In Two sources the water goes into the SVG as an image for the
        moment of the snapshot, under the lines, and comes out again. */
@@ -1414,6 +1724,7 @@
         v: Math.round(state.v * 1000) / 1000, mark: state.mark };
       /* the travelling wave's link is the link it always was; only a new scene adds keys, and an older page ignores them */
       if (state.scene === 'pulses') { out.scene = 'pulses'; out.p1 = state.p1; out.p2 = state.p2; if (!state.parts) out.parts = false; }
+      else if (isSpectrum()) { out.scene = 'spectrum'; out.wl = SPK.PLACES[state.sw].meters; }
       else if (isSources()) { out.scene = 'sources'; out.sd = state.sd; out.sl = state.sl; out.qx = state.qx; out.qy = state.qy; if (!state.bands) out.bands = false; }
       else if (state.scene === 'wall') {
         out.scene = 'wall'; out.wmode = state.wmode;
@@ -1450,6 +1761,9 @@
         clean.wmode = v.wmode === 'standing' ? 'standing' : 'pulse';
         clean.harm = Math.round(num(v.harm, W.HARMONICS.min, W.HARMONICS.max, W.HARMONICS.value));
         clean.parts = v.parts !== false;
+      } else if (v.scene === 'spectrum') {
+        clean.scene = 'spectrum';
+        clean.sw = SPK.nearest(num(v.wl, 1e-14, 1e4, SPK.PLACES[DEFAULT_SW].meters));
       } else if (v.scene === 'sources') {
         clean.scene = 'sources';
         clean.sd = SimKit.roundTo(num(v.sd, W.SOURCES.d.min, W.SOURCES.d.max, W.SOURCES.d.value), W.SOURCES.d.step);
@@ -1464,7 +1778,7 @@
     noun: 'this wave',
     filename: 'wave-explorer',
     note: function () {
-      return isSources() ? 'The scene, the spacing, the wavelength, the marked point P and whether the lines show travel in the link. Nothing is stored.'
+      return isSpectrum() ? 'The scene and the wavelength at the marker travel in the link. Nothing is stored.' : isSources() ? 'The scene, the spacing, the wavelength, the marked point P and whether the lines show travel in the link. Nothing is stored.'
         : inScene() ? 'The scene, its settings (the two pulses, or the pulse or harmonic on the wall), the amplitude and the marked dot travel in the link. The tone does not: it is only ever turned on here.'
         : 'The amplitude, frequency, wavelength, wave type, the same-medium lock and the marked dot travel in the link. The tone does not: it is only ever turned on here.';
     },
@@ -1483,7 +1797,9 @@
   var SIM_WORDS_PULSE = ['pulse', 'crest', 'trough', 'fixed end', 'amplitude'];
   var SIM_WORDS_STANDING = ['node', 'antinode', 'harmonic', 'wavelength', 'frequency'];
   var SIM_WORDS_SOURCES = ['source', 'in step', 'interference', 'path difference', 'wavelength'];
+  var SIM_WORDS_SPECTRUM = ['spectrum', 'radio wave', 'microwave', 'infrared', 'visible light', 'ultraviolet', 'X-ray', 'gamma ray'];
   function sceneWordList() {
+    if (isSpectrum()) return SIM_WORDS_SPECTRUM;
     if (state.scene === 'pulses') return SIM_WORDS_PULSES;
     if (isSources()) return SIM_WORDS_SOURCES;
     if (state.scene === 'wall') return isStanding() ? SIM_WORDS_STANDING : SIM_WORDS_PULSE;
@@ -1640,15 +1956,15 @@
     k.className = 'we-key';
     var h1 = document.createElement('h1'); h1.className = 'sim-sheet-title'; h1.textContent = 'Answer key: ' + title; k.appendChild(h1);
     var who = document.createElement('p'); who.className = 'sim-sheet-goal'; who.textContent = 'Teacher copy, for the setup on the first page.'; k.appendChild(who);
-    k.appendChild(grid);
-    k.appendChild(key);
+    if (grid) k.appendChild(grid);
+    if (key) k.appendChild(key);
     var tb = document.createElement('table'); tb.className = 'sim-sheet-table sim-sheet-data';
     var cp = document.createElement('caption'); cp.textContent = caption; tb.appendChild(cp);
     var hd = document.createElement('tr');
     cols.forEach(function (c) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = c; hd.appendChild(th); });
     var thead = document.createElement('thead'); thead.appendChild(hd); tb.appendChild(thead);
     var body = document.createElement('tbody');
-    rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }); body.appendChild(tr); });
+    rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c) { var td = document.createElement('td'); if (c && c.nodeType) td.appendChild(c); else td.textContent = c; tr.appendChild(td); }); body.appendChild(tr); });
     tb.appendChild(body); k.appendChild(tb);
     sentences.forEach(function (t) { var p = document.createElement('p'); p.className = 'sim-sheet-goal'; p.textContent = t; k.appendChild(p); });
     return k;
@@ -1753,7 +2069,70 @@
     sheet.appendChild(key);
     return sheet;
   }
+  /* ── the sheet of Light and its relatives: the seven bands as a reference, four wavelengths A to D to place and turn into frequencies, and the answer key ── */
+  /* a real superscript: text, then the exponent in <sup> */
+  function powerOfTen(parent, exp) {
+    parent.appendChild(document.createTextNode('10'));
+    var sp = document.createElement('sup'); sp.textContent = String(exp).replace('-', '\u2212'); parent.appendChild(sp);
+  }
+  /* the key gives the frequency in powers of ten first, the prefixed form after it: 3.0 \u00d7 10^20 Hz (300 EHz) */
+  function freqCell(f) {
+    var c = document.createElement('span');
+    c.appendChild(document.createTextNode(f.mant + ' \u00d7 ')); powerOfTen(c, f.exp);
+    c.appendChild(document.createTextNode(' Hz '));
+    var pf = document.createElement('span'); pf.style.whiteSpace = 'nowrap'; pf.textContent = '(' + f.text + ')'; c.appendChild(pf);   // the prefixed form never breaks across lines
+    return c;
+  }
+  /* one line under the table's instruction: the prefixes the four wavelengths of this sheet can use, in powers of ten */
+  var PREFIX_ORDER = [['km', 'km', 3], ['cm', 'cm', -2], ['mm', 'mm', -3], ['micrometer', 'micrometer (\u00b5m)', -6], ['nm', 'nm', -9], ['pm', 'pm', -12]];
+  function prefixLine(rows) {
+    var used = {};
+    rows.forEach(function (r) { used[r.wavelength.unit === 'micrometers' ? 'micrometer' : r.wavelength.unit] = 1; });
+    var list = PREFIX_ORDER.filter(function (u) { return used[u[0]]; });
+    if (!list.length) return null;
+    var p = document.createElement('span');
+    p.className = 'we-prefixes';
+    p.style.display = 'block'; p.style.fontWeight = '400'; p.style.fontSize = '0.88em';
+    p.appendChild(document.createTextNode('Prefixes: '));
+    list.forEach(function (u, i) {
+      p.appendChild(document.createTextNode((i ? ', ' : '') + '1 ' + u[1] + ' = '));
+      powerOfTen(p, u[2]);
+      p.appendChild(document.createTextNode(' m'));
+    });
+    p.appendChild(document.createTextNode('.'));
+    return p;
+  }
+  function spectrumSheet() {
+    var rows4 = SPK.sheetRows(state.sw), c = '3.00 \u00d7 10\u2078';
+    var sheet = SimKit.observationSheet({
+      title: 'Waves: light and its relatives',
+      learningGoal: 'Find the band of a wavelength, and work out its frequency.',
+      setup: [],
+      prompts: [{ label: 'My prediction: which wave below has the highest frequency, and why?', lines: 1 }, { label: 'What happened, and why', lines: 1 }],
+      tables: [
+        { caption: 'Longest wavelength first. The edges are rounded, and neighbors overlap. Sound is not on the strip: it needs a material to travel through.',
+          cols: ['Band', 'Wavelength, about'], rows: SPK.BANDS.map(function (b) { return [cap1(b.plural), b.range]; }) },
+        { caption: 'Four waves. All of them travel at the same speed in empty space, c = ' + c + ' m/s. Find each one\'s band on the list above, then f = c \u00f7 wavelength (with its unit).',
+          cols: ['Wave', 'Wavelength', 'Which band?', 'Frequency'], rows: rows4.map(function (r) { return [r.label, r.wavelength.text, '', '']; }) }
+      ],
+      /* the word box is six of the eight (the table above already names radio waves and visible light), so it is one line and the page holds */
+      vocab: ['spectrum', 'microwave', 'infrared', 'ultraviolet', 'X-ray', 'gamma ray']
+    });
+    var pre = prefixLine(rows4);
+    if (pre) sheet.querySelectorAll('caption')[1].appendChild(pre);
+    var hi = rows4.reduce(function (a, r) { return r.place.key < a.place.key ? r : a; }, rows4[0]);
+    var key = keyPage('Waves: light and its relatives', null, null,
+      ['Wave', 'Wavelength', 'Band', 'Frequency', 'An everyday use'],
+      rows4.map(function (r) { return [r.label, r.wavelength.text, cap1(r.band.plural) + (r.color ? ' (about ' + r.color.name + ')' : ''), freqCell(r.frequency), r.use]; }),
+      'The four waves: band, frequency (c \u00f7 wavelength, to two figures, in powers of ten and with its prefix) and one use',
+      ['Highest frequency: wave ' + hi.label + ' (' + hi.wavelength.text + ', ' + hi.frequency.text + '): the shortest wavelength has the highest frequency, because all of them travel at the same speed in empty space.',
+       'A wavelength 10 times shorter has a frequency 10 times higher. The bands, longest wavelength first: ' + SPK.BANDS.map(function (b) { return b.plural + ' (' + b.range + ')'; }).join('; ') + '.',
+       'The edges are rounded, and neighbors overlap: for a wavelength exactly on an edge, either band is right. X-rays and gamma rays are told apart by where they come from. The colors of visible light are about: red about 700 nm to violet about 400 nm. Sound is not on the strip: it needs a material to travel through.']);
+    sheet.appendChild(key);
+    return sheet;
+  }
   function sceneSheet() {
+    if (isSpectrum()) return spectrumSheet();
     if (isSources()) return sourcesSheet();
     var sheet, box, key, i;
     if (state.scene === 'pulses') {

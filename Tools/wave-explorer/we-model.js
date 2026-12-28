@@ -140,7 +140,7 @@
   function gain(A) { return Math.min(GAIN_MAX, 0.04 + 0.2 * (A / 3)); }
 
   /* ── the scenes ── */
-  var SCENES = ['travelling', 'pulses', 'wall', 'sources'];
+  var SCENES = ['travelling', 'pulses', 'wall', 'sources', 'spectrum'];
   var STRING = { L: 6, dx: 0.1 };
   var PULSES = { v: 1.5, w: 0.45, xL: -1.8, xR: 7.8, run: 6.4, openAt: 1.6, aMin: -2, aMax: 2, step: 0.5, left: 2, right: 2 };
   var WALL = { v: 3, w: 0.45, x0: 1.2, aMin: -2.5, aMax: 2.5, step: 0.5, size: 1.5, images: 3 };
@@ -461,6 +461,7 @@
     if (scene === 'pulses') return PULSES.run;
     if (scene === 'sources') return 1 / (SOURCES.v / (n > 0 ? n : SOURCES.lambda.value));
     if (scene === 'wall') return wmode === 'standing' ? harmonic(n).T : wallPeriod();
+    if (scene === 'spectrum') return 1;   // nothing moves: one nominal second, so no division by zero anywhere
     return 0;
   }
 

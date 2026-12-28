@@ -170,7 +170,10 @@
      ids = pcl_idnames_v1's { id: name }: the name the records of an id are under; seen = the same with the ids met for
      the first time (Roster.trackRenames); now = namesNow(); doc = { list: 068's saved names, entries, guardians, bare };
      people = everyone().
-     -> { pairs: [{ id, key, from, to, contacts, guardian, clash, words }], ids: the map to store }
+     -> { pairs: [{ id, key, from, to, contacts, guardian, clash, words }], apart: [the same], ids: the map to store }
+        apart  (AI-501) names answered 'different students' that still have something under them, with what the roster calls that
+               id now: the way back. Only where the rule for a move holds, the answer itself aside: nobody else has, or had,
+               either name. key is the 'was:' line
         key    the line of the map this is about: the id, or 'now:<id>'
         clash  somebody else has, or had, the old or the new name: no move is offered, only the note
         words  the same words (LeaveAsk.sameWords: capitals and spaces aside, 'Ek, Tom' for 'Tom Ek'): no question, the load button moves them, and
@@ -207,32 +210,48 @@
       if (key.slice(0, 4) === 'now:' && (ids[key] === ids[baseId(key)] || (!count(ids[key]) && !note(ids[key]) && !onList(ids[key])))) delete ids[key];
     });
     Object.keys(seen).forEach(function (id) { if (keyOf(ids[id]) !== keyOf(seen[id])) addLine(ids, 'now:', id, seen[id]); });
-    function shared(id, name) {
+    function shared(id, name, line) {
       var k = keyOf(name);
-      function other(i, n) { return baseId(i) !== id && typeof n === 'string' && keyOf(n) === k; }
+      function other(i, n) { return i !== line && baseId(i) !== id && typeof n === 'string' && keyOf(n) === k; }
       return people.some(function (p) { return other(p.id, p.name) || (p.preferred && other(p.id, p.preferred)); }) ||
         Object.keys(bare).some(function (c) { return arr(bare[c]).some(function (n) { return other('', n); }); }) ||
         Object.keys(ids).some(function (i) { return other(i, ids[i]); });
+    }
+    /* `line`: a line of the map that does not count, being the answer that is asked about again */
+    function contested(id, from, to, line) {
+      var k = keyOf(to), respelt = keyOf(from) === k, here = onList(from), there = onList(to);
+      return shared(id, from, line) || shared(id, to, line) || here > 1 || there > 1 || (here && there && !respelt) ||
+        (!there && !respelt && entries.some(function (e) { return e && typeof e.student === 'string' && keyOf(e.student) === k; }));
     }
     function onList(name) { var k = keyOf(name); return arr(doc.list).filter(function (n) { return keyOf(n) === k; }).length; }
     Object.keys(ids).forEach(function (key) {
       var id = baseId(key), from = ids[key], to = now[id];
       if (typeof to !== 'string' || from === to) return;
-      var n = count(from), g = note(from), here = onList(from), there = onList(to), k = keyOf(to), respelt = keyOf(from) === k;
+      var n = count(from), g = note(from), here = onList(from);
       var words = root.LeaveAsk.sameWords(from, to);
       if (!n && !g && !here) { if (key === id) ids[id] = to; else delete ids[key]; return; }
       if (!n && !g && !words) return;
-      var clash = shared(id, from) || shared(id, to) || here > 1 || there > 1 || (here && there && !respelt) ||
-        (!there && !respelt && entries.some(function (e) { return e && typeof e.student === 'string' && keyOf(e.student) === k; }));
+      var clash = contested(id, from, to);
       if (!n && !g && clash) return;
       pairs.push({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: !!clash, words: words });
     });
-    return { pairs: pairs, ids: tidy(ids) };
+    var apart = [];
+    Object.keys(ids).forEach(function (key) {
+      if (key.slice(0, 4) !== 'was:') return;
+      var id = key.slice(4), from = ids[key], n = count(from), g = note(from);
+      if (now[id] === undefined) id = id.replace(/:\d+$/, '');      // 'was:<id>:2', a second name of one id
+      var to = now[id];
+      if (typeof to !== 'string' || keyOf(from) === keyOf(to) || !(n || g) || pairs.some(function (p) { return p.id === id; })) return;
+      if (contested(id, from, to, key)) return;
+      apart.push({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: false, words: false, apart: true });
+    });
+    return { pairs: pairs, apart: apart, ids: tidy(ids) };
   }
-  /* The answer 'different students' (or OK on a note), and a guardian note that had to stay behind. -> a new map */
+  /* The answer 'different students' (or OK on a note), and a guardian note that had to stay behind. -> a new map. After OK the
+     line ends in ':x': there the name was somebody else's too, so there is no way back (AI-501), also when that one is gone. */
   function leaveName(ids_, pair) {
     var ids = movedName(ids_, pair);
-    addLine(ids, 'was:', pair.id, pair.from);
+    addLine(ids, 'was:', pair.id + (pair.clash ? ':x' : ''), pair.from);
     return ids;
   }
   /* The answer 'same student', once everything is under the new name. -> a new map */
@@ -258,9 +277,48 @@
   function whatText(p) {
     return [p.contacts ? p.contacts + (p.contacts === 1 ? ' contact' : ' contacts') : '', p.guardian ? 'the guardian note' : ''].filter(Boolean).join(' and ');
   }
+  /* AI-501: what another tab did with the student who is chosen in the form: { from, to, ids, contacts, guardian } when all of
+     `name`'s contacts (and there were some), or the guardian note, are under one other name now; else null. was, now = { entries, guardians } */
+  function movedAway(name, was, now) {
+    var ids = arr(was.entries).filter(function (e) { return e && e.student === name; }).map(function (e) { return e.id; }), to = {};
+    var left = arr(now.entries).filter(function (e) { if (e && ids.indexOf(e.id) !== -1) to[e.student] = true; return e && e.student === name; }).length;
+    var names = Object.keys(to);
+    if (ids.length) return !left && names.length === 1 ? { from: name, to: names[0], ids: ids, contacts: ids.length, guardian: false } : null;
+    var a = was.guardians.byName, b = now.guardians.byName;
+    if (left || !Object.prototype.hasOwnProperty.call(a, name) || Object.prototype.hasOwnProperty.call(b, name)) return null;
+    names = Object.keys(b).filter(function (n) { return !Object.prototype.hasOwnProperty.call(a, n) && JSON.stringify(b[n]) === JSON.stringify(a[name]); });
+    return names.length === 1 ? { from: name, to: names[0], ids: [], contacts: 0, guardian: true } : null;
+  }
+  /* The same move as things are now: null when it was undone there or nothing of it is left, and the name of today when it went on */
+  function movedNow(m, now) {
+    var by = now.guardians.byName, to = {}, names;
+    if (!m.contacts) return !Object.prototype.hasOwnProperty.call(by, m.from) && Object.prototype.hasOwnProperty.call(by, m.to) ? m : null;
+    arr(now.entries).forEach(function (e) { if (e && m.ids.indexOf(e.id) !== -1) to[e.student] = true; });
+    names = Object.keys(to);
+    return names.length === 1 && names[0] !== m.from ? Object.assign({}, m, { to: names[0] }) : null;
+  }
+  /* The one id that is called `name` in the map, or '' */
+  function idOf(ids, name) {
+    var is = Object.keys(ids).filter(function (id) { return !/^(now|was):/.test(id) && ids[id] === name; });
+    return is.length === 1 ? is[0] : '';
+  }
+  /* A contact was logged under m.from after everything of that name had been moved to m.to: the student m.id has contacts under
+     the old name again. That is what a 'now:' line says, so renames() asks about it, with its own rule for namesakes.
+     -> a new map, or null when m.id is not called m.to: then it was not the student who was moved (one contact given to
+     another child by hand), or that cannot be told */
+  function loggedUnder(ids_, m) {
+    var ids = Object.assign({}, ids_);
+    if (!m.id || ids[m.id] !== m.to) return null;
+    addLine(ids, 'now:', m.id, m.from);
+    return ids;
+  }
+  function movedWords(m) {
+    return m.from + '\u2019s ' + (m.contacts ? (m.contacts === 1 ? 'contact was' : 'contacts were') : 'guardian note was') + ' moved to ' + m.to + ' in another tab.';
+  }
   /* The words for one pair */
   function pairWords(p) {
     var what = whatText(p);
+    if (p.apart) return 'You left ' + what + ' under ' + p.from + '. Is ' + p.from + ' the same student as ' + p.to + '?';
     return p.from + ' is now ' + p.to + ' on the roster. ' + what.charAt(0).toUpperCase() + what.slice(1) + (p.contacts + (p.guardian ? 1 : 0) === 1 ? ' is' : ' are') + ' still under ' + p.from + '.' +
       (p.clash ? ' Another student may have one of these names, so nothing is moved.' + (p.contacts ? ' To change a contact, press Edit beside it.' : '') : '');
   }
@@ -270,7 +328,7 @@
     isIso: isIso, cleanEntry: cleanEntry, dueFollowUps: dueFollowUps, followState: followState,
     onRoster: onRoster, cleanGuardians: cleanGuardians, setGuardian: setGuardian,
     moveGuardian: moveGuardian, guardianOf: guardianOf,
-    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText
+    everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText, movedAway: movedAway, movedNow: movedNow, idOf: idOf, loggedUnder: loggedUnder, movedWords: movedWords
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ContactCore;
 })(typeof window !== 'undefined' ? window : globalThis);

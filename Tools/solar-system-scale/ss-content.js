@@ -48,7 +48,7 @@
   };
 
   /* One line under the orbits: why they are drawn as circles. */
-  var CIRCLES = 'Orbits are drawn as circles, centred on the Sun. Real orbits are slightly oval, with the Sun a little off-centre. Mercury\'s is the most oval: its distance from the Sun swings from 46 to 70 million km, yet its shape is within 3 percent of a circle.';
+  var CIRCLES = 'Orbits are drawn as circles, centered on the Sun. Real orbits are slightly oval, with the Sun a little off-center. Mercury\'s is the most oval: its distance from the Sun swings from 46 to 70 million km, yet its shape is within 3 percent of a circle.';
 
   /* Presets (the "Start from" menu). */
   var PRESET_LABELS = {
