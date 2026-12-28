@@ -552,7 +552,7 @@
   /* AI-506: whose marks wait since the class got its ids (first-ids.js). The answer is carried out only if the same ones still wait
      with the same marks, and Undo puts the class back until the next change. */
   function renderFirst() {
-    FirstIds.box(els.firstBox, { list: M.waiting(sec(), true), also: 'Until then they are on no slip.' }, function () { askFirst(doc.current, ''); });
+    FirstIds.box(els.firstBox, { list: M.waiting(sec(), true), also: 'No slips are made from them until then.' }, function () { askFirst(doc.current, ''); });
   }
   function askFirst(cls, why) {
     function tell(t) { offerUndo(null); els.gridSaid.textContent = t; }
@@ -564,7 +564,7 @@
     titles(s).forEach(function (a) { title[a[0]] = a[1]; });
     FirstIds.ask({ roster: s.rosterName, list: list, why: why, day: function (k) { return title[k]; }, say: function (v) { return M.MARK_WORDS[v]; } }, function (same) {
       var ready = reread(), now = doc.sections[cls];
-      if (!same) { renderAll(); refocus('first'); return; }
+      if (!same) { renderAll(); refocus('first'); FirstIds.show(els.firstBox); return; }
       if (!ready) { renderAll(); tellAny(FULL); return; }
       if (seal(now) !== was) {
         if (M.waiting(now).length) askFirst(cls, CHANGED); else { renderAll(); tellAny('Something changed in another tab, so nothing was done.'); }

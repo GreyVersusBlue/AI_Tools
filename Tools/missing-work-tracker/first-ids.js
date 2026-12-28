@@ -11,6 +11,7 @@
  *   words(q, ticks) -> { title, text, head, pairs, lines, buttons }      q = { roster, list, day(key), say(value) }
  *   ask(q, done)       done(null) = not now, or done({ id: true }) for core.answerWaiting(): whoever is not in it is another student
  *   told(r)            the answer that was carried out, in words;  r = answerWaiting()'s
+ *   show(node)         after 'Not now': the box is brought into the window
  *   box(node, q, open) draws the box, or hides it when nobody waits. q.also = one more sentence; open() = the button */
 (function (root) {
   'use strict';
@@ -82,5 +83,6 @@
     lines.forEach(function (t) { ul.appendChild(node('li', t)); });
     d.appendChild(ul); at.appendChild(b); at.appendChild(d);
   }
-  root.FirstIds = { words: words, ask: ask, told: told, box: box };
+  function show(at) { if (!at.hidden && at.scrollIntoView) at.scrollIntoView({ block: 'nearest' }); }
+  root.FirstIds = { words: words, ask: ask, told: told, box: box, show: show };
 })(typeof window !== 'undefined' ? window : globalThis);

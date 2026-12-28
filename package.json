@@ -579,6 +579,8 @@
     "test:same-student": "node Tools/missing-work-tracker/test/smoke-same-student.mjs",
     "test:same-student-core": "node Tools/missing-work-tracker/test/same-student.test.mjs",
     "test:two-tabs": "node Tools/missing-work-tracker/test/smoke-two-tabs.mjs",
+    "test:first-ids": "node Tools/missing-work-tracker/test/smoke-first-ids.mjs",
+    "test:first-ids-core": "node Tools/missing-work-tracker/test/first-ids.test.mjs",
     "test:missing-work": "node Tools/missing-work-tracker/test/smoke-missing-work.mjs",
     "test:characterization-traits": "node Tools/characterization-organizer/test/chz-traits.test.mjs",
     "test:characterization": "node Tools/characterization-organizer/test/smoke-character.mjs",

@@ -908,7 +908,7 @@
     if (!list.length) { drawSections(); drawView(); say('This was answered in another tab.'); return; }
     FirstIds.ask({ roster: s.rosterName, list: list, why: why, day: longDate, say: function (v) { return C.MARK_WORDS[v] || C.LUNCH_WORDS[v]; } }, function (same) {
       var ready = reread(), now = doc.sections[cls];
-      if (!same) { drawSections(); drawView(); refocus('first'); return; }
+      if (!same) { drawSections(); drawView(); refocus('first'); FirstIds.show(els.firstBox); return; }
       if (!ready) { drawSections(); drawView(); say('This page has marks the browser could not save (its storage is full), so nothing was changed.'); return; }
       if (seal(now) !== was) {
         if (C.waiting(now).length) askFirst(cls, CHANGED); else { drawSections(); drawView(); say('Something changed in another tab, so nothing was done.'); }
