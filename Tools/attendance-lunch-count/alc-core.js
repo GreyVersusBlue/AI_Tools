@@ -18,7 +18,8 @@
      here    = P + T (a tardy student is in the room)
      absent  = A + E (excused is still not here)
      A student who is not on the roster (outOf) is not in class: not in these numbers, but in `apart` when marked.
-     The marks from before the day of keeping count on their days, as they did then.
+     The marks from before the day of keeping count on their days, as they did then; `early` = how many of those wait for an
+     answer (AI-506), and the student on the list whom they may be about is then not `unmarked` on that day.
      lunch   counts only students who are not absent; `noLunch` is the rest of
              them, so hot + cold + bag + noLunch = here + unmarked.
    Dates are plain 'YYYY-MM-DD' text and the arithmetic is UTC, so a clock
@@ -147,10 +148,12 @@
   function totals(section, iso, out_) {
     var off = out_ && out_.off || {}, today = out_ && out_.today || '';
     var out = { total: 0, P: 0, A: 0, T: 0, E: 0, unmarked: 0, here: 0, absent: 0,
-                lunch: { hot: 0, cold: 0, bag: 0 }, noLunch: 0, apart: 0 };
+                lunch: { hot: 0, cold: 0, bag: 0 }, noLunch: 0, apart: 0, early: 0 }, had = {};
+    waiting(section, true).forEach(function (x) { if ((markOf(section, iso, x.id) || lunchOf(section, iso, x.id)) && section.students.some(function (s) { return s.id === x.id && iso < s.kept; })) { had[x.to.id] = true; out.early++; } });
     (section && section.students || []).forEach(function (s) {
       var m = markOf(section, iso, s.id), since = s.kept || (off[s.id] ? today : '');
       if (since && (iso >= since || !(m || lunchOf(section, iso, s.id)))) { if (m || lunchOf(section, iso, s.id)) { out.apart++; if (s.ask) out.wait = (out.wait || 0) + 1; } return; }
+      if (had[s.id] && !m && !lunchOf(section, iso, s.id)) return;
       out.total++;
       if (m) out[m]++; else out.unmarked++;
       if (m === 'A' || m === 'E') return;
@@ -169,6 +172,7 @@
     s += '; hot ' + t.lunch.hot + ', cold ' + t.lunch.cold + ', bag ' + t.lunch.bag;
     var off = t.apart - (t.wait || 0);
     if (t.apart) s += '; not counted: ' + [off ? off + ' not on the roster' : '', t.wait ? t.wait + ' from before the update' : ''].filter(Boolean).join(', ');
+    if (t.early) s += '; counted: ' + t.early + ' from before the update';
     return s;
   }
 
@@ -255,10 +259,11 @@
     var dayTotals = days.map(function (d) { return totals(section, d, out_); });
     return { monday: days[0] || null, days: days, rows: rows, dayTotals: dayTotals };
   }
-  function weekCsvRows(wk) {
+  /* off[id] === 'wait': a row of marks that wait says so in the name */
+  function weekCsvRows(wk, off) {
     var head = ['Student'].concat(wk.days, ['Absent', 'Tardy', 'Excused']);
     var rows = [head];
-    wk.rows.forEach(function (r) { rows.push([r.name].concat(r.marks, [r.A, r.T, r.E])); });
+    wk.rows.forEach(function (r) { rows.push([r.name + (off && off[r.id] === 'wait' ? ' (from before the update)' : '')].concat(r.marks, [r.A, r.T, r.E])); });
     return rows;
   }
 

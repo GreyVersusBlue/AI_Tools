@@ -12,6 +12,9 @@
  *   ask(q, done)       done(null) = not now, or done({ id: true }) for core.answerWaiting(): whoever is not in it is another student
  *   told(r)            the answer that was carried out, in words;  r = answerWaiting()'s
  *   show(node)         after 'Not now': the box is brought into the window
+ *   maybe(list, st)    those of the list whose marks may be the student st's
+ *   split(q)           whose marks reach q.min only together: while they wait, no list may say 'nobody' about them (below)
+ *   note(at, lines, n, open)   sentences at the place where they belong, with the button to the question of n students
  *   box(node, q, open) draws the box, or hides it when nobody waits. q.also = one more sentence; open() = the button */
 (function (root) {
   'use strict';
@@ -83,6 +86,39 @@
     lines.forEach(function (t) { ul.appendChild(node('li', t)); });
     d.appendChild(ul); at.appendChild(b); at.appendChild(d);
   }
+  /* WHILE MARKS WAIT NO COUNT, LIST, SHEET OR FILE MAY READ AS IF THERE WERE NONE: they are counted, or the place says that some
+     wait. And they are never given to the student on the list. */
+  function maybe(list, st) { return list.filter(function (x) { return x.id !== st.id && (x.to.id === st.id || L().sameWords(x.from, st.name)); }); }
+  /* q = { list: waiting(), now(id), all(id), min }: what a student has as counted now, and if all of them are the same students, as a
+     list of numbers ([absences, tardies]). -> [{ name, from, i, n, newer, listed }]: with the marks that wait he has n of the i-th, and
+     the list of those with `min` or more does not show all of it. listed: it shows a part. */
+  function split(q) {
+    var out = [], done = {};
+    q.list.forEach(function (x) {
+      if (done[x.to.id]) return;
+      done[x.to.id] = true;
+      var who = [x.to.id].concat(q.list.filter(function (y) { return y.to.id === x.to.id; }).map(function (y) { return y.id; }));
+      var shown = who.map(function (id) { return q.now(id).some(function (n) { return n >= q.min; }); });
+      q.all(x.to.id).forEach(function (n, i) {
+        var newer = q.now(x.to.id)[i];
+        if (n < q.min || n === newer || !who.some(function (id, k) { return !shown[k] && q.now(id)[i] > 0; })) return;
+        out.push({ name: x.to.name, from: x.from, i: i, n: n, newer: newer, listed: shown.indexOf(true) !== -1 });
+      });
+    });
+    return out;
+  }
+  /* 'Tom Ek may have 3 absences: 2 from before the update and 1 newer.' */
+  function splitText(x, what) {
+    return x.name + ' may have ' + what + ': ' + (x.n - x.newer) + ' from before the update' + (L().sameWords(x.from, x.name) ? '' : ' (' + x.from + ')') + ' and ' + x.newer + ' newer.';
+  }
+  function note(at, lines, n, open) {
+    at.textContent = ''; at.hidden = !lines.length;
+    if (at.hidden) return;
+    lines.forEach(function (t) { at.appendChild(node('p', t)); });
+    var b = node('button', n === 1 ? 'Is this the same student?' : 'Are these the same students?', 'secondary');
+    b.type = 'button'; b.setAttribute('data-f', at.id); b.addEventListener('click', function (e) { if (e.detail > 1) return; open(); });
+    at.appendChild(b);
+  }
   function show(at) { if (!at.hidden && at.scrollIntoView) at.scrollIntoView({ block: 'nearest' }); }
-  root.FirstIds = { words: words, ask: ask, told: told, box: box, show: show };
+  root.FirstIds = { words: words, ask: ask, told: told, maybe: maybe, split: split, splitText: splitText, note: note, box: box, show: show };
 })(typeof window !== 'undefined' ? window : globalThis);

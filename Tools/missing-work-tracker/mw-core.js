@@ -351,12 +351,12 @@
 
   /* A plain letter body. The wording follows 085's "Missing / Late Work Notice" and is duplicated
      here on purpose (085 has no input from other tools); keep the two close if one changes. */
-  function slipText(name, items, className, dateText, teacher) {
+  function slipText(name, items, className, dateText, teacher, note) {
     var list = (items || []).map(function (a) { return '- ' + (typeof a === 'string' ? a : itemLine(a)); }).join('\n');
     return 'Subject: Missing work for ' + name + (className ? ' in ' + className : '') + '\n\n' +
       'Dear Parent/Guardian,\n\n' +
       'I wanted to flag that ' + name + ' currently has missing work' + (className ? ' in ' + className : '') +
-      (dateText ? ' as of ' + dateText : '') + ':\n\n' + list + '\n\n' +
+      (dateText ? ' as of ' + dateText : '') + ':\n\n' + list + '\n\n' + (note ? note + '\n\n' : '') +
       'Missing work can still be turned in. Please check in with ' + name +
       ' about this when you can, and reach out if there\u2019s something going on that\u2019s getting in the way.\n\n' +
       'Thank you,\n' + (teacher || '[Teacher Name]');
@@ -366,7 +366,9 @@
      counts, then each assignment's title), row 2 the due dates, then one row per student with
      M, L, E or blank. readGrid() ignores the count columns and reads titles, dues and marks. */
   var FIXED = ['Student', 'Missing', 'Late', 'Excused'];
-  function gridRows(section) {
+  /* off[id] === 'wait' (AI-506): a row of marks that wait says so in the name, and readGrid() takes that off again */
+  var EARLIER = ' (from before the update)';
+  function gridRows(section, off) {
     var head = FIXED.concat(section.assignments.map(function (a) { return a.title; }));
     var due = ['Due', '', '', ''].concat(section.assignments.map(function (a) { return a.due; }));
     var rows = [head, due];
@@ -376,7 +378,7 @@
         if (k === 'M') m++; else if (k === 'L') l++; else if (k === 'E') e++;
         return k;
       });
-      rows.push([st.name, m, l, e].concat(marks));
+      rows.push([st.name + (off && off[st.id] === 'wait' ? EARLIER : ''), m, l, e].concat(marks));
     });
     return rows;
   }
@@ -391,7 +393,8 @@
       out.assignments.push({ title: t, due: isIso(String(rows[1][c] || '')) ? String(rows[1][c]) : '' });
     }
     for (var r = 2; r < rows.length && out.students.length < LIMITS.students; r++) {
-      var name = str(rows[r][0], LIMITS.name);
+      var name = String(rows[r][0] == null ? '' : rows[r][0]);
+      name = str(name.slice(-EARLIER.length) === EARLIER ? name.slice(0, -EARLIER.length) : name, LIMITS.name);
       if (!name) continue;
       out.students.push(name);
       out.marks.push(cols.map(function (cc) { var k = String(rows[r][cc] || '').trim().toUpperCase(); return isMark(k) ? k : ''; }));

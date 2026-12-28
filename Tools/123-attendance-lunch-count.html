@@ -180,6 +180,8 @@
   .firstbox { border-left: 5px solid var(--accent); }
   .firstbox p { margin: 0 0 .6rem; overflow-wrap: anywhere; }
   .firstbox details { margin-top: .6rem; }
+  .firstnote { margin: 0 0 .9rem; padding: .1rem 0 .1rem .7rem; border-left: 4px solid var(--accent); }
+  .firstnote p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
   .firstbox summary { cursor: pointer; width: fit-content; }
   .firstbox ul { margin: .4rem 0 0; padding-left: 1.2rem; columns: 14rem; }
   .firstbox li { break-inside: avoid; overflow-wrap: anywhere; }
@@ -241,6 +243,7 @@
   #printArea .ss-counts { display: flex; flex-wrap: wrap; gap: .12in; margin: .1in 0 .16in; }
   #printArea .ss-counts div { border: 2px solid #000; border-radius: 6px; padding: .05in .16in; text-align: center; min-width: .95in; }
   #printArea .ss-counts b { display: block; font-size: 18pt; }
+  #printArea .ss-wait { margin: .06in 0; padding: .05in .1in; border: 2px solid #000; font-weight: 700; }
   #printArea .ss-page h3 { font-size: 11pt; margin: .12in 0 .03in; border-bottom: 1px solid #000; }
   #printArea .ss-dates { margin: 0; font-size: 10pt; line-height: 1.6; overflow-wrap: anywhere; }
   #printArea .ss-dates span { display: inline-block; white-space: nowrap; margin-right: .16in; }
@@ -313,9 +316,11 @@
     </div>
     <div class="scroller"><table class="week" id="weekTable"></table></div>
     <p class="key">P present &middot; A absent &middot; T tardy &middot; E excused. A blank cell was never marked.</p>
+    <p class="key" id="weekWait" hidden></p>
     <div class="card" id="patternsBox" hidden>
       <h2>Patterns</h2>
       <p class="hint" id="patternsHint"></p>
+      <div class="firstnote" id="patternsWait" hidden></div>
       <ul class="pats" id="patternList" aria-label="Students with a pattern"></ul>
       <p class="status" id="patternStatus" role="status" aria-live="polite"></p>
     </div>
@@ -334,6 +339,7 @@
       <div id="studentOpts" hidden>
         <label for="summaryStudent">Student</label>
         <select id="summaryStudent"></select>
+        <div class="firstnote" id="studentWait" hidden></div>
         <p class="hint">The page gives the counts and the dates, never a reason: none is kept.</p>
       </div>
       <div id="makeupOpts" hidden>
@@ -372,7 +378,7 @@
   ['sectionSelect', 'rosterSelect', 'addSectionBtn', 'syncBtn', 'removeSectionBtn', 'dateInput', 'prevDayBtn', 'todayBtn',
    'nextDayBtn', 'status', 'undoBtn', 'tabToday', 'tabWeek', 'tabPrint', 'viewToday', 'viewWeek', 'viewPrint', 'firstBox', 'totals',
    'allPresentBtn', 'flagHint', 'tiles', 'noClass', 'prevWeekBtn', 'weekLabel', 'nextWeekBtn', 'weekTable',
-   'modeWeek', 'modeLunch', 'modeMakeup', 'modeStudent', 'studentOpts', 'summaryStudent', 'patternsBox', 'patternsHint', 'patternList', 'patternStatus', 'makeupOpts', 'makeupDue', 'makeupMwt', 'makeupStatus', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
+   'modeWeek', 'modeLunch', 'modeMakeup', 'modeStudent', 'studentOpts', 'summaryStudent', 'patternsBox', 'patternsHint', 'patternsWait', 'weekWait', 'studentWait', 'patternList', 'patternStatus', 'makeupOpts', 'makeupDue', 'makeupMwt', 'makeupStatus', 'paperSelect', 'previewBtn', 'printBtn', 'csvBtn', 'printArea'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -630,11 +636,17 @@
     w.dayTotals.forEach(function (t) { fr.appendChild(el('td', '', t.here + ' / ' + t.absent)); });
     for (var i = 0; i < 3; i++) fr.appendChild(el('td', '', ''));
     tf.appendChild(fr); els.weekTable.appendChild(tf);
+    els.weekWait.textContent = rowsApart(s, off); els.weekWait.hidden = !els.weekWait.textContent;
   }
 
   /* ---------- WG05: patterns and "Log a contact" ---------- */
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  /* AI-506: the students whose marks from before wait, those with a mark of attendance; and the sentence of a week in which they have rows */
+  function waits(s) { return C.waiting(s, true).filter(function (x) { return x.held.marks; }); }
+  function rowsApart(s, off) {
+    return s.students.some(function (x) { return off[x.id] === 'wait'; }) ? 'Marks from before the class list was updated are in rows of their own at the end of the list: it has not been said yet whose they are.' : '';
+  }
   function shortDate(d) { return MONTHS[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)); }
   function longDate(d) { return shortDate(d) + ', ' + d.slice(0, 4); }
   function dowDate(d) { return DOWS[C.weekday(d)] + ' ' + shortDate(d); }
@@ -655,9 +667,19 @@
     var win = C.patternWindow(s, localToday(), 10);
     return { win: win, list: C.patterns(s, localToday(), { days: 10, absences: 3, tardies: 3 }) };
   }
+  /* who has 3 or more only when the marks from before and the newer ones are counted together */
+  function patternSplit(s, win) {
+    var list = waits(s);
+    if (!list.length) return [];
+    var j = JSON.parse(JSON.stringify(s)), all = {};
+    list.forEach(function (x) { all[x.id] = true; });
+    C.answerWaiting(j, all);
+    function n(of) { return function (id) { var a = 0, t = 0; win.forEach(function (d) { var m = C.markOf(of, d, id); if (m === 'A' || m === 'E') a++; else if (m === 'T') t++; }); return [a, t]; }; }
+    return FirstIds.split({ list: list, now: n(s), all: n(j), min: 3 });
+  }
   function drawPatterns() {
     var s = sec();
-    els.patternsBox.hidden = !s;
+    els.patternsBox.hidden = !s; els.patternsWait.hidden = true;
     clear(els.patternList);
     if (!s) return;
     var cx = patternCtx(s), off = offOf(s);
@@ -665,7 +687,9 @@
     els.patternsHint.textContent = !cx.win.length ? 'No attendance has been taken yet, so there is nothing to look at.'
       : 'Students with 3 or more absences (Absent and Excused together, split shown) or 3 or more tardies in the last '
         + plural(cx.win.length, 'day', 'days') + ' attendance was taken' + span + '. Nothing is logged unless you press Log a contact.';
-    if (cx.win.length && !cx.list.length) els.patternList.appendChild(el('li', 'sub', 'No one has 3 or more absences or tardies in those days.'));
+    var wait = waits(s);
+    if (cx.win.length && !cx.list.length) els.patternList.appendChild(el('li', 'sub', 'No one has 3 or more absences or tardies in those days' + (wait.length ? ', with the marks from before the update counted apart from the newer ones.' : '.')));
+    FirstIds.note(els.patternsWait, patternSplit(s, cx.win).map(function (x) { return FirstIds.splitText(x, x.i ? plural(x.n, 'tardy', 'tardies') : plural(x.n, 'absence', 'absences')); }), wait.length, function () { askFirst(doc.current, ''); });
     cx.list.forEach(function (r) {
       var li = el('li', 'pat'), w = el('div', 'pw');
       li.setAttribute('data-name', r.name);
@@ -682,16 +706,16 @@
       b.setAttribute('data-f', 'log|' + r.id);
       b.type = 'button';
       b.setAttribute('aria-label', 'Log a contact for ' + r.name + ' in the Parent Contact Log');
-      b.addEventListener('click', function () { logContact(r, sel.value, cx.win.length); });
+      b.addEventListener('click', function () { logContact(r, sel.value, cx.win.length, off[r.id] === 'wait' ? ', only marks from before the class list was updated' : FirstIds.maybe(wait, r).length ? ', without the marks from before the class list was updated' : ''); });
       m.appendChild(sel); m.appendChild(b); li.appendChild(m);
       els.patternList.appendChild(li);
     });
   }
   /* Only on the button. A name must already be on 068's roster; a second press the same day adds nothing. */
-  function logContact(r, method, nDays) {
+  function logContact(r, method, nDays, tail) {
     var today = localToday();
     var plan = ContactLog.plan(ContactLog.readEntries(localStorage), ContactLog.readRoster(localStorage),
-      [{ key: ContactLog.normKey(r.name), name: r.name, date: today, method: method, reason: 'Attendance', initials: '', outcome: outcomeText(r, nDays) }],
+      [{ key: ContactLog.normKey(r.name), name: r.name, date: today, method: method, reason: 'Attendance', initials: '', outcome: outcomeText(r, nDays) + tail }],
       { prefix: 'att' });
     var msg, bad = false;
     if (plan.noRoster) { msg = 'The Parent Contact Log has no roster on this device yet, so nothing was logged. Add ' + r.name + ' there first.'; bad = true; }
@@ -753,9 +777,10 @@
   /* ---------- actions ---------- */
   var ELSEWHERE = 'Something changed in another tab, so nothing was marked. Please look again.';
   /* The student of a tile in the class as stored now: the id under the name on the tile, or null. Not one who waits since the class
-     got its ids: a mark made now belongs to the student on the list. */
+     got its ids: a mark made now belongs to the student on the list. With nobody on the list to ask about he is as any other who is
+     not on the roster. */
   function still(d, cls, st) {      // st = { id, name }, copied
-    return d.sections[cls] && d.sections[cls].students.filter(function (x) { return x.id === st.id && x.name === st.name && !x.ask; })[0] || null;
+    return d.sections[cls] && d.sections[cls].students.filter(function (x) { return x.id === st.id && x.name === st.name && !(x.ask && C.waiting(d.sections[cls], true).some(function (y) { return y.id === x.id; })); })[0] || null;
   }
   function redraw() { drawSections(); keepPlace(drawView); }
   /* The mark of one student for one day, or the lunch. An absent student has no lunch: such a mark takes the lunch with it. */
@@ -1026,7 +1051,7 @@
   els.csvBtn.addEventListener('click', function () {
     var s = sec(); if (!s) return;
     var w = C.week(s, iso);
-    ExportKit.download(ExportKit.toCsv(C.weekCsvRows(w)), 'attendance-week-of-' + w.monday + '.csv', 'text/csv;charset=utf-8');
+    ExportKit.download(ExportKit.toCsv(C.weekCsvRows(w, offOf(s))), 'attendance-week-of-' + w.monday + '.csv', 'text/csv;charset=utf-8');
     say('Saved the week of ' + w.monday + '.');
   });
 
@@ -1036,12 +1061,12 @@
   function apart(off, id) { return off[id] ? off[id] === 'wait' ? ' (earlier marks)' : ' (not on the roster)' : ''; }
   function onPaper(st, off) { return st.name + apart(off, st.id); }
   function weekPages(s) {
-    var w = C.week(s, iso), pages = [];
+    var w = C.week(s, iso), pages = [], apartNote = rowsApart(s, offOf(s));
     var n = Math.max(1, Math.ceil(w.rows.length / PER_PAGE));
     for (var p = 0; p < n; p++) {
       var page = el('div', 'alc-page pk-page');
       page.appendChild(el('h2', '', 'Attendance: ' + (doc.current || '') + (n > 1 ? ' (page ' + (p + 1) + ' of ' + n + ')' : '')));
-      page.appendChild(el('p', '', 'Week of ' + niceDate(w.monday) + '. P present, A absent, T tardy, E excused.'));
+      page.appendChild(el('p', '', 'Week of ' + niceDate(w.monday) + '. P present, A absent, T tardy, E excused.' + (apartNote ? ' ' + apartNote : '')));
       var tbl = el('table'), hr = el('tr');
       hr.appendChild(el('th', 'nm', 'Student'));
       w.days.forEach(function (d) { hr.appendChild(el('th', '', new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' }))); });
@@ -1183,6 +1208,16 @@
     var s = sec();
     els.studentOpts.hidden = printMode !== 'student';
     if (printMode !== 'student') return;
+    listStudents(s); drawStudentWait();
+  }
+  /* AI-506: what the page of this student does not count, said here before it is printed */
+  function drawStudentWait() {
+    var s = sec(), st = s && s.students.filter(function (x) { return x.id === els.summaryStudent.value; })[0], w = st ? waits(s) : [], t = [];
+    if (st && w.some(function (x) { return x.id === st.id; })) t = ['This page counts only the marks from before the class list was updated, and says so.'];
+    else if (st && !st.kept) t = FirstIds.maybe(w, st).map(function (x) { return plural(x.held.marks, 'mark', 'marks') + ' of ' + x.from + ' from before the class list was updated ' + (x.held.marks === 1 ? 'is' : 'are') + ' not counted on this page, and it says so: it has not been said yet if this is the same student.'; });
+    FirstIds.note(els.studentWait, t, w.length, function () { askFirst(doc.current, ''); });
+  }
+  function listStudents(s) {
     /* AI-501: the page is about the student who was chosen. When that one is not here any more, or the id is another child's by
        now, nobody is chosen, rather than the first name: the page would go home about another child. */
     var at = els.summaryStudent.selectedIndex, was = at === -1 ? null : els.summaryStudent.options[at], keep = was ? was.value : '';
@@ -1206,6 +1241,9 @@
     page.appendChild(el('h2', '', 'Absence and tardy summary: ' + onPaper(st, offOf(s))));
     page.appendChild(el('p', 'ss-class', (s.rosterName || doc.current || '') + '. ' + longDate(from) + ' to ' + longDate(to)
       + '. Counts the ' + plural(u.taken, 'day', 'days') + ' attendance was taken.'));
+    var w = waits(s), old = w.some(function (x) { return x.id === st.id; }), some = !old && !st.kept && FirstIds.maybe(w, st).length > 0;
+    if (old || some) page.appendChild(el('p', 'ss-wait', old ? 'Only marks from before the class list was updated are counted here: it has not been said yet whether they are those of the student on the list now.'
+      : 'Marks from before the class list was updated are not counted here: it has not been said yet whether they are this student\u2019s.'));
     var big = el('div', 'ss-counts');
     [['Present', u.p], ['Absent', u.a], ['Excused', u.e], ['Tardy', u.t]].forEach(function (p) {
       var d = el('div'); d.appendChild(el('b', '', String(p[1]))); d.appendChild(document.createTextNode(p[0])); big.appendChild(d);
@@ -1213,9 +1251,9 @@
     page.appendChild(big);
     [['A', 'Absent'], ['E', 'Excused'], ['T', 'Tardy']].forEach(function (k) {
       var list = u.dates[k[0]];
-      page.appendChild(el('h3', '', k[1] + ' (' + list.length + ')'));
+      page.appendChild(el('h3', '', k[1] + ' (' + list.length + (old || some ? ' counted here' : '') + ')'));
       var p = el('p', 'ss-dates');
-      if (!list.length) p.textContent = 'None.';
+      if (!list.length) p.textContent = old || some ? 'None counted here.' : 'None.';
       list.forEach(function (d) { p.appendChild(el('span', '', dowDate(d))); });
       page.appendChild(p);
     });
@@ -1241,7 +1279,7 @@
     if (!buildSheet()) return;
     if (printMode === 'makeup' && els.makeupMwt.checked) {
       var note = listInMissingWork(sec());
-      if (note) { els.makeupStatus.textContent = note; say(note); }
+      if (note) { note += noSlip(sec(), offOf(sec())); els.makeupStatus.textContent = note; say(note); }
     }
     window.print();
   }
@@ -1252,7 +1290,7 @@
   window.addEventListener('beforeprint', function () { if (!built) buildSheet(); });
   window.addEventListener('afterprint', function () { built = false; });
   [els.modeWeek, els.modeLunch, els.modeMakeup, els.modeStudent].forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { printMode = r.value; built = false; drawMakeupStatus(); drawStudentOpts(); } }); });
-  els.summaryStudent.addEventListener('change', function () { built = false; });
+  els.summaryStudent.addEventListener('change', function () { built = false; drawStudentWait(); });
   els.makeupDue.addEventListener('change', function () { DUE_AUTO = false; built = false; });
   els.makeupMwt.addEventListener('change', function () { built = false; });
   els.paperSelect.addEventListener('change', function () { paper = els.paperSelect.value; built = false; });

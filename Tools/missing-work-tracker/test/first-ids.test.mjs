@@ -10,12 +10,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const src = f => fs.readFileSync(new URL('../../../' + f, import.meta.url), 'utf8');
-const SRC = { store: src('_shared/store.js'), roster: src('_shared/roster.js'), ask: src('Tools/missing-work-tracker/leave-ask.js'), first: src('Tools/missing-work-tracker/first-ids.js'), alc: src('Tools/attendance-lunch-count/alc-core.js'), mw: src('Tools/missing-work-tracker/mw-core.js') };
+const SRC = { store: src('_shared/store.js'), roster: src('_shared/roster.js'), ask: src('Tools/missing-work-tracker/leave-ask.js'), first: src('Tools/missing-work-tracker/first-ids.js'), alc: src('Tools/attendance-lunch-count/alc-core.js'), mw: src('Tools/missing-work-tracker/mw-core.js'), snap: src('_shared/student-snapshot.js') };
 const clone = x => JSON.parse(JSON.stringify(x)), T1 = '2026-12-28';
 function world(S) {
   const data = {}, localStorage = { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: k => { delete data[k]; }, key: i => Object.keys(data)[i] || null, get length() { return Object.keys(data).length; } };
   const w = { localStorage, console, addEventListener() {}, dispatchEvent() {}, CustomEvent: class {}, setTimeout, clearTimeout }; w.window = w; vm.createContext(w);
-  for (const k of ['store', 'roster', 'ask', 'first', 'alc', 'mw']) vm.runInContext(S[k], w);
+  for (const k of ['store', 'roster', 'ask', 'first', 'alc', 'mw', 'snap']) vm.runInContext(S[k], w);
   return { w, data };
 }
 /* the two tools behind one face; a mark is ('A'/'M', slot 1, 2, ...) */
@@ -34,6 +34,7 @@ function tools(w) {
     },
   };
 }
+const plainRows = clone;
 function suite(S, stats) {
   const bad = [], ok = (c, m) => { stats.n++; if (!c) bad.push(m); }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
   const C = ['Tom Ek', 'Ada Byron', 'Kai Oduya'];
@@ -104,6 +105,20 @@ function suite(S, stats) {
   { const { W, t, s } = start(['Ada Byron'], []), A = W.w.AttendanceCore, x = s[123]; A.setLunch(x, T1, 'n:ada byron', 'hot'); hub(W, ['Ada Byron']); const l = t[123].list('P1'); t[123].sync(x, l, null); eq(A.totals(x, T1, { off: {}, today: T1 }).wait, 1, '123: a lunch alone waits too, and the count says it'); A.setMark(x, T1, l[0].id, 'A');
     eq(W.w.FirstIds.words({ roster: 'P1', list: A.waiting(x), day: () => 'Dec 28', say: () => 'Hot' }, {}).lines, ['Ada Byron (1 lunch choice; the lunch of Dec 28, Hot, goes: marked absent that day)'], '... the lunch that goes is named'); }
 
+  // while marks wait nothing reads clean: 010's count, the split counts, the counts of a past day, the two files
+  { const { W, t, s } = start(C, []), M = W.w.MissingWork, x = s[124], T = t[124], old = Object.fromEntries(x.students.map(q => [q.name, q.id])), put = (n, ...a) => a.forEach(i => T.mark(x, old[n], i));
+    put('Tom Ek', 1, 2); put('Ada Byron', 1); put('Kai Oduya', 3); hub(W, C); const l = T.list('P1'); T.sync(x, l, null); const id = Object.fromEntries(l.map(q => [q.name, q.id]));
+    const count = v => W.w.StudentSnapshot.attention({ today: T1, now: 0, read: key => (key === 'mwt_v1' ? { v: 1, data: { sections: { P1: v } } } : W.data[key] ? JSON.parse(W.data[key]) : null) }).missing2plus;
+    eq(count(x), 1, '010: two that wait are counted, one is not two'); T.mark(x, id['Ada Byron'], 2); eq(count(x), 2, '010: one that waits and one since'); T.mark(x, id['Kai Oduya'], 3); eq(count(x), 2, '010: the same assignment twice is one'); T.mark(x, id['Tom Ek'], 1); T.mark(x, id['Tom Ek'], 4); eq(count(x), 2, '010: both rows with two are one student');
+    const a = clone(x), b = clone(x); M.answerWaiting(a, {}); M.answerWaiting(b, Object.fromEntries(M.waiting(b).map(q => [q.id, true]))); eq([count(a), count(b)], [1, 2], '010: answered: only who is on the list');
+    const j = clone(x), now = v => q => [M.missingFor(v, q).length]; M.answerWaiting(j, Object.fromEntries(M.waiting(j).map(q => [q.id, true]))); const sp = W.w.FirstIds.split({ list: M.waiting(x, true), now: now(x), all: now(j), min: 2 });
+    eq(sp.map(q => [q.name, q.n, q.newer, q.listed]), [['Ada Byron', 2, 1, false]], 'the split: Ada has two only together; Tom is listed twice'); eq(W.w.FirstIds.splitText(sp[0], '2 missing'), 'Ada Byron may have 2 missing: 1 from before the update and 1 newer.', '... in words');
+    T.mark(x, id['Kai Oduya'], 5); T.mark(x, id['Kai Oduya'], 6); const k = clone(x); M.answerWaiting(k, Object.fromEntries(M.waiting(k).map(q => [q.id, true]))); eq(W.w.FirstIds.split({ list: M.waiting(x, true), now: now(x), all: now(k), min: 2 }).map(q => q.name), ['Ada Byron'], '... nothing to add: his one from before is for the same assignment');
+    const off = Object.fromEntries(M.waiting(x, true).map(q => [q.id, 'wait'])), g = M.gridRows(x, off); eq([g[2][0], g[5][0], M.readGrid(g).students], ['Tom Ek', 'Tom Ek (from before the update)', [...C, ...C]], '124: the file says which row waits, and is read back with the names'); eq(M.readGrid(g).marks, M.readGrid(M.gridRows(x)).marks, '... and the same marks'); }
+  { const { W, t, s } = start(C, []), A = W.w.AttendanceCore, x = s[123], D = A.addDays(T1, -3); x.students.forEach((q, i) => A.setMark(x, D, q.id, i ? 'P' : 'A')); hub(W, C); t[123].sync(x, t[123].list('P1'), null); const o = { off: Object.fromEntries(A.waiting(x, true).map(q => [q.id, 'wait'])), today: T1 };
+    eq(A.summaryLine(A.totals(x, D, o)), '2 here, 1 absent; hot 0, cold 0, bag 0; counted: 3 from before the update', '123: a day from before the update is marked'); A.setMark(x, D, x.students[1].id, 'P'); eq(A.totals(x, D, o).here, 3, '... a mark made for it since counts'); eq(A.totals(x, T1, o).unmarked, 3, '... today is not marked yet');
+    eq(plainRows(A.weekCsvRows(A.week(x, D, o), o.off)).map(q => q[0]), ['Student', ...C, ...C.map(n => n + ' (from before the update)')], '123: the file says which rows wait'); }
+
   // the words
   const F = world(S).w.FirstIds, X = (from, o = {}) => ({ id: from, from, to: { id: 'i' + from, name: o.to || from }, gap: !!o.gap, held: { marks: o.n || 1 }, clash: [] }), W3 = (list, t = {}) => F.words({ roster: 'P1', list, day: x => x, say: x => x }, t);
   const btn = (...x) => W3(...x).buttons.map(q => q.join(': '));
@@ -148,6 +163,8 @@ const MUT = [
   ...both('what goes is not named', 'clash: quick ? []', 'clash: true ? []'),
   ...both('the question is lost with the next update', 'if (s.ask && p.stay', 'if (false && p.stay'),
   ['the count does not say who waits', 'alc', 'if (s.ask) out.wait', 'if (false) out.wait'],
+  ['010 leaves out who waits', 'snap', 'var at = waitFor(s, live);', 'var at = null;'], ['010 counts who waits as one more', 'snap', 'own(live, st.ask) ? st.ask : st.id', 'st.id'],
+  ['the split is not looked for', 'first', 'out.push({ name: x.to.name', 'if (false) out.push({ name: x.to.name'], ['the split names who is listed whole', 'first', '!shown[k] && ', ''], ['a past day is not marked yet', 'alc', 'if (had[s.id] && !m', 'if (false && !m'], ['the file does not say who waits', 'mw', "=== 'wait' ? EARLIER : ''", "=== 'wait' ? '' : ''"], ['the file is read back with other names', 'mw', 'name.slice(-EARLIER.length) === EARLIER', 'false'],
   ['a doubt is in "all"', 'first', "a === 'show' ? !x.gap ||", "a === 'show' ? true ||"], ['a tick is not counted', 'first', 't[x.id] || q.list.length === 1 : t[x.id]', 'false : false'], ['the quick button hides the doubt', 'first', 'if (!doubt.length)', 'if (true)'],
 ];
 for (const [name, f, from, to] of MUT) {

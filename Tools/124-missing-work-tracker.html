@@ -119,6 +119,8 @@
   .firstbox { border-left: 5px solid var(--accent); }
   .firstbox p { margin: 0 0 .6rem; overflow-wrap: anywhere; }
   .firstbox details { margin-top: .6rem; }
+  .firstnote { margin: 0 0 .9rem; padding: .1rem 0 .1rem .7rem; border-left: 4px solid var(--accent); }
+  .firstnote p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
   .firstbox summary { cursor: pointer; width: fit-content; }
   .firstbox ul { margin: .4rem 0 0; padding-left: 1.2rem; columns: 14rem; }
   .firstbox li { break-inside: avoid; overflow-wrap: anywhere; }
@@ -278,6 +280,7 @@
         <label><input type="checkbox" id="twoPlus"> 2 or more missing only</label>
       </div>
       <p class="summary" id="summary" aria-live="polite"></p>
+      <div class="firstnote" id="listWait" hidden></div>
       <ul class="stu-list" id="stuList"></ul>
       <p class="empty" id="listEmpty" hidden></p>
 
@@ -321,7 +324,7 @@
   ['sectionSelect', 'newSection', 'addSectionBtn', 'removeSectionBtn', 'rosterSelect', 'useRosterBtn', 'namesBox', 'useNamesBtn', 'msg',
    'aList', 'newTitle', 'newDue', 'addABtn', 'capNote', 'gridTab', 'listTab', 'gridView', 'listView', 'gridScroll', 'grid', 'gridHead', 'gridBody', 'gridFoot',
    'gridEmpty', 'sortSel', 'twoPlus', 'summary', 'stuList', 'listEmpty', 'previewClassBtn', 'printClassBtn', 'previewSlipsBtn', 'printSlipsBtn', 'noSlips',
-   'teacherName', 'feedNote', 'feedMethod', 'feedDate', 'feedInitials', 'feedBtn', 'feedMsg', 'csvBtn', 'printArea', 'gridSaid', 'undoBtn', 'firstBox'
+   'teacherName', 'feedNote', 'feedMethod', 'feedDate', 'feedInitials', 'feedBtn', 'feedMsg', 'csvBtn', 'printArea', 'gridSaid', 'undoBtn', 'firstBox', 'listWait'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function node(tag, cls, text) {
@@ -873,8 +876,20 @@
     return s ? M.classList(s, { sort: els.sortSel.value, min: els.twoPlus.checked ? 2 : 1 }) : [];
   }
   function className() { return doc.current; }
+  /* AI-506: those whose missing work from before waits; and who has two or more only with it */
+  function waits(s) { return s ? M.waiting(s, true).filter(function (x) { return M.missingFor(s, x.id).length; }) : []; }
+  function twoSplit(s) {
+    var list = waits(s);
+    if (!list.length) return [];
+    var j = JSON.parse(JSON.stringify(s)), all = {};
+    list.forEach(function (x) { all[x.id] = true; });
+    M.answerWaiting(j, all);
+    return FirstIds.split({ list: list, now: function (id) { return [M.missingFor(s, id).length]; }, all: function (id) { return [M.missingFor(j, id).length]; }, min: 2 });
+  }
   function letterFor(r) {
-    return M.slipText(r.name, r.missing, className(), longDate(todayIso()), doc.teacher);
+    var w = waits(sec()), old = w.some(function (x) { return x.id === r.id; });
+    return M.slipText(r.name, r.missing, className(), longDate(todayIso()), doc.teacher, old ? 'This list is from before our class list was updated. I still have to check that it is right for ' + r.name + '.'
+      : !r.kept && FirstIds.maybe(w, r).length ? 'There may be more: I still have to check some missing work from before our class list was updated.' : '');
   }
   function renderList() {
     var s = sec();
@@ -885,8 +900,10 @@
       ? c.studentsWithMissing + (c.studentsWithMissing === 1 ? ' student has' : ' students have') + ' missing work: ' + c.missing + ' missing in all' + (els.twoPlus.checked ? ' (showing ' + rows.length + ' with two or more)' : '') + '.'
       : '';
     els.listEmpty.hidden = rows.length > 0;
-    els.listEmpty.textContent = !s ? none() : c.studentsWithMissing ? 'Nobody has two or more missing.' :
+    var wait = waits(s);
+    els.listEmpty.textContent = !s ? none() : c.studentsWithMissing ? 'Nobody has two or more missing' + (wait.length ? ', with the marks from before the update counted apart from the newer ones.' : '.') :
       (s.students.length && s.assignments.length ? 'Nobody is marked Missing. Mark cells M in the Grid and they appear here.' : 'Add students and assignments, then mark cells M in the Grid.');
+    FirstIds.note(els.listWait, s && els.twoPlus.checked ? twoSplit(s).map(function (x) { return FirstIds.splitText(x, x.n + ' missing'); }) : [], wait.length, function () { askFirst(doc.current, ''); });
     var off = offOf(s);
     rows.forEach(function (r) {
       var li = node('li', 'stu-card'); li.setAttribute('data-name', r.name);
@@ -895,6 +912,7 @@
       var ul = node('ul');
       r.missing.forEach(function (a) { ul.appendChild(node('li', '', M.itemLine(a))); });
       li.appendChild(ul);
+      if (!off[r.id] && !els.twoPlus.checked && FirstIds.maybe(wait, r).length) li.appendChild(node('p', 'hint', 'Marks from before the update are in a card of their own.'));
       var btn = node('button', 'secondary small', 'Copy note home'); btn.type = 'button';
       btn.setAttribute('data-f', 'copy|' + r.id);
       btn.setAttribute('aria-label', 'Copy the note home for ' + r.name);
@@ -907,7 +925,7 @@
     els.previewClassBtn.disabled = els.printClassBtn.disabled = !any;
     els.previewSlipsBtn.disabled = els.printSlipsBtn.disabled = !(any && slipRows().length);
     function out(wait) { return s ? M.classList(s, { sort: 'name' }).filter(function (r) { return off[r.id] && (off[r.id] === 'wait') === wait; }).map(function (r) { return r.name; }) : []; }
-    var no = out(false), w = out(true);
+    var no = out(false), w = out(true).concat(s ? M.classList(s).filter(function (r) { return !off[r.id] && slipOff(s)[r.id]; }).map(function (r) { return r.name; }) : []).filter(function (n, i, l) { return l.indexOf(n) === i; });
     els.noSlips.textContent = (no.length ? 'No slip for ' + names(no) + ': not on the roster. Copy note home is still there for each.' : '') +
       (w.length ? (no.length ? ' ' : '') + 'No slip for ' + names(w) + ' until you say if these are the same students as before the update.' : '');
   }
@@ -988,7 +1006,7 @@
   els.csvBtn.addEventListener('click', function () {
     var s = sec();
     if (!s || !s.students.length || !s.assignments.length) { say('Add students and assignments first: there is no grid to save yet.'); return; }
-    ExportKit.download(ExportKit.toCsv(M.gridRows(s)), ExportKit.filename('missing-work-' + doc.current, 'csv'), 'text/csv;charset=utf-8');
+    ExportKit.download(ExportKit.toCsv(M.gridRows(s, offOf(s))), ExportKit.filename('missing-work-' + doc.current, 'csv'), 'text/csv;charset=utf-8');
     say('Downloaded the grid as a CSV file.');
   });
 
@@ -1003,6 +1021,9 @@
     var sheet = node('div', 'mw-sheet pk-page');
     sheet.appendChild(node('h1', '', 'Missing work'));
     sheet.appendChild(node('p', 'mw-sub', subLine(els.twoPlus.checked)));
+    var more = els.twoPlus.checked ? twoSplit(s).filter(function (x) { return !x.listed; }).length : 0;
+    if (waits(s).length) sheet.appendChild(node('p', 'mw-sub', 'Marks from before the class list was updated are counted apart, as (earlier marks): it has not been said yet whose they are.' +
+      (more ? ' Counted together, ' + more + (more === 1 ? ' more student' : ' more students') + ' may have two or more missing.' : '')));
     var head = node('div', 'mw-row mw-head');
     head.appendChild(node('span', 'mw-who', 'Student'));
     head.appendChild(node('span', 'mw-n', 'Missing'));
@@ -1017,8 +1038,14 @@
     });
     els.printArea.appendChild(sheet);
   }
-  /* a student who is not on the roster gets no slip */
-  function slipRows() { var s = sec(); return M.classList(s, { sort: 'name', min: 1, slips: true, off: offOf(s) }); }
+  /* a student who is not on the roster gets no slip, and neither does one while missing work that may be his waits: the slip would
+     leave it out */
+  function slipOff(s) {
+    var off = offOf(s), w = waits(s);
+    s.students.forEach(function (x) { if (!x.kept && !off[x.id] && FirstIds.maybe(w, x).length) off[x.id] = 'wait'; });
+    return off;
+  }
+  function slipRows() { var s = sec(); return M.classList(s, { sort: 'name', min: 1, slips: true, off: slipOff(s) }); }
   function buildSlips() {
     var rows = slipRows();
     PrintKit.renderSet(els.printArea, function (sheet) {
