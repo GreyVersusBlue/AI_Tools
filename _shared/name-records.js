@@ -347,6 +347,7 @@
     '.nr-park .nr-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }' +
     '.nr-park select { flex: 1 1 11rem; min-width: 0; width: auto; max-width: 100%; margin: 0; }' +
     '.nr-park button { flex: 0 1 auto; width: auto; margin: 0; }' +
+    '.nr-park button:disabled { opacity: .5; cursor: default; }' +
     '.nr-park [hidden] { display: none !important; }' +
     '.nr-park select:focus-visible, .nr-park button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
     '.nr-off { font-weight: 400; font-style: italic; color: var(--muted); }';
