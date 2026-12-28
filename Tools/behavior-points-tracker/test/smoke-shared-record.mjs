@@ -119,6 +119,11 @@ await page.reload({ waitUntil: 'networkidle' });
 await settle(page, 400);
 await page.selectOption('#rosterSelect', ROSTER);
 await page.click('#loadRosterBtn');
+/* since AI-504 another name is a question: an id alone proves nothing (smoke-name-records.mjs has every answer) */
+ok(/Aiden Whitfield → Whitfield, Aiden J/.test(await page.innerText('#leaveAsk')), 'the changed name is asked about');
+eq((await section()).points['Aiden Whitfield'], 1, 'and nothing has moved yet');
+await page.check('#leaveAsk label input');
+await page.click('#leaveAsk [data-answer="keep"]');
 await settle(page, 500);
 
 st = await section();
@@ -128,7 +133,7 @@ ok(st.history[0].rows.some(r => r.name === 'Whitfield, Aiden J'), 'the archived 
 ok(!st.history[0].rows.some(r => r.name === 'Aiden Whitfield'), 'with nothing orphaned there either');
 ok(st.log.every(ev => ev.name !== 'Aiden Whitfield'), "today's log followed as well");
 eq(st.idNames['stu-a'], 'Whitfield, Aiden J', 'the id now points at the new name');
-ok(/renamed in Class Roster Hub/.test(await page.textContent('#msg')), 'the tool says what it did rather than doing it silently');
+ok(/Moved .* to Whitfield, Aiden J\./.test(await page.textContent('.nr-said')), 'the tool says what it did rather than doing it silently');
 
 const renamed = await cards();
 eq(renamed.find(c => c.name === 'Whitfield, Aiden J').big, 'AJ', 'the card still shows the preferred name');

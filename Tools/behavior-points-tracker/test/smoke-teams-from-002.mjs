@@ -160,6 +160,12 @@ try {
     eq(Object.values(r.teamBank).concat(Object.values(r.teamDay)).every(v => v === 0), true, 'with totals at 0');
     eq(r.points, { 'Ada Quill': 4, 'Bram Sorrel': -1 }, 'students\' points still untouched');
     await repl.context().close();
+    /* a point given in another tab while the question stands is not written over */
+    const one = await open(seed(WITH_TEAMS)), two = await one.context().newPage(); let seen = 0;
+    two.on('dialog', async d => { seen++; await one.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.sets[s.current].points['Ada Quill'] = 9; localStorage.setItem(k, JSON.stringify(s)); }, KEY); await settle(one, 80); await d.accept(); });
+    await two.goto(URL_PAGE + l); await settle(two, 600); const b = await sec(two);
+    eq([seen, b.points['Ada Quill'], b.teams.map(t => t.name)], [1, 9, ['Falcons', 'Team 2', 'Otters', 'Wrens']], 'the teams are replaced, and what the other tab stored meanwhile stays');
+    await one.context().close();
   }
 
   /* ── 5. a link outside two to eight groups, or unreadable, changes nothing ─ */

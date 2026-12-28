@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `snapshot-tools.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `student-snapshot.js` 2 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `name-records.js` 4 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `student-snapshot.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `snapshot-tools.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -9315,12 +9315,7 @@ existing sections from 107 on keep the order they were first written, and each n
 
 #### Major Features
 
-- **Open (found by AI-503, same fault as AI-499's): 001 moves a record to another child without a question.** Steps: load P1 (Tom Ek) from a roster and record something;
-  in 006 type Nia Cole over Tom Ek's row (another child); load P1 again: "1 student renamed in Class Roster Hub", and Tom's records are Nia's. The same when the list was typed by hand
-  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask
-  (`Tools/missing-work-tracker/leave-ask.js`). Here the passes also join those the new name had already (two children's passes under one name).
-- **Open (found by AI-503): "New section" with the name of a section that exists empties it, without a question** (names, today's passes, history), and so does renaming a section to another's name. It is
-  easily met: the Section list does not show the section just made (`newSet` refreshes the list before it saves), so it looks as if it were not there.
+- **Fixed (AI-504, v1099):** records no longer move to another child, and sections and tabs no longer overwrite each other: see 008's section, with the limits.
 - **Done (AI-18, v315, Path 9 P3) — Correlate with the schedule.** Each trip shows the period it fell
   in (a Period column in the log, history and range report, and a "By period" table in the report and its
   workbook), read from 032 School Calendar's bell schedules through `_shared/school-day.js` at display time
@@ -9365,6 +9360,7 @@ room and what was happening in class at the time.
 
 #### Major Features
 
+- Open (AI-504): the pair history, absence marks and the keep-apart list still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
 - **Roles built in** (P7). **Done in this tool's own code (v277, AI-31-002).** Section 6 on the page takes a
   list of roles, one per line (twelve at most); every Make Groups and Reshuffle then gives each group its
   roles so that nobody holds a role again before the others in their group have had a turn (the cheapest
@@ -9681,7 +9677,7 @@ five tools.
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
   when the text list is saved (the token match runs before the exact names of the others are taken).
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1098, awaiting verification).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, awaiting verification).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
@@ -9690,7 +9686,7 @@ five tools.
   CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
   **Done, a tick for the teacher (fix pass 4, v1092):** where the stores cannot say whose a record is, the card lists it (name as stored, list, class, dates, what) with a tick, "These are about <name>. Print them too.", off after every print, student, range, reload, Back and change of the records, never kept. Family contacts (068 goes by name) never print without their tick, counted or not. The card no longer sends the teacher to a button of another tool.
   **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
-  **(c) built (AI-503, v1098):** points (008), hall passes (001), reading (033), awards (042) and fitness (060) in a closed fold "From other tools"
+  **(c) built (AI-503, v1101):** points (008), hall passes (001), reading (033), awards (042) and fitness (060) in a closed fold "From other tools"
   (`_shared/snapshot-tools.js`), printed only when ticked and then in short. All five keep records under a name, so nothing there is proved by an id.
   **Open, more precise lists:** a list of 008, 001 or 033 that was never loaded from a roster, and a class of 060 whose name is not the roster's, name no class of
   006: what they hold is asked about ("These may be about another student"), and the names in them count as possible namesakes for the contacts too.
@@ -9823,14 +9819,13 @@ hold that responsibility.
 
 #### Major Features
 
-- **Open (found by AI-503, same fault as AI-499's): 008 moves a record to another child without a question.** Steps: load P1 (Tom Ek) from a roster and record something;
-  in 006 type Nia Cole over Tom Ek's row (another child); load P1 again: "1 student renamed in Class Roster Hub", and Tom's records are Nia's. The same when the list was typed by hand
-  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask
-  (`Tools/missing-work-tracker/leave-ask.js`).
-- **Open (found by AI-503): "New section" with the name of a section that exists empties it, without a question** (names, points, history), and so does renaming a section to another's name. It is
-  easily met: the Section list does not show the section just made (`newSet` refreshes the list before it saves), so it looks as if it were not there.
-- **Open (found by AI-503): a day filed in the evening gets tomorrow's date** (`iso` is `toISOString()`, the UTC date: December 10, 8:30 pm in New York is filed as 2026-12-11), so the term view and
-  042's threshold fill leave it out of a range that ends today. The snapshot reads the local date beside it.
+- **Fixed (AI-505, v1100), the same four:** a typed list waits for its answer over a reload, half-written text stays with the child it was begun for, another class pasted over the old one asks, and 008 shows no names in Initials or Class total before a press. HISTORY has the limits.
+- Open, the same four (AI-505): the text in the box "Not stored" is lost when that tab is closed or reloaded, and nothing warns of it; with several texts waiting, the
+  status line says its sentence once for each.
+- **Fixed (AI-504, v1099): 008, 001, 033 and 013 moved a child's records to another child.** One rule and one question for the four (`_shared/name-records.js`); a section
+  name that exists is opened, never written over; a day filed in the evening has the local date; two tabs of one section, and 005 or 010 writing it, no longer overwrite each other.
+- **Open (AI-504), 008, 001, 033 and 013, the limits of keeping records under a name:** two students of one name on one list share one set of records; the four tools have no ids of their own for a record.
+  A row typed over in 006 and typed back to the very same name between two loads cannot be told. A move that was answered with a tick has no Undo; "Same student as..." puts two sets together for good.
 - **Done (2026-10-07, v282) — Team / house points.** A Teams / houses card: two to eight
   teams per section (a name each, an optional colour that is never the only cue), students
   put on a team by hand or by an even deal that is the same for the same seed
@@ -10128,6 +10123,8 @@ lesson is about — with an answer key, true to scale, on one sheet.
 
 #### Quick Wins
 
+- **Fixed (AI-504, v1099):** records no longer move to another child, and sections and tabs no longer overwrite each other: see 008's section, with the limits.
+- Open (AI-504): the code on a printed form holds the class and the student's name. A form printed for a student who left is recorded for a new student of the very same name. An id in the code would settle it.
 - **Digital acknowledgement option.** A student signing on screen isn't legally
   equivalent to a parent signature, but for classroom-rules acknowledgements
   it's often enough and saves a paper cycle.
@@ -10879,6 +10876,7 @@ because the gym wifi does not work.
 
 #### Quick Wins
 
+- Open (AI-504): the role history, absence marks and the keep-apart list still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
 - **Done (v514) —** **Lock a group or a role and reshuffle the rest.** A *Keep this group* box on each
   group card holds its students, roles, station and checkout row at the same number while Shuffle
   regroups everyone else; a *Keep role* box on a student holds that role in whatever group they land
@@ -11219,6 +11217,7 @@ as the student improves.
 
 #### Major Features
 
+- Open (AI-504): the role history, circles and past meetings still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
 - **Done (v541) — Discussion assessment.** In Meeting History each meeting has a *Discussion assessment* table:
   a box per student for Participated, Prepared and Advanced the conversation, tapped round blank, yes, some,
   not yet; the row shows its points over the boxes marked. A *Discussion Record* card adds the meetings up per
@@ -11669,10 +11668,7 @@ it is read by twenty.
 
 #### Quick Wins
 
-- **Open (found by AI-503, same fault as AI-499's): 033 moves a record to another child without a question.** Steps: load P1 (Tom Ek) from a roster and record something;
-  in 006 type Nia Cole over Tom Ek's row (another child); load P1 again: "1 student renamed in Class Roster Hub", and Tom's records are Nia's. The same when the list was typed by hand
-  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask
-  (`Tools/missing-work-tracker/leave-ask.js`).
+- **Fixed (AI-504, v1099):** records no longer move to another child, and sections and tabs no longer overwrite each other: see 008's section, with the limits.
 - **Timer for the SSR period itself** (P7 — the timer already exists).
 
 #### Major Features
@@ -12446,6 +12442,7 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
+- Open (AI-504): "Fill from a threshold" also offers names that are not on the section's list any more (008's archived days, 033's logs), as before. 008 and 033 say "not on the roster" beside them; here nothing does.
 - **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
   files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
   "Awards this year" card counts them per student, with "Who has no award yet" against a saved roster and a

@@ -71,7 +71,7 @@ try {
   });
   eq(dlg.name, 'Plan an experiment', '140: the dialog is named');
   eq(dlg.iv, ['Mass (kg)', 'Push force (N)', 'Friction coefficient'], '140: what to change is the three sliders');
-  eq(dlg.dv, ['Acceleration (m/s²)', 'Velocity (m/s)', 'Distance travelled (m)'], '140: what to measure is the three readouts');
+  eq(dlg.dv, ['Acceleration (m/s²)', 'Velocity (m/s)', 'Distance traveled (m)'], '140: what to measure is the three readouts');
   eq(dlg.q, 'How does the mass of the cart affect the acceleration of the cart?', '140: the question is shown as it will be sent');
   eq(dlg.focus, 'simPlan1Iv', '140: focus is on the first select');
 
@@ -89,7 +89,7 @@ try {
   eq(Object.keys(payload).sort(), ['controlled', 'from', 'name', 'question', 'title', 'v', 'varDependent', 'varIndependent'], '140: only these fields travel');
   eq([payload.v, payload.from, payload.name], [1, 'forces-and-motion', 'Forces & Motion'], '140: version, sender and sim title');
   eq(payload.question, 'How does the mass of the cart affect the distance the cart travels in a set time?', '140: the question');
-  eq([payload.varIndependent, payload.varDependent], ['Mass (kg)', 'Distance travelled (m)'], '140: the two variables with units');
+  eq([payload.varIndependent, payload.varDependent], ['Mass (kg)', 'Distance traveled (m)'], '140: the two variables with units');
   const pushNow = await page.evaluate(() => window.fm.params().F.toFixed(1)), muNow = await page.evaluate(() => window.fm.params().mu.toFixed(2));
   eq(payload.controlled, ['Push force: ' + pushNow + ' N', 'Friction coefficient: ' + muNow, ...FIXED], '140: the two other sliders, at their values now, are the controlled variables');
   ok(!/(velocity|acceleration|distance|position)[^,]*: *-?\d/i.test(JSON.stringify(payload)), '140: no readout value travels');
@@ -140,7 +140,7 @@ try {
   let f = await fields(p);
   eq(f.name, 'From Forces & Motion', '059 fresh: the plan is named "From Forces & Motion"');
   eq(f.question, 'How does the mass of the cart affect the distance the cart travels in a set time?', '059 fresh: the question is filled in');
-  eq([f.iv, f.dv], ['Mass (kg)', 'Distance travelled (m)'], '059 fresh: the independent and dependent variables');
+  eq([f.iv, f.dv], ['Mass (kg)', 'Distance traveled (m)'], '059 fresh: the independent and dependent variables');
   eq(f.controlled, payload.controlled, '059 fresh: the controlled variables are the sim\'s other settings');
   ok(/saved here as a new plan/.test(f.msg) && /Your other plans were not changed/.test(f.msg), '059 fresh: it says so: ' + f.msg);
   eq(f.url, '', '059 fresh: the ?plan= is cleared from the address');

@@ -3,9 +3,9 @@
 //   node Tools/class-roster-hub/test/smoke-rename-hint.mjs
 //
 // The hint under "Other tools holding these students" used to say that renaming a
-// student here never reaches the other tools. Eight tools have followed a rename
-// through the stable id since Path 3 P4, so it was wrong for them and right for
-// the rest. The hint now names which is which. Every name here is invented.
+// student here never reaches the other tools. Some follow a rename (002, 022, 027), some ask
+// whether it is the same student (001, 008, 013, 033, since AI-504), and the rest go by the
+// name. The hint names which is which. Every name here is invented.
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
@@ -43,7 +43,7 @@ console.log('Class Roster Hub — the rename hint');
 const names = JSON.stringify([{ name: 'Ada Quill' }, { name: 'Bram Fenwick' }]);
 {
   const h = await hintFor({ 'hall-pass-log-sections': names });
-  ok(/Renaming a student here is followed by Digital Hall Pass \/ Sign-Out Log the next time it opens\./.test(h), 'a following tool is named as following: ' + h);
+  ok(h === 'After you rename a student here, load the roster again in Digital Hall Pass / Sign-Out Log: it asks whether it is the same student.', 'a tool that asks is named as asking: ' + h);
   ok(!/does not carry over/.test(h), 'no by-name sentence when every tool follows: ' + h);
 }
 {
@@ -53,7 +53,7 @@ const names = JSON.stringify([{ name: 'Ada Quill' }, { name: 'Bram Fenwick' }]);
 }
 {
   const h = await hintFor({ 'hall-pass-log-sections': names, 'behavior-points-tracker-sections': names, 'gvb-exit-ticket:y': names });
-  ok(/followed by (Behavior & Points Tracker and Digital Hall Pass \/ Sign-Out Log|Digital Hall Pass \/ Sign-Out Log and Behavior & Points Tracker) the next time they open\./.test(h), 'two followers read as a list: ' + h);
+  ok(/load the roster again in (Behavior & Points Tracker and Digital Hall Pass \/ Sign-Out Log|Digital Hall Pass \/ Sign-Out Log and Behavior & Points Tracker): each asks whether it is the same student\./.test(h), 'two that ask read as a list: ' + h);
   ok(/Exit Ticket \/ Bell Ringer Generator keys history/.test(h), 'the other tool is named beside them: ' + h);
 }
 {

@@ -392,6 +392,7 @@ const totals = async page => (await tiles(page)).map(t => `${t.pos} ${t.name.tri
     sec.teamOf['Nobody Here'] = 'tm9';
   });
   eq(await totals(page), ['1st Herons 7', '2nd Falcons 4'], 'load: saved totals come back');
+  await page.click('#tagChips .tag-chip');      // opening the page writes nothing since AI-504: the first press does
   const loadedSec = await section(page);
   ok(!('Nobody Here' in loadedSec.teamOf), 'load: an assignment to a missing team is dropped as soon as the section is saved');
   eq(loadedSec.teams.map(t => t.id), ['tm1', 'tm2'], 'load: the duplicate id was not kept');
@@ -430,6 +431,8 @@ const totals = async page => (await tiles(page)).map(t => `${t.pos} ${t.name.tri
   await page.reload(); await page.waitForTimeout(400);
   await page.selectOption('#rosterSelect', ROSTER);
   await page.click('#loadRosterBtn');
+  await page.check('#leaveAsk label input');      // another name is a question since AI-504
+  await page.click('#leaveAsk [data-answer="keep"]');
   await page.waitForTimeout(500);
   const s = await section(page);
   eq(s.teamOf['Whitfield, Aiden J'], 'tm1', 'rename: the student keeps their team under the new name');

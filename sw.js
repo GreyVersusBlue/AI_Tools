@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1098';
+const CACHE_VERSION = 'v1101';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -118,6 +118,8 @@ const SHELL_URLS = [
   "Tools/behavior-points-tracker/teams.js",
   "Tools/behavior-points-tracker/term.js",
   "Tools/behavior-points-tracker/store.js",
+  "Tools/missing-work-tracker/leave-ask.js",
+  "_shared/name-records.js",
   "Tools/006-class-roster-hub.html",
   "Tools/class-roster-hub/snapshot-view.js",
   "Tools/classroom-timer/ct-app.js",
@@ -737,6 +739,7 @@ const PRECACHE_URLS = [
   "_shared/chart-svg.js",
   "_shared/levels.js",
   "_shared/grade-bands.js",
+  "_shared/name-records.js",
   "_shared/no-repeat.js",
   "_shared/ss-glossary.js",
   "_shared/list-sentence.js",

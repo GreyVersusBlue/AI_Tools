@@ -1755,11 +1755,12 @@
     { re: /^pe-tournament-stations$/, label: 'Tournament Bracket & Station Rotation', href: '021-pe-tournament-stations.html' },
     { re: /^gvb-bracket[:\-]/, label: 'Bracket / Tournament Generator', href: '020-bracket-tournament-generator.html' }
   ];
-  /* The eight tools that call Roster.trackRenames: they keep the student's stable id
-     and move their history to the new name when they next open. The rest match by name. */
-  var RENAME_FOLLOWERS = ['Behavior & Points Tracker', 'Digital Hall Pass / Sign-Out Log', 'Silent Reading (SSR) Log Tracker',
-    'Lab Safety Contract Tracker', 'Lab Group & Role Randomizer', 'Group / Team Generator',
-    'Novel Study / Reading Circles Manager'];
+  /* What a rename here does to the other tools. The first ask whether it is the same student when the roster is loaded there
+     (AI-504: another child's name can be typed over a row); the next move their history to the new name when they open;
+     the rest match by name. */
+  var RENAME_ASKERS = ['Behavior & Points Tracker', 'Digital Hall Pass / Sign-Out Log', 'Silent Reading (SSR) Log Tracker',
+    'Lab Safety Contract Tracker'];
+  var RENAME_FOLLOWERS = ['Lab Group & Role Randomizer', 'Group / Team Generator', 'Novel Study / Reading Circles Manager'];
   var OWN_KEYS = [STORE_KEY, ARCHIVE_KEY, RECORDS_KEY, ROSTER_ARCHIVE_KEY, FLAGS_KEY];
 
   function scanDependencies(names) {
@@ -1804,9 +1805,10 @@
       return '<li><a href="' + d.href + '">' + escapeHtml(d.label) + '</a>' +
              '<span class="n">' + d.hits + ' of ' + names.length + ' students</span></li>';
     }).join('');
-    var keep = [], byName = [];
-    deps.forEach(function (d) { (RENAME_FOLLOWERS.indexOf(d.label) !== -1 ? keep : byName).push(d.label); });
+    var ask = [], keep = [], byName = [];
+    deps.forEach(function (d) { (RENAME_ASKERS.indexOf(d.label) !== -1 ? ask : RENAME_FOLLOWERS.indexOf(d.label) !== -1 ? keep : byName).push(d.label); });
     var bits = [];
+    if (ask.length) bits.push('After you rename a student here, load the roster again in ' + ListSentence.join(ask) + ': ' + (ask.length === 1 ? 'it asks' : 'each asks') + ' whether it is the same student.');
     if (keep.length) bits.push('Renaming a student here is followed by ' + ListSentence.join(keep) + ' the next time ' + (keep.length === 1 ? 'it opens' : 'they open') + '.');
     if (byName.length) bits.push(ListSentence.join(byName) + (byName.length === 1 ? ' keys' : ' key') + ' history to the student’s name, so a rename here does not carry over.');
     els.depHint.textContent = bits.join(' ');

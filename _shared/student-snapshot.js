@@ -97,8 +97,8 @@
        said: heldCount > 0, and the sheet prints one neutral line under the numbers of what is proved or ticked (alone when nothing is).
        THE FIVE (part c) KEEP EVERY RECORD UNDER A NAME. An id stands beside a name in 008, 001 and 033 (idNames), and proves nothing about the
        records: Roster.trackRenames writes it for whatever name is in the box, with the id of the list's own class or else of the FIRST class that
-       has the name; it stays there when another class is loaded; and when 006 gives the id a new name (a rename, or another child typed over
-       the row) the three tools carry the records to the new name without a question. So an id makes nothing COUNTED: it says 'Matched by
+       has the name; it stays there when another class is loaded; and until AI-504 (v1099) the three tools carried the records to whatever
+       new name 006 gave the id, without a question (they ask now, but what was moved before is stored so). So an id makes nothing COUNTED: it says 'Matched by
        name' or not, and it casts doubt. Nothing of the five prints unasked, and paper has only the short form (_shared/snapshot-tools.js).
        LIMITS, where the tools themselves no longer tell two children apart and nobody is asked here (any store that still has the old name
        makes the five HELD):
@@ -840,7 +840,7 @@
   /* ===== WG01 part c: points (008), hall passes (001), reading (033), awards (042) and fitness (060). See the table: ALL FIVE KEEP
      THEIR RECORDS UNDER A NAME. Nothing private to the teacher leaves here at all: no destination, no reason, no note, no book title. */
 
-  /* 008, 001 and 033 carry a record to the new name whenever a row of 006 gets one, without a question. So when his id has, or had,
+  /* Until AI-504 008, 001 and 033 carried a record to the new name whenever a row of 006 got one, without a question. So when his id has, or had,
      another name anywhere (123 / 124's 'k1-<id>' and 068's 'was:<id>' stand for that too), what they keep under his name may be the
      earlier child's: held. */
   function hadAnotherName(all, w) {
