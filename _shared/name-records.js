@@ -31,7 +31,7 @@
  *     -> { pairs: [{ id, from, to, kind, say, own }], carry: [[from, to]], left: [name], whole: most of the typed list is new, q }
  *       kind  'renamed' (the id has another name), 'new' (one leaves, one is new), 'again' (the same name, maybe another child)
  *       own   what `to` has already under its own name, when that is another entry than `from`
- *   settle(plan, ticks) -> { moves: [[from, to]], ids, moved: [pair], kept: [name] }      nothing ticked = everybody kept apart
+ *   settle(plan, ticks) -> { moves: [[from, to]], ids, said: { 'same:<id>': name }, moved: [pair], kept: [name] }      nothing ticked = everybody kept apart
  *   words(plan, ticks, joinNote) -> LeaveAsk.askList's { title, text, pairs, buttons }
  *   KINDS.points | passes | reading | contracts = { names(section), held(section, name) -> words or '', move(section, from, to), drop(section, name), join }
  *       move() puts the records of one name under another and joins them with what is there. Nothing calls it but an answer.
@@ -165,7 +165,9 @@
     q.next.forEach(function (n) {
       if (!q.typed) (q.rowOf[key(n)] || []).forEach(function (i) { ids[i] = n; });
     });
-    return { moves: moves, ids: ids, moved: moved, kept: kept };
+    var said = {};
+    moved.forEach(function (x) { saidSame(q.ids, said, x.from, x.to); });
+    return { moves: moves, ids: ids, said: said, moved: moved, kept: kept };
   }
 
   function words(p, ticks, joinNote) {
@@ -479,7 +481,7 @@
         shift(t.kind, copy, r.moves);
         t.setNames(copy, next); copy.rosterName = p.whole ? '' : c.to;      // another class was typed over it: it follows the old roster no more
         copy.idNames = r.ids; delete copy.typing;
-        r.moved.forEach(function (x) { saidSame(s.idNames, copy.idNames, x.from, x.to); });
+        Object.assign(copy.idNames, r.said);
         if (!c.typed) text.push('Loaded ' + n(next.length, 'student', 'students') + ' from ' + c.to + '.');
         p.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; the records came along.'); });
         if (p.carry.length > 3) text.push((p.carry.length - 3) + ' more names are written another way; their records came along.');

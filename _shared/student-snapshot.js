@@ -433,7 +433,8 @@
     if (isObj(map) && isObj(map.ids)) Object.keys(map.ids).forEach(function (id) { add(id, map.ids[id], '', '', 'map', { source: 'contacts' }); });
     // the lists of 008, 001, 033, 060 and 013: places where a namesake may be, for a name that HOLDS something there or was kept apart.
     // more: not used to name a class (entryClass). bare: nothing is under the name and no roster has it (for the five readers only).
-    // idle: an id beside a name with nothing under it: it ties the two (LINKED, the five), and is no namesake
+    // idle: an id beside a name with nothing under it (the five only): it ties the two (LINKED), and when it is somebody else's, somebody else
+    // has had the name. An empty list says nothing by its names, but an id that is not his is a trace of another child
     var any = Object.create(null);
     Object.keys(out.on).forEach(function (r) { Object.keys(out.on[r]).forEach(function (t) { any[t] = true; }); });
     out.lists = toolLists(ctx);
@@ -441,7 +442,7 @@
       var on = { more: true, source: l.source, list: l };
       Object.keys(l.toks).forEach(function (t) { if (l.holds[t] || !any[t]) out.rows.push({ id: '', t: t, p: '', cls: l.cls, at: l.toks[t] > 1 ? 'twice' : 'list', name: '', more: true, bare: !l.holds[t], source: l.source, list: l }); });
       Object.keys(l.ids).forEach(function (id) { if (isId(id)) add(id, l.ids[id], '', l.cls, 'map', l.holds[tok(l.ids[id])] || l.off.indexOf(l.ids[id]) >= 0 ? on : { more: true, idle: true, source: l.source, list: l }); });
-      Object.keys(l.names).forEach(function (n) { if (earlierOf(n)) { l.earlier[tok(earlierOf(n))] = true; add('', earlierOf(n), '', l.cls, 'earlier', on); } });
+      Object.keys(l.names).forEach(function (n) { if (earlierOf(n)) add('', earlierOf(n), '', l.cls, 'earlier', on); });
       l.off.forEach(function (n) { if (!Object.keys(l.ids).some(function (id) { return isId(id) && l.ids[id] === n; })) add('', n, '', l.cls, 'kept', on); });
     });
     return out;
@@ -463,6 +464,7 @@
       Object.keys(holds || stored).forEach(function (n) { if (tok(n)) l.holds[tok(n)] = true; });
       arr(typed).forEach(function (n) { if (tok(n)) { l.names[n] = true; l.toks[tok(n)] = (l.toks[tok(n)] || 0) + 1; } });
       Object.keys(stored).forEach(function (n) { if (tok(n)) { l.names[n] = true; if (!l.toks[tok(n)]) l.toks[tok(n)] = 1; } });
+      Object.keys(l.names).forEach(function (n) { var e = root.NameRecords.earlierOf(n); if (e) l.earlier[tok(e)] = true; });
       out.push(l);
     }
     function lines(s) { return typeof s.namesText === 'string' ? s.namesText.split('\n') : []; }
@@ -566,7 +568,7 @@
     all.lists.forEach(function (l) { Object.keys(l.ids).forEach(function (id) { if (isId(id) && id !== w.id && realId(id) && said(l, id)) found[id] = true; }); });
     Object.keys(found).forEach(function (id) {
       if (all.rows.some(function (x) { return x.id && (saidApart(x, id) || (x.id === id && (x.at === 'roster' || ((x.source === 'attendance' || x.source === 'missing') && holdsThere(ctx, x))))); })) return;
-      if (all.lists.some(function (l) { return own(l.ids, id) && l.holds[tok(l.ids[id])] && !said(l, id); })) return;
+      if (all.lists.some(function (l) { return own(l.ids, id) && (l.holds[tok(l.ids[id])] || root.NameRecords.earlierOf(l.ids[id])) && !said(l, id); })) return;
       out[id] = true;
     });
     return out;
@@ -579,7 +581,7 @@
     if (all.on[w.rosterName] && all.on[w.rosterName][t] > 1) return false;
     return !all.rows.some(function (x) {
       if (x.t !== t && x.p !== t) return false;
-      if (x.idle || (x.bare && !five)) return false;
+      if ((x.idle || x.bare) && !five) return false;
       if (x.at === 'earlier' && l && l.earlier[t]) return false;
       if ((five || x.more || (o && o.now && x.id !== ownId(x.id))) && x.id && his[ownId(x.id)]) return false;
       if (x.id && w.id) return x.id !== w.id;
@@ -1118,6 +1120,7 @@
       var all = peopleFor(ctx, w), res = blankResult(source, rs), sheet = isObj(ctx.include);
       function read(list) {
         var out = { n: 0, rows: [], sum: [0, 0, 0, 0, 0, 0], undated: 0, live: false };
+        if (list.length === 1 && list[0].out) return list[0].out;      // read once already
         list.forEach(function (p) { T.read(p, rg, out); });
         out.total = T.total(out);
         if (!T.undatable) out.rows.sort(function (x, y) { return x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0; });

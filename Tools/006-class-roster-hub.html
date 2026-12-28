@@ -3128,9 +3128,10 @@
     document.getElementById('printArea').classList.remove('active');   // a roster printed earlier leaves its class list switched on: it must not ride along on a child's page
     var printOutcomes = SNAP.said;
     /* One build of the sheet with the row caps at level t (attendance t rows, missing work 0.8 t, contacts 0.5 t: 10, 8, 5 at t = 10). */
-    function build(t, multi) {
+    function build(t, multi, bare) {      // bare: without what is ticked in the fold
       var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, printOutcomes: printOutcomes,
         caps: { attendance: t, missing: Math.max(1, Math.round(t * 0.8)), contacts: Math.max(1, Math.round(t * 0.5)) } });
+      if (bare) m.sections = m.sections.filter(function (s) { return !SnapshotTools.owns(s.source); });
       area.textContent = '';
       var head = document.createElement('div');
       var h = document.createElement('h2'); h.textContent = p.name; head.appendChild(h);
@@ -3157,21 +3158,27 @@
   /* The type and the rows of the sheet. Largest of 12, 11.5 ... 9 pt at which the usual rows (10, 8 and 5) fit one letter page
      (10 in of height, 6% spare); if even 9 pt does not fit, the caps come down together until it does; if the page has room,
      the caps go up until it is full. Under it all at 9 pt and one row per table, the sheet is more than a page and
-     the child's name and the dates head each page. Never under 9 pt. */
+     the child's name and the dates head each page. Never under 9 pt.
+     What is ticked in the fold takes no row from the rest: that is fitted alone, then the type goes down, then there is a second page. */
   var SNAP_MAX_T = 40;
   function snapFit(area, build) {
     var st = area.style, sizes = [12, 11.5, 11, 10.5, 10, 9.5, 9], limit = 0.94 * 10 * 96, font = 9, t = 10, i, fits = false, multi = false;
+    var more = build(10).sections.some(function (s) { return SnapshotTools.owns(s.source); });
     var tmp = { display: 'block', position: 'absolute', visibility: 'hidden', left: '0', top: '0', width: '7.5in' };
     Object.keys(tmp).forEach(function (k) { st.setProperty(k, tmp[k]); });
-    function tryIt(tt, f, mu) { build(tt, mu); st.setProperty('font-size', f + 'pt'); return area.offsetHeight <= limit; }
-    for (i = 0; i < sizes.length && !fits; i++) if (tryIt(10, sizes[i], false)) { fits = true; font = sizes[i]; }
+    function tryIt(tt, f, all) { build(tt, false, more && !all); st.setProperty('font-size', f + 'pt'); return area.offsetHeight <= limit; }
+    for (i = 0; i < sizes.length && !fits; i++) if (tryIt(10, sizes[i])) { fits = true; font = sizes[i]; }
     if (!fits) {
-      for (t = 9; t >= 1 && !fits; t--) if (tryIt(t, 9, false)) fits = true;
+      for (t = 9; t >= 1 && !fits; t--) if (tryIt(t, 9)) fits = true;
       t = fits ? t + 1 : 1;
     } else {
       var best = 10;
-      for (t = 11; t <= SNAP_MAX_T; t++) { if (!tryIt(t, font, false)) break; best = t; }
+      for (t = 11; t <= SNAP_MAX_T; t++) { if (!tryIt(t, font)) break; best = t; }
       t = best;
+    }
+    if (more && fits) {
+      var f = sizes.filter(function (s) { return s <= font && tryIt(t, s, true); })[0];
+      if (f) font = f; else fits = false;
     }
     if (!fits) multi = true;
     build(t, multi);

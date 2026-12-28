@@ -285,7 +285,7 @@ const MUTANTS = [
   ['what was said is offered from the start', "if (contacts && any)", "if (contacts)"],
   ['what was said starts on', "on: o.said === true", "on: true"],
   ['more than fits is not said', "if (res.moreGroups > 0)", "if (false)"],
-  ['the counted contacts carry the warning', "g.counted !== true && !warned", "!warned"],
+  ['the counted contacts carry the warning', "if (g.counted === true) return '';", ""],
   ['contacts twice on the screen', "      rows = [];\n", ""],
   ['outcome always printed', "o.printOutcomes !== true && cols.length === 4", "false"],
   ['follow-ups printed', "p[0] !== 'Follow-ups due now'", "true"],
@@ -304,7 +304,7 @@ const MUTANTS = [
   ['class column always', "sections < 2 && cols.length === 3", "false"],
   ['matched by name hidden', "byName: res.matchedBy === 'name'", "byName: false"],
   ['200 days never said', "return open ? 'Attendance is kept for the last '", "return false ? 'Attendance is kept for the last '"],
-  ['held warning dropped', "warn: warn ? HELD_WARNING : ''", "warn: ''"],
+  ['held warning dropped', "g.sure || warned ? '' : HELD_WARNING", "''"],
   ['a clean record is claimed', "'Nothing was found under this name for these dates.'", "'No record found.'"],
   ['a clean record is claimed for a child with nothing', "'Nothing was found under this name in attendance, missing", "'Nothing is recorded in attendance, missing"],
 ];

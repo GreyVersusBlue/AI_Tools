@@ -68,9 +68,9 @@ async function story(o = {}) {
   }
   for (let i = 0; i < 5; i++) await tick(page, i);
   s = await print(page); const t = Object.fromEntries((s || []).map(x => [x.h, x.t.replace(/\s+/g, ' ')]));
-  ok(/^Points Points 34 Points with no date 3$/.test(t.Points || ''), 'paper, points: ' + t.Points); ok(/^Hall passes Hall passes 6 Minutes in all 42$/.test(t['Hall passes'] || ''), 'paper, hall passes: ' + t['Hall passes']); ok(/Reading entries 3 Minutes in all 60 Books finished, all dates 1/.test(t['Reading log'] || ''), 'paper, reading: ' + t['Reading log']);
+  ok(/^Points Points 34 Points without a date 3$/.test(t.Points || ''), 'paper, points: ' + t.Points); ok(/^Hall passes Hall passes 6 Minutes in all 42$/.test(t['Hall passes'] || ''), 'paper, hall passes: ' + t['Hall passes']); ok(/Reading entries 3 Minutes in all 60 Books finished, all dates 1/.test(t['Reading log'] || ''), 'paper, reading: ' + t['Reading log']);
   ok(/Award 1.*Award 2.*Award 3 \+2 more$/.test(t.Awards || '') && !/Award 4/.test(t.Awards), 'paper, awards: ' + t.Awards); ok(/Test 1 99.*Test 5 5 \+2 more Results are kept without dates\.$/.test(t['Fitness results'] || ''), 'paper, fitness: ' + t['Fitness results']);
-  if (!o.break) eq(await pages(page, 'sheet-all-ticked'), 1, 'one page with everything ticked');
+  if (!o.break) { const n = await pages(page, 'sheet-all-ticked'); ok(n <= 2, 'two pages at most with everything ticked: ' + n); }
   await after(page); eq(await on(page), 0, 'every tick is off after the print'); await unfold(page);
   // what puts the ticks off
   await tick(page, 0); await pick(page, 'Sam Lee'); ok(await page.evaluate(() => !document.querySelector('.snap-fold').open), 'the next student: the fold is closed'); await pick(page, 'Marco Polo'); eq(await on(page), 0, 'the next student: no tick is left');
@@ -90,6 +90,24 @@ async function story(o = {}) {
   await page.context().close();
 }
 try { await story(); } catch (e) { failed++; console.log('  FAIL threw: ' + String(e.message).split('\n')[0]); }
+
+/* What is ticked in the fold takes no row from the rest: the attendance rows are the same with nothing ticked and with everything ticked, on two pages at most. */
+async function manyMarks(o = {}) {
+  const page = await open(o); await pick(page, 'Marco Polo');
+  await page.evaluate(() => {
+    const v = JSON.parse(localStorage.getItem('alc_v1')), s = Object.values((v.data || v).sections).find(x => x.students.some(y => y.name === 'Marco Polo')), id = s.students.find(y => y.name === 'Marco Polo').id;
+    for (let i = 1; i < 28; i++) { const x = new Date(); x.setDate(x.getDate() - i); const k = StudentFlags.dayKey(x); s.days[k] = s.days[k] || { a: {}, l: {} }; s.days[k].a[id] = 'ATE'[i % 3]; }
+    localStorage.setItem('alc_v1', JSON.stringify(v)); window.dispatchEvent(new StorageEvent('storage', { key: 'alc_v1' }));
+  });
+  await settle(page, 80);
+  const rows = () => page.$$eval('#snapPrintArea section', x => x.filter(s => ['attendance', 'missing', 'contacts'].includes(s.dataset.source)).map(s => s.querySelectorAll('.snap-table > tbody > tr').length));
+  const contacts = async () => { await page.locator('#snapBody input[data-tick="contacts"]').first().click(); await settle(page, 60); };
+  await contacts(); await print(page); const base = await rows(); await after(page);
+  await contacts(); await unfold(page); for (let i = 0; i < 5; i++) await tick(page, i); await print(page);
+  ok(base[0] >= 8, 'a child with many marks: ' + base); eq(await rows(), base, 'everything ticked: no table loses a row it has without the ticks');
+  const n = await pages(page, 'sheet-many-marks'); ok(n <= 2, 'and it takes two pages at most: ' + n); await page.context().close();
+}
+await manyMarks();
 
 /* The look: long names, every width, both themes. */
 for (const width of [360, 1024, 1280, 1920]) {
@@ -112,10 +130,11 @@ for (const [name, ...m] of [
   ['a change in 008 is not heard', ['006-class-roster-hub.html', "'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1'", "'hall-pass-log-sections', 'sslt_sections_v1'"]],
   ['the fold stays open for the next student', ['006-class-roster-hub.html', "snapEls.snapBody.textContent = '';   // nor an open fold", '']],
   ['a tick closes the fold', ['snapshot-view.js', '.open = !!was && was.open;', ';']],
+  ['the rest loses rows to what is ticked', ['006-class-roster-hub.html', 'build(tt, false, more && !all);', 'build(tt);']],
   ['the fold is open at first', ['snapshot-view.js', '.open = !!was && was.open;', '.open = true;']],
   ['prints unasked', ['snapshot-tools.js', 'if (res.asked !== true || !(res.included > 0)) return;', ''], ['student-snapshot.js', "if (sheet ? i < MAX_GROUPS && ticked(ctx, source, g.key) : g.counted)", 'if (g.counted)']]
 ]) {
-  quiet = true; const f0 = failed; try { await story({ break: m }); } catch (e) { failed++; } const died = failed > f0; quiet = false; [passed, failed] = base; if (died) base[0] = ++passed; else { base[1] = ++failed; console.log('  FAIL broken copy survived: ' + name); }
+  quiet = true; const f0 = failed; try { await (/loses rows/.test(name) ? manyMarks : story)({ break: m }); } catch (e) { failed++; } const died = failed > f0; quiet = false; [passed, failed] = base; if (died) base[0] = ++passed; else { base[1] = ++failed; console.log('  FAIL broken copy survived: ' + name); }
 }
 eq(errors, [], 'no page error');
 await browser.close(); server.close();

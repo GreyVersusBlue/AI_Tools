@@ -52,7 +52,7 @@ const HALL = { sets: {
 
 function suite(src) {
   const c = {}; c.globalThis = c; vm.createContext(c);
-  vm.runInContext(FLAGS, c); vm.runInContext(src, c);
+  vm.runInContext(FLAGS, c); vm.runInContext(src, c);      // attention() needs no name-records.js
   const SS = c.StudentSnapshot;
   let passed = 0, failed = 0;
   const ok = (cond, m) => { if (cond) passed++; else { failed++; console.log('  FAIL ' + m); } };

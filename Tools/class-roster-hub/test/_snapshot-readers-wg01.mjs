@@ -55,7 +55,7 @@ export async function runReaders({ SITE, SOURCE }) {
   // ---------- the module under test, per source text (the mutants load a broken copy) ----------
   function suite(src, worlds) {
     const c = {}; c.globalThis = c; vm.createContext(c);
-    vm.runInContext(src, c);
+    vm.runInContext(read('_shared/name-records.js'), c); vm.runInContext(src, c);
     const SS = c.StudentSnapshot;
     let passed = 0, bad = 0;
     const ok = (cond, m) => { if (cond) passed++; else { bad++; console.log('  FAIL ' + m); } };
@@ -452,7 +452,7 @@ export async function runReaders({ SITE, SOURCE }) {
       const oc = {}; oc.globalThis = oc; vm.createContext(oc);
       vm.runInContext(read('_shared/student-flags.js'), oc); vm.runInContext(OLD, oc);
       const OLDSS = oc.StudentSnapshot;
-      const nc = {}; nc.globalThis = nc; vm.createContext(nc); vm.runInContext(read('_shared/student-flags.js'), nc); vm.runInContext(src, nc);
+      const nc = {}; nc.globalThis = nc; vm.createContext(nc); vm.runInContext(read('_shared/student-flags.js'), nc); vm.runInContext(read('_shared/name-records.js'), nc); vm.runInContext(src, nc);
       const NEW = nc.StudentSnapshot;
       let same = 0, differ = 0, nonzero = 0;
       for (let n = 0; n < 500; n++) {
@@ -540,7 +540,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['alone: archived students', "arr(arch[r]).forEach(function (n) { add('', n, '', r, 'record'); });", ""],
     ['alone: archived classes', "arr(old.rosters).forEach(snap);", ""],
     ['alone: archived years', "arr(old.years).forEach(snap);", ""],
-    ['alone: the contact list\'s map', "add(id, map.ids[id], '', '', 'map');", ""],
+    ['alone: the contact list\'s map', "add(id, map.ids[id], '', '', 'map', { source: 'contacts' });", ""],
     ['alone: a name twice in one list', "twice[tok(st.name)] ? 'twice' : 'list'", "'list'"],
     ['068: an entry with another name on his id is counted', "(sid ? sid === w.id :", "(sid ? !!L.ids[sid] :"],
     ['068: another id with his name is counted', "(sid ? sid === w.id :", "(sid ? true :"],
