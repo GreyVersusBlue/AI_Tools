@@ -111,6 +111,53 @@ for (const k of [123, 124]) {
     await p.evaluate(() => window.free()); await p.click('#firstBox button'); await settle(p, 40); await press(p, 'show'); eq([Object.values(await t.marks()).every(x => x.length === 1), (await t.marks())['Tom Ek']], [true, [2]], k + ': with room again the answer is carried out');
   });
 }
+/* While marks wait nothing reads clean: Tom, two from before and one since (`both`), or only the two. Every place that counts, lists,
+   prints or saves; the way to the question from each. */
+const paper = p => p.evaluate(() => [...document.querySelectorAll('#printArea *')].filter(e => !e.children.length && e.textContent).map(e => e.textContent).join(' | '));
+const saveCsv = async p => { const [d] = await Promise.all([p.waitForEvent('download'), p.click('#csvBtn')]); return (await import('node:fs')).readFileSync(await d.path(), 'utf8'); };
+const panel = async T => { await T.go('010-command-center-dashboard.html'); await settle(T.page, 400); return T.page.evaluate(() => { const a = document.querySelector('.attn-list') || document.getElementById('attnNothing'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; }); };
+const way = async (T, sel, label) => { const p = T.page; ok(await p.isVisible(sel + ' button'), label + ': a button to the question'); if (!await p.isVisible(sel + ' button')) return; await p.click(sel + ' button'); await settle(p, 40); ok(!!await asked(p), label + ': it opens'); await p.keyboard.press('Escape'); await settle(p, 40); };
+const noPrint = p => p.evaluate(() => { window.print = () => {}; });
+for (const both of [true, false]) await block('123 nothing reads clean, ' + (both ? 'two and one' : 'only from before'), async T => {
+  const p = T.page, id = async kept => (await T.read('alc_v1')).sections.P1.students.find(x => x.name === 'Tom Ek' && !!x.kept === kept).id, show = async (m, print = true) => { await p.click('#tabPrint'); await p.check('#' + m); await settle(p, 40); if (print) { await p.click('#printBtn'); await settle(p, 40); } };
+  await T.picker('P1', C); await T.add123('P1'); for (const n of [1, 2]) { await T.mark123('P1', 'Tom Ek', n); await T.mark123('P1', 'Ada Byron', n, 1); await T.mark123('P1', 'Kai Oduya', n, 1); } await T.giveIds('P1'); T.answer = 'cancel'; await T.sync123('P1'); await noPrint(p);
+  if (both) await T.mark123('P1', 'Tom Ek', 0);
+  // one student's sheet
+  await show('modeStudent', false); await p.selectOption('#summaryStudent', await id(false)); await settle(p, 40);
+  const note = await p.innerText('#studentWait').catch(() => ''); ok(/^2 marks of Tom Ek from before the class list was updated are not counted on this page, and it says so: it has not been said yet if this is the same student\./.test(note), '123 sheet: the screen says it before it is printed: ' + note); await way(T, '#studentWait', '123 sheet');
+  await p.click('#printBtn'); let t = await paper(p); ok(t.includes('Marks from before the class list was updated are not counted here: it has not been said yet whether they are this student’s. | '), '123 sheet: and so does the paper: ' + t); ok(t.includes(both ? 'Absent (1 counted here)' : 'Absent (0 counted here) | None counted here.') && !/\(0\)|None\./.test(t), '123 sheet: no none and no 0 by itself');
+  await p.selectOption('#summaryStudent', await id(true)); await settle(p, 40); await p.click('#printBtn'); t = await paper(p); ok(/Tom Ek \(earlier marks\)/.test(t) && t.includes('Only marks from before the class list was updated are counted here') && t.includes('Absent (2 counted here)'), '123 sheet of the marks from before: ' + t);
+  // the week and the patterns
+  await p.click('#tabWeek'); await settle(p, 40); const w = await p.innerText('#patternsBox'), li = await p.innerText('#patternList'); ok(li.startsWith('No one has 3 or more absences or tardies in those days, with the marks from before the update counted apart from the newer ones.'), '123 patterns: not a flat no one: ' + li);
+  if (both) { ok(w.includes('Tom Ek may have 3 absences: 2 from before the update and 1 newer.'), '123 patterns: Tom, 2 and 1: ' + w); await way(T, '#patternsWait', '123 patterns'); } else ok(!/may have/.test(w), '123 patterns: two are not three');
+  const APART = 'Marks from before the class list was updated are in rows of their own at the end of the list: it has not been said yet whose they are.'; eq(await p.innerText('#weekWait').catch(() => ''), APART, '123 week: says it');
+  await show('modeWeek'); ok((await paper(p)).includes(APART), '123 week: on paper too');
+  const csv = await saveCsv(p), monday = (await T.read('alc_v1')) && csv.split('\r\n')[0]; ok(/\nTom Ek \(from before the update\),/.test(csv) && (csv.match(/^Tom Ek,/gm) || []).length === 1, '123 file: ' + monday + ' ' + csv);
+  // a day from before the update
+  await p.click('#tabToday'); await p.fill('#dateInput', day(1)); await p.dispatchEvent('#dateInput', 'change'); await settle(p, 40); eq(await p.innerText('#totals .big'), '2 here, 1 absent; hot 0, cold 0, bag 0; counted: 3 from before the update', '123: a past day that was marked'); await show('modeLunch'); ok((await paper(p)).includes('2 here, 1 absent; hot 0, cold 0, bag 0; counted: 3 from before the update'), '123 lunch paper of that day');
+  await show('modeMakeup'); ok(/No slip for Tom Ek until you say/.test(await p.innerText('#makeupStatus')) && !/Nobody/.test(await p.innerText('#makeupStatus')), '123 make-up: says it');
+  // answered: every sentence is gone
+  await p.click('#firstBox button'); await settle(p, 40); await press(p, 'show'); await show('modeStudent', false); await p.selectOption('#summaryStudent', await id(false)); await p.click('#printBtn'); t = await paper(p); ok(!/update|counted here/.test(t) && t.includes('Absent (' + (both ? 3 : 2) + ')'), '123: answered, the sheet is as always: ' + t); ok(!await p.isVisible('#studentWait'), '123: and nothing on the screen'); await p.click('#tabWeek'); ok(!/update/.test(await p.innerText('#viewWeek')), '123: nor in the week');
+});
+for (const both of [true, false]) await block('124 and 010 nothing reads clean, ' + (both ? 'one and one' : 'only from before'), async T => {
+  const p = T.page; await T.picker('P1', C); await T.add124('P1'); await T.use124('P1', 'P1'); for (const x of ['Essay', 'Lab']) await T.mark124('P1', 'Tom Ek', x); await T.mark124('P1', 'Ada Byron', 'Essay'); await T.giveIds('P1');
+  if (!both) ok(/1 with 2\+ missing/.test(await panel(T)), '010 before the update: Tom'); T.answer = 'cancel'; await T.use124('P1', 'P1'); await noPrint(p); if (both) await T.mark124('P1', 'Ada Byron', 'Lab');
+  await p.click('#listTab'); await p.check('#twoPlus'); await settle(p, 40); const l = await p.innerText('#listView');
+  if (both) { ok(l.includes('Ada Byron may have 2 missing: 1 from before the update and 1 newer.'), '124 two or more: Ada: ' + l.slice(0, 500)); await way(T, '#listWait', '124 two or more'); } else ok(!/may have/.test(l), '124 two or more: one is not two');
+  await p.click('#printClassBtn'); let t = await paper(p); ok(t.includes('Marks from before the class list was updated are counted apart, as (earlier marks): it has not been said yet whose they are.' + (both ? ' Counted together, 1 more student may have two or more missing.' : '')), '124 paper: ' + t);
+  await p.uncheck('#twoPlus'); await p.click('#printClassBtn'); t = await paper(p); ok(t.includes('(earlier marks): it has not been said yet whose they are. | '), '124 whole paper: ' + t);
+  const csv = await saveCsv(p); ok(/\nTom Ek \(from before the update\),2,/.test(csv), '124 file: ' + csv); eq(await p.evaluate(x => MissingWork.readGrid(x.replace(/^﻿/, '').trim().split(/\r?\n/).map(r => r.split(','))).students, csv), [...C, 'Tom Ek', 'Ada Byron'], '124 file: read back with the names');
+  eq(await p.innerText('#noSlips'), 'No slip for Ada Byron, Tom Ek until you say if these are the same students as before the update.', '124: the sentence on slips'); ok(await p.isDisabled('#printSlipsBtn'), '124: and it is true: none is printed');
+  // the note home of the one on the list, and of the marks from before
+  await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: x => { window.copied = x; return Promise.resolve(); } }, configurable: true }); });
+  for (const [i, c] of (await p.$$eval('.stu-card', x => x.map(e => [e.dataset.name, !!e.querySelector('.off')]))).entries()) { await p.locator('.stu-card button').nth(i).click(); const n = await p.evaluate(() => window.copied || ''); ok(n.includes(c[1] ? 'This list is from before our class list was updated. I still have to check that it is right for ' + c[0] + '.' : 'There may be more: I still have to check some missing work from before our class list was updated.'), '124 note home ' + c + ': ' + n); }
+  ok(new RegExp((both ? 2 : 1) + ' with 2\\+ missing').test(await panel(T)), '010: ' + await panel(T));
+  await T.go(PAGE[124]); await p.click('#firstBox button'); await settle(p, 40); await press(p, 'show'); await p.click('#listTab'); await noPrint(p); await p.check('#twoPlus'); eq([/update/.test(await p.innerText('#listView')), await p.isDisabled('#printSlipsBtn')], [false, false], '124: answered: nothing more to say, and the slips are there');
+});
+await block('the one on the list leaves while the marks wait', async T => {
+  const p = T.page; await T.picker('P1', C); await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 1); await T.giveIds('P1'); T.answer = 'cancel'; await T.sync123('P1'); await T.textList('P1', l => l.filter(x => x !== 'Tom Ek')); await T.sync123('P1');
+  await T.mark123('P1', 'Tom Ek', 1, 1); eq([/another tab/.test(await p.innerText('#status')), Object.values((await T.read('alc_v1')).sections.P1.days[day(1)].a)], [false, ['T']], '123: his mark can be changed as that of any other who is not on the roster');
+});
 await block('123 the skip list', async T => {
   const p = T.page; await T.picker('P1', C); await T.add123('P1'); await p.locator('.tile', { hasText: 'Ada Byron' }).locator('.who').click({ clickCount: 1 }); await p.locator('.tile', { hasText: 'Ada Byron' }).locator('.who').click(); const flags = async () => Object.values((await T.read('crh_flags_v1') || { days: {} }).days || {}).flatMap(x => Object.keys(x)).length;
   eq(await flags(), 0, 'no id, no place on the skip list'); await T.giveIds('P1'); T.answer = 'same'; await T.sync123('P1'); const raw = JSON.stringify(await T.read('crh_flags_v1')), id = (await T.read('alc_v1')).sections.P1.students.find(x => x.name === 'Ada Byron').id;
