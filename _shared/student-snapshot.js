@@ -62,8 +62,14 @@
          ALONE      = nobody else, past or present, has that name (in either word order, 'Ek, Tom' = 'Tom Ek') as a full
                       or preferred name: no other id and no second row in any roster, record, orphan or archive of 006, in
                       any 123 or 124 list, in 068's map, or beside a name in a list of 008, 001 or 033; no typed name in a 123 / 124 list
-                      or in a list of 008, 001, 033 or 060 of another class, or of no class; and not twice in one list. (The class of a
-                      list of 008, 001 or 033 is the roster last loaded into it, that of 060 the name of its class.)
+                      of another class, or of no class; NO RECORD under it in a list of 008, 001, 033 or 060 of another class, or of
+                      no class; not twice in one list; and nobody KEPT APART under it: 'Tom Ek (earlier)' in 001, 008, 033 or 013, a name one
+                      of these or 123 / 124 keeps off the roster. (The class of a list of 008, 001 or 033 is the roster last loaded into
+                      it, that of 060 the name of its class. A list with nothing under the name casts no doubt by the name: else every child of a
+                      class typed by hand is held. An id beside it that is not his does, for the five of part c.)
+                      In the very list where the earlier one was kept apart the name is the new child's.
+         HIS IDS    = his id, and an earlier id that 008, 001 or 033 has beside his name with his own, when the TEACHER said there that it is the
+                      same student ('same:<id>', _shared/name-records.js) and no other tool that holds a record says otherwise.
          LINKED     = the names and ids that what is stored ties to him, followed to the end: his id, his two names (in either
                       word order), every name that 006, a 123 / 124 list, 068's map or a list of 008, 001 or 033 has under a linked id, every id
                       that has a linked name there. Two namesakes are linked: nobody can say whose is whose.
@@ -78,7 +84,9 @@
                                                                                |   either way printed only when ticked
          008, 001, 033: a record under HIS NAME, in a list of his class; 060:  | COUNTED when the name is ALONE and (008, 001,
                    the same; 042: an award under HIS NAME                      |   033) his id has no other name anywhere, not even
-                                                                               |   in 123 / 124's 'k1-<id>' or 068's 'was:<id>';
+                                                                               |   in 123 / 124's 'k1-<id>' or 068's 'was:<id>',
+                                                                               |   or the teacher said there 'the same student' and
+                                                                               |   no tool HOLDS a record under the other name;
                                                                                |   else HELD. Either way printed only when ticked
          his id with another name beside it (renamed, or the row typed over)   | HELD, until 123, 124 or 068 has the
                                                                                |   new name
@@ -99,14 +107,17 @@
        records: Roster.trackRenames writes it for whatever name is in the box, with the id of the list's own class or else of the FIRST class that
        has the name; it stays there when another class is loaded; and until AI-504 (v1099) the three tools carried the records to whatever
        new name 006 gave the id, without a question (they ask now, but what was moved before is stored so). So an id makes nothing COUNTED: it says 'Matched by
-       name' or not, and it casts doubt. Nothing of the five prints unasked, and paper has only the short form (_shared/snapshot-tools.js).
+       name' or not, and it casts doubt. Only an ANSWER takes that away, and since AI-503 it is written beside the id ('same:<id>').
+       A LIST OF NO CLASS IS NOT TAKEN FOR THE CLASS WHOSE NAMES IT HAS (tried and dropped, AI-503): a list typed by hand in 008, Tom Ek leaves, a new
+       Tom Ek comes, nobody opens 008: every name of the list is on the class, and the points are the other child's. Nothing of the five prints unasked, and paper has only the short form (_shared/snapshot-tools.js).
        LIMITS, where the tools themselves no longer tell two children apart and nobody is asked here (any store that still has the old name
        makes the five HELD):
          - 123, 124 and 068 ask before a record goes to a new name or a new id (AI-499), and 123 and 124 have a way back (AI-501). What the
            teacher answered there ('the same student: move the marks') is taken as it stands;
          - between two updates of 123 or 124, a child typed over a row and then given the very name of the row's first child: same id, same name;
-         - 008, 001 and 033 do NOT ask: a row typed over with another child's name, the class loaded there again: the old records then stand under
-           the new name. 001 also puts them in with those the new name had already;
+         - 123: a class made in the Name Picker (no ids), a child leaves, a new one of the name comes, and only then 'Update from roster' gives the
+           list its first ids: the marks are the new child's, without a question;
+         - the only trace of the other child is a name with nothing under it, in a list without ids;
          - a class of 124 loaded from one class of 006 and then typed over with the names of another keeps the first class's ids for the names
            both have;
          - names of another class typed into a list of his class, when that class is nowhere on this machine;
@@ -119,6 +130,9 @@
          matchedBy  'id' | 'name' | null. 'name': something counted hangs on the name alone. null: nothing counted.
          groups     (all but flags) what the teacher may tick: [{ key, counted, head, n, columns, rows, total }], at most 4. head: how many, under
                     which name and class, as stored. counted: true for the contacts the rule counts. Screen only.
+                    A held one may have why ('The Contact Log still has Tomas Ek. Load the roster there.': the tool that has another name for his id)
+                    and sure: true when it stands under his name of now and that is the only reason: the sentence then takes the place of the
+                    general warning. What stands under the other name keeps the warning too: a row typed over looks the same as a new name.
          moreGroups how many more there are, that are not offered
          heldCount  (123, 124, 068) how many lists or entries are HELD and not ticked (contacts with include: all that is not ticked). Absent
                     (an error result): treat it as held.

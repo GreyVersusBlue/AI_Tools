@@ -3208,7 +3208,7 @@
   els.stuList.addEventListener('input', function (e) { if (e.target && e.target.classList && e.target.classList.contains('nm')) snapSync(); });
   /* Another tab: Command Center's projector switch, or a tool this page reads. */
   var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY, ARCHIVE_KEY, ROSTER_ARCHIVE_KEY,
-    'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1', 'gvb-certificate-maker:awards', 'fsat_tracker_v1'];
+    'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1', 'gvb-certificate-maker:awards', 'fsat_tracker_v1', 'lsct_sections_v1'];
   window.addEventListener('storage', function (e) {
     if (e.key !== null && SNAP_KEYS.indexOf(e.key) < 0) return;
     if (snapProjector() && (e.key === SETTINGS_KEY || e.key === null)) { SNAP.override = false; snapClosePreviewAndSheet(); }

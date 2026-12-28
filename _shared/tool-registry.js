@@ -337,6 +337,8 @@
         'sslt_sections_v1',
         'gvb-certificate-maker:awards',
         'fsat_tracker_v1',
+        // the names somebody was kept apart from in 013; none of its records
+        'lsct_sections_v1',
       ],
     },
     {
