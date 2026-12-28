@@ -67,6 +67,7 @@ add('a list begun on another class', typed(['Tom Ek', 'Ada Byron', 'Kai Li', 'Ma
 add('his id is the one of (earlier): somebody else has the name', { was: ['Tom Ek'], held: { 'Tom Ek': '1', 'Tom Ek (earlier)': '2' }, ids: { a1: 'Tom Ek (earlier)', a2: 'Ada Byron' }, next: ['Tom Ek'], rosters: [{ name: 'P1', students: [{ id: 'a1', name: 'Tom Ek' }] }] }, [], { pairs: ['again Tom Ek>Tom Ek', 'renamed Tom Ek (earlier)>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier 2)']], kept: ['Tom Ek (earlier 2)', 'Tom Ek (earlier)'] });
 add('a typed list, a class without ids, and one of the name is kept apart already', { from: '', ids: {}, was: ['Tom Ek'], held: { 'Tom Ek': '1', 'Tom Ek (earlier)': '2' }, next: ['Tom Ek'], to: 'P3', rosters: [{ name: 'P3', students: [{ id: null, name: 'Tom Ek' }] }] }, [], { pairs: ['again Tom Ek>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier 2)']], kept: ['Tom Ek (earlier 2)'] });
 add('a typed list, and another class loaded over it', { from: '', ids: {}, was: OLD, held: H, next: ['Mia Roth', 'Tom Ek', 'Zoe Lind'], to: 'P2', rosters: [{ name: 'P2', students: [{ id: 'z', name: 'Tom Ek' }] }] }, [], APART);
+add('the id of one who left nothing does not stay with records that come to the name', { from: 'P2', to: 'P1', was: ['Tom Ek'], held: { 'Tom Ek (earlier)': '2' }, ids: { b1: 'Tom Ek', a1: 'Tom Ek (earlier)' }, next: ['Tom Ek'], rosters: [P1, P2] }, [0], { pairs: ['renamed Tom Ek (earlier)>Tom Ek'], moves: [['Tom Ek (earlier)', 'Tom Ek']], kept: [], ids: { a1: 'Tom Ek' } });
 /* twenty everyday edits of a class of 25 with records under every name: nothing new is asked */
 const FULL = Array.from({ length: 25 }, (_, i) => `Kid${String.fromCharCode(65 + i)} Fam${String.fromCharCode(90 - i)}`), EVERY = Object.fromEntries(FULL.map(n => [n, '1']));
 const EDITS = {
@@ -126,7 +127,7 @@ const MUTANTS = {
   'two old names of the same words': ["&& (to === n || heldKey[k].length === 1)", ""],
   'apart, but under the same name': ["var t = apart(x.to); moves.push([x.from, t]); kept.push(t);", "kept.push(x.from);"],
   'asked again and again': ["(q.rowOf[key(n)] || []).forEach(function (i) { ids[i] = n; });", ""],
-  'an id stays with a name that has somebody else': ["if (ids[i] === n) delete ids[i];", ""],
+  'an id stays with a name that has somebody else': ["|| q.another(n))) return;", "|| q.another(n))) {}"],
   'typed names are read by their ids': ["var rosters = q.typed ? [] : q.rosters;", "var rosters = q.rosters;"],
   'typed: every name is new': ["if (q.typed) return !out.q.another(n);", ""],
   'another class typed over the old one is the old one': ["if (q.typed) return !out.q.another(n);", "if (q.typed) return true;"],
@@ -135,7 +136,7 @@ const MUTANTS = {
   'another class loaded over a typed list': ["if (!q.from && whole(was, next)) return false;", ""],
   'a list that only grew is another class': ["return w.length < 3 || i < w.length;", "return true;"],
   'a list of one or two that grew is the same class': ["return w.length < 3 || i < w.length;", "return i < w.length;"],
-  'a name nobody had anything under keeps the id of the old class': ["|| q.another(n))) Object", ")) Object"],
+  'a name nobody had anything under keeps the id of the old class': ["|| q.another(n))) return;", ")) return;"],
   'a list begun on another class': ["|| !!q.other && ", "|| false && "],
   'the new (earlier) name does not count': ["return e.indexOf(name + ' (earlier') === 0", "return false"],
   'who had an id and has none now is the same': ["if (x.length) return y.some(function (i) { return x.indexOf(i) !== -1; });", "if (x.length && y.length) return y.some(function (i) { return x.indexOf(i) !== -1; });"],

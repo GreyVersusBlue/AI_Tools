@@ -132,7 +132,7 @@
   }
 
   function settle(p, ticks) {
-    var q = p.q, moves = p.carry.slice(), ids = {}, moved = [], kept = p.left.slice(), taken = Object.create(null), filled = Object.create(null);
+    var q = p.q, moves = p.carry.slice(), ids = {}, moved = [], kept = p.left.slice(), taken = Object.create(null);
     var away = Object.create(null);
     p.carry.forEach(function (m) { away[m[0]] = true; });
     p.pairs.forEach(function (x) { if (x.from !== x.to && ticks && ticks[x.id] === true) away[x.from] = true; });
@@ -146,11 +146,14 @@
     });
     var to = Object.create(null);
     moves.forEach(function (m) { to[m[0]] = m[1]; });
-    Object.keys(q.held).forEach(function (n) { filled[to[n] || n] = true; });
-    Object.keys(q.ids).forEach(function (i) { if (typeof q.ids[i] === 'string') ids[i] = to[q.ids[i]] || q.ids[i]; });
+    Object.keys(q.ids).forEach(function (i) {
+      var n = q.ids[i];
+      if (typeof n !== 'string') return;
+      /* whoever had the name left nothing here: the id says nothing of the one who has it now, also when records of another come to the name */
+      if (!own(q.held, n) && q.next.indexOf(n) !== -1 && (!q.typed || q.was.indexOf(n) === -1 || q.another(n))) return;
+      ids[i] = to[n] || n;
+    });
     q.next.forEach(function (n) {
-      /* whoever had the name left nothing here: the id says nothing of the one who has it now */
-      if (!filled[n] && (!q.typed || q.was.indexOf(n) === -1 || q.another(n))) Object.keys(ids).forEach(function (i) { if (ids[i] === n) delete ids[i]; });
       if (!q.typed) (q.rowOf[key(n)] || []).forEach(function (i) { ids[i] = n; });
     });
     return { moves: moves, ids: ids, moved: moved, kept: kept };
