@@ -71,7 +71,7 @@
      AI-506 (2026-12-28): a class that had only names for ids (made in the Name Picker) and gets real ones: "Update from roster"
      makes the list new at once, and the marks from before wait beside it (`ask`) until ONE question for the class is answered
      (missing-work-tracker/first-ids.js; AttendanceCore.waiting / answerWaiting). "Not now" leaves the box on the page. Those who
-     wait have no tile; the week, the summary and the paper name them "marks from before the update".
+     wait have no tile; the week names them "marks from before the update", the paper "(earlier marks)".
 
      All typed text goes in with textContent. Nothing leaves the browser. -->
 <script>window.A11Y_NATIVE_THEME = true;</script>
@@ -1033,7 +1033,7 @@
   /* ---------- printing ---------- */
   var built = false;
   /* a kept student is told apart on every list that prints */
-  function apart(off, id) { return off[id] ? off[id] === 'wait' ? ' (marks from before the update)' : ' (not on the roster)' : ''; }
+  function apart(off, id) { return off[id] ? off[id] === 'wait' ? ' (earlier marks)' : ' (not on the roster)' : ''; }
   function onPaper(st, off) { return st.name + apart(off, st.id); }
   function weekPages(s) {
     var w = C.week(s, iso), pages = [];

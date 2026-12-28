@@ -69,7 +69,7 @@ for (const k of [123, 124]) {
       await p.click('#todayBtn'); eq(await p.$$eval('.tile', x => x.map(e => e.dataset.name)), [...C, 'Bea Cole'], '123: a tile for each on the roster only'); await p.click('#allPresentBtn'); await settle(p, 40);
       eq(await p.innerText('#totals .big'), '4 here, 0 absent; hot 0, cold 0, bag 0', '123: the count is the class'); await T.mark123('P1', 'Ada Byron', 1, 1); await p.click('#todayBtn');
       await p.click('#tabWeek'); eq(await p.$$eval('#weekTable th .off', x => [...new Set(x.map(e => e.textContent))]), ['Marks from before the update'], '123: the week says whose marks they are'); await p.click('#tabPrint');
-      const paper = await p.evaluate(() => { document.getElementById('previewBtn').click(); return document.getElementById('printArea').textContent; }); ok(/Tom Ek \(marks from before the update\)/.test(paper) && !/not on the roster/.test(paper), '123: and so does the paper'); await p.keyboard.press('Escape');
+      const paper = await p.evaluate(() => { document.getElementById('previewBtn').click(); return document.getElementById('printArea').textContent; }); ok(/Tom Ek \(earlier marks\)/.test(paper) && !/not on the roster/.test(paper), '123: and so does the paper'); await p.keyboard.press('Escape');
     } else {
       await T.mark124('P1', 'Ada Byron', 'Work 1'); await T.mark124('P1', 'Ada Byron', 'Work 1'); eq(await p.$$eval('#gridBody .off', x => x.map(e => e.textContent)), Array(3).fill('Marks from before the update'), '124: the rows say whose marks they are');
       await p.click('#listTab'); ok(/^No slip for .* until you say if these are the same students as before the update\.$/.test(await p.innerText('#noSlips')), '124: no slip till then, and it says so'); await p.click('#gridTab');

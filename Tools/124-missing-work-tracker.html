@@ -1010,7 +1010,7 @@
     sheet.appendChild(head);
     rows.forEach(function (r) {
       var row = node('div', 'mw-row');
-      row.appendChild(node('span', 'mw-who', r.name + (off[r.id] ? off[r.id] === 'wait' ? ' (marks from before the update)' : ' (not on the roster)' : '')));
+      row.appendChild(node('span', 'mw-who', r.name + (off[r.id] ? off[r.id] === 'wait' ? ' (earlier marks)' : ' (not on the roster)' : '')));
       row.appendChild(node('span', 'mw-n', String(r.count)));
       row.appendChild(node('span', 'mw-what', r.missing.map(M.itemLine).join('; ')));
       sheet.appendChild(row);
