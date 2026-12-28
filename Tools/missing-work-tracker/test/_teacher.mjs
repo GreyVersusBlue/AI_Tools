@@ -53,6 +53,14 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
       await p.fill('#namesInput', f(v).join('\n')); await p.click('#saveBtn'); await settle(p, 60); await p.click('#tabList');
     },
 
+    /* a class of the Name Picker: names, and no ids until 006 saves it */
+    async picker(cls, names) {
+      await go('007-Name%20Picker.html');
+      await p.evaluate(([c, l]) => { const all = JSON.parse(localStorage.getItem('np_rosters') || '{}'); all[c] = l; localStorage.setItem('np_rosters', JSON.stringify(all)); }, [cls, names]);
+    },
+    /* the first Save of 006: every student gets an id */
+    async giveIds(cls) { await T.hub(cls); await p.click('#saveBtn'); await settle(p, 60); },
+
     /* ---- 068 ---- */
     async load068(cls, save = true) {
       if (!at('068-')) await go('068-parent-contact-log.html');
@@ -82,7 +90,9 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
       if (T.answer === 'Escape') await p.keyboard.press('Escape');
       else {
         if (T.answer === 'same') for (const b of await p.$$('#leaveAsk li input, #leaveAsk label:not(.la-all) input')) await b.check();
-        const b = await p.$('#leaveAsk [data-answer="' + T.answer + '"]');
+        /* the question for a class that has just got its ids (AI-506) has 'All ... are the same students' for it */
+        const all = T.answer === 'same' && await p.$('#leaveAsk [data-answer="show"]:not([hidden])');
+        const b = all || await p.$('#leaveAsk [data-answer="' + T.answer + '"]');
         if (b && await b.isVisible()) await b.click(); else await p.click('#leaveAsk [data-answer="keep"]');
       }
       await settle(p, 40); return text;

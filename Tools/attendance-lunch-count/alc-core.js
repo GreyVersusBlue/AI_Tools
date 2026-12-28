@@ -5,11 +5,12 @@
 
    THE RECORD (stored by the page as `alc_v1`, student data)
      { v: 1, current: '<section name>',
-       sections: { [name]: { rosterName, students: [{ id, name, kept? }],
+       sections: { [name]: { rosterName, students: [{ id, name, kept?, ask?, gap? }],
                              days: { 'YYYY-MM-DD': { a: { [id]: 'P'|'A'|'T'|'E' },
                                                      l: { [id]: 'hot'|'cold'|'bag' } } } } } }
    `kept` (AI-499) is the day a student who is not on the roster was kept with the marks: not in class, not asked about
-   again. An older build drops the field, and then the question comes once more.
+   again. An older build drops the field, and then the question comes once more. `ask` (AI-506): kept, and maybe the student with
+   that id on the roster; the question stands. `gap`: with a reason to doubt it.
    A mark is a letter and never a free-text reason: no reason for an absence and
    no lunch note is kept anywhere (they are the sensitive part).
 
@@ -149,7 +150,7 @@
                 lunch: { hot: 0, cold: 0, bag: 0 }, noLunch: 0, apart: 0 };
     (section && section.students || []).forEach(function (s) {
       var m = markOf(section, iso, s.id), since = s.kept || (off[s.id] ? today : '');
-      if (since && (iso >= since || !(m || lunchOf(section, iso, s.id)))) { if (m || lunchOf(section, iso, s.id)) out.apart++; return; }
+      if (since && (iso >= since || !(m || lunchOf(section, iso, s.id)))) { if (m || lunchOf(section, iso, s.id)) { out.apart++; if (s.ask) out.wait = (out.wait || 0) + 1; } return; }
       out.total++;
       if (m) out[m]++; else out.unmarked++;
       if (m === 'A' || m === 'E') return;
@@ -166,7 +167,8 @@
     if (t.T) s += ' (' + t.T + ' tardy)';
     if (t.unmarked) s += ', ' + t.unmarked + ' not marked yet';
     s += '; hot ' + t.lunch.hot + ', cold ' + t.lunch.cold + ', bag ' + t.lunch.bag;
-    if (t.apart) s += '; not counted: ' + t.apart + ' not on the roster';
+    var off = t.apart - (t.wait || 0);
+    if (t.apart) s += '; not counted: ' + [off ? off + ' not on the roster' : '', t.wait ? t.wait + ' from before the update' : ''].filter(Boolean).join(', ');
     return s;
   }
 
@@ -274,7 +276,7 @@
   }
   /* What bringing a section in line with a roster would do, WITHOUT doing it (AI-499). `list` is [{ id, name }].
      -> LeaveAsk.plan() (missing-work-tracker/leave-ask.js has the rule and the shape). A name that only ever had a name
-     for an id and now has a real one is carried over; that is so only when the roster has just been given its ids. */
+     for an id and now has a real one is carried over when nothing is recorded; else see firstTime(). */
   function syncPlan(section, list) {
     var next = [], seen = {}, old = section.students || [];
     (list || []).slice(0, MAX_STUDENTS).forEach(function (s) {
@@ -283,8 +285,66 @@
       seen[id] = true; next.push({ id: id, name: name });
     });
     var firstIds = !old.some(function (s) { return !s.kept && seen[s.id] && !isNameId(s.id); });
-    return root.LeaveAsk.plan({ old: old, next: next, held: function (id) { return holds(section, id); },
-      firstIds: function (id) { return firstIds && isNameId(id); } });
+    return firstTime(root.LeaveAsk.plan({ old: old, next: next, held: function (id) { return holds(section, id); },
+      firstIds: function (id) { return firstIds && isNameId(id); } }), old, function (id) { return !isNameId(id); }, MAX_STUDENTS);
+  }
+  /* AI-506: a class that had only names for ids is given real ones. The same name is NOT the same child: he may have left, and
+     another of his name been typed in, and nothing stored tells such a class from one where nobody left (the Name Picker keeps names
+     and no dates, and the ids are made at one Save, whoever the children are). So whoever holds something is kept beside the new
+     student of the name, marked `ask`, and the page asks one question for the class (first-ids.js); the list is new at once.
+     Who holds nothing needs no question. plan.first = [{ id, from, to }]. With no room for both, they are asked about before. */
+  function firstTime(p, old, real, max) {
+    var first = old.filter(function (s) { return p.carry[s.id] && real(p.carry[s.id]) && root.LeaveAsk.what(p.held[s.id]); }).map(function (s) {
+      var to = p.next.filter(function (x) { return x.id === p.carry[s.id]; })[0];
+      delete p.carry[s.id];
+      return { id: s.id, from: s.name, to: { id: to.id, name: to.name }, kind: 'again', kept: '' };
+    });
+    p.first = first;
+    p.stay = p.stay.concat(first.map(function (x) { return { id: x.id, name: x.from }; }));
+    if (first.length && root.LeaveAsk.settle(p, null, 'x', max).full) {
+      p.stay = p.stay.filter(function (s) { return !first.some(function (x) { return x.id === s.id; }); });
+      p.pairs = first.concat(p.pairs); p.first = [];
+    }
+    return p;
+  }
+  /* After settle(): who waits for an answer. `ask` = the id of the student on the list who may be the same one; `gap` = there is a
+     reason to doubt it (another name, or that name was off the list before), so 'all the same' does not mean this one. */
+  function markAsk(old, p, r, answer) {
+    var ask = {}, same = answer && answer.same || {};
+    function put(id, to, gap) { ask[r.moves[id] || id] = { to: to, gap: gap }; }
+    old.forEach(function (s) { if (s.ask && p.stay.some(function (x) { return x.id === s.id; })) put(s.id, s.ask, s.gap); });
+    if (p.first.length) p.pairs.forEach(function (x) { if (!same[x.id]) put(x.id, x.to.id, true); });
+    p.first.forEach(function (x) { put(x.id, x.to.id, false); });
+    r.students.forEach(function (s) { var a = s.kept && ask[s.id]; if (a) { s.ask = a.to; if (a.gap) s.gap = true; } });
+  }
+  /* The question that stands: [{ id, from, to: { id, name }, gap, held, clash }], those with a gap last. clash = what is recorded for
+     both and differs: the newer one, on the list, stays (not worked out when `quick`). */
+  function waiting(section, quick) {
+    var same = root.LeaveAsk.sameWords, list = section ? section.students.filter(function (s) { return !s.kept; }) : [], out = [];
+    (section ? section.students : []).forEach(function (s) {
+      if (!s.kept || !s.ask) return;
+      var to = list.filter(function (x) { return x.id === s.ask; })[0], gap = !!s.gap, l;
+      if (!to) {      // that one is off the list as well: the only other one of the name
+        l = list.filter(function (x) { return same(x.name, s.name); }); gap = true;
+        if (l.length === 1 && section.students.filter(function (x) { return x.kept && same(x.name, s.name); }).length === 1) to = l[0];
+      }
+      var held = holds(section, s.id);
+      if (!to || !root.LeaveAsk.what(held)) return;
+      out.push({ id: s.id, from: s.name, to: { id: to.id, name: to.name }, gap: gap || !same(s.name, to.name), held: held,
+        clash: quick ? [] : joinPlan(section, s.id, to.id, false).lost.filter(function (x) { return x.away || x.value !== slots(section, to.id)[x.kind][x.key]; }) });
+    });
+    return out.filter(function (x) { return !x.gap; }).concat(out.filter(function (x) { return x.gap; }));
+  }
+  /* The answer: `same` = { id: true } for the ones who are the same student; the others stay as they are kept, and nobody is asked about
+     again. -> { moved: [pair], apart: [pair] } */
+  function answerWaiting(section, same) {
+    var out = { moved: [], apart: [] };
+    waiting(section).forEach(function (x) {
+      if (same[x.id] === true) { joinStudents(section, x.id, x.to.id, false); out.moved.push(x); return; }
+      section.students.forEach(function (s) { if (s.id === x.id) { delete s.ask; delete s.gap; } });
+      out.apart.push(x);
+    });
+    return out;
   }
   /* Bring a section's student list in line with the roster's. NO MARK IS DROPPED OR GIVEN TO ANOTHER NAME UNLESS `answer`
      SAYS SO (LeaveAsk.settle has its shape): who is not on the roster and holds something is kept, after the roster's own,
@@ -293,6 +353,7 @@
   function syncStudents(section, list, answer, today) {
     var plan = syncPlan(section, list), r = root.LeaveAsk.settle(plan, answer, validIso(today) ? today : '2000-01-01', MAX_STUDENTS);
     if (r.full) return { full: true, added: 0, removed: 0, kept: [], moved: [], left: [] };
+    markAsk(section.students, plan, r, answer);
     section.students = r.students;
     Object.keys(section.days || {}).forEach(function (iso) {
       var d = section.days[iso];
@@ -301,7 +362,7 @@
       root.LeaveAsk.shift(d.a, r); root.LeaveAsk.shift(d.l, r);
       dropEmptyDay(section, iso);
     });
-    return { added: Math.max(0, plan.added - Object.keys(plan.carry).length - r.moved.filter(function (x) { return x.to.id !== x.id; }).length), removed: r.drop.length,
+    return { added: Math.max(0, plan.added - Object.keys(plan.carry).length - plan.first.length - r.moved.filter(function (x) { return x.to.id !== x.id; }).length), removed: r.drop.length,
       kept: r.kept.map(function (s) { return s.name; }), moved: r.moved, left: r.removed.map(function (s) { return s.name; }) };
   }
   /* All a student holds, as text: what LeaveAsk.seal() compares. */
@@ -383,7 +444,9 @@
       (Array.isArray(src.students) ? src.students : []).slice(0, MAX_STUDENTS).forEach(function (s) {
         var id = s && typeof s.id === 'string' ? s.id.slice(0, 64) : '', n = cleanName(s && s.name);
         if (!id || !n || ids[id]) return;
-        ids[id] = true; sec.students.push(validIso(s.kept) ? { id: id, name: n, kept: s.kept } : { id: id, name: n });
+        var one = { id: id, name: n };
+        if (validIso(s.kept)) { one.kept = s.kept; if (typeof s.ask === 'string' && s.ask) { one.ask = s.ask.slice(0, 64); if (s.gap) one.gap = true; } }
+        ids[id] = true; sec.students.push(one);
       });
       if (isObj(src.days)) Object.keys(src.days).forEach(function (iso) {
         if (!validIso(iso) || !isObj(src.days[iso])) return;
@@ -405,6 +468,6 @@
     blank: blank, blankSection: blankSection, clean: clean, cleanName: cleanName,
     nextMark: nextMark, markOf: markOf, lunchOf: lunchOf, setMark: setMark, setLunch: setLunch, markAllPresent: markAllPresent,
     totals: totals, summaryLine: summaryLine, makeupList: makeupList, patternWindow: patternWindow, patterns: patterns, studentSummary: studentSummary, week: week, weekCsvRows: weekCsvRows,
-    syncPlan: syncPlan, syncStudents: syncStudents, outOf: outOf, record: record, slots: slots, joinPlan: joinPlan, joinStudents: joinStudents, removeStudent: removeStudent, holds: holds, prune: prune
+    syncPlan: syncPlan, syncStudents: syncStudents, waiting: waiting, answerWaiting: answerWaiting, outOf: outOf, record: record, slots: slots, joinPlan: joinPlan, joinStudents: joinStudents, removeStudent: removeStudent, holds: holds, prune: prune
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
