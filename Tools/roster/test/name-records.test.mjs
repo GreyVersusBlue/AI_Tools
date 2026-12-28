@@ -64,6 +64,9 @@ add('less than half is new', typed(['Tom Ek', 'Kai Li', 'Max Li', 'Zoe Lind', 'B
 add('a list that only grew', typed(['Tom Ek', 'Ada Byron', 'New A', 'Kai Li', 'Max Li', 'New B', 'New C', 'New D']), [], { pairs: [], moves: [], kept: [], ids: IDS });
 add('a list of one that became a class', typed(['Tom Ek', 'Mia Roth', 'Zoe Lind'], { was: ['Tom Ek'], held: { 'Tom Ek': '2' } }), [], { pairs: APART.pairs, moves: APART.moves, kept: ['Tom Ek (earlier)'] });
 add('a list begun on another class', typed(['Tom Ek', 'Ada Byron', 'Kai Li', 'Max Li', 'Zoe Lind'], { other: n => n === 'Tom Ek' }), [], { pairs: APART.pairs, moves: APART.moves, kept: ['Tom Ek (earlier)'] });
+add('his id is the one of (earlier): somebody else has the name', { was: ['Tom Ek'], held: { 'Tom Ek': '1', 'Tom Ek (earlier)': '2' }, ids: { a1: 'Tom Ek (earlier)', a2: 'Ada Byron' }, next: ['Tom Ek'], rosters: [{ name: 'P1', students: [{ id: 'a1', name: 'Tom Ek' }] }] }, [], { pairs: ['again Tom Ek>Tom Ek', 'renamed Tom Ek (earlier)>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier 2)']], kept: ['Tom Ek (earlier 2)', 'Tom Ek (earlier)'] });
+add('a typed list, a class without ids, and one of the name is kept apart already', { from: '', ids: {}, was: ['Tom Ek'], held: { 'Tom Ek': '1', 'Tom Ek (earlier)': '2' }, next: ['Tom Ek'], to: 'P3', rosters: [{ name: 'P3', students: [{ id: null, name: 'Tom Ek' }] }] }, [], { pairs: ['again Tom Ek>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier 2)']], kept: ['Tom Ek (earlier 2)'] });
+add('a typed list, and another class loaded over it', { from: '', ids: {}, was: OLD, held: H, next: ['Mia Roth', 'Tom Ek', 'Zoe Lind'], to: 'P2', rosters: [{ name: 'P2', students: [{ id: 'z', name: 'Tom Ek' }] }] }, [], APART);
 /* twenty everyday edits of a class of 25 with records under every name: nothing new is asked */
 const FULL = Array.from({ length: 25 }, (_, i) => `Kid${String.fromCharCode(65 + i)} Fam${String.fromCharCode(90 - i)}`), EVERY = Object.fromEntries(FULL.map(n => [n, '1']));
 const EDITS = {
@@ -128,6 +131,8 @@ const MUTANTS = {
   'typed: every name is new': ["if (q.typed) return !out.q.another(n);", ""],
   'another class typed over the old one is the old one': ["if (q.typed) return !out.q.another(n);", "if (q.typed) return true;"],
   'an edit of a few names is another class': ["fresh * 2 < n.length", "fresh * 9 < n.length"],
+  'one of the name kept apart says nothing': ["return isEarlier(x) && x.slice", "return false && x.slice"],
+  'another class loaded over a typed list': ["if (!q.from && whole(was, next)) return false;", ""],
   'a list that only grew is another class': ["return w.length < 3 || i < w.length;", "return true;"],
   'a list of one or two that grew is the same class': ["return w.length < 3 || i < w.length;", "return i < w.length;"],
   'a name nobody had anything under keeps the id of the old class': ["|| q.another(n))) Object", ")) Object"],

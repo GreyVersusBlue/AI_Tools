@@ -93,7 +93,7 @@ async function term(tool, seed, tabs) {
       const tick = mode === 'all' || (mode === 'truth' && his.length && same) || (mode === 'random' && R() < .5);
       if (!tick) continue;
       await D('tick', i); st.ticked++;
-      if (/also on the new list/.test(q.pairs[i]) && his.length) { tiles.set(to, his[0][1]); continue; }      // told so: whoever is on the pasted list is the child of before, and his id stays
+      if (typed && from === to && his.length) { tiles.set(to, his[0][1]); continue; }      // told so: whoever is on the typed list is the child of before, and his id stays
       his.forEach(([m]) => owner.set(m, tiles.get(to)));
     }
     await D('answer', 'keep');

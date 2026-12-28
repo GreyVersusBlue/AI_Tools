@@ -10,7 +10,7 @@
  *     as...' and 'Remove', and leaves it out of everything the class sees and of every press for the whole class.
  *   - THE SAME NAME CAN BE ANOTHER CHILD, and here both would have one set of records. So it is asked about when the name was off the list
  *     and is back, when the roster gives it another id, when the section takes up another roster and no id says that it is the same child,
- *     and when a typed list takes up a roster and somebody else has the name too.
+ *     and when a typed list takes up a roster and somebody else has the name too, is kept apart already, or most of the class is new.
  *     Kept apart, the old records go under 'Tom Ek (earlier)'.
  *   - and (AI-505) when most of a typed list is new: another class pasted over the old one, with a namesake in it.
  *   - A TYPED LIST IS NOT STORED BEFORE ITS QUESTION IS ANSWERED (001 and 008 took every key). What is being typed is kept beside the list
@@ -96,8 +96,8 @@
     /* an id that only another class has was given to the name by a guess (the first class that has the name): it proves nothing */
     function sure(i) { return !!q.from && (!fromThere || !home[i] || !!home[i][q.from]); }
     var knows = Object.keys(ids).some(sure);
-    function contested(k, mine, there) {
-      return mine.some(function (i) { return there.indexOf(i) === -1; }) || rosters.some(function (r) {
+    function contested(k, mine, there, mineOf) {
+      return mine.some(function (i) { return there.indexOf(i) === -1; }) || Object.keys(held).some(function (x) { return isEarlier(x) && x.slice(0, x.lastIndexOf(' (')) === mineOf; }) || rosters.some(function (r) {
         return r.name !== q.to && r.students.some(function (s) { return key(s.name) === k && (!s.id || there.indexOf(s.id) === -1); });
       });
     }
@@ -106,9 +106,10 @@
       if (q.typed) return !out.q.another(n);
       var mine = idsOf(n), known = mine.filter(sure), there = out.q.rowOf[k] || [];
       if (known.length && there.length) return known.some(function (i) { return there.indexOf(i) !== -1; });
+      if (!q.from && whole(was, next)) return false;                 // a typed list, and most of this class was not on it
       if (q.from && q.from !== q.to) return false;                   // loaded from another class, and no id says that it is the same child
       if (q.from && q.from === q.to && (!there.length || !mine.length && !knows)) return true;      // the same roster, which has just been given its ids or has none
-      return !contested(k, mine, there);
+      return !contested(k, mine, there, n);
     }
     function pair(from, to, kind) { out.pairs.push({ id: 'p' + out.pairs.length, from: from, to: to, kind: kind, say: held[from], back: was.indexOf(from) === -1, own: from !== to && own(held, to) ? held[to] : '' }); }
     var target = Object.create(null);
@@ -464,7 +465,8 @@
       function finish(ticks) {
         var r = settle(p, ticks), copy = clone(s), text = [];
         shift(t.kind, copy, r.moves);
-        t.setNames(copy, next); copy.rosterName = c.to; copy.idNames = r.ids; delete copy.typing;
+        t.setNames(copy, next); copy.rosterName = p.whole ? '' : c.to;      // another class was typed over it: it follows the old roster no more
+        copy.idNames = r.ids; delete copy.typing;
         if (!c.typed) text.push('Loaded ' + n(next.length, 'student', 'students') + ' from ' + c.to + '.');
         p.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; the records came along.'); });
         if (p.carry.length > 3) text.push((p.carry.length - 3) + ' more names are written another way; their records came along.');
