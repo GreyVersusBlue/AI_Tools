@@ -60,7 +60,8 @@
  *
  * FOR TOOLS THAT KEEP RECORDS UNDER A NAME (AI-504: 001, 008, 013, 033, through _shared/name-records.js): `held` may be { say: '14 points
  * entries' }, the words themselves; askList(q, done) is the dialog alone, for a question with lines of its own:
- *   q = { why, safe: 'keep' | 'cancel', ids: [pair id], read(ticks) -> { title, text, head, pairs, left, lines, buttons } };  done(button, ticks) */
+ *   q = { why, safe: 'keep' | 'cancel', ids: [pair id], read(ticks) -> { title, text, head, pairs, left, lines, buttons } };  done(button, ticks)
+ *   a button is 'keep', 'show' (AI-505: the names, while the class may be watching), 'remove' or 'cancel' */
 (function (root) {
   'use strict';
 
@@ -417,11 +418,11 @@
     }
     var row = node('div', '', 'la-btns'), btn = {};
     function answer(a) { if (box.close()) done(a, ticks); }
-    ['keep', 'remove', 'cancel'].forEach(function (a) {
+    ['keep', 'show', 'remove', 'cancel'].forEach(function (a) {
       var b = node('button', '', a === q.safe ? '' : 'secondary'); b.type = 'button'; b.setAttribute('data-answer', a); btn[a] = b;
       b.addEventListener('click', function (e) { if (e.detail > 1) return; answer(a); });
     });
-    (q.safe === 'cancel' ? ['cancel', 'keep', 'remove'] : ['keep', 'remove', 'cancel']).forEach(function (a) { row.appendChild(btn[a]); });
+    (q.safe === 'cancel' ? ['cancel', 'show', 'keep', 'remove'] : ['keep', 'show', 'remove', 'cancel']).forEach(function (a) { row.appendChild(btn[a]); });
     function label() {
       var now = {}; q.read(ticks).buttons.forEach(function (b) { now[b[0]] = b[1]; });
       Object.keys(btn).forEach(function (a) { btn[a].hidden = !now[a]; if (now[a]) btn[a].textContent = now[a]; });

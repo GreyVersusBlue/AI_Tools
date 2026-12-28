@@ -441,6 +441,7 @@
       </div>
 
       <div id="msg"></div>
+      <div id="parkBox"></div>
     </div>
 
     <div class="board-wrap">
@@ -571,7 +572,7 @@
 
   var els = {};
   ['toolbar', 'setSwitch', 'newSetBtn', 'deleteSetBtn', 'setName',
-   'rosterSelect', 'loadRosterBtn', 'namesInput', 'nameCount', 'namesBox',
+   'rosterSelect', 'loadRosterBtn', 'namesInput', 'nameCount', 'namesBox', 'parkBox',
    'destsEditor', 'addDestBtn', 'archiveBtn', 'historyWrap', 'weeklyWrap', 'flyerThreshold',
    'destChips', 'studentGrid', 'liveBoard', 'undoBar', 'alertSoundToggle', 'printSelect', 'printBtn', 'activityFeed',
    'printArea', 'printTitle', 'printSub', 'printHead', 'printBody', 'msg',
@@ -669,6 +670,7 @@
        an empty pair reads exactly like "no ids known", so nothing migrates. */
     if (typeof s.rosterName !== 'string') s.rosterName = '';
     if (!s.idNames || typeof s.idNames !== 'object') s.idNames = {};
+    if ('typing' in s && !(s.typing && typeof s.typing.text === 'string' && s.typing.on && Array.isArray(s.typing.on.list))) delete s.typing;
     var hasArmed = s.destinations.some(function (d) { return d.id === s.armedDestId; });
     if (!hasArmed) s.armedDestId = s.destinations.length ? s.destinations[0].id : null;
     return s;
@@ -676,6 +678,7 @@
 
   function newSet(name) {
     state = normalizeState({ name: name, namesText: '' });
+    typing = null;
     save();
     records.opened();
     applyStateToForm();
@@ -688,6 +691,7 @@
     var loaded = store.sets[name];
     if (!loaded) return;
     state = normalizeState(loaded);
+    typing = state.typing ? state.typing.text : null; typingOn = state.typing ? state.typing.on : null;
     records.opened();
     applyStateToForm();
     refreshSwitcher();
@@ -701,8 +705,8 @@
   /* The whole page again for the section it shows; the last Undo and a range report stay. */
   function redraw() {
     els.setName.value = state.name;
-    if (els.namesInput.value !== state.namesText) els.namesInput.value = state.namesText;
-    listBefore = parseNames();
+    var box = typing === null ? state.namesText : typing;
+    if (els.namesInput.value !== box) els.namesInput.value = box;
     els.alertSoundToggle.checked = state.alertSoundOn;
     els.flyerThreshold.value = state.flyerThreshold;
     els.oneOutToggle.checked = state.oneOutAtATime;
@@ -814,26 +818,37 @@
   var alertedOverIds = {};
 
   // ── Roster ───────────────────────────────────────────────────────────────
-  function parseNames() {
-    return state.namesText.split('\n')
+  function namesIn(text) {
+    return text.split('\n')
       .map(function (l) { return l.trim(); })
       .filter(Boolean);
   }
+  function parseNames() { return namesIn(typing === null ? state.namesText : typing); }
 
   function updateNameCount() {
     var n = parseNames().length;
     els.nameCount.textContent = n + ' name' + (n === 1 ? '' : 's');
   }
 
-  /* The list as it was when it was last a whole one: before this typing began. */
-  var listBefore = [];
-  els.namesInput.addEventListener('change', function () {
-    var was = listBefore.slice(), now = parseNames();
-    listBefore = now;
-    if (was.join('\n') !== now.join('\n')) records.typed(was, now, function () { state.namesText = was.join('\n'); save(); redraw(); });
-  });
+  /* What is being typed. The page shows it at once, but it is the list only when the box is left and, where a name on it can be another
+     child, when the question is answered. Until then it is kept beside the list (state.typing, with the class it was begun on), so a
+     reload loses nothing and the question comes again (AI-505: it used to be stored with every key). */
+  var typing = null, typingOn = null;
+  function settleTyping() {
+    if (typing === null) return;
+    typing = els.namesInput.value;
+    var now = namesIn(typing);
+    function drop() { typing = null; delete state.typing; save(); redraw(); }
+    if (namesIn(state.namesText).join('\n') === now.join('\n')) { state.namesText = typing; drop(); return; }
+    records.typed(now, drop, typingOn);
+  }
+  els.namesInput.addEventListener('change', settleTyping);
+  /* no change event comes when the text is the one the box was entered with */
+  els.namesInput.addEventListener('blur', function () { setTimeout(function () { if (!document.getElementById('leaveAsk')) settleTyping(); }, 0); });
   els.namesInput.addEventListener('input', function () {
-    state.namesText = els.namesInput.value;
+    if (typing === null) typingOn = records.snap();
+    typing = els.namesInput.value;
+    state.typing = { text: typing, on: typingOn };
     updateNameCount();
     renderStudentGrid();
     renderApprovalList();
@@ -870,11 +885,13 @@
     },
     get: function () { return state; },
     put: put,
-    names: function () { return parseNames(); },
+    names: function (s) { return namesIn(s.namesText); },
     setNames: function (s, list) { s.namesText = list.join('\n'); },
     replace: function (s) { state = normalizeState(s); },
+    strip: els.parkBox,
+    resume: settleTyping,
     adopt: function (s, moves) {
-      state = s;
+      state = s; typing = null;
       if (!moves.length) return;
       lastAction = null;      // it holds the pass under the old name
       closePass(); lastRangeReport = null; els.rangeReportWrap.innerHTML = '';
@@ -1006,10 +1023,10 @@
     var name = card.dataset.name;
     var existing = outEntryFor(name);
     if (existing) { signInStudent(existing.id); return; }
-    signOutStudent(name, card);
+    signOutStudent(name);
   });
 
-  function signOutStudent(name, cardEl) {
+  function signOutStudent(name) {
     if (!state.destinations.length) { showMsg('Add at least one destination before signing students out.', 'error'); return; }
     if (outEntryFor(name)) { signInStudent(outEntryFor(name).id); return; }
     if (state.oneOutAtATime && state.outNow.length) {
@@ -1018,16 +1035,29 @@
     }
     var dest = armedDest();
     if (!dest) { showMsg('Pick a destination first.', 'error'); return; }
-    var weeklyCount = studentWeeklyCount(name);
-    if (state.weeklyBudget > 0 && weeklyCount >= state.weeklyBudget) {
-      if (!confirm(name + ' has already used ' + weeklyCount + ' of ' + state.weeklyBudget + ' hall passes budgeted this week. Sign out anyway?')) return;
-    }
-    if (state.approvalNames.indexOf(name) !== -1) {
-      if (!confirm(name + ' is flagged as needing teacher approval for a hall pass. Approve this trip?')) return;
-    }
-    var note = '';
-    if (dest.requiresNote) {
-      note = (prompt('Note for this ' + dest.label + ' trip (optional):', '') || '').trim();
+    var weeklyCount = studentWeeklyCount(name), begun = records.snap();
+    records.after(function () {
+      if (state.weeklyBudget > 0 && weeklyCount >= state.weeklyBudget) {
+        if (!confirm(name + ' has already used ' + weeklyCount + ' of ' + state.weeklyBudget + ' hall passes budgeted this week. Sign out anyway?')) return null;
+      }
+      if (state.approvalNames.indexOf(name) !== -1) {
+        if (!confirm(name + ' is flagged as needing teacher approval for a hall pass. Approve this trip?')) return null;
+      }
+      return dest.requiresNote ? (prompt('Note for this ' + dest.label + ' trip (optional):', '') || '').trim() : '';
+    }, function (note, turned) {
+      if (note === null) return;
+      if (!turned || records.same(begun, name)) { giveOut(name, dest, note); return; }
+      records.park({ name: name, on: begun, what: 'a pass to ' + dest.label, text: note || '(no note)', label: 'Sign this student out', run: function (to) {
+        if (outEntryFor(to)) { showMsg(to + ' is already out.', 'error'); return false; }
+        giveOut(to, dest, note);
+        return true;
+      } });
+    });
+  }
+  function giveOut(name, dest, note) {
+    if (outEntryFor(name) || (state.oneOutAtATime && state.outNow.length)) {      // another tab was quicker
+      showMsg((outEntryFor(name) ? name : 'Someone') + ' is already out.' + (note ? ' The note was: ' + note : ''), 'error');
+      return;
     }
     var now = new Date();
     var entry = {
@@ -1050,7 +1080,7 @@
     if (isFrequentFlyer(name)) {
       showMsg('\u{1F6A9} ' + name + ' has been out ' + studentWeeklyCount(name) + ' times this week — worth a check-in.', 'warn');
     }
-    if (cardEl) {
+    {
       var refreshed = els.studentGrid.querySelector('.student-card[data-name="' + cssEscape(name) + '"]');
       if (refreshed) {
         refreshed.classList.add('flash');
@@ -1163,9 +1193,9 @@
       state.outNow = state.outNow.filter(function (o) { return o.id !== lastAction.id; });
     } else if (lastAction.type === 'signin') {
       /* only a pass that is still in today's log: another tab can have taken it back or archived the day */
-      var logged = state.log.some(function (e) { return e.id === lastAction.logId; });
+      var logged = state.log.filter(function (e) { return e.id === lastAction.logId; })[0];
       state.log = state.log.filter(function (e) { return e.id !== lastAction.logId; });
-      if (logged) state.outNow.unshift(lastAction.entry);
+      if (logged) { lastAction.entry.name = logged.name; state.outNow.unshift(lastAction.entry); }
     }
     lastAction = null;
     renderUndoBar();
@@ -1366,8 +1396,7 @@
   els.archiveBtn.addEventListener('click', function () {
     if (!readyToArchive()) return;
     if (state.history.length >= HISTORY_LIMIT) { openTrimDialog(); return; }
-    if (!confirm('Archive today\u2019s log to history and start a fresh day?')) return;
-    archiveDay(false);
+    records.sure('Archive today\u2019s log to history and start a fresh day?', function () { if (state.log.length) archiveDay(false); });
   });
 
   // The history is full: name the day that would go, and offer it as a CSV first.
@@ -2152,30 +2181,32 @@
   els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
 
   els.newSetBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new section:', 'New Section');
-    name = (name || '').trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listNames(), name);
-    if (there === undefined) { newSet(name); return; }
-    loadSetByName(there);
-    save();
-    records.say('There is already a section \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+    records.after(function () { return prompt('Name for the new section:', 'New Section'); }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listNames(), name);
+      if (there === undefined) { newSet(name); return; }
+      loadSetByName(there);
+      save();
+      records.say('There is already a section \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+    });
   });
 
   els.deleteSetBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely? This can\u2019t be undone.')) return;
-    var store = loadStore();
-    delete store.sets[state.name];
-    var remaining = Object.keys(store.sets);
-    if (remaining.length) {
-      store.current = remaining[0];
-      saveStore(store);
-      loadSetByName(remaining[0]);
-    } else {
-      saveStore(store);
-      newSet('New Section');
-    }
+    records.sure('Delete "' + state.name + '" completely? This can\u2019t be undone.', function () {
+      var store = loadStore();
+      delete store.sets[state.name];
+      var remaining = Object.keys(store.sets);
+      if (remaining.length) {
+        store.current = remaining[0];
+        saveStore(store);
+        loadSetByName(remaining[0]);
+      } else {
+        saveStore(store);
+        newSet('New Section');
+      }
+    });
   });
 
   /* ---------- boot ---------- */

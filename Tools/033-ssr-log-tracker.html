@@ -397,6 +397,7 @@
     </div>
 
     <div class="main-col">
+      <div id="parkBox"></div>
       <div class="card" id="logCard" style="display:none;" data-a11y-read>
         <div class="log-header">
           <h2 id="activeStudentName">&mdash;</h2>
@@ -602,7 +603,7 @@
   var els = {};
   [
     'toolbar', 'sectionSwitch', 'newSectionBtn', 'deleteSectionBtn', 'sectionName',
-    'rosterInput', 'saveRosterBtn', 'rosterCount', 'namesBox', 'rosterHubSelect', 'rosterHubLoadBtn',
+    'rosterInput', 'saveRosterBtn', 'rosterCount', 'namesBox', 'parkBox', 'rosterHubSelect', 'rosterHubLoadBtn',
     'studentList', 'noStudentsHint',
     'logCard', 'activeStudentName', 'printStudentBtn',
     'entryForm', 'entryDate', 'entryBook', 'entryPages', 'entryMinutes',
@@ -758,9 +759,11 @@
 
   /* ---------- undo (one slot — the most recent destructive action) ---------- */
   var pendingUndo = null;
+  var undoFor = null;      // the child it would give something back to
   var undoTimer = null;
-  function showUndo(message, action) {
+  function showUndo(message, action, who) {
     pendingUndo = action;
+    undoFor = who ? { name: who, on: records.snap() } : null;
     els.undoMessage.textContent = message;
     els.undoBanner.classList.add('show');
     clearTimeout(undoTimer);
@@ -808,6 +811,7 @@
          log across instead of orphaning it. */
       rosterName: s.rosterName, idNames: s.idNames
     };
+    if (s.offRoster) all[s.name].offRoster = s.offRoster;      // only while there are any (name-records.js)
     if (s.classGoalPages > 0) all[s.name].classGoalPages = s.classGoalPages;
     addOptionalFields(all[s.name], s);
     return writeAllSections(all);
@@ -855,6 +859,7 @@
     activeStudent = null;
     editingEntryId = null;
     rosterShown = null;
+    if (undoFor) hideUndo();      // it gives back to a name, and that is somebody else in another class
     setCurrentName(name);
     saveCurrentState();
     records.opened();
@@ -879,7 +884,8 @@
       classGoalPages: Math.max(0, Math.floor(Number(data.classGoalPages)) || 0),
       notes: SsrNotes.clean(data.notes), bookChallenge: SsrNotes.target(data.bookChallenge),
       rosterName: typeof data.rosterName === 'string' ? data.rosterName : '',
-      idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {}
+      idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {},
+      offRoster: Array.isArray(data.offRoster) ? data.offRoster : undefined
     };
   }
 
@@ -890,6 +896,7 @@
     activeStudent = (state.roster.indexOf(activeStudent) !== -1) ? activeStudent : null;
     editingEntryId = null;
     rosterShown = null;
+    if (undoFor) hideUndo();      // it gives back to a name, and that is somebody else in another class
     setCurrentName(name);
     records.opened();
     applyStateToForm();
@@ -904,26 +911,88 @@
   }
 
   /* The class again as it is stored now (another tab, or an answer about a name). An entry or a note that is half written
-     stays, and so does a day that is being filled in for the whole class, while the students are the same. */
+     stays with the child it was begun for (AI-505): on the card while that child is behind the name, or when an answer in
+     this tab gave the child another name, and else in records.park(), stored nowhere until the teacher chooses. So does a
+     day that is being filled in for the whole class. */
+  var cardOn = null, cardFor = null, bulkOn = null;
+  function halfWritten() { return !!cardFor && !!(editingEntryId || editingNoteId || [els.entryBook, els.entryPages, els.entryMinutes, els.entryGenre, els.noteText].some(function (e) { return e.value !== ''; })); }
+  function entryText(v) {
+    return [v.book ? '\u201c' + v.book + '\u201d' : '', v.pages !== '' ? 'read to page ' + v.pages : '', v.minutes !== '' ? v.minutes + ' minutes' : '', v.genre, v.date ? 'on ' + v.date : ''].filter(Boolean).join(', ');
+  }
+  function openCard(name) { activeStudent = name; renderStudentList(); renderActiveStudent(); els.logCard.scrollIntoView({ block: 'nearest' }); }
+  function parkEntry(name, on, v) {
+    records.park({ name: name, on: on, what: v.id ? 'a change of a reading entry' : 'a reading entry', text: entryText(v), label: 'Put it in this student\u2019s form', run: function (to) {
+      if (busy(to)) return false;
+      if (activeStudent !== to) openCard(to);
+      els.entryDate.value = v.date; els.entryBook.value = v.book; els.entryPages.value = v.pages; els.entryMinutes.value = v.minutes; els.entryGenre.value = v.genre;
+      if (v.id && studentEntries(to).some(function (e) { return e.id === v.id; })) { editingEntryId = v.id; els.addEntryBtn.textContent = 'Save changes'; els.cancelEditBtn.style.display = ''; }
+      els.entryBook.focus();
+      return true;
+    } });
+  }
+  function parkNote(name, on, v) {
+    records.park({ name: name, on: on, what: v.id ? 'a change of a conference note' : 'a conference note', text: v.text, label: 'Put it in this student\u2019s form', run: function (to) {
+      if (busy(to, true)) return false;
+      if (activeStudent !== to) openCard(to);
+      els.noteText.value = v.text; els.noteDate.value = v.date;
+      if (v.id && studentNotes(to).some(function (n) { return n.id === v.id; })) { editingNoteId = v.id; els.saveNoteBtn.textContent = 'Save note'; els.cancelNoteBtn.hidden = false; }
+      els.noteText.focus();
+      return true;
+    } });
+  }
+  /* something else is half written on the card: it is not written over */
+  function busy(to, note) {
+    var full = activeStudent !== to ? halfWritten() : note ? editingNoteId || els.noteText.value !== '' : editingEntryId || els.entryBook.value !== '' || els.entryPages.value !== '';
+    if (full) records.say('Something else is half written for ' + activeStudent + '. Store it or clear it first.');
+    return !!full;
+  }
+  function parkCard() {
+    var typed = [els.entryBook, els.entryPages, els.entryMinutes, els.entryGenre].some(function (e) { return e.value !== ''; });
+    if (editingEntryId || typed) parkEntry(cardFor, cardOn, { id: editingEntryId, date: els.entryDate.value, book: els.entryBook.value, pages: els.entryPages.value, minutes: els.entryMinutes.value, genre: els.entryGenre.value });
+    if (editingNoteId || els.noteText.value !== '') parkNote(cardFor, cardOn, { id: editingNoteId, date: els.noteDate.value, text: els.noteText.value });
+    activeStudent = null;
+  }
+  /* the rows of the whole-class table that were changed by hand: [{ name, book, pages, minutes }] */
+  function bulkTyped() {
+    return Array.prototype.slice.call(els.bulkTableBody.querySelectorAll('tr')).filter(function (tr) {
+      return Array.prototype.some.call(tr.querySelectorAll('input'), function (i) { return i.value !== i.defaultValue; });
+    }).map(function (tr) {
+      function v(f) { return tr.querySelector('[data-f="' + f + '"]').value; }
+      return { name: tr.dataset.student, book: v('book'), pages: v('pages'), minutes: v('minutes') };
+    });
+  }
+  function redrawBulk() {
+    var rows = Array.prototype.map.call(els.bulkTableBody.querySelectorAll('tr'), function (tr) { return tr.dataset.student; });
+    var typed = bulkTyped(), on = bulkOn, mine = typed.filter(function (v) { return records.same(on, v.name); });
+    if (typed.length && mine.length === typed.length && rows.join('\n') === state.roster.join('\n')) { bulkOn = records.snap(); return; }
+    renderBulkTable();
+    typed.forEach(function (v) {
+      if (mine.indexOf(v) === -1) { parkEntry(v.name, on, { date: els.bulkDate.value, book: v.book, pages: v.pages, minutes: v.minutes, genre: '' }); return; }
+      Array.prototype.forEach.call(els.bulkTableBody.querySelectorAll('tr'), function (tr) {
+        if (tr.dataset.student === v.name) ['book', 'pages', 'minutes'].forEach(function (f) { tr.querySelector('[data-f="' + f + '"]').value = v[f]; });
+      });
+    });
+  }
   function redraw() {
-    var shown = els.logCard.style.display !== 'none' ? els.activeStudentName.textContent : '';
-    if (activeStudent && state.roster.indexOf(activeStudent) === -1) activeStudent = null;
+    var there = activeStudent && state.roster.indexOf(activeStudent) !== -1, half = halfWritten();
+    /* activeStudent is another name than the card's when an answer in this tab moved the child */
+    var mine = there && (activeStudent !== cardFor || records.same(cardOn, activeStudent));
+    if (half && !mine) parkCard();
+    else if (!there) activeStudent = null;
+    if (undoFor && !records.same(undoFor.on, undoFor.name)) hideUndo();
     applyStateToForm();
     refreshSectionSwitch();
     renderStudentList();
-    var half = editingEntryId || editingNoteId || [els.entryBook, els.entryPages, els.entryMinutes, els.entryGenre, els.noteText].some(function (e) { return e.value !== ''; });
-    if (activeStudent && activeStudent === shown && half) drawActiveStudent(); else renderActiveStudent();
+    if (activeStudent && half) { showCard(); drawActiveStudent(); } else renderActiveStudent();
     renderSummaryTable();
     renderBookDatalist();
-    var rows = Array.prototype.slice.call(els.bulkTableBody.querySelectorAll('tr'));
-    var filled = rows.some(function (tr) { return Array.prototype.some.call(tr.querySelectorAll('input'), function (i) { return i.value !== i.defaultValue; }); });
-    if (!filled || rows.map(function (tr) { return tr.dataset.student; }).join('\n') !== state.roster.join('\n')) renderBulkTable();
+    redrawBulk();
   }
 
   function applyStateToForm() {
     els.sectionName.value = state.name;
     var text = state.roster.join('\n');
-    if (rosterShown === null || els.rosterInput.value === rosterShown) els.rosterInput.value = text;
+    if (rosterShown === null || els.rosterInput.value === rosterShown) { els.rosterInput.value = text; boxOn = records.snap(); }
     rosterShown = text;
     els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
     els.goalPages.value = state.weeklyGoalPages ? state.weeklyGoalPages : '';
@@ -988,37 +1057,39 @@
   els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
 
   els.newSectionBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new class / section:', 'New Class');
-    if (!name) return;
-    name = name.trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listSections(), name);
-    if (there !== undefined) {
-      loadSection(there);
-      records.say('There is already a class \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
-      return;
-    }
-    newSection(name);
+    records.after(function () { return prompt('Name for the new class / section:', 'New Class'); }, function (name) {
+      if (!name) return;
+      name = name.trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listSections(), name);
+      if (there !== undefined) {
+        loadSection(there);
+        records.say('There is already a class \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+        return;
+      }
+      newSection(name);
+    });
   });
 
   els.deleteSectionBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely, including its roster and all logs?')) return;
-    var deletedName = state.name;
-    put(state);
-    var deletedData = loadSectionData(deletedName);      // the whole of it: the genre tags and the roster it follows too
-    deleteSectionData(deletedName);
-    var remaining = listSections();
-    if (remaining.length) loadSection(remaining[0]);
-    else newSection('New Class');
-    if (!deletedData) return;
-    showUndo('Deleted class "' + deletedName + '".', function () {
-      var all = readAllSections(), back = deletedName, i = 1, there;
-      /* a class made since then under that name is not written over, unless there is nothing in it */
-      while ((there = NameRecords.sectionNamed(Object.keys(all), back)) !== undefined && ((all[there].roster || []).length || Object.keys(all[there].logs || {}).length)) back = deletedName + ' (restored' + (i++ > 1 ? ' ' + i : '') + ')';
-      if (there !== undefined) delete all[there];
-      all[back] = deletedData;
-      if (writeAllSections(all)) loadSection(back);
+    records.sure('Delete "' + state.name + '" completely, including its roster and all logs?', function () {
+      var deletedName = state.name;
+      put(state);
+      var deletedData = loadSectionData(deletedName);      // the whole of it: the genre tags and the roster it follows too
+      deleteSectionData(deletedName);
+      var remaining = listSections();
+      if (remaining.length) loadSection(remaining[0]);
+      else newSection('New Class');
+      if (!deletedData) return;
+      showUndo('Deleted class "' + deletedName + '".', function () {
+        var all = readAllSections(), back = deletedName, i = 1, there;
+        /* a class made since then under that name is not written over, unless there is nothing in it */
+        while ((there = NameRecords.sectionNamed(Object.keys(all), back)) !== undefined && ((all[there].roster || []).length || Object.keys(all[there].logs || {}).length)) back = deletedName + ' (restored' + (i++ > 1 ? ' ' + i : '') + ')';
+        if (there !== undefined) delete all[there];
+        all[back] = deletedData;
+        if (writeAllSections(all)) loadSection(back);
+      });
     });
   });
 
@@ -1045,6 +1116,7 @@
      names that are not on the roster and two tabs of one class are
      _shared/name-records.js's. Opening the page writes nothing. */
   var rosterShown = '';      // the roster box as the page last filled it: typing that is not saved yet stays
+  var boxOn = null;          // ... and the class it was then: a list begun on another one is not this one's (AI-505)
   function tidy(list) {
     var seen = {};
     return list.filter(function (n) { var k = '=' + n.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
@@ -1056,6 +1128,7 @@
       try { var all = JSON.parse(raw); return (state && all && Object.prototype.hasOwnProperty.call(all, state.name) && all[state.name]) || null; } catch (e) { return null; }
     },
     get: function () { return state; },
+    strip: els.parkBox,
     put: put,
     names: function (s) { return s.roster; },
     setNames: function (s, list) {
@@ -1070,6 +1143,8 @@
     },
     redraw: redraw,
     gone: function () {
+      if (halfWritten()) parkCard();
+      bulkTyped().forEach(function (v) { parkEntry(v.name, bulkOn, { date: els.bulkDate.value, book: v.book, pages: v.pages, minutes: v.minutes, genre: '' }); });
       var was = state.name, names = listSections(), current = getCurrentName();
       if (names.length) loadSection(names.indexOf(current) !== -1 ? current : names[0]); else newSection('New Class');
       records.say('\u201c' + was + '\u201d was renamed or deleted in another tab. This is \u201c' + state.name + '\u201d.');
@@ -1077,7 +1152,7 @@
   });
 
   els.saveRosterBtn.addEventListener('click', function () {
-    if (state) records.typed(state.roster.slice(), tidy(parseRoster(els.rosterInput.value)));
+    if (state) records.typed(tidy(parseRoster(els.rosterInput.value)), null, boxOn);
   });
 
   /* ---------- student list ---------- */
@@ -1303,15 +1378,21 @@
     if (!finished && idx !== -1) list.splice(idx, 1);
   }
 
+  function showCard() {
+    els.activeStudentName.textContent = cardFor = activeStudent;
+    cardOn = records.snap();
+  }
   function renderActiveStudent() {
     if (!activeStudent) {
+      cardFor = cardOn = null;
+      resetForm(); resetNoteForm();
       els.logCard.style.display = 'none';
       els.noStudentCard.style.display = '';
       return;
     }
     els.logCard.style.display = '';
     els.noStudentCard.style.display = 'none';
-    els.activeStudentName.textContent = activeStudent;
+    showCard();
     resetForm();
     resetNoteForm();
     drawActiveStudent();
@@ -1418,7 +1499,7 @@
         l.splice(Math.min(idx, l.length), 0, removed);
         saveCurrentState();
         if (activeStudent === who) renderNotes();
-      });
+      }, who);
     }
   });
 
@@ -1492,30 +1573,33 @@
     var delBtn = ev.target.closest('[data-del]');
     if (editBtn) startEdit(editBtn.dataset.edit);
     if (delBtn) {
-      if (!confirm('Delete this log entry?')) return;
-      var studentName = activeStudent;
-      var entries = studentEntries(studentName);
-      var idx = entries.findIndex(function (e) { return e.id === delBtn.dataset.del; });
-      if (idx === -1) return;
-      var removed = entries[idx];
-      entries.splice(idx, 1);
-      if (editingEntryId === delBtn.dataset.del) resetForm();
-      saveCurrentState();
-      renderStudentList();
-      renderLogTable();
-      renderSummaryTable();
-      renderBookDatalist();
-      showUndo('Deleted a log entry for ' + studentName + ' (' + removed.date + ', ' + removed.book + ').', function () {
-        var arr = state.logs[studentName] || (state.logs[studentName] = []);
-        arr.splice(Math.min(idx, arr.length), 0, removed);
-        saveCurrentState();
-        renderStudentList();
-        if (activeStudent === studentName) renderLogTable();
-        renderSummaryTable();
-        renderBookDatalist();
-      });
+      var entryId = delBtn.dataset.del;
+      records.sure('Delete this log entry?', function () { deleteEntry(entryId); });
     }
   });
+  function deleteEntry(id) {
+    var studentName = activeStudent;
+    var entries = studentEntries(studentName);
+    var idx = entries.findIndex(function (e) { return e.id === id; });
+    if (idx === -1) return;
+    var removed = entries[idx];
+    entries.splice(idx, 1);
+    if (editingEntryId === id) resetForm();
+    saveCurrentState();
+    renderStudentList();
+    renderLogTable();
+    renderSummaryTable();
+    renderBookDatalist();
+    showUndo('Deleted a log entry for ' + studentName + ' (' + removed.date + ', ' + removed.book + ').', function () {
+      var arr = state.logs[studentName] || (state.logs[studentName] = []);
+      arr.splice(Math.min(idx, arr.length), 0, removed);
+      saveCurrentState();
+      renderStudentList();
+      if (activeStudent === studentName) renderLogTable();
+      renderSummaryTable();
+      renderBookDatalist();
+    }, studentName);
+  }
 
   function startEdit(id) {
     var e = studentEntries(activeStudent).find(function (x) { return x.id === id; });
@@ -1630,6 +1714,7 @@
         '</tr>';
     }).join('');
     els.bulkStatus.textContent = '';
+    bulkOn = records.snap();
   }
 
   els.bulkDate.addEventListener('change', renderBulkTable);

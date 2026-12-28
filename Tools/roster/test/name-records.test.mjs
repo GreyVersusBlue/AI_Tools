@@ -44,14 +44,45 @@ add('the class has just been given its ids', { ...load1(P1), ids: {} }, [], { pa
 add('back after a time away', { ...load1(P1), was: ['Ada Byron'] }, [], { pairs: ['again Tom Ek>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier)']], kept: ['Tom Ek (earlier)'] });
 add('typed again after a time away', { was: ['Ada Byron'], next: ['Ada Byron', 'Tom Ek'], typed: true, rosters: [P1] }, [], { pairs: ['again Tom Ek>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier)']], kept: ['Tom Ek (earlier)'] });
 add('one leaves, one is new', { typed: true, next: ['Jon Li', 'Ada Byron'], rosters: [] }, [], { pairs: ['new Tom Ek>Jon Li'], moves: [], kept: ['Tom Ek'] });
-add('one leaves, two are new', { typed: true, next: ['Jon Li', 'Ada Byron', 'Kai Li'], rosters: [] }, [], { pairs: [], moves: [], kept: ['Tom Ek'] });
+add('one leaves, two are new', { typed: true, was: ['Tom Ek', 'Ada Byron', 'Max Li', 'Ben Ros'], next: ['Jon Li', 'Ada Byron', 'Kai Li', 'Max Li', 'Ben Ros'], rosters: [] }, [], { pairs: [], moves: [], kept: ['Tom Ek'] });
 add('two leave, one with nothing', { typed: true, was: ['Tom Ek', 'Ada Byron', 'Max Li'], next: ['Jon Li', 'Ada Byron'], rosters: [] }, [], { pairs: [], moves: [], kept: ['Tom Ek'] });
 add('typed: the ids are left alone', { typed: true, next: ['Tom Ek'], rosters: [NEW, P2] }, [], { pairs: [], moves: [], ids: IDS, kept: ['Ada Byron'] });
 add('typed: a new name takes no id from somebody who left nothing', { typed: true, was: ['Ada Byron'], held: {}, next: ['Tom Ek'], rosters: [] }, [], { pairs: [], moves: [], ids: { a2: 'Ada Byron' }, kept: [] });
-add('typed: an id does not say who a new name is', { typed: true, next: ['Nia Cole', 'Ada Byron', 'Kai Li'], rosters: [NIA, P2] }, [], { pairs: [], moves: [], ids: IDS, kept: ['Tom Ek'] });
+add('typed: an id does not say who a new name is', { typed: true, was: ['Tom Ek', 'Ada Byron', 'Max Li', 'Ben Ros'], next: ['Nia Cole', 'Ada Byron', 'Kai Li', 'Max Li', 'Ben Ros'], rosters: [NIA, P2] }, [], { pairs: [], moves: [], ids: IDS, kept: ['Tom Ek'] });
 add('typed: who was on the list is who he was', { typed: true, from: '', to: '', next: ['Tom Ek', 'Ada Byron', 'Kai Li'], rosters: [P1, P2] }, [], { pairs: [], moves: [], ids: IDS, kept: [] });
 add('two change places', { ...load1({ name: 'P1', students: [{ id: 'a2', name: 'Tom Ek' }, { id: 'a1', name: 'Ada Byron' }] }) }, [], { pairs: ['again Tom Ek>Tom Ek', 'again Ada Byron>Ada Byron'], moves: [['Tom Ek', 'Tom Ek (earlier)'], ['Ada Byron', 'Ada Byron (earlier)']], kept: ['Tom Ek (earlier)', 'Ada Byron (earlier)'] });
 add('his own again, the other one apart', { was: ['Tom Ek'], from: 'P2', to: 'P1', ids: { a1: 'Tom Ek (earlier)', b1: 'Tom Ek' }, held: { 'Tom Ek (earlier)': '2', 'Tom Ek': '1' }, next: ['Tom Ek'], rosters: [{ name: 'P1', students: [{ id: 'a1', name: 'Tom Ek' }] }, P2] }, [0], { pairs: ['renamed Tom Ek (earlier)>Tom Ek', 'again Tom Ek>Tom Ek'], moves: [['Tom Ek (earlier)', 'Tom Ek'], ['Tom Ek', 'Tom Ek (earlier)']], ids: { a1: 'Tom Ek', b1: 'Tom Ek (earlier)' }, kept: ['Tom Ek (earlier)'] });
+
+/* AI-505: another class typed or pasted over the old one, and a list begun on another class */
+const OLD = ['Tom Ek', 'Ada Byron', 'Kai Li', 'Max Li'], H = { 'Tom Ek': '2', 'Ada Byron': '1' }, typed = (next, more = {}) => ({ typed: true, was: OLD, next, held: H, rosters: [], ...more });
+const APART = { pairs: ['again Tom Ek>Tom Ek'], moves: [['Tom Ek', 'Tom Ek (earlier)']], kept: ['Ada Byron', 'Tom Ek (earlier)'] };
+add('another class pasted: the namesake is asked about', typed(['Mia Roth', 'Tom Ek', 'Zoe Lind', 'Ben Ros']), [], APART);
+add('... ticked', typed(['Mia Roth', 'Tom Ek', 'Zoe Lind', 'Ben Ros']), [0], { pairs: APART.pairs, moves: [], kept: ['Ada Byron'], ids: IDS });
+add('... with nothing under his name: he gets no id of the old class', typed(['Mia Roth', 'Tom Ek', 'Zoe Lind', 'Ben Ros'], { held: { 'Ada Byron': '1' } }), [], { pairs: [], moves: [], kept: ['Ada Byron'], ids: { a2: 'Ada Byron' } });
+add('half of the list is new', typed(['Tom Ek', 'Kai Li', 'Zoe Lind', 'Ben Ros']), [], APART);
+add('less than half is new', typed(['Tom Ek', 'Kai Li', 'Max Li', 'Zoe Lind', 'Ben Ros']), [], { pairs: [], moves: [], kept: ['Ada Byron'] });
+add('a list that only grew', typed(['Tom Ek', 'Ada Byron', 'New A', 'Kai Li', 'Max Li', 'New B', 'New C', 'New D']), [], { pairs: [], moves: [], kept: [], ids: IDS });
+add('a list of one that became a class', typed(['Tom Ek', 'Mia Roth', 'Zoe Lind'], { was: ['Tom Ek'], held: { 'Tom Ek': '2' } }), [], { pairs: APART.pairs, moves: APART.moves, kept: ['Tom Ek (earlier)'] });
+add('a list begun on another class', typed(['Tom Ek', 'Ada Byron', 'Kai Li', 'Max Li', 'Zoe Lind'], { other: n => n === 'Tom Ek' }), [], { pairs: APART.pairs, moves: APART.moves, kept: ['Tom Ek (earlier)'] });
+/* twenty everyday edits of a class of 25 with records under every name: nothing new is asked */
+const FULL = Array.from({ length: 25 }, (_, i) => `Kid${String.fromCharCode(65 + i)} Fam${String.fromCharCode(90 - i)}`), EVERY = Object.fromEntries(FULL.map(n => [n, '1']));
+const EDITS = {
+  'one added': l => [...l, 'New A'], 'one added at the top': l => ['New A', ...l], 'one added in the middle': l => [...l.slice(0, 9), 'New A', ...l.slice(9)], 'two added': l => [...l, 'New A', 'New B'],
+  'five added': l => [...l, ...'ABCDE'.split('').map(x => 'New ' + x)], 'ten added, sorted in': l => [...l, ...'ABCDEFGHIJ'.split('').map(x => 'Lim ' + x)].sort(), 'a second half class added': l => [...l, ...FULL.map(n => 'X' + n)],
+  'one left': l => l.slice(1), 'two left': l => l.slice(2), 'ten left': l => l.slice(10), 'half left': l => l.slice(13), 'sorted': l => [...l].sort(), 'reversed': l => [...l].reverse(), 'last names first': l => l.map(n => n.split(' ').reverse().join(', ')),
+  'capitals': l => l.map(n => n.toUpperCase()), 'more spaces': l => l.map(n => n.replace(' ', '  ')), 'two left, two came': l => [...l.slice(2), 'New A', 'New B'], 'five left, five came': l => [...l.slice(5), ...'ABCDE'.split('').map(x => 'New ' + x)],
+  'eleven left, eleven came': l => [...l.slice(11), ...'ABCDEFGHIJK'.split('').map(x => 'New ' + x)], 'the same list again': l => [...l],
+};
+Object.entries(EDITS).forEach(([label, f]) => { const next = f(FULL); add('everyday edit: ' + label, { typed: true, was: FULL, next, held: EVERY, ids: {}, rosters: [] }, [], { pairs: [], moves: FULL.filter(n => !next.includes(n)).filter(n => /last names|capitals|more spaces/.test(label)).map(n => [n, next[FULL.indexOf(n)]]), kept: /last names|capitals|more spaces/.test(label) ? [] : FULL.filter(n => !next.includes(n)) }); });
+/* is it the same child behind the name? [before, now, want] */
+const snap = (list, roster, ids, earlier = []) => ({ list, roster, ids, earlier }), T = ['Tom Ek', 'Ada Byron'], T2 = ['Tom Ek', 'Mia Roth', 'Zoe Lind'];
+const SAME = {
+  'nothing changed': [snap(T, 'P1', IDS), snap(T, 'P1', IDS), true], 'not on the list': [snap(T, 'P1', IDS), snap(['Ada Byron'], 'P1', IDS), false], 'was not on it': [snap(['Ada Byron'], '', {}), snap(T, '', {}), false],
+  'another id': [snap(T, 'P1', IDS), snap(T, 'P2', { b1: 'Tom Ek' }), false], 'the same by an answer': [snap(T, 'P1', IDS), snap(T2, 'P2', { a1: 'Tom Ek', b1: 'Tom Ek' }), true], 'kept apart, no ids': [snap(T, '', {}), snap(T, '', {}, ['Tom Ek (earlier)']), false],
+  'kept apart before the form was opened': [snap(T, '', {}, ['Tom Ek (earlier)']), snap(T, '', {}, ['Tom Ek (earlier)']), true], 'apart once more': [snap(T, 'P1', IDS, ['Tom Ek (earlier)']), snap(T, 'P1', IDS, ['Tom Ek (earlier 2)', 'Tom Ek (earlier)']), false],
+  'somebody else kept apart': [snap(T, '', {}), snap(T, '', {}, ['Ada Byron (earlier)']), true], 'the id went away': [snap(T, 'P1', IDS), snap(T, 'P1', { a2: 'Ada Byron' }), false], 'the ids are learned': [snap(T, 'P1', {}), snap(T, 'P1', IDS), true],
+  'a list that follows a class now': [snap(T, '', {}), snap(T, 'P1', IDS), true], 'another class without ids': [snap(T, 'P3', {}), snap(T, 'P4', {}), false], 'another class pasted': [snap(T, '', {}), snap(T2, '', {}), false],
+};
 
 /* the four shapes: records of A put under B, where B has some */
 const BOTH = {
@@ -70,6 +101,7 @@ function run(src) {
     if (want.ids) got.ids = r.ids;
     same(got, want, label);
   }
+  for (const [label, [a, b, want]] of Object.entries(SAME)) same(N.same(a, b, 'Tom Ek'), want, 'same child: ' + label);
   for (const [kind, [before, after]] of Object.entries(BOTH)) {
     const s = plain(before); N.shift(kind, s, [['A', 'B']]); same(s, after, kind + ': put together');
     const w = plain(before), h = N.held(kind, w); N.shift(kind, w, [['A', 'B'], ['B', 'A']]); same([N.held(kind, w).A, N.held(kind, w).B], [h.B, h.A], kind + ': two change places'); N.shift(kind, w, [['A', 'B'], ['B', 'A']]);
@@ -93,7 +125,17 @@ const MUTANTS = {
   'asked again and again': ["(q.rowOf[key(n)] || []).forEach(function (i) { ids[i] = n; });", ""],
   'an id stays with a name that has somebody else': ["if (ids[i] === n) delete ids[i];", ""],
   'typed names are read by their ids': ["var rosters = q.typed ? [] : q.rosters;", "var rosters = q.rosters;"],
-  'typed: every name is new': ["if (q.typed) return true;", ""],
+  'typed: every name is new': ["if (q.typed) return !out.q.another(n);", ""],
+  'another class typed over the old one is the old one': ["if (q.typed) return !out.q.another(n);", "if (q.typed) return true;"],
+  'an edit of a few names is another class': ["fresh * 2 < n.length", "fresh * 9 < n.length"],
+  'a list that only grew is another class': ["return w.length < 3 || i < w.length;", "return true;"],
+  'a list of one or two that grew is the same class': ["return w.length < 3 || i < w.length;", "return i < w.length;"],
+  'a name nobody had anything under keeps the id of the old class': ["|| q.another(n))) Object", ")) Object"],
+  'a list begun on another class': ["|| !!q.other && ", "|| false && "],
+  'the new (earlier) name does not count': ["return e.indexOf(name + ' (earlier') === 0", "return false"],
+  'who had an id and has none now is the same': ["if (x.length) return y.some(function (i) { return x.indexOf(i) !== -1; });", "if (x.length && y.length) return y.some(function (i) { return x.indexOf(i) !== -1; });"],
+  'the class the form was opened on does not count': ["(!a.roster || a.roster === b.roster)", "true"],
+  'another class pasted over it does not count for a form': ["return !whole(a.list, b.list) &&", "return"],
   'one leaves and one is new, whoever else left': ["gone.length === 1 && fresh.length === 1", "fresh.length === 1"],
   'one of several new names': ["gone.length === 1 && fresh.length === 1", "gone.length === 1 && fresh.length"],
   'an id does not lead to the new name': ["if (id) { pair(n, nameOf[id], 'renamed'); target[nameOf[id]] = true; }", "if (0) {}"],
@@ -112,6 +154,6 @@ for (const [label, [from, to]] of Object.entries(MUTANTS)) {
   let n = 1; try { n = run(SRC.replace(from, () => to)).length; } catch { /* a throw is red too */ }
   if (!n) { failed++; console.log(`  FAIL mutant "${label}" is not noticed`); }
 }
-console.log(`\n${CASES.length} cases, ${Object.keys(MUTANTS).length} mutants, ${failed} failed`);
+console.log(`\n${CASES.length + Object.keys(SAME).length} cases, ${Object.keys(MUTANTS).length} mutants, ${failed} failed`);
 console.log(failed ? 'FAIL' : 'PASS');
 process.exit(failed ? 1 : 0);

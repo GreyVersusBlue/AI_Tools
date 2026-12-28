@@ -488,7 +488,7 @@
           <button class="secondary" id="termAll" type="button">All recorded days</button>
           <button class="secondary" id="termCsvBtn" type="button">Download CSV</button>
         </div>
-        <div id="termWrap" aria-live="polite"></div>
+        <div id="termWrap" aria-live="off"></div>
       </div>
 
       <div class="card">
@@ -498,6 +498,7 @@
       </div>
 
       <div id="msg"></div>
+      <div id="parkBox"></div>
     </div>
 
     <div class="board-wrap" id="boardWrap">
@@ -599,7 +600,7 @@
 
   var els = {};
   ['toolbar', 'setSwitch', 'newSetBtn', 'deleteSetBtn', 'setName',
-   'rosterSelect', 'loadRosterBtn', 'namesInput', 'nameCount', 'namesBox',
+   'rosterSelect', 'loadRosterBtn', 'namesInput', 'nameCount', 'namesBox', 'parkBox',
    'tagsEditor', 'addTagBtn', 'archiveBtn', 'exportHistoryBtn', 'historyWrap', 'cumulativeWrap',
    'tagChips', 'sortMode', 'printBtn', 'studentGrid', 'activityFeed',
    'printArea', 'printTitle', 'printSub', 'printBody', 'msg',
@@ -710,6 +711,7 @@
        this round has an empty map and simply learns the current names on its
        first load. */
     if (!s.idNames || typeof s.idNames !== 'object') s.idNames = {};
+    if ('typing' in s && !(s.typing && typeof s.typing.text === 'string' && s.typing.on && Array.isArray(s.typing.on.list))) delete s.typing;
     if (typeof s.rosterName !== 'string') s.rosterName = '';
     /* Board layout: 'sorted' (the grid this tool has always had) or 'seating'
        (arranged the way the room actually is, read from seating-chart-v1).
@@ -734,6 +736,7 @@
 
   function newSet(name) {
     state = normalizeState({ name: name, namesText: '' });
+    typing = null;
     save();
     records.opened();
     applyStateToForm();
@@ -746,6 +749,7 @@
     var loaded = store.sets[name];
     if (!loaded) return;
     state = normalizeState(loaded);
+    typing = state.typing ? state.typing.text : null; typingOn = state.typing ? state.typing.on : null;
     records.opened();
     applyStateToForm();
     refreshSwitcher();
@@ -753,14 +757,31 @@
 
   function applyStateToForm() {
     lastLead = undefined;
-    picked = {};
+    picked = {}; boardOn = null;
+    els.goalStudent.value = els.summaryStudent.value = '';
     redraw();
   }
+  /* A tick, a target that is being typed and an open Spend dialog belong to the child they were begun for (AI-505). */
+  var boardOn = null;
+  function letGo() {
+    function other(n) { return boardOn && !records.same(boardOn, n); }
+    Object.keys(picked).forEach(function (n) { if (other(n)) delete picked[n]; });
+    if (els.summaryStudent.value && other(els.summaryStudent.value)) els.summaryStudent.value = '';
+    var goalFor = els.goalStudent.value;
+    if (goalFor && other(goalFor)) {
+      els.goalStudent.value = '';
+      if (els.goalValue.value.trim() !== '') showMsg('The class has changed. The target ' + els.goalValue.value.trim() + ' was for ' + wasOf(goalFor) + ' and is not set: pick the student again.', 'info');
+    }
+    if (spendFor && other(spendFor)) refuseSpend();
+    boardOn = records.snap();
+  }
+  function wasOf(n) { return records.hidden() ? 'another student' : boardOn.roster ? n + ' of ' + boardOn.roster : 'the ' + n + ' who was on the list then'; }
   /* The whole page again for the section it shows; the ticks and the team board's leader stay. */
   function redraw() {
+    letGo();
     els.setName.value = state.name;
-    if (els.namesInput.value !== state.namesText) els.namesInput.value = state.namesText;
-    listBefore = parseNames();
+    var box = typing === null ? state.namesText : typing;
+    if (els.namesInput.value !== box) els.namesInput.value = box;
     els.sortMode.value = state.sortMode;
     els.displayMode.value = state.displayMode;
     els.noteMode.checked = !!state.noteMode;
@@ -773,6 +794,7 @@
        "Nothing logged yet today" on every load, whatever the log held, until the next tap. */
     renderActivity();
     renderHistory();
+    els.termWrap.setAttribute('aria-live', 'off');
     renderCumulative(); renderTerm();
     renderGoals();
     renderTrends();
@@ -842,10 +864,13 @@
     },
     get: function () { return state; },
     put: put,
-    names: function () { return parseNames(); },
+    names: function (s) { return namesIn(s.namesText); },
     setNames: function (s, list) { s.namesText = list.join('\n'); },
     replace: function (s) { state = normalizeState(s); },
-    adopt: function (s, moves) { state = s; if (moves.length) picked = {}; closeSpend(); },
+    strip: els.parkBox,
+    resume: settleTyping,
+    hide: function () { return state.displayMode === 'initials' || state.displayMode === 'total'; },
+    adopt: function (s, moves) { state = s; typing = null; if (moves.length) picked = {}; closeSpend(); },
     redraw: redraw,
     gone: function () {
       var was = state.name, store = loadStore(), left = Object.keys(store.sets);
@@ -940,11 +965,12 @@
   });
 
   // ── Roster ───────────────────────────────────────────────────────────────
-  function parseNames() {
-    return state.namesText.split('\n')
+  function namesIn(text) {
+    return text.split('\n')
       .map(function (l) { return l.trim(); })
       .filter(Boolean);
   }
+  function parseNames() { return namesIn(typing === null ? state.namesText : typing); }
 
   function refreshDependentViews() {
     renderGoals();
@@ -957,16 +983,26 @@
     els.nameCount.textContent = n + ' name' + (n === 1 ? '' : 's');
   }
 
-  /* The list as it was when it was last a whole one: before this typing began. */
-  var listBefore = [];
-  els.namesInput.addEventListener('change', function () {
-    var was = listBefore.slice(), now = parseNames();
-    listBefore = now;
+  /* What is being typed. The page shows it at once, but it is the list only when the box is left and, where a name on it can be another
+     child, when the question is answered. Until then it is kept beside the list (state.typing, with the class it was begun on), so a
+     reload loses nothing and the question comes again (AI-505: it used to be stored with every key). */
+  var typing = null, typingOn = null;
+  function settleTyping() {
+    if (typing === null) return;
     clearTimeout(longPressTimer);
-    if (was.join('\n') !== now.join('\n')) records.typed(was, now, function () { state.namesText = was.join('\n'); save(); redraw(); });
-  });
+    typing = els.namesInput.value;
+    var now = namesIn(typing);
+    function drop() { typing = null; delete state.typing; save(); redraw(); }
+    if (namesIn(state.namesText).join('\n') === now.join('\n')) { state.namesText = typing; drop(); return; }
+    records.typed(now, drop, typingOn);
+  }
+  els.namesInput.addEventListener('change', settleTyping);
+  /* no change event comes when the text is the one the box was entered with */
+  els.namesInput.addEventListener('blur', function () { setTimeout(function () { if (!document.getElementById('leaveAsk')) settleTyping(); }, 0); });
   els.namesInput.addEventListener('input', function () {
-    state.namesText = els.namesInput.value;
+    if (typing === null) typingOn = records.snap();
+    typing = els.namesInput.value;
+    state.typing = { text: typing, on: typingOn };
     updateNameCount();
     renderBoard();
     refreshDependentViews();
@@ -1260,7 +1296,7 @@
     var card = e.target.closest('.student-card');
     if (!card || !card.dataset.name) return;
     if (e.shiftKey || longPressed) { longPressed = false; togglePicked(card.dataset.name); return; }
-    applyTap(card.dataset.name, card);
+    applyTap(card.dataset.name);
   });
 
   /* Shift-click has no touchscreen equivalent and this board gets used on a
@@ -1293,9 +1329,18 @@
     if (!names.length) { showMsg('Nobody to award — tick some students first.', 'info'); return; }
     var chip = armedChip();
     if (!chip.delta) return;
-    var note = state.noteMode ? (prompt('Note for this ' + what + ' award (optional):', '') || '') : '';
-    if (!confirm('Apply "' + (chip.builtin ? chip.label : chip.label) + '" (' + (chip.delta > 0 ? '+' : '') + chip.delta + ') to ' + names.length + ' student' + (names.length === 1 ? '' : 's') + '?')) return;
-    names.forEach(function (n) { applyTap(n, null, { note: note, skipRender: true, skipNotePrompt: true }); });
+    records.after(function () {
+      var note = state.noteMode ? (prompt('Note for this ' + what + ' award (optional):', '') || '') : '';
+      return { note: note, yes: confirm('Apply "' + (chip.builtin ? chip.label : chip.label) + '" (' + (chip.delta > 0 ? '+' : '') + chip.delta + ') to ' + names.length + ' student' + (names.length === 1 ? '' : 's') + '?') };
+    }, function (said, turned) {
+      if (!said.yes) return;
+      if (!turned) { giveMany(names, chip, said.note); return; }
+      if (said.note) records.park({ what: 'the note for ' + names.length + ' student' + (names.length === 1 ? '' : 's'), text: said.note });
+      records.say('This class was changed in another tab, so nobody was given points just now. Please look again.');
+    });
+  }
+  function giveMany(names, chip, note) {
+    names.forEach(function (n) { giveOne(n, chip, note); });
     renderBoard();
     renderActivity();
     save();
@@ -1320,20 +1365,29 @@
     return allChips().filter(function (c) { return c.id === id; })[0] || BUILTIN_CHIPS[0];
   }
 
-  function applyTap(name, cardEl, batch) {
-    batch = batch || {};
+  function applyTap(name) {
     var chip = armedChip();
-    var delta = chip.delta;
-    if (!delta) return;
+    if (!chip.delta) return;
+    function show(to, note) {
+      giveOne(to, chip, note);
+      renderBoard();
+      renderActivity();
+      save();
+      flash(to, chip.delta);
+    }
 
     /* A sentence is worth more than a number three months later at a
        conference, and the note is the only part of this tool that carries
        context. Optional, and off unless the teacher asks for it. */
-    var note = batch.note || '';
-    if (state.noteMode && !batch.skipNotePrompt) {
-      note = prompt('Note for ' + name + ' (optional):', '') || '';
-    }
-
+    if (!state.noteMode) { show(name, ''); return; }
+    var begun = records.snap();
+    records.after(function () { return prompt('Note for ' + name + ' (optional):', '') || ''; }, function (note, turned) {
+      if (!turned || records.same(begun, name)) { show(name, note); return; }
+      records.park({ name: name, on: begun, what: (chip.builtin ? '' : chip.label + ' ') + (chip.delta > 0 ? '+' : '') + chip.delta, text: note || '(no note)', label: 'Give it to this student', run: function (to) { show(to, note); return true; } });
+    });
+  }
+  function giveOne(name, chip, note) {
+    var delta = chip.delta;
     state.points[name] = (state.points[name] || 0) + delta;
     if (delta > 0) state.posCount[name] = (state.posCount[name] || 0) + 1;
     else state.negCount[name] = (state.negCount[name] || 0) + 1;
@@ -1354,20 +1408,13 @@
     if (teamId) entry.team = teamId;
     state.log.unshift(entry);
     if (state.log.length > LOG_LIMIT) state.log.length = LOG_LIMIT;
-
-    if (batch.skipRender) return;
-
-    renderBoard();
-    renderActivity();
-    save();
-
-    if (cardEl) {
-      var flashCls = delta > 0 ? 'flash-pos' : 'flash-neg';
-      var refreshed = els.studentGrid.querySelector('.student-card[data-name="' + cssEscape(name) + '"]');
-      if (refreshed) {
-        refreshed.classList.add(flashCls);
-        setTimeout(function () { refreshed.classList.remove(flashCls); }, 350);
-      }
+  }
+  function flash(name, delta) {
+    var flashCls = delta > 0 ? 'flash-pos' : 'flash-neg';
+    var refreshed = els.studentGrid.querySelector('.student-card[data-name="' + cssEscape(name) + '"]');
+    if (refreshed) {
+      refreshed.classList.add(flashCls);
+      setTimeout(function () { refreshed.classList.remove(flashCls); }, 350);
     }
   }
 
@@ -1425,62 +1472,67 @@
   els.archiveBtn.addEventListener('click', function () {
     var names = parseNames();
     if (!names.length) { showMsg('Add a roster before archiving a day.', 'error'); return; }
-    var totalPts = names.reduce(function (sum, n) { return sum + (state.points[n] || 0); }, 0);
-    if (!state.log.length && totalPts === 0 && !(state.teamLog && state.teamLog.length)) { showMsg('Nothing logged yet today — nothing to archive.', 'info'); return; }
-    if (!confirm('Archive today\u2019s totals to history and reset every student back to 0?')) return;
-
-    /* The day's notes go into the archive with it — they are the only thing in
-       this tool that carries context, and the whole point of the student
-       summary is being able to say what happened, not just how many. Capped
-       per student so a busy day cannot bloat the section. */
-    var notesByName = {};
-    state.log.forEach(function (ev) {
-      if (!ev.note) return;
-      (notesByName[ev.name] = notesByName[ev.name] || []).push({ label: ev.tagLabel, delta: ev.delta, note: ev.note });
-    });
-    /* A student who left the list today keeps today's points: in the day like the others. */
-    var on = {};
-    names.forEach(function (n) { on['=' + n] = true; });
-    Object.keys(state.points).concat(Object.keys(state.posCount), Object.keys(state.negCount), state.log.map(function (ev) { return ev.name; })).forEach(function (n) {
-      if (on['=' + n]) return;
-      on['=' + n] = true;
-      if (state.points[n] || state.posCount[n] || state.negCount[n] || state.log.some(function (ev) { return ev.name === n; })) names.push(n);
-    });
-    state.history.unshift({
-      date: new Date().toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
-      iso: todayLocalIso(),
-      rows: names.map(function (n) {
-        return {
-          name: n, points: state.points[n] || 0, pos: state.posCount[n] || 0, neg: state.negCount[n] || 0,
-          goal: (state.goals[n] === undefined || state.goals[n] === null) ? null : state.goals[n],
-          notes: (notesByName[n] || []).slice(0, 6)
-        };
-      }),
-    });
-    if (state.history.length > HISTORY_LIMIT) {
-      /* A store in use keeps the points of a day that falls off the end, so a
-         balance does not drop when the archive is trimmed. */
-      BPStore.foldDays(state, state.history.slice(HISTORY_LIMIT));
-      state.history.length = HISTORY_LIMIT;
+    function nothingToday() {
+      var totalPts = names.reduce(function (sum, n) { return sum + (state.points[n] || 0); }, 0);
+      return !state.log.length && totalPts === 0 && !(state.teamLog && state.teamLog.length);
     }
+    if (nothingToday()) { showMsg('Nothing logged yet today — nothing to archive.', 'info'); return; }
+    records.sure('Archive today\u2019s totals to history and reset every student back to 0?', function () {
+      if (nothingToday()) return;      // archived in another tab while the question stood
 
-    state.points = {};
-    state.posCount = {};
-    state.negCount = {};
-    state.log = [];
-    /* House points run all term: today joins the team bank and stays. */
-    BPTeams.archiveDay(state);
+      /* The day's notes go into the archive with it — they are the only thing in
+         this tool that carries context, and the whole point of the student
+         summary is being able to say what happened, not just how many. Capped
+         per student so a busy day cannot bloat the section. */
+      var notesByName = {};
+      state.log.forEach(function (ev) {
+        if (!ev.note) return;
+        (notesByName[ev.name] = notesByName[ev.name] || []).push({ label: ev.tagLabel, delta: ev.delta, note: ev.note });
+      });
+      /* A student who left the list today keeps today's points: in the day like the others. */
+      var on = {};
+      names.forEach(function (n) { on['=' + n] = true; });
+      Object.keys(state.points).concat(Object.keys(state.posCount), Object.keys(state.negCount), state.log.map(function (ev) { return ev.name; })).forEach(function (n) {
+        if (on['=' + n]) return;
+        on['=' + n] = true;
+        if (state.points[n] || state.posCount[n] || state.negCount[n] || state.log.some(function (ev) { return ev.name === n; })) names.push(n);
+      });
+      state.history.unshift({
+        date: new Date().toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
+        iso: todayLocalIso(),
+        rows: names.map(function (n) {
+          return {
+            name: n, points: state.points[n] || 0, pos: state.posCount[n] || 0, neg: state.negCount[n] || 0,
+            goal: (state.goals[n] === undefined || state.goals[n] === null) ? null : state.goals[n],
+            notes: (notesByName[n] || []).slice(0, 6)
+          };
+        }),
+      });
+      if (state.history.length > HISTORY_LIMIT) {
+        /* A store in use keeps the points of a day that falls off the end, so a
+           balance does not drop when the archive is trimmed. */
+        BPStore.foldDays(state, state.history.slice(HISTORY_LIMIT));
+        state.history.length = HISTORY_LIMIT;
+      }
 
-    picked = {};
-    renderBoard();
-    renderActivity();
-    renderTeams();
-    renderHistory();
-    renderCumulative(); renderTerm();
-    renderTrends();
-    renderStore();
-    save();
-    showMsg('Day archived. Every student is back to 0.', 'info');
+      state.points = {};
+      state.posCount = {};
+      state.negCount = {};
+      state.log = [];
+      /* House points run all term: today joins the team bank and stays. */
+      BPTeams.archiveDay(state);
+
+      picked = {};
+      renderBoard();
+      renderActivity();
+      renderTeams();
+      renderHistory();
+      renderCumulative(); renderTerm();
+      renderTrends();
+      renderStore();
+      save();
+      showMsg('Day archived. Every student is back to 0.', 'info');
+    });
   });
 
   /* Wipes today without filing it. The per-entry undo handles a mis-tap; this
@@ -1491,12 +1543,13 @@
       showMsg('Nothing logged today — there is nothing to undo.', 'info');
       return;
     }
-    if (!confirm('Undo everything logged today? Every student goes back to 0 and today\u2019s activity is discarded. Archived days are not touched.')) return;
-    state.points = {}; state.posCount = {}; state.negCount = {}; state.log = [];
-    BPTeams.clearDay(state);
-    picked = {};
-    renderBoard(); renderActivity(); renderTeamLog(); renderStore(); save();
-    showMsg('Today cleared. Archived days are untouched.', 'info');
+    records.sure('Undo everything logged today? Every student goes back to 0 and today\u2019s activity is discarded. Archived days are not touched.', function () {
+      state.points = {}; state.posCount = {}; state.negCount = {}; state.log = [];
+      BPTeams.clearDay(state);
+      picked = {};
+      renderBoard(); renderActivity(); renderTeamLog(); renderStore(); save();
+      showMsg('Today cleared. Archived days are untouched.', 'info');
+    });
   });
 
   // ── Daily goals ─────────────────────────────────────────────────────────
@@ -1736,8 +1789,10 @@
       }).join('') + '</tbody></table>';
     els.termWrap.innerHTML = html;
   }
-  function setTermRange(from, to) { els.termFrom.value = from; els.termTo.value = to; renderTerm(); }
-  ['termScope', 'termFrom', 'termTo', 'termBy'].forEach(function (id) { els[id].addEventListener('change', renderTerm); });
+  /* Read out when a control of this card changed it, and not each time the page is drawn (AI-505: two regions spoke at a load). */
+  function askedTerm() { els.termWrap.setAttribute('aria-live', 'polite'); renderTerm(); }
+  function setTermRange(from, to) { els.termFrom.value = from; els.termTo.value = to; askedTerm(); }
+  ['termScope', 'termFrom', 'termTo', 'termBy'].forEach(function (id) { els[id].addEventListener('change', askedTerm); });
   els.termThisYear.addEventListener('click', function () { var y = BPTerm.schoolYear(todayLocalIso()); setTermRange(y.from, y.to); });
   els.termLast30.addEventListener('click', function () { var t = todayLocalIso(); setTermRange(BPTerm.lastDays(t, 30), t); });
   els.termAll.addEventListener('click', function () { setTermRange('', ''); });
@@ -2030,10 +2085,11 @@
     var t = BPTeams.find(state, btn.dataset.removeTeam);
     if (!t) return;
     var members = Object.keys(state.teamOf).filter(function (n) { return state.teamOf[n] === t.id && !records.off(n); }).length;
-    if (!confirm('Remove "' + t.name + '"? Its ' + members + ' student' + (members === 1 ? '' : 's') + ' go back to no team and its points are dropped. Students’ own points are not touched.')) return;
-    BPTeams.removeTeam(state, t.id);
-    renderTeams();
-    save();
+    records.sure('Remove "' + t.name + '"? Its ' + members + ' student' + (members === 1 ? '' : 's') + ' go back to no team and its points are dropped. Students’ own points are not touched.', function () {
+      BPTeams.removeTeam(state, t.id);
+      renderTeams();
+      save();
+    });
   });
 
   els.dealTeamsBtn.addEventListener('click', function () {
@@ -2042,20 +2098,23 @@
     if (ids.length < BPTeams.MIN_TEAMS) { showMsg('Add at least two teams before dealing.', 'error'); return; }
     if (!names.length) { showMsg('Add a roster before dealing teams.', 'error'); return; }
     var already = names.filter(function (n) { return state.teamOf[n]; }).length;
-    if (already && !confirm('Deal everyone again? ' + already + ' student' + (already === 1 ? ' is' : 's are') + ' already on a team, and this moves them. Team points are not changed.')) return;
-    var seed = parseInt(els.teamSeed.value, 10);
-    if (isNaN(seed)) seed = 1;
-    state.teamSeed = seed;
-    /* Only the students on the list are dealt; whoever is not keeps the team there was. */
-    var before = state.teamOf, dealt = BPTeams.deal(names, ids, seed);
-    Object.keys(before).forEach(function (n) { if (records.off(n)) dealt[n] = before[n]; });
-    state.teamOf = dealt;
-    renderTeamAssign();
-    renderTeamBoard();
-    save();
-    var c = BPTeams.counts(state, names);
-    showMsg('Dealt ' + names.length + ' student' + (names.length === 1 ? '' : 's') + ' across ' + ids.length + ' teams (' +
-      ids.map(function (id) { return c.byTeam[id]; }).join(', ') + ') with seed ' + seed + '. The same seed gives the same teams.', 'info');
+    if (!already) { deal(); return; }
+    records.sure('Deal everyone again? ' + already + ' student' + (already === 1 ? ' is' : 's are') + ' already on a team, and this moves them. Team points are not changed.', deal);
+    function deal() {
+      var seed = parseInt(els.teamSeed.value, 10);
+      if (isNaN(seed)) seed = 1;
+      state.teamSeed = seed;
+      /* Only the students on the list are dealt; whoever is not keeps the team there was. */
+      var before = state.teamOf, dealt = BPTeams.deal(names, ids, seed);
+      Object.keys(before).forEach(function (n) { if (records.off(n)) dealt[n] = before[n]; });
+      state.teamOf = dealt;
+      renderTeamAssign();
+      renderTeamBoard();
+      save();
+      var c = BPTeams.counts(state, names);
+      showMsg('Dealt ' + names.length + ' student' + (names.length === 1 ? '' : 's') + ' across ' + ids.length + ' teams (' +
+        ids.map(function (id) { return c.byTeam[id]; }).join(', ') + ') with seed ' + seed + '. The same seed gives the same teams.', 'info');
+    }
   });
 
   els.teamAssign.addEventListener('change', function (e) {
@@ -2097,11 +2156,12 @@
   });
 
   els.resetTeamsBtn.addEventListener('click', function () {
-    if (!confirm('Reset every team’s total to 0? Students’ own points, goals, history and reports are not touched, and neither are the teams or who is on them.')) return;
-    BPTeams.resetTotals(state);
-    renderTeamBoard(); renderTeamLog();
-    save();
-    showMsg('Team totals reset to 0. Students’ own points were not touched.', 'info');
+    records.sure('Reset every team’s total to 0? Students’ own points, goals, history and reports are not touched, and neither are the teams or who is on them.', function () {
+      BPTeams.resetTotals(state);
+      renderTeamBoard(); renderTeamLog();
+      save();
+      showMsg('Team totals reset to 0. Students’ own points were not touched.', 'info');
+    });
   });
 
   els.teamOnlyBtn.addEventListener('click', function () {
@@ -2309,6 +2369,15 @@
       els.spendChoices.appendChild(el('button', { type: 'button', className: r.cost > bal ? 'secondary' : '', 'data-reward': r.id }, r.label + ' — ' + pts(r.cost)));
     });
   }
+  /* The class was changed while the dialog was open, and the name is another student's now: nothing can be spent from here. */
+  function refuseSpend() {
+    els.spendTitle.textContent = 'Nothing was spent';
+    els.spendBalance.textContent = 'It was opened for ' + wasOf(spendFor) + '. The class has changed since. Close this and choose the student again.';
+    els.spendChoices.textContent = '';
+    els.spendRefused.hidden = true;
+    spendFor = null;
+    els.spendClose.focus();
+  }
   function closeSpend() {
     spendFor = null;
     if (els.spendDialog.open) { if (typeof els.spendDialog.close === 'function') els.spendDialog.close(); else els.spendDialog.removeAttribute('open'); }
@@ -2360,30 +2429,32 @@
   els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
 
   els.newSetBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new section:', 'New Section');
-    name = (name || '').trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listNames(), name);
-    if (there === undefined) { newSet(name); return; }
-    loadSetByName(there);
-    save();
-    records.say('There is already a section \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+    records.after(function () { return prompt('Name for the new section:', 'New Section'); }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listNames(), name);
+      if (there === undefined) { newSet(name); return; }
+      loadSetByName(there);
+      save();
+      records.say('There is already a section \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+    });
   });
 
   els.deleteSetBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely? This can\u2019t be undone.')) return;
-    var store = loadStore();
-    delete store.sets[state.name];
-    var remaining = Object.keys(store.sets);
-    if (remaining.length) {
-      store.current = remaining[0];
-      saveStore(store);
-      loadSetByName(remaining[0]);
-    } else {
-      saveStore(store);
-      newSet('New Section');
-    }
+    records.sure('Delete "' + state.name + '" completely? This can\u2019t be undone.', function () {
+      var store = loadStore();
+      delete store.sets[state.name];
+      var remaining = Object.keys(store.sets);
+      if (remaining.length) {
+        store.current = remaining[0];
+        saveStore(store);
+        loadSetByName(remaining[0]);
+      } else {
+        saveStore(store);
+        newSet('New Section');
+      }
+    });
   });
 
   /* ---------- boot ---------- */
