@@ -1034,18 +1034,18 @@
       res.asked = sheet;
       res.moreGroups = Math.max(0, groups.length - MAX_GROUPS);
       res.groups = groups.slice(0, MAX_GROUPS).map(function (g) { return { key: g.key, counted: g.counted, head: g.head, n: g.n, short: g.short, summary: g.summary, columns: g.columns, rows: g.rows, total: g.total }; });
-      /* a list of his class that he is not in has records under a name that is on no roster (retyped in 006's text list, or a child who left) */
+      /* a list of his class that he is not in has records under a name that is not on its roster now (retyped in 006's text list, or a child who left) */
       var L = linked(all, w), old = [], where = '';
       if (source !== 'awards' && w.rosterName) toolLists(ctx).forEach(function (l) {
         if (l.source !== source || l.cls !== w.rosterName || Object.keys(l.toks).some(function (t) { return L.toks[t]; })) return;
         Object.keys(l.names).forEach(function (n) {
           var t = tok(n), raw = Object.create(null);
           raw[n] = true;
-          if (all.rows.some(function (x) { return x.at === 'roster' && x.t === t; }) || !read([{ section: l.section, raw: raw, label: '' }]).total.length) return;
+          if ((all.on[w.rosterName] || {})[t] || !read([{ section: l.section, raw: raw, label: '' }]).total.length) return;
           old.push(plain(n)); where = where || cut(l.name, 40);
         });
       });
-      res.leftNote = old.length ? 'The list ' + where + ' there still has ' + some(old, 4) + ', who ' + (old.length > 1 ? 'are' : 'is') + ' not on the roster.' : '';
+      res.leftNote = old.length ? 'The list ' + where + ' there still has ' + some(old, 4) + ', who ' + (old.length > 1 ? 'are' : 'is') + ' not on the roster of ' + cut(w.rosterName, 40) + '.' : '';
       res.ambiguous = res.heldCount > 0;
       res.noteTeacherOnly = res.ambiguous || res.leftNote !== '';
       if (!groups.length) { res.note = NOTHING; return res; }

@@ -9317,8 +9317,8 @@ existing sections from 107 on keep the order they were first written, and each n
 
 - **Open (found by AI-503, same fault as AI-499's): 001 moves a record to another child without a question.** Steps: load P1 (Tom Ek) from a roster and record something;
   in 006 type Nia Cole over Tom Ek's row (another child); load P1 again: "1 student renamed in Class Roster Hub", and Tom's records are Nia's. The same when the list was typed by hand
-  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask (`_shared`-ready
-  words in `Tools/missing-work-tracker/leave-ask.js`). Here the passes also join those the new name had already (two children's passes under one name).
+  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask
+  (`Tools/missing-work-tracker/leave-ask.js`). Here the passes also join those the new name had already (two children's passes under one name).
 - **Open (found by AI-503): "New section" with the name of a section that exists empties it, without a question** (names, today's passes, history), and so does renaming a section to another's name. It is
   easily met: the Section list does not show the section just made (`newSet` refreshes the list before it saves), so it looks as if it were not there.
 - **Done (AI-18, v315, Path 9 P3) — Correlate with the schedule.** Each trip shows the period it fell
@@ -9825,8 +9825,8 @@ hold that responsibility.
 
 - **Open (found by AI-503, same fault as AI-499's): 008 moves a record to another child without a question.** Steps: load P1 (Tom Ek) from a roster and record something;
   in 006 type Nia Cole over Tom Ek's row (another child); load P1 again: "1 student renamed in Class Roster Hub", and Tom's records are Nia's. The same when the list was typed by hand
-  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask (`_shared`-ready
-  words in `Tools/missing-work-tracker/leave-ask.js`).
+  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask
+  (`Tools/missing-work-tracker/leave-ask.js`).
 - **Open (found by AI-503): "New section" with the name of a section that exists empties it, without a question** (names, points, history), and so does renaming a section to another's name. It is
   easily met: the Section list does not show the section just made (`newSet` refreshes the list before it saves), so it looks as if it were not there.
 - **Open (found by AI-503): a day filed in the evening gets tomorrow's date** (`iso` is `toISOString()`, the UTC date: December 10, 8:30 pm in New York is filed as 2026-12-11), so the term view and
@@ -11671,8 +11671,8 @@ it is read by twenty.
 
 - **Open (found by AI-503, same fault as AI-499's): 033 moves a record to another child without a question.** Steps: load P1 (Tom Ek) from a roster and record something;
   in 006 type Nia Cole over Tom Ek's row (another child); load P1 again: "1 student renamed in Class Roster Hub", and Tom's records are Nia's. The same when the list was typed by hand
-  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask (`_shared`-ready
-  words in `Tools/missing-work-tracker/leave-ask.js`).
+  for P2's Tom Ek: the tool gives the name the id of the first class that has it, and when P1's Tom is renamed and P1 loaded there, P2's records go with him. 123, 124 and 068 ask
+  (`Tools/missing-work-tracker/leave-ask.js`).
 - **Timer for the SSR period itself** (P7 — the timer already exists).
 
 #### Major Features
