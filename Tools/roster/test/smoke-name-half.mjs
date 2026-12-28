@@ -163,6 +163,14 @@ await block('a list half typed, the class swapped elsewhere', async (X, A) => {
   await B.D('answer', 'keep'); await settle(B.p, 60); X.eq(await B.marks(), { 'Tom Ek (earlier)': ['m1p2'] }, 'kept apart');
 });
 
+/* ... and nearly the same names: only one of them is another child */
+await block('a list half typed, one child is another one elsewhere', async (X, A) => {
+  const B = await X.tab(); await settle(B.p, 80); await B.type('\nNew Kid', false); await hub(A.p, { P1, P2: [['z1', 'Tom Ek'], ...P1.slice(1)] }); await A.D('load', 'P2'); await A.D('record', 'Tom Ek', 'm1p4'); await A.D('record', 'Ada Byron', 'm2p4'); await settle(B.p, 200);
+  if (X.T.save) await B.p.click(X.T.save); else { await B.p.focus(X.T.box); await B.p.keyboard.press('Tab'); } await settle(B.p, 100);
+  const q = await B.D('asked'); X.eq(q && [q.pairs, q.ticked, /^The class was changed in another tab while this list was being typed\./.test(q.text)], [['Tom Ek, also on the new list (' + SAY[X.id] + ')'], 0, true], 'asked about him alone'); if (!q) return;
+  await B.D('answer', 'keep'); await settle(B.p, 60); X.eq(await B.marks(), { 'Tom Ek (earlier)': ['m1p4'], 'Ada Byron': ['m2p4'] }, 'kept apart');
+});
+
 /* ---- 3 ---- */
 await block('another class pasted', async (X, A) => {
   await A.D('record', 'Tom Ek', 'm1a'); await A.D('record', 'Ada Byron', 'm2a'); await A.paste(['Mia Roth', 'Tom Ek', 'Zoe Lind', 'Ada Byron', 'Ben Ros', 'Ivy Cole']);
