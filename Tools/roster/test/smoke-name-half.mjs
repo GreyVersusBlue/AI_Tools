@@ -132,6 +132,25 @@ await block('a confirm while the class is swapped elsewhere', async (X, A) => {
   X.eq([await B.marks(), await B.list()], [{ 'Tom Ek (earlier)': ['m1a'] }, names(P2)], 'nothing done'); X.ok(/nothing was done just now/.test(await B.D('said')), '... and it is said');
 });
 
+/* what waits on the screen offers the students of the section that is open now, and nobody chosen for the one before stays chosen */
+await block('not stored yet, and another section is opened', async (X, A) => {
+  const first = await A.D('now'), other = ['Kai Oduya', 'Zed Ali'];
+  for (const n of ['Second', 'Third']) { await A.D('add', n); await A.D('type', other); await settle(A.p, 60); }
+  await A.D('open', first); await settle(A.p, 80); const B = await X.tab(); if (await B.D('now') !== first) { await B.D('open', first); await settle(B.p, 80); }
+  if (X.id === '033') { await B.p.click('.student-item >> nth=0'); await B.p.fill('#noteText', 'm9half'); await swap(X, A); }
+  else if (X.id === '013') { await B.p.click('.student-row[data-name="Tom Ek"] .s-note'); await B.p.keyboard.type('m9half'); await swap(X, A); }
+  else {
+    if (X.id === '008') await B.p.check('#noteMode'); else await B.p.evaluate(() => [...document.querySelectorAll('.dest-chip')].find(c => c.textContent === 'Nurse').click());
+    await settle(A.p, 100); await B.p.evaluate(() => { window.prompt = window.D.real.prompt; }); let done; const over = new Promise(r => { done = r; });
+    B.p.once('dialog', async d => { await swap(X, A); await settle(A.p, 100); await d.accept('m9half'); done(); }); await B.p.click('.student-card[data-name="Tom Ek"]'); await over;
+  }
+  await settle(B.p, 250); X.eq((await B.D('park')).map(x => x.to), [names(P2)], 'the students of the class that is open');
+  await B.D('open', 'Second'); await settle(B.p, 120); const s = await B.D('park');
+  X.eq([s.length, s[0].to, /Another class is open now/.test(s[0].why), await B.marks()], [1, other, true, {}], 'another section: its own students, and it says so');
+  const pick = B.p.locator('.nr-park select').first(), go = B.p.locator('.nr-park button').first(); await pick.selectOption('Kai Oduya'); X.ok(await go.isEnabled(), 'chosen');
+  await B.D('open', 'Third'); await settle(B.p, 120); X.eq([await pick.inputValue(), await go.isEnabled(), await B.marks()], ['', false, {}], 'a section with the same names: nobody is chosen any more');
+});
+
 await block('half-written, the child is renamed or leaves elsewhere', async (X, A) => {
   await A.D('record', 'Tom Ek', 'm1a'); const B = await X.tab(); await settle(B.p, 80); await B.p.click('.student-item >> nth=0'); await B.p.fill('#entryBook', 'm9half');
   await B.p.click('#bulkDetails summary'); await B.p.fill('#bulkTableBody tr[data-student="Tom Ek"] [data-f=pages]', '7'); await B.p.fill('#bulkTableBody tr[data-student="Ada Byron"] [data-f=pages]', '8');

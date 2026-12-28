@@ -2489,22 +2489,29 @@
         var plan = BPTeams.fromGroups(payload, parseNames());
         if (plan.error) { showMsg(plan.error, 'error'); return false; }
         var had = teamList().length;
-        if (had && !confirm('Replace this section\u2019s ' + had + ' team' + (had === 1 ? '' : 's') + ' with the ' + plan.teams.length + ' from the link? ' +
-            'Team totals start again at 0 and everyone is moved to the new teams. Students\u2019 own points are not touched.')) {
-          showMsg('Kept this section\u2019s teams. The link was not used.', 'info');
-          return false;
-        }
-        BPTeams.replaceTeams(state, plan);
-        renderTeams();
-        save();
-        var placed = Object.keys(plan.assign).length;
-        var text = 'Made ' + plan.teams.length + ' teams in \u201c' + state.name + '\u201d and put ' + placed + ' student' + (placed === 1 ? '' : 's') + ' on them.';
-        if (plan.unmatched.length) {
-          var shown = plan.unmatched.slice(0, 8).join(', ');
-          text += ' Not in this section, so not added: ' + shown + (plan.unmatched.length > 8 ? ' and ' + (plan.unmatched.length - 8) + ' more' : '') + '.';
-        }
-        showMsg(text, 'info');
+        if (!had) { make(plan); return true; }
+        /* another tab may write while the question stands */
+        records.after(function () {
+          return confirm('Replace this section\u2019s ' + had + ' team' + (had === 1 ? '' : 's') + ' with the ' + plan.teams.length + ' from the link? ' +
+            'Team totals start again at 0 and everyone is moved to the new teams. Students\u2019 own points are not touched.');
+        }, function (yes, turned) {
+          if (!yes) showMsg('Kept this section\u2019s teams. The link was not used.', 'info');
+          else if (turned) showMsg('This class was changed in another tab, so the link was not used. Open it again.', 'info');
+          else make(BPTeams.fromGroups(payload, parseNames()));
+        });
         return true;
+        function make(plan) {
+          BPTeams.replaceTeams(state, plan);
+          renderTeams();
+          save();
+          var placed = Object.keys(plan.assign).length;
+          var text = 'Made ' + plan.teams.length + ' teams in \u201c' + state.name + '\u201d and put ' + placed + ' student' + (placed === 1 ? '' : 's') + ' on them.';
+          if (plan.unmatched.length) {
+            var shown = plan.unmatched.slice(0, 8).join(', ');
+            text += ' Not in this section, so not added: ' + shown + (plan.unmatched.length > 8 ? ' and ' + (plan.unmatched.length - 8) + ' more' : '') + '.';
+          }
+          showMsg(text, 'info');
+        }
       }
     });
   }

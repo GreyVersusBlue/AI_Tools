@@ -9819,6 +9819,8 @@ hold that responsibility.
 #### Major Features
 
 - **Fixed (AI-505, v1100), the same four:** a typed list waits for its answer over a reload, half-written text stays with the child it was begun for, another class pasted over the old one asks, and 008 shows no names in Initials or Class total before a press. HISTORY has the limits.
+- Open, the same four (AI-505): the text in the box "Not stored" is lost when that tab is closed or reloaded, and nothing warns of it; with several texts waiting, the
+  status line says its sentence once for each.
 - **Fixed (AI-504, v1099): 008, 001, 033 and 013 moved a child's records to another child.** One rule and one question for the four (`_shared/name-records.js`); a section
   name that exists is opened, never written over; a day filed in the evening has the local date; two tabs of one section, and 005 or 010 writing it, no longer overwrite each other.
 - **Open (AI-504), 008, 001, 033 and 013, the limits of keeping records under a name:** two students of one name on one list share one set of records; the four tools have no ids of their own for a record.

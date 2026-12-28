@@ -505,17 +505,18 @@
       go.type = show.type = rem.type = 'button'; pick.setAttribute('aria-label', 'Whose is it?');
       var from = x.on && x.on.roster ? x.name + ' of ' + x.on.roster : 'the ' + x.name + ' who was on the list then', hidden = !!t.hide && t.hide();
       var why = !x.name ? '' : ' ' + (t.names(t.get()).indexOf(x.name) !== -1 ? 'The class has changed: ' + x.name + ' is another student now.' : x.name + ' is not on the list any more.');
-      whose.appendChild(el('b', 'Not stored: ' + x.what + (x.name ? ' for ' + from : '') + '.')); whose.appendChild(document.createTextNode(why));
+      whose.appendChild(el('b', 'Not stored: ' + x.what + (x.name ? ' for ' + from : '') + '.')); var reason = document.createTextNode(why); whose.appendChild(reason);
       function reveal() {
         whose.hidden = text.hidden = hidden; show.hidden = !hidden; pick.hidden = go.hidden = hidden || !x.run;
         if (hidden) { box.insertBefore(cover, whose); } else if (cover.parentNode) cover.remove();
       }
       var cover = el('p', 'Something half-written is not stored yet: the class was changed.');
       function close() { box.remove(); parked = parked.filter(function (y) { return y !== me; }); }
-      var listed = '', me = { fill: function () {
+      var listed = '', me = { fill: function (another) {      // another = another section is open now: nobody chosen for the one before stays chosen
         var now = JSON.stringify(t.names(t.get()));
-        if (now === listed) return;
+        if (now === listed && !another) return;
         listed = now;
+        if (another) reason.data = ' Another class is open now.';
         var on = L().labels(uniq(t.names(t.get())).map(function (n) { return { id: n, name: n }; }));
         pick.textContent = ''; pick.appendChild(el('option', 'Whose is it? Choose a student\u2026')).value = '';
         on.forEach(function (s) { pick.appendChild(el('option', s.label)).value = s.id; });
@@ -600,7 +601,7 @@
         arr(s.offRoster).forEach(function (x) { if (typeof x === 'string' && own(h, x)) kept[key(x)] = true; });
         var without = names.filter(function (x) { return !kept[key(x)]; });
         if (without.length < names.length) t.setNames(s, without);
-        draw();
+        draw(); parked.forEach(function (x) { x.fill(true); });
         later(function () {
           if (t.get() !== s) return;
           if (without.length < names.length) update({ typed: true, to: s.rosterName, next: function () { return names; }, undo: function () { t.redraw(); }, none: 'Not on the list now: ' + some(names.filter(function (x) { return kept[key(x)]; }), 5) + '. The records stay, under \u201cNot on the roster\u201d.' });
