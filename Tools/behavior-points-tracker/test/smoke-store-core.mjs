@@ -7,7 +7,7 @@
 // spends off, never show a balance below 0, refuse a spend past the balance
 // with a sentence, undo exactly one spend, carry what falls off the end of the
 // archive or the spend log so a balance never jumps, list who has reached the
-// note-home number, follow a rename, and leave a section that never used the
+// note-home number, and leave a section that never used the
 // store byte for byte as it was. STORE_FILE points the suite at another copy
 // of the module (the deliberate-break runs use it). Every name is invented.
 // Exits 1 on any failure.
@@ -115,21 +115,6 @@ const base = () => ({
   eq(S.notesDue(s, ['Ann']).length, 1, 'unmarked');
   s.noteHomeAt = 0;
   same(S.notesDue(s, ['Ann']), [], '0 is off');
-}
-
-// ── rename ──────────────────────────────────────────────────────────────────
-{
-  const s = base();
-  S.spend(s, 'Ann', 'r1', '2026-03-04', 'q');
-  S.markNote(s, 'Ann', '2026-03-04');
-  S.rename(s, 'Ann', 'Anna');
-  eq(s.spend[0].name, 'Anna', 'a spend follows a rename');
-  ok(s.noteHome.Anna === '2026-03-04' && !('Ann' in s.noteHome), 'so does the mark');
-  const t = base();
-  S.spend(t, 'Ann', 'r1', '2026-03-04', 'q1');
-  t.points.Cy = 20; S.spend(t, 'Cy', 'r1', '2026-03-04', 'q2');
-  S.rename(t, 'Ann', 'Cy');
-  eq(t.spend.filter(e => e.name === 'Ann').length, 1, 'a rename onto a name with spends of its own moves nothing');
 }
 
 // ── normalize: absent stays absent; junk is cleaned ─────────────────────────

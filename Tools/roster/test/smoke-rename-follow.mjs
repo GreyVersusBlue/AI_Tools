@@ -421,12 +421,8 @@ for (const T of ROLE_TOOLS) {
 /* ── The two-visit journey, which is the one a teacher actually takes ─────── */
 {
   /* Every fixture above hands the tool an id map it "wrote on its last visit".
-     This one makes the tool write that map itself, because the seeding pass is
-     where P4 can silently fail: a boot that computes the map and does not
-     PERSIST it leaves the next rename invisible, and the tool looks fine the
-     whole time. Visit one has the old names; the re-import happens; visit two
-     has to follow it.  (Found exactly this way — every adopter used to save
-     only when something moved.) */
+     This one has none. Visit one has the old names; the re-import happens;
+     visit two has to follow it. */
   const page = await prepPage(browser, BASE, { width: 1400, height: 1100 });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.message)));
@@ -450,10 +446,11 @@ for (const T of ROLE_TOOLS) {
   await page.reload({ waitUntil: 'networkidle' });
   await settle(page, 350);
 
+  /* Until AI-504 the first boot wrote the id map, and the second visit followed the id. Now opening writes nothing, and what is
+     followed without a question is a name in the same words, map or no map. */
   const seeded = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('lsct_sections_v1'))['Block A'].idNames);
-  ok(seeded && Object.keys(seeded).length === 2,
-    'two visits: the first boot writes the id map to disk, not just to memory');
+  ok(seeded === undefined, 'two visits: opening the page writes nothing');
 
   // The re-import, then visit two.
   await page.evaluate(([roster, next]) => {
