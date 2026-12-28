@@ -208,28 +208,11 @@
     if (isObj(s.noteHome)) delete s.noteHome[name];
   }
 
-  /** A student renamed in Class Roster Hub: their spends, carry and note mark
-      follow them. Does nothing when the new name already has any. */
-  function rename(s, from, to) {
-    if (!s) return;
-    if (Array.isArray(s.spend) && !s.spend.some(function (e) { return e.name === to; })) {
-      s.spend.forEach(function (e) { if (e.name === from) e.name = to; });
-    }
-    if (isObj(s.noteHome) && has(s.noteHome, from) && !has(s.noteHome, to)) {
-      s.noteHome[to] = s.noteHome[from];
-      delete s.noteHome[from];
-    }
-    if (isObj(s.storeCarry)) ['earned', 'spent'].forEach(function (w) {
-      var m = s.storeCarry[w];
-      if (isObj(m) && has(m, from) && !has(m, to)) { m[to] = m[from]; delete m[from]; }
-    });
-  }
-
   global.BPStore = {
     MAX_REWARDS: MAX_REWARDS, SPEND_LIMIT: SPEND_LIMIT, LABEL_MAX: LABEL_MAX, COST_MAX: COST_MAX,
     normalize: normalize, active: active, earned: earned, spent: spent, balance: balance,
     findReward: findReward, canSpend: canSpend, spend: spend, undoSpend: undoSpend, foldDays: foldDays,
-    notesDue: notesDue, markNote: markNote, unmarkNote: unmarkNote, rename: rename, cleanCost: cleanCost, cleanLabel: cleanLabel
+    notesDue: notesDue, markNote: markNote, unmarkNote: unmarkNote, cleanCost: cleanCost, cleanLabel: cleanLabel
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.BPStore;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

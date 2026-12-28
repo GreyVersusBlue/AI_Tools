@@ -56,7 +56,11 @@
  *   notKept() has the words. make() is false, and nothing is done, when at() is null, f() is false, or the read just before let
  *   go of a change of the same slot: the press was made on a value that is not there.
  * whenUp(run) -> a function that runs `run` now, or, while a key or the pointer is down, right after the press has ended (one
- * second at most): a list that is drawn again under a finger loses the tap. */
+ * second at most): a list that is drawn again under a finger loses the tap.
+ *
+ * FOR TOOLS THAT KEEP RECORDS UNDER A NAME (AI-504: 001, 008, 013, 033, through _shared/name-records.js): `held` may be { say: '14 points
+ * entries' }, the words themselves; askList(q, done) is the dialog alone, for a question with lines of its own:
+ *   q = { why, safe: 'keep' | 'cancel', ids: [pair id], read(ticks) -> { title, text, head, pairs, left, lines, buttons } };  done(button, ticks) */
 (function (root) {
   'use strict';
 
@@ -287,6 +291,7 @@
 
   /* ---- the words, apart from the drawing, so a test can read them ---- */
   function what(h) {
+    if (h && typeof h.say === 'string') return h.say;
     function n(x, one, many) { return x ? x + ' ' + (x === 1 ? one : many) : ''; }
     return [n(h.marks, 'mark', 'marks'), n(h.lunches, 'lunch choice', 'lunch choices')].filter(Boolean).join(' and ');
   }
@@ -424,6 +429,7 @@
     function fit() {
       if (!scroll) return;
       scroll.classList.toggle('la-short', n < 4);
+      if (n < 4 && dlg.scrollHeight > dlg.clientHeight + 1) scroll.classList.remove('la-short');      // three long names on a phone: the buttons stay in sight
       more.hidden = true;
       var over = scroll.scrollHeight > scroll.clientHeight + 1;
       more.hidden = !over || n < 2;
@@ -484,7 +490,7 @@
 
   root.LeaveAsk = {
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
-    pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame,
+    pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {
       var p = q.plan, full = !!settle(p, {}, 'x', q.max).full;
       function fits(a) { return !settle(p, a, 'x', q.max).full; }
