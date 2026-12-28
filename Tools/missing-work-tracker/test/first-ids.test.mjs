@@ -88,6 +88,8 @@ function suite(S, stats) {
       eq(U.core.waiting(v).map(q => [q.from, q.gap]), [['Ada Byron', false], ['Kai Oduya', false], ['Tom Ek', true]], k + ': who had left before is in the question with a doubt'); }
     // the one on the list leaves, or gets another name, while the question stands
     hub(W, ['Ada Byron']); hub(W, ['Ada Byron', 'Tom Ek']); l = T.list('P1'); T.sync(x, l, null); eq(T.core.waiting(x).map(q => [q.from, q.to.id === l[C.indexOf(q.from) ? 0 : 1].id, q.gap]), [['Ada Byron', true, false], ['Tom Ek', true, true]], k + ': another Tom since: the question is about him, with a doubt');
+    { const v = clone(x), was = W.data.crh_students_v1, db = JSON.parse(was); db.rosters.P1.students[1].name = 'Tom Ekman'; W.data.crh_students_v1 = JSON.stringify(db); hub(W, ['Ada Byron', 'Tom Ekman']); T.sync(v, T.list('P1'), null);
+      eq(T.core.waiting(v).map(q => [q.from, q.to.name, q.gap]), [['Ada Byron', 'Ada Byron', false], ['Tom Ek', 'Tom Ekman', true]], k + ': and it stays about him when his name changes'); W.data.crh_students_v1 = was; }
     hub(W, ['Ada Byron']); l = T.list('P1'); T.sync(x, l, null); eq([T.core.waiting(x).map(q => q.from), T.get(x, by(x, 'Tom Ek', true).id, 1)], [['Ada Byron'], T.v[0]], k + ': nobody of the name: no question about him, and the marks are kept');
 
     // no room for both: asked before anything changes
@@ -141,6 +143,7 @@ const MUT = [
   ...both('no question when there is no room', 'if (first.length && root.LeaveAsk.settle(', 'if (false && root.LeaveAsk.settle('),
   ...both('who left before is in "all the same"', 'put(x.id, x.to.id, true)', 'put(x.id, x.to.id, false)'),
   ...both('another one of the name since then is not looked for', 'if (l.length === 1 &&', 'if (false &&'),
+  ...both('... and is lost with the next change of his name', 'pinAsk(section);\n    return', 'return'),
   ...both('... and is taken without a doubt', 'gap = true;\n        if', '\n        if'),
   ...both('what goes is not named', 'clash: quick ? []', 'clash: true ? []'),
   ...both('the question is lost with the next update', 'if (s.ask && p.stay', 'if (false && p.stay'),

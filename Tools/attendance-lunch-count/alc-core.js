@@ -335,6 +335,13 @@
     });
     return out.filter(function (x) { return !x.gap; }).concat(out.filter(function (x) { return x.gap; }));
   }
+  /* The one the question named has left the list, and another of the name is on it: the question is about that one from now on, by
+     id, also when the name changes later. */
+  function pinAsk(section) {
+    waiting(section, true).forEach(function (x) {
+      section.students.forEach(function (s) { if (s.id === x.id && s.ask !== x.to.id) { s.ask = x.to.id; if (x.gap) s.gap = true; } });
+    });
+  }
   /* The answer: `same` = { id: true } for the ones who are the same student; the others stay as they are kept, and nobody is asked about
      again. -> { moved: [pair], apart: [pair] } */
   function answerWaiting(section, same) {
@@ -362,6 +369,7 @@
       root.LeaveAsk.shift(d.a, r); root.LeaveAsk.shift(d.l, r);
       dropEmptyDay(section, iso);
     });
+    pinAsk(section);
     return { added: Math.max(0, plan.added - Object.keys(plan.carry).length - plan.first.length - r.moved.filter(function (x) { return x.to.id !== x.id; }).length), removed: r.drop.length,
       kept: r.kept.map(function (s) { return s.name; }), moved: r.moved, left: r.removed.map(function (s) { return s.name; }) };
   }
