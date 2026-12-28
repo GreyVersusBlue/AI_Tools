@@ -18,6 +18,9 @@
  *   - HALF-WRITTEN TEXT BELONGS TO THE CHILD IT WAS BEGUN FOR: snap() when a form is opened, same() before it is stored. When another child
  *     has the name now, or nobody, the text goes to park(): on the screen, with whose it was, stored nowhere until the teacher chooses.
  * idNames { id: name } is the section's own, as before: which name's records an id has. It is written with a press, never by opening.
+ *   One more line, 'same:<id>': name (AI-503), says that the TEACHER answered 'the same student' for what this id had: without it nobody can
+ *   tell an answer from what v1098 and older did without asking. Only 006's Student snapshot reads it (_shared/student-snapshot.js); it
+ *   follows its name like the id beside it, and nothing here decides by it. An older build takes it for the id of nobody.
  *
  * THE PURE HALF
  *   plan({ was, next, from, to, typed, ids, held, rosters }) -> what the new list would do, WITHOUT doing it
@@ -35,6 +38,7 @@
  *   shift(kind, section, moves)      all moves at once, so two names can change places
  *   snap(kind, section, list) -> who is behind each name now;  same(before, now, name) -> is it the same child, by the ids, the
  *       '(earlier)' names and whole(list before, list now). A child without records or an id cannot be told from a namesake.
+ *   earlierOf(name) -> 'Tom Ek' for 'Tom Ek (earlier)' or 'Tom Ek (earlier 2)', '' for any other name
  *   offRoster [name] is the section's own too: the names it has kept. One that is on the list all the same was put there without an answer
  *       (by a page older than this rule): asked about at opening.
  *
@@ -62,11 +66,16 @@
 
   /* ---- who is behind a name ---- */
   function isEarlier(n) { return / \(earlier( \d+)?\)$/.test(n); }
+  function earlierOf(n) { return typeof n === 'string' && isEarlier(n) ? n.slice(0, n.lastIndexOf(' (')) : ''; }
+  var SAME = 'same:';
+  function isId(k) { return k.slice(0, SAME.length) !== SAME; }
+  /* the teacher said that what stands under `from` is of the student called `to`: said of every id that had it */
+  function saidSame(ids, out, from, to) { Object.keys(ids).filter(isId).forEach(function (i) { if (ids[i] === from) out[SAME + i] = to; }); }
   function snap(kind, s, list) { return { list: list.slice(), roster: s.rosterName || '', ids: clone(isObj(s.idNames) ? s.idNames : {}), earlier: KINDS[kind].names(s).filter(isEarlier).sort() }; }
   function same(a, b, name) {
     if (arr(a.list).indexOf(name) === -1 || b.list.indexOf(name) === -1) return false;
     if (b.earlier.some(function (e) { return e.indexOf(name + ' (earlier') === 0 && arr(a.earlier).indexOf(e) === -1; })) return false;
-    function idsIn(o) { return keysOf(o.ids).filter(function (i) { return o.ids[i] === name; }); }
+    function idsIn(o) { return keysOf(o.ids).filter(function (i) { return isId(i) && o.ids[i] === name; }); }
     var x = idsIn(a), y = idsIn(b);
     if (x.length) return y.some(function (i) { return x.indexOf(i) !== -1; });
     return !whole(a.list, b.list) && (!a.roster || a.roster === b.roster);
@@ -92,12 +101,12 @@
         nameOf[s.id] = n; (out.q.rowOf[k] = out.q.rowOf[k] || []).push(s.id);
       });
     });
-    function idsOf(n) { return Object.keys(ids).filter(function (i) { return ids[i] === n; }); }
+    function idsOf(n) { return Object.keys(ids).filter(function (i) { return isId(i) && ids[i] === n; }); }
     /* an id that only another class has was given to the name by a guess (the first class that has the name): it proves nothing */
     function sure(i) { return !!q.from && (!fromThere || !home[i] || !!home[i][q.from]); }
-    var knows = Object.keys(ids).some(sure);
+    var knows = Object.keys(ids).filter(isId).some(sure);
     function contested(k, mine, there, mineOf) {
-      return mine.some(function (i) { return there.indexOf(i) === -1; }) || Object.keys(held).some(function (x) { return isEarlier(x) && x.slice(0, x.lastIndexOf(' (')) === mineOf; }) || rosters.some(function (r) {
+      return mine.some(function (i) { return there.indexOf(i) === -1; }) || Object.keys(held).some(function (x) { return earlierOf(x) === mineOf; }) || rosters.some(function (r) {
         return r.name !== q.to && r.students.some(function (s) { return key(s.name) === k && (!s.id || there.indexOf(s.id) === -1); });
       });
     }
@@ -314,7 +323,7 @@
     moves.forEach(function (m, i) { K.move(s, '\u0000' + i, m[1]); });
   }
 
-  root.NameRecords = { plan: plan, settle: settle, words: words, KINDS: KINDS, held: heldAll, shift: shift, whole: whole, snap: snap, same: same };
+  root.NameRecords = { plan: plan, settle: settle, words: words, earlierOf: earlierOf, KINDS: KINDS, held: heldAll, shift: shift, whole: whole, snap: snap, same: same };
 
   /* ---- the page half ----
    * keeper(t): t = {
@@ -470,6 +479,7 @@
         shift(t.kind, copy, r.moves);
         t.setNames(copy, next); copy.rosterName = p.whole ? '' : c.to;      // another class was typed over it: it follows the old roster no more
         copy.idNames = r.ids; delete copy.typing;
+        r.moved.forEach(function (x) { saidSame(s.idNames, copy.idNames, x.from, x.to); });
         if (!c.typed) text.push('Loaded ' + n(next.length, 'student', 'students') + ' from ' + c.to + '.');
         p.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; the records came along.'); });
         if (p.carry.length > 3) text.push((p.carry.length - 3) + ' more names are written another way; their records came along.');
@@ -568,7 +578,7 @@
           if (!r) return;
           var copy = go(function () { askSame(name, CHANGED); });
           if (!copy) return;
-          shift(t.kind, copy, [[name, r.to]]); moveIds(copy, name, r.to);
+          shift(t.kind, copy, [[name, r.to]]); saidSame(s.idNames, copy.idNames, name, r.to); saidSame(s.idNames, copy.idNames, r.to, r.to); moveIds(copy, name, r.to);
           if (store(copy, [[name, r.to]], 'Moved ' + h + ' to ' + r.to + '.')) refocus();
         }
       });

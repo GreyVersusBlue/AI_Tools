@@ -11,7 +11,7 @@
                                   with nothing ticked, gives none), and of that only the numbers marked 'paper' by the reader, at most three
                                   awards (date, title) and five test results. Nothing else is said of them: no tick, no word of the five on paper
      render(doc, box, fold, V)    the <details> for the screen, textContent only
-     V = SnapshotView's helpers { formatDate, el, table, tick, HELD_WARNING }. */
+     V = SnapshotView's helpers { formatDate, el, table, tick, warning }. */
 (function (root) {
   'use strict';
 
@@ -48,10 +48,10 @@
       if (kept(res, o, V)) block.notes.push(kept(res, o, V));
       if (res.leftNote) block.notes.push(res.leftNote);
       block.groups = groups.map(function (g) {
-        var prints = pairs(g.summary, true).length > 0, is = prints && Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = !g.counted && !warned;
-        if (warn) warned = true;
+        var prints = pairs(g.summary, true).length > 0, is = prints && Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = V.warning(g, warned);
+        if (!g.counted && !g.sure) warned = true;
         if (is) any = true;
-        return { key: g.key, head: str(g.head), warn: warn ? V.HELD_WARNING : '', summary: pairs(g.summary), columns: g.columns.slice(), rows: fmt(res, g.rows, o, V),
+        return { key: g.key, head: str(g.head), warn: warn, summary: pairs(g.summary), columns: g.columns.slice(), rows: fmt(res, g.rows, o, V),
           more: g.total > g.rows.length ? '+' + (g.total - g.rows.length) + ' more' : '', on: is,
           label: !prints ? '' : g.counted ? 'Print this too' : 'These are about ' + (str(o.name) || 'this student') + '. Print them too.' };
       });
