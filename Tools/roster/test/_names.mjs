@@ -13,6 +13,7 @@ export const TOOLS = {
 /* In the page. The prompts and confirms answer from D.say / D.yes; everything else is .click() and the events a person makes. */
 function inPage(T) {
   const $ = s => document.querySelector(s), D = window.D = { say: '', yes: true };
+  D.real = { prompt: window.prompt, confirm: window.confirm };
   window.prompt = (q, d) => (D.say === '' ? d : D.say); window.confirm = () => D.yes; window.alert = t => { D.alerted = t; };
   window.print = () => {};
   const fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true, cancelable: true }));
@@ -61,6 +62,9 @@ function inPage(T) {
   D.kept = () => [...document.querySelectorAll('.nr-kept li')].map(li => li.firstChild.textContent);
   D.keptBtn = (n, i) => by('.nr-kept li', li => li.firstChild.textContent.startsWith(n + ' (')).querySelectorAll('button')[i].click();
   D.same = to => { const s = $('#leaveAskPick'); s.value = to; fire(s, 'change'); $('#leaveAsk [data-answer="move"]').click(); };
+  D.park = () => [...document.querySelectorAll('.nr-park')].map(b => ({ whose: b.querySelector('b').textContent, why: b.querySelector('p').textContent, text: b.querySelector('.nr-text').textContent, shown: !b.querySelector('.nr-text').hidden, to: [...b.querySelectorAll('option')].slice(1).map(o => o.value) }));
+  D.parkTo = (i, n) => { const b = document.querySelectorAll('.nr-park')[i], s = b.querySelector('select'); s.value = n; fire(s, 'change'); b.querySelector('.nr-row button').click(); };
+  D.parkDel = i => [...document.querySelectorAll('.nr-park')[i].querySelectorAll('button')].pop().click();
   D.said = () => ($('.nr-said') || {}).textContent || '';
   /* every record of a section: { mark: name it is under }, read from the store with nothing of the tool's own code */
   D.marks = s => {
