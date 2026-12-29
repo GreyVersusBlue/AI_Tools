@@ -9675,6 +9675,11 @@ five tools.
 
 #### Major Features
 
+- Open (AI-507, live before it too): work stored by another window while a `confirm()` or `prompt()` stands is lost in 002, 022 and 027 when the box is answered (25 of 25;
+  in 022 and 027 other classes' changes too): `keep.late()` reads the store right after the box, and the browser still gives it the old copy (a `setTimeout` of 0 is not
+  enough, 100 ms was). The surest cure is a question in the page (LeaveAsk's box) instead of `confirm()`; look at every tool of the family that reads the store after one
+  (001, 008, 013, 033, 068, 123, 124 since AI-501 and AI-505). A suite must store from a second PROCESS with a real dialog: a stubbed `confirm` hides it. With it: focus falls
+  to the body after an answer opened from "Is this the same student?"; 002's project day has no case that goes red without its check.
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
   when the text list is saved (the token match runs before the exact names of the others are taken).
