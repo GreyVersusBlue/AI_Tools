@@ -42,6 +42,9 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/countdown.js"></script>
 <script src="novel-study-circles-manager/nsc-assess.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
+<script src="../_shared/name-records.js"></script>
+<script src="grouping/group-names.js"></script>
 <script src="novel-study-circles-manager/nsc-role-packs.js"></script>
 <link rel="stylesheet" href="../_shared/ink-paper.css">
 <link rel="stylesheet" href="../_shared/a11y.css">
@@ -470,6 +473,7 @@
         <label for="namesInput">Students — one name per line</label>
         <textarea id="namesInput" placeholder="Aiden Smith&#10;Brooklyn Jones&#10;Charlie Patel&#10;..." spellcheck="false"></textarea>
         <div id="name-count">0 names</div>
+        <div id="names-kept"></div>
       </div>
 
       <div class="card">
@@ -893,17 +897,20 @@
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); }
     catch (e) { return {}; }
   }
+  /* false when the browser refuses it: its storage is full or blocked */
   function saveAll(all) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(all)); }
-    catch (e) { /* private browsing / storage full — silently skip */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(all)); return true; }
+    catch (e) { return false; }
   }
   function listProjectNames() { return Object.keys(loadAll()); }
+  var keep = null;      // whose roles, circle, meetings and marks are whose: grouping/group-names.js (AI-507)
   function saveCurrent() {
     if (!state) return;
     var all = loadAll();
     all[state.name] = state;
-    saveAll(all);
+    var stored = saveAll(all);
     try { localStorage.setItem(CURRENT_KEY, state.name); } catch (e) { /* ignore */ }
+    if (keep) keep.wrote(stored);
   }
   function getCurrentName() {
     try { return localStorage.getItem(CURRENT_KEY); } catch (e) { return null; }
@@ -951,53 +958,52 @@
   els.rosterHubLoadBtn.addEventListener('click', function () {
     var list = rosterPicker ? rosterPicker.getNames() : [];
     if (!list.length) return;
-    state.rosterName = rosterPicker.getSelected() || '';
-    els.namesInput.value = list.join('\n');
-    var moved = followRenames();
-    onNamesChanged(true);
-    if (moved) {
-      showMsg(moved + ' student' + (moved === 1 ? '' : 's') +
-        ' renamed in Class Roster Hub — their circle role history came with them.', true);
-    }
+    clearMsg();
+    keep.load(rosterPicker.getSelected());
   });
 
-  /* ── Following a rename (Path 3 P4) ──────────────────────────────────────
-     The role-fairness memory and every past meeting's assignment here are keyed
-     by the student's NAME, so editing a roster name in Class Roster Hub used to
-     reset that student to "has been nothing", which is exactly the student the
-     next assignment hands Discussion Director to again. _shared/roster.js's
-     trackRenames() does the id bookkeeping; what a rename means to THIS tool's
-     records is below. Best-effort: no Class Roster Hub, no ids, nothing
-     moves. */
-  function followRenames() {
-    if (!state) return 0;
-    var tracked = Roster.trackRenames(state.rosterName, studentNames(), state.idNames);
-    state.idNames = tracked.idNames;
-    var moved = 0;
-    tracked.renames.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
-    return moved;
+  /* ── Whose is it, when the list changes (AI-507) ─────────────────────────
+     Role history, the place in a circle, every logged meeting and its discussion marks are kept under a NAME, and the role memory under a
+     roster id too. Until AI-507 all of it followed the id, so a child typed over another one's row in Class Roster Hub took over the marks
+     and the circle of that one. grouping/group-names.js decides now: a new list is there at once, whoever may be another child starts empty,
+     and one question is asked where it matters. The ids looked at here are this project's own (state.idNames), never Class Roster Hub's of
+     this moment. */
+  function mountKeep() {
+    keep = GroupNames.mount({
+      kind: '027', box: document.getElementById('names-kept'), input: els.namesInput, parse: parseNames,
+      get: function () { return state; },
+      raw: function () { var all = state ? loadAll() : {}; return state && all[state.name] ? JSON.stringify(all[state.name]) : null; },
+      put: function (s) { var all = loadAll(); all[s.name] = s; return saveAll(all); },
+      mine: function (key) { return key === STORE_KEY; },
+      show: function (next, how) {
+        state = readyProject(next);
+        if (how.elsewhere) {      // what is typed for the next meeting is not stored yet: it stays
+          var typed = [els.meetingDate, els.meetingVocab].concat(Array.prototype.slice.call(els.checkpointInputs.querySelectorAll('input'))).map(function (i) { return [i.id, i.value]; });
+          applyStateToForm();
+          typed.forEach(function (x) { var i = document.getElementById(x[0]); if (i) i.value = x[1]; });
+          return;
+        }
+        if (els.namesInput.value !== state.students) els.namesInput.value = state.students;
+        onNamesChanged(false);
+        renderGroupEditList();
+        renderHistoryHint();
+        renderAssessRecord();
+        if (!how.loaded && !how.moves.length) return;
+        invalidateUndo();
+        renderResults();
+        renderMeetingHistory();
+      },
+      gone: function () {
+        var left = listProjectNames();
+        if (left.length) loadProjectByName(left[0]); else newProject('New Project');
+        keep.say('The project that was open here was deleted or renamed in another tab.');
+      }
+    });
   }
-
-  /** Moves one student's role history, their place in the current circles and
-      their name in every recorded meeting from `from` to `to`. Refuses the
-      history when `to` already has one — a rename onto a name already in use —
-      because merging two students' role records would make both look
-      over-served. */
-  function renameStudentData(from, to) {
-    var moved = false;
-    if (renameInMemory(from, to)) moved = true;
-    (state.groups || []).forEach(function (g) {
-      (g.members || []).forEach(function (m, i) {
-        if (m === from) { g.members[i] = to; moved = true; }
-      });
-    });
-    (state.meetings || []).forEach(function (m) {
-      (m.groups || []).forEach(function (g) {
-        (g.assignment || []).forEach(function (a) { if (a.name === from) { a.name = to; moved = true; } });
-      });
-      if (NscAssess.rename(m, from, to)) moved = true;
-    });
-    return moved;
+  /* Who is in a circle or has marks and is not on the list now */
+  function offList(name) { var on = studentNames(); return on.length > 0 && on.indexOf(name) === -1; }
+  function offNoteHtml(name) {
+    return offList(name) ? '<span class="gn-off">not on the list now</span><button type="button" class="secondary small gn-same" data-gn-same="' + escapeHtml(name) + '">' + escapeHtml(name) + ' is the same student as&hellip;</button>' : '';
   }
 
   // ── Role list editor ────────────────────────────────────────────────────
@@ -1262,6 +1268,7 @@
   els.splitBtn.addEventListener('click', function () {
     var names = studentNames();
     if (names.length < 1) { showMsg('Add at least one student name first.'); return; }
+    keep.settle();
     state.groups = makeGroups(names);
     saveCurrent();
     clearMsg();
@@ -1282,12 +1289,18 @@
       return '<div class="group-edit-row">' +
         '<input type="text" aria-label="Group ' + (i + 1) + ' name" data-group-label="' + g.id + '" value="' + escapeHtml(g.label).replace(/"/g, '&quot;') + '">' +
         '<div class="members">' + g.members.map(escapeHtml).join(', ') + '</div>' +
+        g.members.filter(offList).map(function (n) { return '<div class="gn-row">' + escapeHtml(n) + ' ' + offNoteHtml(n) + '</div>'; }).join('') +
         /* The class text (set once on 072 or 105) fills the book and characters there: ?usetext=1 is honoured once. */
         '<div class="ct-links"><span class="members">With the class text:</span>' +
         '<a href="072-plot-diagram-builder.html?usetext=1" target="_blank" rel="noopener" aria-label="Open in 072 Plot Diagram Builder with the class text (new tab)">Open in 072</a>' +
         '<a href="105-characterization-organizer.html?usetext=1" target="_blank" rel="noopener" aria-label="Open in 105 Characterization Organizer with the class text (new tab)">Open in 105</a></div>' +
         '</div>';
-    }).join('');
+    }).join('') + (function () {
+      var placed = {}, out;
+      state.groups.forEach(function (g) { g.members.forEach(function (n) { placed['#' + n] = true; }); });
+      out = studentNames().filter(function (n) { return !placed['#' + n]; });
+      return out.length ? '<p class="hint" id="notPlaced">In no circle yet: ' + out.map(escapeHtml).join(', ') + '. Split into groups again to place ' + (out.length === 1 ? 'this student' : 'them') + '.</p>' : '';
+    })();
   }
 
   els.groupEditList.addEventListener('input', function (e) {
@@ -1345,8 +1358,8 @@
   // a copy wrote. Keys come from Grouping.history.identify(), one per name as
   // the map had one entry per name: since v346 a student's roster id where
   // Class Roster Hub has one ('i:<id>'), so the memory follows a rename it
-  // sees by itself. followRenames() still moves a rename trackRenames()
-  // reports (renameInMemory()), under the rules it always had, and the id map
+  // sees by itself (AI-507: only when the teacher says it is the same student, or
+  // the words are the same; grouping/group-names.js), and the id map
   // keys a memory saved by name before then (roleMemoryOf()).
   function setRoleMemory(h) {
     state.groupHistory = h;
@@ -1390,7 +1403,7 @@
     var H = Grouping.history;
     var names = members.filter(function (n, i) { return members.indexOf(n) === i; });
     var keyOf = {};
-    var ided = H.identify(state.groupHistory, names, Roster.idsFor(names, state.rosterName || ''));
+    var ided = H.identify(state.groupHistory, names, GroupNames.idsOf(state, names));
     ided.members.forEach(function (m) { keyOf['#' + m.name] = m.key; });
     var keys = members.map(function (name) { return keyOf['#' + name]; });
     var assignment = {};
@@ -1408,38 +1421,6 @@
        been "Group Member" joins the map when they first get one, where they did. */
     setRoleMemory(pickMembers(h, h.keys.map(function (k, i) { return i; }).filter(function (i) { return h.roles[i] && h.roles[i].length; })));
     return assignment;
-  }
-
-  /** A rename for the memory: the roles move when `to` has none, and the
-      entry goes to the end of the map, where the old move put it. A student
-      keyed by id keeps the key. When `to` has roles the move is refused, as it
-      always was, and a student keyed by id is unbound from it, so identify()
-      does not merge the two later: the roles stay under the old name and the
-      student reads the ones `to` has, which is what the refusal always did. */
-  function renameInMemory(from, to) {
-    if (state.history[from] === undefined) return false;
-    var H = Grouping.history, h = H.normalize(state.groupHistory);
-    var i = h.names.indexOf(from);
-    if (i === -1) return false;
-    function nameKey(n) {
-      var k = 'n:' + n, c = 1;
-      while (h.keys.indexOf(k) !== -1) { c++; k = 'n:' + n + '#' + c; }
-      return k;
-    }
-    if (state.history[to] !== undefined) {
-      if (h.keys[i].indexOf('i:') === 0) setRoleMemory(H.rekey(h, h.keys[i], nameKey(from)));
-      return false;
-    }
-    var key = h.keys[i];
-    if (key.indexOf('i:') !== 0) {
-      key = nameKey(to);
-      h = H.rekey(h, h.keys[i], key);
-    }
-    i = h.keys.indexOf(key);
-    h.names[i] = to;
-    var idx = h.keys.map(function (k, j) { return j; }).filter(function (j) { return j !== i; });
-    setRoleMemory(pickMembers(h, idx.concat([i])));
-    return true;
   }
 
   function renderHistoryHint() {
@@ -1461,6 +1442,7 @@
   // ── Logging a meeting ────────────────────────────────────────────────────
   function logMeeting() {
     if (!state.groups || !state.groups.length) { showMsg('Split the class into groups first.'); return; }
+    keep.settle();
     var roles = state.roles.map(function (r) { return r.name.trim(); }).filter(Boolean);
     if (!roles.length) { showMsg('Add at least one discussion role first.'); return; }
 
@@ -1475,8 +1457,11 @@
       wholeClassCheckpoint = cpEl ? cpEl.value.trim() : '';
     }
 
+    /* who is not on the list any more gets no role; a circle nobody of the list is in stays as it is */
+    var known = state.groups.some(function (g) { return g.members.some(function (n) { return !offList(n); }); });
     var meetingGroups = state.groups.map(function (g) {
-      var assignment = handOutRoles(g.members, roles);
+      var here = known ? g.members.filter(function (n) { return !offList(n); }) : g.members;
+      var assignment = handOutRoles(here, roles);
       var checkpoint = state.together
         ? wholeClassCheckpoint
         : (function () {
@@ -1493,7 +1478,7 @@
         label: g.label,
         checkpoint: checkpoint,
         checkpointNum: checkpointNum,
-        assignment: g.members.map(function (name) { return { name: name, role: assignment[name] }; })
+        assignment: here.map(function (name) { return { name: name, role: assignment[name] }; })
       };
     });
 
@@ -1629,12 +1614,12 @@
   }
 
   /** The table of totals, for the card and for the printed page. */
-  function assessRecordHtml() {
+  function assessRecordHtml(screen) {
     var sum = NscAssess.summary(state.meetings || []);
     if (!sum.students.length) return '';
     var head = '<tr><th>Student</th>' + NscAssess.CRITERIA.map(function (c) { return '<th class="c">' + escapeHtml(c.label) + '</th>'; }).join('') + '<th class="c">Points</th></tr>';
     var body = sum.students.map(function (st) {
-      return '<tr><td>' + escapeHtml(st.name) + '</td>' + NscAssess.CRITERIA.map(function (c) {
+      return '<tr><td>' + escapeHtml(st.name) + (screen ? ' ' + offNoteHtml(st.name) : offList(st.name) ? ' <span class="gn-off">not on the list now</span>' : '') + '</td>' + NscAssess.CRITERIA.map(function (c) {
         var x = st.criteria[c.key];
         var parts = [];
         if (x.yes) parts.push(x.yes + ' yes');
@@ -1647,7 +1632,7 @@
       '<p class="hint" style="margin-top:.4rem;">' + sum.meetings + ' meeting' + (sum.meetings === 1 ? '' : 's') + ' assessed. Points: yes 2, some 1, not yet 0, over the boxes marked; a box left blank was not assessed.</p>';
   }
   function renderAssessRecord() {
-    var html = assessRecordHtml();
+    var html = assessRecordHtml(true);
     els.assessRecord.innerHTML = html || '<p class="empty-hint">No discussion marked yet.</p>';
   }
 
@@ -2411,6 +2396,7 @@
     renderVocabLog();
     restoreScheduleForm();
     invalidateUndo();
+    if (keep) keep.opened();
   }
 
   function newProject(name) {
@@ -2433,8 +2419,17 @@
     var all = loadAll();
     var loaded = all[name];
     if (!loaded) return;
+    state = readyProject(loaded);
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ }
+    applyStateToForm();
+    refreshSwitcher();
+    clearMsg();
+  }
+
+  /** A stored project with everything a reader may take for granted. */
+  function readyProject(loaded) {
     var memory = roleMemoryOf(loaded);
-    state = {
+    var out = {
       name: loaded.name,
       students: loaded.students || '',
       bookTitle: loaded.bookTitle || '',
@@ -2453,10 +2448,11 @@
       rosterName: (typeof loaded.rosterName === 'string') ? loaded.rosterName : '',
       idNames: (loaded.idNames && typeof loaded.idNames === 'object') ? loaded.idNames : {}
     };
-    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* ignore */ }
-    applyStateToForm();
-    refreshSwitcher();
-    clearMsg();
+    /* AI-507: only while there is something in them (grouping/group-names.js) */
+    if (Array.isArray(loaded.nameAsk) && loaded.nameAsk.length) out.nameAsk = loaded.nameAsk;
+    if (typeof loaded.settledNames === 'string') out.settledNames = loaded.settledNames;
+    if (loaded.rosterRolls && typeof loaded.rosterRolls === 'object') out.rosterRolls = loaded.rosterRolls;
+    return out;
   }
 
   els.projectSwitch.addEventListener('change', function () { loadProjectByName(els.projectSwitch.value); });
@@ -2466,6 +2462,8 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
+    var there = NameRecords.sectionNamed(listProjectNames(), name);
+    if (there) { loadProjectByName(there); showMsg('There is a project named “' + there + '” already, so it was opened.', true); return; }
     newProject(name);
   });
 
@@ -2560,9 +2558,11 @@
     var oldName = state.name;
     var newName = els.projectName.value.trim() || oldName;
     if (newName !== oldName) {
-      var all = loadAll();
+      var all = loadAll(), there = NameRecords.sectionNamed(Object.keys(all).filter(function (n) { return n !== oldName; }), newName);
+      if (there) { els.projectName.value = oldName; showMsg('There is a project named “' + there + '” already, so this one keeps its name.'); return; }
       delete all[oldName];
       state.name = newName;
+      all[newName] = state;
       saveAll(all);
       saveCurrent();
       refreshSwitcher();
@@ -2602,7 +2602,7 @@
       saveCurrent();
     }
   }
-  els.namesInput.addEventListener('input', function () { onNamesChanged(true); });
+  els.namesInput.addEventListener('input', function () { keep.typing(); onNamesChanged(true); });
 
   // ── Multi-book units (combined meeting-day view) ────────────────────────
   // unit = { name, projectNames: [projectName, ...] } — a pure reference
@@ -2871,10 +2871,9 @@
   }
   els.toolbar.style.display = '';
   populateRosterHubSelect();
-  /* Seeds state.idNames on first sight of each student, which is what makes the
-     NEXT rename visible — and follows one already made if the names in the box
-     have moved on since this project last saw them. */
-  if (state) { followRenames(); saveCurrent(); }
+  mountKeep();
+  saveCurrent();
+  keep.opened();
 
   var currentUnitName = getCurrentUnitName();
   var allUnits = loadUnits();
