@@ -119,7 +119,7 @@
          - 008, 001 and 033: a child typed over a row of 006, and 'the same student' pressed there by mistake: the records stand under the new name with the
            row's own id. HELD only while another tool, or a line kept apart, still has the old name;
          - 008, 001 and 033: a list typed by hand takes up a class (Load) without a question about a name that nobody else has; if its first owner had left, the
-           records are the new child's from then on. The sentence that names Load says 'if ... the same student';
+           records are the new child's from then on. The sentence that names Load says 'if ... no student in it was replaced by another with the same name', and so does the one for a class of 060;
          - a new name in 006's text list gives a new id: what stands under the old name is mentioned only while a list of the class still has that name (leftNote);
          - the only trace of the other child is a name with nothing under it, in a list without ids;
          - a class of 124 loaded from one class of 006 and then typed over with the names of another keeps the first class's ids for the names
@@ -641,7 +641,7 @@
       if (known[x.cls] || x.id || x.at !== 'list' || !cls) return '';
       if (s) arr(s.students).forEach(function (y) { if (isObj(y) && !y.kept && tok(y.name)) names[tok(y.name)] = true; });
       if (!looksHis(l ? l.toks : names)) return '';
-      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'The Fitness and Skill Assessment Tracker calls a class ' + cut(l.name, 40) + ', and none here has that name. If it is this class and the same student, type ' + cls + ' as its name there and press Rename this class.';
+      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'The Fitness and Skill Assessment Tracker calls a class ' + cut(l.name, 40) + ', and none here has that name. If it is this class and no student in it was replaced by another with the same name, type ' + cls + ' as its name there and press Rename this class.';
       if (x.source === 'attendance') return x.cls ? 'Attendance and Lunch Count still looks for the class ' + cut(x.cls, 40) + '. If it is this class, rename it back to ' + cut(x.cls, 40) + ' here, press Update from roster there, then rename it here again.' : '';
       if (l) { name = cut(l.name, 40) + ' in ' + TOOLS[l.source]; if (load.indexOf(name) < 0) load.push(name); return ' '; }
       return 'The list ' + cut(x.sec, 40) + ' in ' + TOOLS[x.source] + ' is not tied to a class. If it is this class, open it there, choose ' + cls + ' and press Use this roster.';
@@ -656,7 +656,7 @@
       else if (!r.apart && TOOLS[x.source] && (x.source === 'contacts' || x.cls === w.rosterName)) still.push(x);
       else stuck = true;
     });
-    if (load.length) out.unshift(listOf(load).replace(/^./, function (c) { return c.toUpperCase(); }) + (load.length > 1 ? ' are lists' : ' is a list') + ' of no class. If ' + (load.length > 1 ? 'they are' : 'it is') + ' this class and the same student, open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
+    if (load.length) out.unshift(listOf(load).replace(/^./, function (c) { return c.toUpperCase(); }) + (load.length > 1 ? ' are lists' : ' is a list') + ' of no class. If ' + (load.length > 1 ? 'they are' : 'it is') + ' this class and no student in it was replaced by another with the same name, open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
     if (still.length) out.unshift(stillHas(still));
     return stuck ? '' : out.join('\n');      // a line for each
   }

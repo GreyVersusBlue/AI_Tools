@@ -101,7 +101,7 @@ for (const [m, f] of [['008', T => T.load('008', 'P1', 'P1')], ['123', T => T.ad
 const clean = async (T, cls, name, label, want = []) => { const s = await T.see(cls, name); eq(s.any, want, label + ': the warning is gone'); return s; };
 for (const [t, name] of [['008', 'Mine in the Behavior and Points Tracker'], ['001', 'Mine in the Hall Pass Log'], ['033', 'Mine in the Silent Reading Log']]) await block(`3 a list typed in ${t}`, async T => {
   await T.newClass('P1', C); await T.type(t, 'Mine', C); await T.record(t, 'Mine', 'Tom Ek'); await T.award('Tom Ek', 'Star');
-  const s = await T.see('P1', 'Tom Ek'), line = `${GENERAL} ${name[0].toUpperCase() + name.slice(1)} is a list of no class. If it is this class and the same student, open it there, choose P1 and press Load.`;
+  const s = await T.see('P1', 'Tom Ek'), line = `${GENERAL} ${name[0].toUpperCase() + name.slice(1)} is a list of no class. If it is this class and no student in it was replaced by another with the same name, open it there, choose P1 and press Load.`;
   eq([s.warn(SRC[t]), s.warn('awards')], [line, ABOVE], 'the card says which list and what to press'); await T.load(t, 'Mine', 'P1', true); await clean(T, 'P1', 'Tom Ek', 'loaded');
 });
 await block('3 a typed list of another kind gets no advice', async T => {
@@ -110,13 +110,13 @@ await block('3 a typed list of another kind gets no advice', async T => {
 });
 await block('3 060, a class with a name of its own', async T => {
   await T.newClass('P1', C); await T.fitness('', 'P1', 'Tom Ek'); await T.award('Tom Ek', 'Star');
-  const line = GENERAL + ' The Fitness and Skill Assessment Tracker calls a class My class, and none here has that name. If it is this class and the same student, type P1 as its name there and press Rename this class.', s = await T.see('P1', 'Tom Ek');
+  const line = GENERAL + ' The Fitness and Skill Assessment Tracker calls a class My class, and none here has that name. If it is this class and no student in it was replaced by another with the same name, type P1 as its name there and press Rename this class.', s = await T.see('P1', 'Tom Ek');
   eq([s.warn('awards'), s.warn('fitness')], [line, ABOVE], 'the card says so'); await T.rename060('My class', 'P1'); await clean(T, 'P1', 'Tom Ek', 'renamed there');
 });
 await block('3 a class renamed in 006', async T => {
   await T.newClass('P1', C); await T.load('008', 'P1', 'P1'); await T.record('008', 'P1', 'Tom Ek'); await T.load('001', 'P1', 'P1'); await T.record('001', 'P1', 'Tom Ek'); await T.fitness('P1', 'P1', 'Tom Ek'); await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 2); await T.renameClass('P1', 'Period 1');
   const s = await T.see('Period 1', 'Tom Ek');
-  eq(s.warn('points'), GENERAL + ' P1 in the Behavior and Points Tracker and P1 in the Hall Pass Log are lists of no class. If they are this class and the same student, open each there, choose Period 1 and press Load. The Fitness and Skill Assessment Tracker calls a class P1, and none here has that name. If it is this class and the same student, type Period 1 as its name there and press Rename this class.', 'everything that has to be done, once');
+  eq(s.warn('points'), GENERAL + ' P1 in the Behavior and Points Tracker and P1 in the Hall Pass Log are lists of no class. If they are this class and no student in it was replaced by another with the same name, open each there, choose Period 1 and press Load. The Fitness and Skill Assessment Tracker calls a class P1, and none here has that name. If it is this class and no student in it was replaced by another with the same name, type Period 1 as its name there and press Rename this class.', 'everything that has to be done, once');
   ok(s.his('attendance') && !s.held('attendance'), 'attendance by his id is his'); await T.load('008', 'P1', 'Period 1', true); await T.load('001', 'P1', 'Period 1', true); await T.rename060('P1', 'Period 1'); await clean(T, 'Period 1', 'Tom Ek', 'all three followed');
 });
 await block('3 a class of the Name Picker renamed in 006: 123 still looks for the old name', async T => {

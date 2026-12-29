@@ -9677,7 +9677,7 @@ five tools.
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
   when the text list is saved (the token match runs before the exact names of the others are taken).
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, awaiting verification).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
@@ -9697,6 +9697,10 @@ five tools.
   answer there says nothing about the other tools. 006 could ask when a name comes back ("The same Tom Ek as before?") and give him his id again.
   Suites: `npm run test:snapshot-tools`, `npm run test:snapshot-fold`, `npm run test:snapshot-cures`.
   Reader suite: `npm run test:snapshot-readers`.
+  Open after the last check of (c): a student who left and came back is held for good in the five and in contacts, with the general warning only;
+  after a rename in 006's text list the card names the awards under the old name but the paper does not, so the sheet can be taken for complete;
+  after a class rename the clearing lines stand twice (in Attendance and in the fold: take the second out); the 'three quarters of the names'
+  rule of looksHis() (wording only) has no test that goes red without it.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
   stable id by the eight tools that call `Roster.trackRenames`, and the dependency hint says which
