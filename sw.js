@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1103';
+const CACHE_VERSION = 'v1106';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -134,6 +134,7 @@ const SHELL_URLS = [
   "Tools/command-center/cc-remote.js",
   "Tools/command-center/remote.html",
   "Tools/002-group-team-generator.html",
+  "Tools/grouping/group-names.js",
   "Tools/group-team-generator/gtg-memory.js",
   "Tools/group-team-generator/gtg-seating.js",
   "Tools/group-team-generator/gtg-teams.js",
@@ -386,6 +387,7 @@ const PRECACHE_URLS = [
   "Tools/graph-paper-generator/gpg-render.js",
   "Tools/graph-paper-generator/gpg-store.js",
   "Tools/002-group-team-generator.html",
+  "Tools/grouping/group-names.js",
   "Tools/group-team-generator/gtg-memory.js",
   "Tools/group-team-generator/gtg-seating.js",
   "Tools/group-team-generator/gtg-teams.js",

@@ -105,6 +105,9 @@
   .config-toolbar label { margin: 0; font-weight: 600; color: var(--text); }
   .config-toolbar select { width: auto; flex: 0 1 220px; }
   .config-toolbar button { width: auto; }
+  /* the question about names (missing-work-tracker/leave-ask.js), whose buttons know .secondary */
+  #leaveAsk button { background: var(--accent); color: var(--accent-ink); }
+  #leaveAsk button.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
 
   .pair-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
   .pair-row select { flex: 1; }
@@ -1095,11 +1098,15 @@
   /* A pair with somebody who is not on the list rests, and says so. It is never dropped without a word. */
   function offList(name) { return students.length > 0 && !students.some(function (s) { return s.name === name; }); }
   function activePairs(list) { return list.filter(function (p) { return !offList(p[0]) && !offList(p[1]); }); }
+  function pairsNow() {
+    var a = activePairs(keepApart).length, t = activePairs(keepTogether).length;
+    return { apart: a, together: t, resting: keepApart.length + keepTogether.length - a - t };
+  }
   function pairNoteHtml(pair) {
     var off = pair.filter(offList);
     if (!off.length) return '';
     return '<span class="gn-off">' + off.map(escapeHtml).join(' and ') + (off.length === 1 ? ' is' : ' are') + ' not on the list now, so this pair rests.</span>' +
-      off.map(function (n) { return '<button type="button" class="btn-secondary btn-small gn-same" data-gn-same="' + escapeAttr(n) + '">' + escapeHtml(n) + ' is the same student as&hellip;</button>'; }).join('');
+      off.map(function (n) { return GroupNames.sameButtonHtml(n, off.length === 1, 'btn-secondary btn-small'); }).join('');
   }
 
   function renderPairList() {
@@ -1361,7 +1368,7 @@
       recorded: { date: GtgTeams.localDate(new Date()), sig: groupsSig(groups) },
       roles: roleResult ? roleResult.byGroup : null,
       meta: {
-        longMemory: longMemory, longMemorySkipped: state && state.longMemory === true && !longMemory, busiestPairing: busiest,
+        pairs: pairsNow(), longMemory: longMemory, longMemorySkipped: state && state.longMemory === true && !longMemory, busiestPairing: busiest,
         seat: seat ? { found: seat.found, reason: seat.reason, section: seat.section, seated: seat.seated, total: seat.total, unseated: seat.unseated, near: seat.found ? nearStats(groups, seat.cost, keyOfObj) : null } : null,
         rolesFresh: roleResult ? roleResult.fresh : 0, rolesTotal: roleResult ? roleResult.total : 0,
         strategy: res.stats.strategy, keptStrategy: KEEP_STRATEGIES.indexOf(res.stats.strategy) !== -1, oddMode: oddMode, lockedCount: lockedCount, reshuffledCount: reshuffledCount,
@@ -1575,20 +1582,20 @@
         ' locked and left unchanged — only ' + result.meta.reshuffledCount + ' student' +
         (result.meta.reshuffledCount === 1 ? '' : 's') + ' reshuffled.');
     }
-    var apartNow = activePairs(keepApart), togetherNow = activePairs(keepTogether);
-    if (apartNow.length) {
+    /* as it was when these groups were made, not as the list is now */
+    var pairs = result.meta.pairs || pairsNow();
+    if (pairs.apart) {
       lines.push(result.violations.length
         ? 'Breaks ' + result.violations.length + ' keep-apart constraint' + (result.violations.length === 1 ? '' : 's') + ': ' + pairsText(result.violations) + '.'
-        : 'All ' + apartNow.length + ' keep-apart constraint' + (apartNow.length === 1 ? '' : 's') + ' honored.');
+        : 'All ' + pairs.apart + ' keep-apart constraint' + (pairs.apart === 1 ? '' : 's') + ' honored.');
     }
-    if (togetherNow.length) {
+    if (pairs.together) {
       lines.push(result.togetherViolations.length
         ? 'Could not keep ' + result.togetherViolations.length + ' pair' + (result.togetherViolations.length === 1 ? '' : 's') + ' together: ' + pairsText(result.togetherViolations) + '.'
-        : 'All ' + togetherNow.length + ' keep-together constraint' + (togetherNow.length === 1 ? '' : 's') + ' honored.');
+        : 'All ' + pairs.together + ' keep-together constraint' + (pairs.together === 1 ? '' : 's') + ' honored.');
     }
-    var resting = keepApart.length - apartNow.length + keepTogether.length - togetherNow.length;
-    if (resting) {
-      lines.push(resting + ' pair' + (resting === 1 ? ' rests, because one of its students is' : 's rest, because one of their students is') + ' not on the list now (see Keep Apart and Keep Together).');
+    if (pairs.resting) {
+      lines.push(pairs.resting + ' pair' + (pairs.resting === 1 ? ' rested, because one of its students was' : 's rested, because a student of each was') + ' not on the list (see Keep Apart and Keep Together).');
     }
     if (result.meta.togetherTooBig) {
       lines.push(result.meta.togetherTooBig === 1 ? 'The students you linked with keep-together pairs are more than a group holds, so they cannot all be kept together.'

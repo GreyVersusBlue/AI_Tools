@@ -412,11 +412,18 @@
    *   put(section) -> did it go into the store? (nothing is drawn),  show(section, { moves, loaded, elsewhere }) it is the one on screen now: draw it. loaded: a step of the page's own Undo made before it would bring another child's memory back,
    *   mine(storage key),  gone() the section is not in the store any more }
    * -> load(roster), typing() before a typed list is saved, settle() -> the typed list is settled (also when a box is left, and before groups are made),
-   *    opened(), wrote(ok) after every save, off(name), same(name), draw(), say(text) */
+   *    opened(), wrote(ok) after every save, off(name), same(name), draw(), say(text)
+ * sameButtonHtml(name, alone, cls) -> the markup of 'Same student as...' for one name; mount() listens for it anywhere on the page */
+  function sameButtonHtml(name, alone, cls) {
+    var b = el('button', (alone ? 'Same' : name + ': same') + ' student as\u2026', cls + ' gn-same');
+    b.type = 'button'; b.setAttribute('data-gn-same', name); b.setAttribute('aria-label', name + ' is the same student as\u2026');
+    return b.outerHTML;
+  }
   var CSS = '.gn-box p { margin: .4rem 0 0; font-size: .85rem; overflow-wrap: anywhere; } .gn-box p:empty { display: none; }' +
     '.gn-box button { width: auto; max-width: 100%; margin: .4rem 0 0; white-space: normal; text-align: left; }' +
     '.gn-box .gn-wait { margin: .5rem 0 0; border: 2px solid var(--accent); border-radius: 8px; padding: .5rem .65rem; background: var(--card); color: var(--ink); }' +
     '.gn-box .gn-wait p { margin: 0; } .gn-box [hidden] { display: none !important; }' +
+    '.gn-row { font-size: .85rem; margin: .3rem 0 0; overflow-wrap: anywhere; } #leaveAsk { margin: auto; } #leaveAsk label { color: var(--ink); }' +
     '.gn-off { display: block; font-size: .8rem; font-style: italic; color: var(--muted, var(--text-dim)); }' +
     '.gn-same { width: auto; margin: .2rem .4rem .1rem 0; padding: .25rem .55rem; font-size: .78rem; font-style: normal; white-space: normal; }' +
     '.gn-box button:focus-visible, .gn-same:focus-visible { outline: 3px solid var(--accent-2, currentColor); outline-offset: 2px; }';
@@ -543,7 +550,8 @@
       redraw(r.section, { moves: r.moves, loaded: !q.typed });
       r.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; what was remembered came along.'); });
       if (r.carry.length > 3) text.push((r.carry.length - 3) + ' more names are written another way; what was remembered came along.');
-      if (r.kept.length) text.push('Not on the list now, and kept: ' + some(r.kept, 5) + '.');
+      var rest = r.kept.filter(function (x) { return !r.asks.some(function (a) { return a.from === x; }); });      // the line below says the others
+      if (rest.length) text.push('Not on the list now, and kept: ' + some(rest, 5) + '.');
       say(text.join(' '));
       if (r.fresh) askSoon();
       return true;
@@ -591,5 +599,5 @@
     };
   }
 
-  root.GroupNames = { change: change, answer: answer, same: same, asks: asks, words: words, idsOf: idsOf, held: held, together: together, namesOf: namesOf, KINDS: KINDS, mount: mount };
+  root.GroupNames = { sameButtonHtml: sameButtonHtml, change: change, answer: answer, same: same, asks: asks, words: words, idsOf: idsOf, held: held, together: together, namesOf: namesOf, KINDS: KINDS, mount: mount };
 })(typeof window !== 'undefined' ? window : globalThis);

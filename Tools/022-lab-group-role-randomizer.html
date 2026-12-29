@@ -661,7 +661,7 @@
     var off = pair.filter(offList);
     if (!off.length) return '';
     return '<span class="gn-off">' + off.map(escapeHtml).join(' and ') + (off.length === 1 ? ' is' : ' are') + ' not on the list now, so this pair rests.</span>' +
-      off.map(function (n) { return '<button type="button" class="secondary small gn-same" data-gn-same="' + escapeHtml(n) + '">' + escapeHtml(n) + ' is the same student as&hellip;</button>'; }).join('');
+      off.map(function (n) { return GroupNames.sameButtonHtml(n, off.length === 1, 'secondary small'); }).join('');
   }
 
   function renderPairList() {

@@ -1003,7 +1003,7 @@
   /* Who is in a circle or has marks and is not on the list now */
   function offList(name) { var on = studentNames(); return on.length > 0 && on.indexOf(name) === -1; }
   function offNoteHtml(name) {
-    return offList(name) ? '<span class="gn-off">not on the list now</span><button type="button" class="secondary small gn-same" data-gn-same="' + escapeHtml(name) + '">' + escapeHtml(name) + ' is the same student as&hellip;</button>' : '';
+    return offList(name) ? '<span class="gn-off">not on the list now</span>' + GroupNames.sameButtonHtml(name, true, 'secondary small') : '';
   }
 
   // ── Role list editor ────────────────────────────────────────────────────

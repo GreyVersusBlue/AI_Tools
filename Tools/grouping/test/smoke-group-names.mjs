@@ -67,7 +67,7 @@ await block('the pairs of somebody who is not on the list', async (X, page, D) =
   await X.start(); await D('pair', 'Kai Oduya', 'Mia Cole'); await hub(page, { P1: P1.slice(1), P2 }); X.eq(await X.load('P1'), null, 'one leaves: no question');
   const rows = await D('pairRows'); X.ok(/^Tom Ek & Ana Li ?Tom Ek is not on the list now, so this pair rests\./.test(rows[0]) && /^Kai Oduya & Mia Cole.$/.test(rows[1]), 'said where the pairs are: ' + JSON.stringify(rows));
   X.eq((await a11yScan(page, { include: X.T.pairs })).map(v => v.id), [], 'axe on the pairs');
-  await D('group', ROLES.slice(0, 3)); if (X.id === '002') X.ok(/1 keep-apart constraint.*1 pair rests, because one of its students is not on the list now/s.test(await page.textContent('#explain-area')), 'and in the explanation: ' + await page.textContent('#explain-area'));
+  await D('group', ROLES.slice(0, 3)); if (X.id === '002') X.ok(/1 keep-apart constraint.*1 pair rested, because one of its students was not on the list/s.test(await page.textContent('#explain-area')), 'and in the explanation: ' + await page.textContent('#explain-area'));
   await page.click('[data-gn-same="Tom Ek"]'); X.ok(X.id === '022' || /has been in a group with Tom Ek already/.test(await D('said')), 'who was in one group with him is not offered: ' + await D('said')); if (await D('asked')) { X.eq((await a11yScan(page, { include: '#leaveAsk' })).map(v => v.id), [], 'axe on that question'); await page.keyboard.press('Escape'); }
   await D('type', ['Ana Li', 'Kai Oduya', 'Mia Cole', 'Tomas Ek']); await X.q(); const asked = await D('asked'); if (asked) await D('answer', 'cancel');
   X.ok(await D('same', 'Tom Ek', 'Tomas Ek'), 'Same student as...'); X.eq((await D('section')).keepApart[0], ['Tomas Ek', 'Ana Li'], 'the pair works again'); X.ok(!/rests/.test((await D('pairRows')).join()), '... and nothing is said there any more');
@@ -122,9 +122,11 @@ await block('two tabs', async (X, page, D) => {
   await X.start(); await hub(page, { P1: NIA, P2 }); const two = await page.context().newPage(); await open(two, BASE, X.id); const E = (g, ...a) => two.evaluate(([g, a]) => window.D[g](...a), [g, a]);
   await D('load', 'P1'); await settle(page, 150); X.eq((await E('lines'))[0], 'Nia Cole', 'the other tab shows the new list'); X.ok(!!await E('waits') && !await E('asked'), '... and the line, without a dialog');
   await E('reopen'); await E('tick', 0); await E('answer', 'keep'); await settle(page, 150); X.eq(await X.whose(), ['Nia Cole'], 'answered there'); await D('tick', 0); await D('answer', 'keep'); await settle(page, 80); X.eq([await X.whose(), await D('waits'), await D('asked')], [['Nia Cole'], '', null], 'the answer here comes too late: nothing is done twice');
-  /* a write that this tab has not heard of yet */
-  await page.evaluate(() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true)); const before = JSON.stringify(await D('section'));
-  await E('group', ROLES); const after = JSON.stringify(await D('section')); X.ok(before !== after, 'the other tab makes groups'); await page.evaluate(s => document.querySelector(s).click(), { '002': '#generate-btn', '022': '#shuffleBtn', '027': '#logMeetingBtn' }[X.id]); await settle(page, 60); X.eq(await X.roles('Ana Li'), 2, 'a press here, on a page that has not heard of it, writes nothing over them'); X.ok(/changed in another tab/.test(await D('said')), '... and says so: ' + await D('said'));
+  /* a write that this tab has not heard of yet: made here behind the page's back, for a tab is not told of its own */
+  const raw = () => page.evaluate(k => localStorage.getItem(k || 'gtg:data:' + localStorage.getItem('gtg:current')), X.T.key), was = await raw(); await D('group', ROLES);
+  await page.evaluate(([k, v]) => localStorage.setItem(k || 'gtg:data:' + localStorage.getItem('gtg:current'), v), [X.T.key, was]);
+  await page.evaluate(s => document.querySelector(s).click(), { '002': '#generate-btn', '022': '#shuffleBtn', '027': '#logMeetingBtn' }[X.id]); await settle(page, 60);
+  X.eq(await raw(), was, 'a press here writes nothing over it'); X.ok(/changed in another tab/.test(await D('said')), '... and says so: ' + await D('said'));
   await two.close();
 });
 
