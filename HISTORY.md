@@ -56,7 +56,7 @@ to add a to-do to this file, it belongs there instead.
 
 *AI-506 in the snapshot.* Marks that wait for an answer are never counted for the student they may be; they are held for him, with the line, also under a name from before; nobody else is in doubt. "The same" makes them his, "another" leaves a namesake.
 
-@@NUMBERS@@
+*Proof.* 3,000 random worlds against v1103's reader: the older four never looser, nothing lost, stricter in 808, each time for a stored record, a kept name or marks that wait. 83 random chains of the real buttons with a ledger apart, in which a "yes" counts for that one tool only (fitness records in 63 of them; the check's own chains had never stored one): 498 sheets with no tick, 261 with ticks, no record of another child, nothing unasked, every tick exact. *Two ordinary years of 60 invented children:* 30 and 29 saw a warning, as many as before; 27 and 16 now have a line at every one, 2 and 1 at some (in the second year 060's class held the names of another class, so no advice is given); with the lines followed 3 and 4 are left: a namesake who came, and awards or results under an old name. `test:snapshot-tools` 284 checks and 67 mutants, `test:snapshot-cures` 140 checks.
 
 ## AI-506 (selector line code, in-process): repair, the first ids of a class no longer give one child's marks to a namesake in 123 and 124 (`CACHE_VERSION` v1103, above sel/AI-503's v1102 and main's v1100; no decision numbers)
 
