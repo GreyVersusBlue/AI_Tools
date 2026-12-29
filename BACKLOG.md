@@ -9360,7 +9360,7 @@ room and what was happening in class at the time.
 
 #### Major Features
 
-- Open (AI-504): the pair history, absence marks and the keep-apart list still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
+- Open (AI-507): two students of one name on one list: a keep-apart or keep-together pair means the first of them, as before; the page does not say so. A name typed again with its rating left in the line keeps that rating: what is typed is the teacher's own text.
 - **Roles built in** (P7). **Done in this tool's own code (v277, AI-31-002).** Section 6 on the page takes a
   list of roles, one per line (twelve at most); every Make Groups and Reshuffle then gives each group its
   roles so that nobody holds a role again before the others in their group have had a turn (the cheapest
@@ -9674,7 +9674,7 @@ five tools.
 
 #### Major Features
 
-- Open (AI-504): the hint under "Other tools holding these students" says that a rename is followed by 008, 001, 033 and 013 "the next time" they open. They ask now, when the roster is loaded there
+- Open (AI-504): the hint under "Other tools holding these students" says that a rename is followed by 008, 001, 033 and 013 (and 002, 022 and 027, AI-507) "the next time" they open. They ask now, when the roster is loaded there
   (`RENAME_FOLLOWERS`, `smoke-rename-hint.mjs`). Not changed because AI-503 had 006 on its branch.
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
@@ -10875,7 +10875,7 @@ because the gym wifi does not work.
 
 #### Quick Wins
 
-- Open (AI-504): the role history, absence marks and the keep-apart list still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
+- Open (AI-507): a student who left stays on the last shuffle's cards until the next one (no role on a rotated day). Two students of one name on one list share the pairs, as in 002.
 - **Done (v514) —** **Lock a group or a role and reshuffle the rest.** A *Keep this group* box on each
   group card holds its students, roles, station and checkout row at the same number while Shuffle
   regroups everyone else; a *Keep role* box on a student holds that role in whatever group they land
@@ -11216,7 +11216,7 @@ as the student improves.
 
 #### Major Features
 
-- Open (AI-504): the role history, circles and past meetings still follow a name by its roster id without a question (`Roster.trackRenames`), also to another child typed over the row. Low stakes; the rule of 008 (`_shared/name-records.js`) would fit.
+- Open (AI-507): a new student is in no circle until the class is split again (the page says who), and a split deals everybody anew. A way to put one student into a circle by hand would settle it.
 - **Done (v541) — Discussion assessment.** In Meeting History each meeting has a *Discussion assessment* table:
   a box per student for Participated, Prepared and Advanced the conversation, tapped round blank, yes, some,
   not yet; the row shows its points over the boxes marked. A *Discussion Record* card adds the meetings up per
