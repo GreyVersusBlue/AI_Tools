@@ -63,6 +63,12 @@ await block('text list', async H => {
   await H('text', ['Ek Tom', 'Tom Ek', 'Ek, Tom']); await H('save'); const l = (await H('world')).P2.list; eq([l['Tom Ek'].pf, l['Ek, Tom'].pf, l['Ek Tom'].pf], ['one', 'two', ''], "'Tom Ek', 'Ek, Tom' and 'Ek Tom' on one list: each keeps its own");
 });
 
+await block('middle initials', async H => {
+  await H.make('P1', NAMES, THINGS); await H.files([{ name: 'P1.csv', rows: [['Name'], ['Tom B. Ek'], ['Ada M. Ruiz'], ['Mia K. Kim'], ['Ben Ott']] }], { replace: true }); await H('save');
+  const q = await H('asked'); eq(q && [q.pairs, q.ticked], [['Tom Ek → Tom B. Ek (goes by Tommy, how to say the name, no cold call)', 'Ada Ruiz → Ada M. Ruiz (goes by Addie)'], 0], 'the whole list out of a gradebook with middle initials: asked, nothing ticked'); await H('answer', [true, false]); const w = await P1(H); eq([w.list['Tom B. Ek'], w.list['Ada M. Ruiz'], w.away], [{ ...TOM, name: 'Tom B. Ek' }, thing('Ada M. Ruiz'), [ADA]], '... each line its own answer');
+  await H.make('P2', NAMES, THINGS); await H('text', ['Tom B. Ek', 'Ada M. Ruiz', 'Mia K. Kim', 'Ben Ott']); await H('save'); eq((await H('asked') || { pairs: [] }).pairs.length, 2, 'the text list too');
+});
+
 await block('files', async (H, page) => {
   await H.make('P1', NAMES, THINGS); await H.make('P2', ['Kai Day', 'Eva Lee'], { 'Kai Day': ['K'] });
   const before = await H('store');
@@ -101,13 +107,73 @@ await block('left and come back', async (H, page) => {
   for (const how of ['Escape', 'cancel']) { await H('save'); if (how === 'Escape') await page.keyboard.press('Escape'); else await H('answer', null); await settle(page, 30); eq([await H('store') === s, await H('said'), await H('names')], [true, 'Nothing is saved yet. What you typed is still here: press Save roster when you know.', ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day']], how + ': nothing is saved, the page says so, the text is there'); eq(await page.textContent('#notSaved'), 'Not saved yet.', '... beside the button too'); }
   await H('save'); await H.reload(); eq([await H('asked'), await H('store') === s, await H('names')], [null, true, ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day']], 'a reload while the question stands: nothing saved, nothing lost'); ok(/are back on the screen, and not saved yet/.test(await H('said')), '... and the page says so');
   await H('save'); eq((await H('asked')).pairs.length, 1, '... and Save asks again'); await H('answer', [false]); await H.reload(); eq([await H('said'), await page.textContent('#notSaved')], ['', ''], 'once saved, nothing comes back');
-  await H('text', ['Tom Ek', 'Ada Ruiz', 'Ben Ott']); await H('save'); await H.reload(); eq(await page.inputValue('#namesInput'), 'Tom Ek\nAda Ruiz\nBen Ott', 'the text list too'); await H('open', 'P1'); eq(await H('names'), ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day'], 'the class opened again is what is stored'); await H.reload(); eq(await H('said'), '', '... and the text is given up');
+  await H('text', ['Tom Ek', 'Ada Ruiz', 'Ben Ott']); await H('save'); await H.reload(); eq(await page.inputValue('#namesInput'), 'Tom Ek\nAda Ruiz\nBen Ott', 'the text list too'); await H('open', 'P1'); eq([await page.inputValue('#namesInput'), await H('sign')], ['Tom Ek\nAda Ruiz\nBen Ott', 'Not saved yet. [Discard]'], '... also when the class is opened again');
+  await page.click('#discardBtn'); eq([await H('names'), await H('sign'), await H('said'), await H('drafts'), await page.evaluate(() => document.activeElement.id)], [['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day'], '', 'Discarded. The list is as it was saved last.', [], 'saveBtn'], 'Discard: what is stored is on the screen, and nothing is kept'); await H.reload(); eq([await H('said'), await H('names')], ['', ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day']], '... nor comes back');
+});
+
+/* the tab is closed: what was typed is kept on this device until it is saved, undone or discarded */
+await block('closed and opened again', async (H, page) => {
+  const next = async (P, sure) => { await P.page.close({ runBeforeUnload: false }); const p = await ctx.newPage(), G = await hands(p, BASE); await G.go(); if (sure) eq(await G('sign'), 'Not saved yet. [Discard]', sure); return G; }, ctx = page.context(), BACK = /^Your changes to "P2" are back on the screen, and not saved yet/;
+  await H.make('P1', ['Zoe Lee']); await H.make('P2', NAMES, THINGS); const s = await H('store'), keep = await ctx.newPage(); await keep.goto(BASE + '/manifest.json');
+  await H.over('Tom Ek', 'Nia Cole'); await page.fill('#metaPeriod', '4'); await H('save'); await H('answer', null); eq([await H('sign'), await H('store') === s], ['Not saved yet. [Discard]', true], 'Not now: beside the button, with Discard'); await H('add', 'Zoe Day');
+  let G = await next(H, 'the tab closed, the page opened again: it says so'); eq([await G('now'), await G('names'), await G.page.inputValue('#metaPeriod'), await G('store') === s], ['P2', ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day'], '4', true], '... with that class and everything that was typed, also after the answer'); ok(BACK.test(await G('said')), '... in words: ' + await G('said'));
+  await G('open', 'P1'); eq([await G('names'), await G('sign')], [['Zoe Lee'], ''], 'another class has nothing of it'); await G('open', 'P2'); eq((await G('names'))[0], 'Nia Cole', '... and this one has it still');
+  await G('save'); G = await next(G, 'closed while the question stands'); eq(await G('store'), s, '... nothing is stored');
+  await G('del', 4); await G('name', 0, 'Tom Ek'); eq(await G('sign'), 'Not saved yet. [Discard]', 'half undone'); await G.page.fill('#metaPeriod', ''); eq([await G('sign'), await G('drafts'), await G('said')], ['', [], ''], 'the typing undone: nothing to save, nothing kept'); await G('tab', 'text'); await G('text', ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim']); await G('save'); await G('answer', null); await G('text', NAMES); eq([await G('sign'), await G('drafts')], ['', []], '... in the text list too'); await G('tab', 'list'); eq((await G('rows'))[0], { name: 'Tom Ek', pf: 'Tommy', sy: 'TOM', no: true }, '... and he has everything'); 
+  await G.over('Tom Ek', 'Nia Cole'); await G('save'); await G('answer', null); await G('rename', 'P2  b'); eq([await G('now'), (await G('names'))[0], await G('sign')], ['P2 b', 'Nia Cole', 'Not saved yet. [Discard]'], 'the class renamed meanwhile'); G = await next(G, '... it goes with the class'); eq((await G('names'))[0], 'Nia Cole', '... with the text');
+  await G('save'); await G('answer', [false]); eq([(await G('world'))['P2 b'].away, await G('drafts'), await G('sign')], [[TOM], [], ''], 'saved: nothing is kept'); G = await next(G); eq([await G('sign'), await G('said')], ['', ''], '... and nothing comes back');
+  await G('open', 'P2 b'); await G.over('Ada Ruiz', 'Eva Lee'); await G('save'); await G('answer', null); await G('open', 'P2 b'); await G('archiveClass'); await G('answer', [false]); await G('ok'); eq(await G('drafts'), [], 'the class archived: nothing is kept');
+  /* two windows */
+  await G('open', 'P1'); await G('detail', 0, 'pf', 'Zo'); await G('save'); await G('name', 0, 'Zoe Cole'); await G('save'); await G('answer', null);
+  const p2 = await ctx.newPage(), F = await hands(p2, BASE); await F.go(); eq((await F('names')), ['Zoe Cole'], 'a second window has it too'); await F('save'); await F('answer', [true]); await settle(p2, 90); eq((await F('world')).P1.list['Zoe Cole'].pf, 'Zo', '... and can save it'); await G.page.close(); await F.reload(); eq([await F('sign'), await F('drafts')], ['', []], '... then the first one closed brings nothing back');
+  /* the store is full: the browser asks before the tab goes */
+  await F('name', 0, 'Zoe Ruiz'); await p2.evaluate(() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (a === 'crh_draft_v1') throw new DOMException('full', 'QuotaExceededError'); return real.call(this, a, b); }; }); await F('save'); await F('answer', null); await p2.click('#msg').catch(() => {}); await p2.mouse.click(5, 5);
+  let asked = ''; p2.on('dialog', d => { asked = d.type(); d.accept(); }); await p2.close({ runBeforeUnload: true }); for (let i = 0; i < 40 && !p2.isClosed(); i++) await settle(keep, 25); eq(asked, 'beforeunload', 'no room to keep it: the browser asks before the page goes');
+});
+
+/* every way a class gets a name: one name in every store */
+await block('class names with odd spaces', async (H, page) => {
+  const all = async why => { const w = await page.evaluate(() => ({ np: Object.keys(JSON.parse(localStorage.getItem('np_rosters') || '{}')), cr: Object.keys((JSON.parse(localStorage.getItem('crh_students_v1') || 'null') || { rosters: {} }).rosters), gone: Object.keys(JSON.parse(localStorage.getItem('crh_archived_students') || '{}')) })); const bad = [...w.np, ...w.cr, ...w.gone].filter(n => n !== n.replace(/\s+/g, ' ').trim() || !w.np.includes(n)); eq(bad, [], why + ': one name in every store'); };
+  await H.make('P1', NAMES, THINGS); await H('arch', 1);
+  await H('rename', ' Period 3   Bio '); await all('Rename'); eq([await H('now'), await page.inputValue('#rosterName')], ['Period 3 Bio', 'Period 3 Bio'], '... and the page shows it'); await H('name', 2, 'Mia  Kim'); await H('save'); ok(/^Saved "Period 3 Bio"/.test(await H('said')), '... it can be saved: ' + await H('said'));
+  await H.reload(); let w = (await H('world'))['Period 3 Bio']; eq([w.list['Tom Ek'], w.away], [TOM, [ADA]], '... and after a reload everything is there'); await H('rename', 'Period 3  Bio'); eq(await H('now'), 'Period 3 Bio', 'the same name with another space is the same name');
+  await H('newClass', 'P  2'); await all('New roster'); eq(await H('now'), 'P 2', '... and it is open'); await H('open', 'Period 3 Bio'); await H('tick', 0); await H('move', 'P7  B'); await all('Move to a new roster'); eq((await H('world'))['P7 B'].list['Tom Ek'], TOM, '... with everything that is his'); await H.reload(); eq((await H('world'))['P7 B'].list['Tom Ek'], TOM, '... also after a reload');
+  await H('open', 'P7 B'); const long = 'A very long class name '.repeat(4).slice(0, 79) + 'x'; await H('rename', long); await H('duplicate'); w = await H('world'); eq([Object.keys(w).filter(n => /^A very/.test(n)).length, (await H('now')).endsWith(' (copy)'), w[await H('now')].list['Tom Ek'].pf, w[long].list['Tom Ek']], [2, true, 'Tommy', TOM], 'Duplicate of a class with the longest name: a class of its own'); await all('Duplicate');
+  await H('rename', long.slice(0, 78) + '  yz'); await all('cut at a space');
+  await H.files([{ name: 'P  8.csv', rows: [['Name'], ['Kai Day']] }, { name: 'P 9 .csv', rows: [['Name'], ['Eva Lee']] }]); await page.click('#importConfirmBtn'); await all('files'); ok((await H('world'))['P 8'] && (await H('world'))['P 9'], '... each under its own name');
+  await H('open', 'P 8'); await H('archiveClass'); await H('ok'); await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('crh_archive_v1')); a.rosters[0].name = 'P  8'; localStorage.setItem('crh_archive_v1', JSON.stringify(a)); }); await H.reload(); await H('restoreClass', 0); await all('a class out of the archive'); eq([await H('now'), await H('names')], ['P 8', ['Kai Day']], '... is open');
+});
+
+/* what an older version stranded under the name with two spaces: Rename there, then a reload */
+await block('stranded by an older version', async (H, page) => {
+  const rec = (id, name, preferred = '', say = '') => ({ id, name, preferred, say }), raw = 'Period 3  Bio', cls = 'Period 3 Bio';
+  const put = async (own, more = {}) => { await page.evaluate(([own, more, raw, cls]) => { localStorage.clear(); const S = (k, v) => localStorage.setItem(k, JSON.stringify(v)); S('np_rosters', { [cls]: ['Tom Ek', 'Ada Ruiz', 'Ben Ott'] });
+    S('crh_students_v1', { version: 1, rosters: { [raw]: { meta: { period: '3' }, students: [{ id: 't', name: 'Tom Ek', preferred: 'Tommy', say: 'TOM' }, { id: 'a', name: 'Ada Ruiz', preferred: 'Addie', say: '' }, { id: 'b', name: 'Ben Ott', preferred: '', say: '' }, { id: 'z', name: 'Zoe Day', preferred: 'Zo', say: '' }], orphans: [] }, ...(own ? { [cls]: own } : {}), ...(more.rosters || {}) } });
+    S('crh_archived_students', { [raw]: ['Kai Day'], ...(more.gone || {}) }); S('crh_flags_v1', { version: 1, flags: { t: { noCall: true }, ...(more.flags || {}) } }); Object.entries(more.stores || {}).forEach(([k, v]) => S(k, v)); }, [own, more, raw, cls]); await H.reload(); return (await H('world'))[cls]; };
+  const names = ['Tom Ek', 'Ada Ruiz', 'Ben Ott'], own = (x = {}) => ({ meta: { updated: 5 }, students: names.map((n, i) => rec('n' + i, n, x[n] || '')), orphans: [] }), keys = () => page.evaluate(() => [Object.keys(JSON.parse(localStorage.getItem('crh_students_v1')).rosters), Object.keys(JSON.parse(localStorage.getItem('crh_archived_students')))]);
+  let w = await put(null); eq([w.list['Tom Ek'], w.list['Ada Ruiz'], w.ids['Tom Ek'], await H('archived'), await page.inputValue('#metaPeriod')], [TOM, ADA, 't', ['Kai Day'], '3'], 'found again with the class: details, flag, id, the archived names, the period'); eq(await keys(), [[cls], [cls]], '... under one name'); ok(/Zoe Day is not on the list any more/.test(await H('said')), '... somebody who is not on the list waits for the next Save'); await H('save'); eq((await H('world'))[cls].away.map(x => x.pf).sort(), ['', 'Zo'], '... which archives her');
+  w = await put(own()); eq([w.list['Tom Ek'], w.ids['Tom Ek']], [TOM, 't'], 'the older version gave new ids at the next opening, and nothing has them: the same');
+  w = await put(own(), { stores: { mwt_v1: { sections: { x: { students: [{ id: 'n0', name: 'Tom Ek' }] } } } } }); eq([w.list['Tom Ek'], w.ids['Tom Ek'], w.ids['Ada Ruiz']], [TOM, 'n0', 'a'], '... another tool has the new id: he keeps it, with everything of his');
+  for (const [why, o, more] of [['a detail', own({ 'Ada Ruiz': 'Ad' }), {}], ['a flag', own(), { flags: { n1: { noCall: true } } }], ['an archived name', own(), { gone: { [cls]: ['Leo Li'] } }], ['two such names', own(), { rosters: { 'Period  3 Bio': { meta: {}, students: [rec('q', 'Tom Ek', 'Q')], orphans: [] } } }]]) {
+    await put(o, more); await H.reload(); const s = await H('store'); ok(s.includes('"Tommy"') && s.includes('"Addie"') && /"t":\{"noCall":true/.test(s) && (await keys())[0].includes(raw), `not certain (${why}): nothing is put together, and nothing is lost`); }
+});
+
+await block('files, and no room', async (H, page) => {
+  await H.make('P1', NAMES, THINGS); const files = [['P2', 'Kai Day'], ['P3', 'Eva Lee'], ['P4', 'Leo Li']].map(([c, n]) => ({ name: c + '.csv', rows: [['Name'], [n]] })), full = on => page.evaluate(on => { window.realSet = window.realSet || Storage.prototype.setItem; Storage.prototype.setItem = on ? function (a, b) { if (this === localStorage && /^crh_students/.test(a)) throw new DOMException('full', 'QuotaExceededError'); return window.realSet.call(this, a, b); } : window.realSet; }, on);
+  await H.files(files); await full(true); const s = await H('store'); await page.click('#importConfirmBtn'); await full(false);
+  eq([await H('store') === s, await H('importing'), await H('said')], [true, false, 'This browser’s storage is full or blocked: "P3" could not be imported, nor what came after it. Imported before that: "P2".'], 'the second of three files does not fit: the page says which class came in'); ok(await page.evaluate(() => [...document.querySelector('#rosterSwitch').options].some(o => o.value === 'P2')), '... and it can be opened');
+  await H.files(files.slice(1)); await page.keyboard.press('Escape'); eq([await H('importing'), await H('said')], [false, 'The file you closed was not imported. Imported before that: "P3".'], 'the second one closed: the same'); await H.files([files[2]]); eq(await H('said'), 'Imported 1 name — review the list, then Save roster.', '... and the next import knows nothing of it');
+});
+
+await block('own export', async (H, page) => {
+  await H.make('P1', NAMES, Object.fromEntries(NAMES.map((n, i) => [n, ['Maximiliana Alexandrina ' + i]])));
+  await H.files([{ name: 'P1.csv', rows: [['#', 'Name', 'Preferred name', 'Pronunciation', 'Period / block', 'Course', 'School year'], ...NAMES.map((n, i) => [String(i + 1), n, 'Maximiliana Alexandrina ' + i, '', '', '', ''])] }], { replace: true }); eq(await H('names'), NAMES, 'the page\'s own export read back: the names, not what they go by, and not the header');
 });
 
 await block('storage full', async (H, page) => {
   await H.make('P1', NAMES, THINGS); await H.over('Tom Ek', 'Nia Cole'); const s = await H('store');
   for (let k = 1; k <= 3; k++) {      // the first, the second or the third key does not go in
-    await page.evaluate(k => { let i = 0; window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (this === localStorage && ++i === k) throw new DOMException('full', 'QuotaExceededError'); return window.realSet.call(this, a, b); }; }, k);
+    await page.evaluate(k => { let i = 0; window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (this === localStorage && a !== 'crh_draft_v1' && ++i === k) throw new DOMException('full', 'QuotaExceededError'); return window.realSet.call(this, a, b); }; }, k);
     await H('save'); await H('answer', [false]); await page.evaluate(() => { Storage.prototype.setItem = window.realSet; });
     eq([await H('store') === s, /^Not saved: this browser’s storage is full/.test(await H('said')), (await H('names'))[0]], [true, true, 'Nia Cole'], `the ${k}. write fails: nothing is stored, the page says so, the text is there`);
   }
@@ -126,6 +192,14 @@ await block('two tabs', async (H, page) => {
   await settle(p2, 90);
   /* archived over there, and typed over here */
   await H('restore', (await H('archived')).indexOf('Tom Ek')); await settle(p2, 90); await G.over('Tom Ek', 'Leo Cole'); await H('arch', (await H('names')).indexOf('Tom Ek')); await settle(p2, 90); await G('save'); eq(await G('asked'), null, 'archived in the other tab, typed over in this one'); const w = await P1(G); eq([w.list['Leo Cole'], w.away.find(x => x.name === 'Tom Ek')], [thing('Leo Cole'), TOM], '... the new name has nothing of his'); 
+});
+
+await block('a tab that listens', async (H, page) => {
+  await H.make('P1', NAMES); const p2 = await page.context().newPage(); await p2.goto(BASE + '/manifest.json');
+  /* the names of another window come first, their records after them */
+  const cr = () => page.evaluate(() => localStorage.getItem('crh_students_v1')), s = await cr(), later = JSON.parse(s); later.rosters.P1.students.push({ id: 'zoe', name: 'Zoe Day', preferred: 'Zo', say: '' });
+  await p2.evaluate(n => localStorage.setItem('np_rosters', JSON.stringify({ P1: n })), [...NAMES, 'Zoe Day']); await settle(page, 150); eq(await H('names'), [...NAMES, 'Zoe Day'], 'names stored in another window are drawn'); eq(await cr(), s, '... and this one stores no ids for them: their records may be on the way');
+  await p2.evaluate(x => localStorage.setItem('crh_students_v1', x), JSON.stringify(later)); await settle(page, 150); eq([(await P1(H)).ids['Zoe Day'], (await H('rows'))[4].pf], ['zoe', 'Zo'], '... then they are there');
 });
 
 await block('another tool changed the list', async (H, page) => {

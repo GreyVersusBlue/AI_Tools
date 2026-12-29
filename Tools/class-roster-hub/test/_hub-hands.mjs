@@ -28,6 +28,7 @@ function inPage() {
   H.archived = () => all('#archivedStudentList li').map(li => li.firstChild.firstChild.textContent.trim());
   H.restore = i => all('#archivedStudentList button')[i].click();
   H.move = to => { const o = [...$('#moveTarget').options].map(x => x.value); if (o.includes(to)) $('#moveTarget').value = to; else { $('#moveTarget').value = ''; H.say = to; } $('#moveBtn').click(); H.say = null; };
+  H.untick = () => all('.stu-row input.pick:checked').forEach(b => b.click());
   H.merge = from => { $('#mergeSource').value = from; $('#mergeBtn').click(); };
   H.rename = n => { set($('#rosterName'), n, 'input', 'change'); $('#renameBtn').click(); };
   H.newClass = n => { H.say = n; if ($('#newRosterBtn').offsetParent) $('#newRosterBtn').click(); else set($('#rosterName'), n, 'input'); H.say = null; };
@@ -48,6 +49,10 @@ function inPage() {
   /* yes = [true | false for each line]; null = Not now */
   H.answer = yes => { if (!yes) { $('#leaveAsk [data-answer="cancel"]').click(); return; } const b = all('#leaveAsk label:not(.la-all) input'); yes.forEach((y, i) => { if (y !== b[i].checked) b[i].click(); }); $('#leaveAsk [data-answer="keep"]').click(); };
   H.said = () => $('#msg').textContent;
+  H.sign = () => $('#notSaved').textContent + (($('#discardBtn') || {}).offsetParent ? ' [Discard]' : '');
+  H.discard = () => $('#discardBtn').click();
+  H.drafts = () => ((JSON.parse(localStorage.getItem('crh_draft_v1') || 'null') || {}).drafts || []).map(d => ({ cls: d.roster, tab: d.tab, names: d.students.map(x => x.name) }));
+  H.tabId = () => sessionStorage.getItem('crh-tab');
   H.store = () => ['np_rosters', 'crh_students_v1', 'crh_archived_students', 'crh_flags_v1', 'crh_archive_v1'].map(k => localStorage.getItem(k)).join('\u0001');
   /* what is stored, by name: { P1: { list: { name: thing }, away: [thing], ids: { name: id } } }, thing = { name, pf, sy, no } */
   H.world = () => {

@@ -68,6 +68,9 @@ export function saved(store, away, tab, ask, fresh, now = store) {
     }
     next.push(put(r, b));
   });
+  /* a middle name put in or left out: the first and the last word are those of one who leaves and one who comes, and of nobody else of the two */
+  const ends = x => { const p = words(x.name).split(' '); return p[0] + ' ' + p.at(-1); }, came = list.filter((r, i) => !whose[i]);
+  if (!ask) for (const x of left) { const c = came.filter(r => ends(r) === ends(x)); if (has(x) && c.length === 1 && left.filter(y => ends(y) === ends(x)).length === 1 && !must.some(m => m[1] === norm(c[0].name))) must.push([norm(x.name), norm(c[0].name), 'middle']); }
   const gone = base.filter(x => !taken.has(x) && has(x));
   return { store: next, away: away.filter(x => !back.has(x.u) && !gone.some(g => g.u === x.u)).concat(gone.map(clone)), must };
 }

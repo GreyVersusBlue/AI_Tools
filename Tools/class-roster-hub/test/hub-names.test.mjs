@@ -61,6 +61,12 @@ function cases(N) {
   eq(run(N, L, by('Eva Ek', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day'), false).asked, ['renamed: Tom Ek > Eva Ek'], 'a last name in common');
   eq(run(N, L, by('Zoe Day', 'Ada Ruiz', 'Ben Ott', 'Eva Lee', 'Leo Cole'), false).asked, [], 'most of the list is new: another class, no guesses');
   eq(run(N, L.concat(R('d', 'Kai Li', 'K'), R('e', 'Leo Day')), by('Zoe Lee', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Eva Cole', 'Leo Day', 'Sam Cole'), false).asked, ['renamed: Tom Ek > Zoe Lee', 'renamed: Kai Li > Eva Cole'], 'the same place on the list, when as many left there as came');
+  const all = L.concat(R('d', 'Kai Li', 'K'));
+  eq(run(N, all, by('Tom B. Ek', 'Ada M. Ruiz', 'Mia K. Kim', 'Kai Li', 'Ben X. Ott'), false).asked, ['renamed: Tom Ek > Tom B. Ek', 'renamed: Ada Ruiz > Ada M. Ruiz', 'renamed: Mia Kim > Mia K. Kim'], 'a whole list with middle initials: asked about, whatever part of it is new');
+  eq(run(N, [R('t', 'Tom B. Ek', 'Tommy'), A, C], by('Ek, Tom', 'Zoe Day', 'Eva Lee'), false).asked, ['renamed: Tom B. Ek > Ek, Tom'], '... and left out, in the other spelling');
+  eq(run(N, L, by('Tom A. Ek', 'Tom B. Ek', 'Zoe Day'), false).asked, [], '... but not when two came with these words');
+  eq(run(N, [R('1', 'Tom A. Ek', 'x'), R('2', 'Tom B. Ek', 'y'), B], by('Tom Ek', 'Zoe Day', 'Eva Lee'), false).asked, [], '... or two left');
+  eq(run(N, L, by('Tom Lee', 'Zoe Day', 'Eva Cole', 'Leo Cole'), false).asked, [], '... and the first word alone is no reason in a list of new names');
   const six = L.concat(R('k', 'Kai Li', 'K'), R('e', 'Leo Day'));
   eq(run(N, six, by('Zoe Li', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Eva Ek', 'Leo Day'), false).asked, ['renamed: Kai Li > Zoe Li', 'renamed: Tom Ek > Eva Ek'], 'a last name in common goes before the place');
   eq(run(N, six, by('Zoe Lee', 'Eva Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Leo Day'), false).asked, [], 'two came where one left: no guess');
@@ -105,6 +111,8 @@ const MUTANTS = [
   ["[[q.archived || [], 'again'], [taken, 'removed']]", "[[q.archived || [], 'again']]", 'a removed name that is back'],
   ["if (r) pair(i, r, 'renamed'); });", '});', 'typed over in its row'],
   ['hint(tokens);', '', 'another order of the words'],
+  ["hint(function (n) { var p = key(n).split(' '); return p[0] + ' ' + p.pop(); });", '', 'a middle name put in'],
+  ["return p[0] + ' ' + p.pop(); });", "return p[0]; });", 'the first and the last word, both'],
   ["split(' ')[0]; });", "split(' ')[9]; });", 'a first name in common'],
   ["split(' ').pop(); });", "split(' ')[9]; });", 'a last name in common'],
   ['        gaps();\n', '', 'the same place on the list'],
