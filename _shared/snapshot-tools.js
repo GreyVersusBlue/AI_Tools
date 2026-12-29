@@ -11,7 +11,7 @@
                                   with nothing ticked, gives none), and of that only the numbers marked 'paper' by the reader, at most three
                                   awards (date, title) and five test results. Nothing else is said of them: no tick, no word of the five on paper
      render(doc, box, fold, V)    the <details> for the screen, textContent only
-     V = SnapshotView's helpers { formatDate, el, table, tick, warning }. */
+     V = SnapshotView's helpers { formatDate, el, table, tick, warning, warnBox }. */
 (function (root) {
   'use strict';
 
@@ -101,7 +101,7 @@
       sec.appendChild(h);
       b.notes.forEach(function (t) { sec.appendChild(el(doc, 'p', 'snap-note', t)); });
       b.groups.forEach(function (g) {
-        if (g.warn) { var w = el(doc, 'p', 'snap-warn', g.warn); w.setAttribute('data-snap', 'held-warning'); sec.appendChild(w); }
+        if (g.warn) sec.appendChild(V.warnBox(doc, g.warn));
         var q = el(doc, 'div', 'snap-ask'), by = h.id;
         if (g.head) { var p = el(doc, 'p', 'snap-ask-h', g.head); p.id = by = 'snapMoreAsk-' + n++; q.appendChild(p); }
         var dl = el(doc, 'dl', 'snap-sum');

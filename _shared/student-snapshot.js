@@ -68,11 +68,9 @@
                       it, that of 060 the name of its class. A list with nothing under the name casts no doubt by the name: else every child of a
                       class typed by hand is held. An id beside it that is not his does, for the five of part c.)
                       In the very list where the earlier one was kept apart the name is the new child's.
-         HIS IDS    = his id, and an earlier id that 008, 001 or 033 has beside his name with his own, when the TEACHER said there that it is the
-                      same student ('same:<id>', _shared/name-records.js) and no other tool that holds a record says otherwise.
          LINKED     = the names and ids that what is stored ties to him, followed to the end: his id, his two names (in either
                       word order), every name that 006, a 123 / 124 list, 068's map or a list of 008, 001 or 033 has under a linked id, every id
-                      that has a linked name there. Two namesakes are linked: nobody can say whose is whose.
+                      that has a linked name there, and a row of 123 or 124 that waits for the answer whether it is he (`ask`, AI-506). Two namesakes are linked: nobody can say whose is whose.
 
          what is stored                                                        | what becomes of it
          ----------------------------------------------------------------------+------------------------------------
@@ -84,12 +82,12 @@
                                                                                |   either way printed only when ticked
          008, 001, 033: a record under HIS NAME, in a list of his class; 060:  | COUNTED when the name is ALONE and (008, 001,
                    the same; 042: an award under HIS NAME                      |   033) his id has no other name anywhere, not even
-                                                                               |   in 123 / 124's 'k1-<id>' or 068's 'was:<id>',
-                                                                               |   or the teacher said there 'the same student' and
-                                                                               |   no tool HOLDS a record under the other name;
+                                                                               |   in 123 / 124's 'k1-<id>' or 068's 'was:<id>';
                                                                                |   else HELD. Either way printed only when ticked
          his id with another name beside it (renamed, or the row typed over)   | HELD, until 123, 124 or 068 has the
                                                                                |   new name
+         123, 124: marks that wait for the teacher's answer (`kept` with `ask`)| HELD for the student they may be, and it is said
+                                                                               |   where to answer; nobody else is in doubt by them
          anything else under a LINKED id or name: a namesake, a copy or merged | HELD
                    class, a class made again, an old name, a list of no class  |
          any of these with every date outside the range                        | neither (an undated one is in range)
@@ -107,7 +105,10 @@
        records: Roster.trackRenames writes it for whatever name is in the box, with the id of the list's own class or else of the FIRST class that
        has the name; it stays there when another class is loaded; and until AI-504 (v1099) the three tools carried the records to whatever
        new name 006 gave the id, without a question (they ask now, but what was moved before is stored so). So an id makes nothing COUNTED: it says 'Matched by
-       name' or not, and it casts doubt. Only an ANSWER takes that away, and since AI-503 it is written beside the id ('same:<id>').
+       name' or not, and it casts doubt.
+       AN ANSWER IN ONE TOOL PROVES NOTHING ABOUT ANOTHER TOOL'S RECORDS (AI-503 fix pass 2). 'The same student' in 008 is said of what stands in 008, often the new
+       child's own point; the award and the test result of the earlier one are not in the question. So no answer is read here, and none is written down for this
+       module. The price: a child who left and came back has two ids beside his name in 008, 001 and 033, and is held in the five, contacts and typed names.
        A LIST OF NO CLASS IS NOT TAKEN FOR THE CLASS WHOSE NAMES IT HAS (tried and dropped, AI-503): a list typed by hand in 008, Tom Ek leaves, a new
        Tom Ek comes, nobody opens 008: every name of the list is on the class, and the points are the other child's. Nothing of the five prints unasked, and paper has only the short form (_shared/snapshot-tools.js).
        LIMITS, where the tools themselves no longer tell two children apart and nobody is asked here (any store that still has the old name
@@ -115,8 +116,11 @@
          - 123, 124 and 068 ask before a record goes to a new name or a new id (AI-499), and 123 and 124 have a way back (AI-501). What the
            teacher answered there ('the same student: move the marks') is taken as it stands;
          - between two updates of 123 or 124, a child typed over a row and then given the very name of the row's first child: same id, same name;
-         - 123: a class made in the Name Picker (no ids), a child leaves, a new one of the name comes, and only then 'Update from roster' gives the
-           list its first ids: the marks are the new child's, without a question;
+         - 008, 001 and 033: a child typed over a row of 006, and 'the same student' pressed there by mistake: the records stand under the new name with the
+           row's own id. HELD only while another tool, or a line kept apart, still has the old name;
+         - 008, 001 and 033: a list typed by hand takes up a class (Load) without a question about a name that nobody else has; if its first owner had left, the
+           records are the new child's from then on. The sentence that names Load says 'if ... the same student';
+         - a new name in 006's text list gives a new id: what stands under the old name is mentioned only while a list of the class still has that name (leftNote);
          - the only trace of the other child is a name with nothing under it, in a list without ids;
          - a class of 124 loaded from one class of 006 and then typed over with the names of another keeps the first class's ids for the names
            both have;
@@ -130,15 +134,16 @@
          matchedBy  'id' | 'name' | null. 'name': something counted hangs on the name alone. null: nothing counted.
          groups     (all but flags) what the teacher may tick: [{ key, counted, head, n, columns, rows, total }], at most 4. head: how many, under
                     which name and class, as stored. counted: true for the contacts the rule counts. Screen only.
-                    A held one may have why ('The Contact Log still has Tomas Ek. Load the roster there.': the tool that has another name for his id)
-                    and sure: true when it stands under his name of now and that is the only reason: the sentence then takes the place of the
-                    general warning. What stands under the other name keeps the warning too: a row typed over looks the same as a new name.
+                    A held one may have why: what clears the warning, a line ('\n') for each reason, and only when EVERY reason can be cleared ('The Contact Log still
+                    has Tomas Ek. Load the roster there.', a list of no class, a class with another name in 060, 123 or 124, marks that wait for an answer). A namesake, a
+                    name kept apart and two ids beside a name cannot be: no why, the general warning alone. sure: true when 068's question is the only reason
+                    (the four): the sentence then takes the place of the general warning.
          moreGroups how many more there are, that are not offered
          heldCount  (123, 124, 068) how many lists or entries are HELD and not ticked (contacts with include: all that is not ticked). Absent
                     (an error result): treat it as held.
          included   how many groups were ticked        asked  (068) true when include was given: only such a result may be printed
          ambiguous  heldCount > 0
-         leftNote   (123, 124; 008, 001, 033, 060) the sentence on a name left in the list of the class (the table). Screen only.
+         leftNote   (123, 124; 008, 001, 033, 060, 042) the sentence on a name left in the list of the class (the table); for 042 the awards under such a name. Screen only.
          range      text saying what dates were used ('All dates', 'From 2026-11-27 to 2026-12-25'), or '' for flags
          note       plain sentences that name nobody: NOTHING ('Nothing was found under this name for these dates.'; '' when something is held), the
                     200 days, no assignment entered, a range not understood.
@@ -160,7 +165,8 @@
                     when no counted entry carries a follow-up date; not limited by the range).
          flags      by id only.
          points, passes, reading, awards, fitness (part c)
-                    summary pairs have a third item, 'paper' or 'screen': only the first may print. groups[]: also short (for the closed fold)
+                    summary pairs have a third item, 'paper' or 'screen': only the first may print; a fourth is the label it has on paper. boardLeft
+                    (008): true when points without a date are left out of the printed total, which the sheet then says. groups[]: also short (for the closed fold)
                     and summary; ONE group for all that is counted (key '["his"]', head ''), then one for each held list and name.
                     heldCount: the groups that are not counted (with include: not ticked). keptFrom: the oldest day still there, when the tool
                     has dropped older ones (008: 90 filed days, 001: 200, and 300 passes of a day never filed, 042: 600 awards) and the range
@@ -635,10 +641,10 @@
       if (known[x.cls] || x.id || x.at !== 'list' || !cls) return '';
       if (s) arr(s.students).forEach(function (y) { if (isObj(y) && !y.kept && tok(y.name)) names[tok(y.name)] = true; });
       if (!looksHis(l ? l.toks : names)) return '';
-      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'No class here is called ' + cut(l.name, 40) + ', as one in ' + TOOLS.fitness + ' is. If it is ' + cls + ' and this is the same student, type ' + cls + ' as its name there and press Rename this class.';
-      if (x.source === 'attendance') return x.cls ? 'Attendance and Lunch Count still looks for the class ' + cut(x.cls, 40) + '. If it is this one, rename it back to ' + cut(x.cls, 40) + ' here, press Update from roster there, then rename it to ' + cls + ' again.' : '';
+      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'The Fitness and Skill Assessment Tracker calls a class ' + cut(l.name, 40) + ', and none here has that name. If it is this class and the same student, type ' + cls + ' as its name there and press Rename this class.';
+      if (x.source === 'attendance') return x.cls ? 'Attendance and Lunch Count still looks for the class ' + cut(x.cls, 40) + '. If it is this class, rename it back to ' + cut(x.cls, 40) + ' here, press Update from roster there, then rename it here again.' : '';
       if (l) { name = cut(l.name, 40) + ' in ' + TOOLS[l.source]; if (load.indexOf(name) < 0) load.push(name); return ' '; }
-      return 'The list ' + cut(x.sec, 40) + ' in ' + TOOLS[x.source] + ' is not tied to a class. If it is ' + cls + ', open it there, choose ' + cls + ' and press Use this roster.';
+      return 'The list ' + cut(x.sec, 40) + ' in ' + TOOLS[x.source] + ' is not tied to a class. If it is this class, open it there, choose ' + cls + ' and press Use this roster.';
     }
     why.rows.forEach(function (x) {
       if (x.source === 'contacts' && x.id.slice(0, 4) === 'now:' && ownId(x.id) === w.id) return;      // the old name beside it says it: oldNames
@@ -650,9 +656,9 @@
       else if (!r.apart && TOOLS[x.source] && (x.source === 'contacts' || x.cls === w.rosterName)) still.push(x);
       else stuck = true;
     });
-    if (load.length) out.unshift((load.length > 1 ? 'The lists ' : 'The list ') + listOf(load) + (load.length > 1 ? ' are' : ' is') + ' not tied to a class. If ' + (load.length > 1 ? 'they are ' : 'it is ') + w.rosterName + ' and this is the same student, open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
+    if (load.length) out.unshift(listOf(load).replace(/^./, function (c) { return c.toUpperCase(); }) + (load.length > 1 ? ' are lists' : ' is a list') + ' of no class. If ' + (load.length > 1 ? 'they are' : 'it is') + ' this class and the same student, open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
     if (still.length) out.unshift(stillHas(still));
-    return stuck ? '' : out.join(' ');
+    return stuck ? '' : out.join('\n');      // a line for each
   }
   /* The rows that may be somebody else of this name; null when it stands twice on his own class, which nothing here can clear */
   function whoElse(all, w, name, o) { return twiceOnClass(all, w, name) ? null : all.rows.filter(another(w, name, o)); }
@@ -719,7 +725,7 @@
     var t = isObj(ctx.include) ? ctx.include[source] : null;
     return isObj(t) && own(t, key) && t[key] === true;
   }
-  /* why: the tool that still has the old name. sure: the group stands under his name of now, and that is the only reason why it is held */
+  /* why: what clears the warning. sure: 068's question is the only reason why it is held */
   function withWhy(to, from) { if (from.why) { to.why = from.why; to.sure = from.sure === true; } return to; }
   /* Puts the groups on the result: at most MAX_GROUPS are offered, and only those can be ticked. */
   function offer(res, ctx, groups, cap) {
@@ -1037,7 +1043,7 @@
         if (isObj(p.section[bag])) Object.keys(p.raw).forEach(function (n) { if (own(p.section[bag], n) && num(p.section[bag][n])) { out.sum[3 + i] += num(p.section[bag][n]); out.live = true; } });
       });
     }, total: function (o) {
-      var board = o.sum[3] !== 0, s = o.n ? [pair('Points', o.sum[0], board ? 'Points with a date in this range' : true), pair('Positive', o.sum[1]), pair('Negative', o.sum[2])] : [];
+      var board = o.sum[3] !== 0, s = o.n ? [pair('Points', o.sum[0], board ? 'Points with a date' + (o.open ? '' : ' in this range') : true), pair('Positive', o.sum[1]), pair('Negative', o.sum[2])] : [];
       if (o.live) s.push(pair('Points without a date', o.sum[3], board && !o.n && !o.undated ? 'Points on the board now' : false));      // not filed under a day: beside a total the sheet says in words what that covers (boardLeft); alone it is the number there is
       if (o.undated) s.push(pair('Days with no date, not counted', o.undated, true));
       return s;
@@ -1186,7 +1192,7 @@
       rg.open = rg.from === null && rg.to === null;
       var all = people(ctx), res = blankResult(source, rs), sheet = isObj(ctx.include);
       function read(list) {
-        var out = { n: 0, rows: [], sum: [0, 0, 0, 0, 0, 0], undated: 0, live: false };
+        var out = { n: 0, rows: [], sum: [0, 0, 0, 0, 0, 0], undated: 0, live: false, open: rg.open };
         if (list.length === 1 && list[0].out) return list[0].out;      // read once already
         list.forEach(function (p) { T.read(p, rg, out); });
         out.total = T.total(out);

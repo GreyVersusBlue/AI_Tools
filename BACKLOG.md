@@ -9677,7 +9677,7 @@ five tools.
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
   when the text list is saved (the token match runs before the exact names of the others are taken).
-- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, awaiting verification).** The readers
+- **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, awaiting verification).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
@@ -9692,8 +9692,10 @@ five tools.
   006: what they hold is asked about ("These may be about another student"), and a name with a record there counts as a possible namesake for the other tools too.
   In a year of 60 invented children 25 of the 29 warnings came from two such lists, and were gone after the roster was loaded into the one and the class of 060 got its
   new name. Taking such a list for the class whose names it has was tried and dropped (HISTORY, AI-503 fix pass 1): it can count another child's record.
-  Not built: a line on the card that says which list it is and what to do there.
-  Suites: `npm run test:snapshot-tools`, `npm run test:snapshot-fold`.
+  Since fix pass 2 the card says which list it is and what to do there.
+  **Open, a child who left and came back** is held in points, passes, reading, awards, fitness, contacts and typed names for good: 008, 001 and 033 keep both ids beside the name, and an
+  answer there says nothing about the other tools. 006 could ask when a name comes back ("The same Tom Ek as before?") and give him his id again.
+  Suites: `npm run test:snapshot-tools`, `npm run test:snapshot-fold`, `npm run test:snapshot-cures`.
   Reader suite: `npm run test:snapshot-readers`.
 - **Done —** **Bulk operations**: merge two rosters, split one, apply a rename across all
   tools. *(Move-ticked-students, merge and split are shipped; a rename is followed through the
@@ -15882,9 +15884,8 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 *`Tools/123-attendance-lunch-count.html`, support in `Tools/attendance-lunch-count/`.*
 
 - Wishlist WG02 (not built, lives in 107 and 123): "While you were out" make-up slips for each student marked absent.
-- **Fault (found by AI-503, on v1100): the first ids of a class can give marks to another child without a question.** Make class P1 in the Name Picker (no ids) with Tom Ek;
-  123: Add P1, mark Tom absent; Class Roster Hub: open P1, Save, take Tom Ek off the text list, Save, type Tom Ek again (a new child), Save; 123: Update from roster. It says "The
-  class already matches the roster", and the mark is under the new Tom Ek's id (`firstIds` in `LeaveAsk.plan`). 006's snapshot then counts it by the id.
+- Open (AI-503): a class renamed in Class Roster Hub is not followed by 123, and "Update from roster" only says that there is no saved roster of the old name. The way out today: give the
+  class its old name again there, press Update from roster here, rename it again (006's snapshot card says so). 123 could offer "This class is now ..." and let the teacher choose the roster, as 124 does.
 
 
 ### 124 — Missing-Work Tracker

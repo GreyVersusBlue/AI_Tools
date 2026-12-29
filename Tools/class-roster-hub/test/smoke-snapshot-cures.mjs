@@ -99,9 +99,9 @@ for (const [m, f] of [['008', T => T.load('008', 'P1', 'P1')], ['123', T => T.ad
 
 /* ---- 3. what clears it ---- */
 const clean = async (T, cls, name, label, want = []) => { const s = await T.see(cls, name); eq(s.any, want, label + ': the warning is gone'); return s; };
-for (const [t, name] of [['008', 'the Behavior and Points Tracker'], ['001', 'the Hall Pass Log'], ['033', 'the Silent Reading Log']]) await block(`3 a list typed in ${t}`, async T => {
+for (const [t, name] of [['008', 'Mine in the Behavior and Points Tracker'], ['001', 'Mine in the Hall Pass Log'], ['033', 'Mine in the Silent Reading Log']]) await block(`3 a list typed in ${t}`, async T => {
   await T.newClass('P1', C); await T.type(t, 'Mine', C); await T.record(t, 'Mine', 'Tom Ek'); await T.award('Tom Ek', 'Star');
-  const s = await T.see('P1', 'Tom Ek'), line = `${GENERAL} The list Mine in ${name} is not tied to a class. If it is P1 and this is the same student, open it there, choose P1 and press Load.`;
+  const s = await T.see('P1', 'Tom Ek'), line = `${GENERAL} ${name[0].toUpperCase() + name.slice(1)} is a list of no class. If it is this class and the same student, open it there, choose P1 and press Load.`;
   eq([s.warn(SRC[t]), s.warn('awards')], [line, ABOVE], 'the card says which list and what to press'); await T.load(t, 'Mine', 'P1', true); await clean(T, 'P1', 'Tom Ek', 'loaded');
 });
 await block('3 a typed list of another kind gets no advice', async T => {
@@ -110,24 +110,24 @@ await block('3 a typed list of another kind gets no advice', async T => {
 });
 await block('3 060, a class with a name of its own', async T => {
   await T.newClass('P1', C); await T.fitness('', 'P1', 'Tom Ek'); await T.award('Tom Ek', 'Star');
-  const line = GENERAL + ' No class here is called My class, as one in the Fitness and Skill Assessment Tracker is. If it is P1 and this is the same student, type P1 as its name there and press Rename this class.', s = await T.see('P1', 'Tom Ek');
+  const line = GENERAL + ' The Fitness and Skill Assessment Tracker calls a class My class, and none here has that name. If it is this class and the same student, type P1 as its name there and press Rename this class.', s = await T.see('P1', 'Tom Ek');
   eq([s.warn('awards'), s.warn('fitness')], [line, ABOVE], 'the card says so'); await T.rename060('My class', 'P1'); await clean(T, 'P1', 'Tom Ek', 'renamed there');
 });
 await block('3 a class renamed in 006', async T => {
   await T.newClass('P1', C); await T.load('008', 'P1', 'P1'); await T.record('008', 'P1', 'Tom Ek'); await T.load('001', 'P1', 'P1'); await T.record('001', 'P1', 'Tom Ek'); await T.fitness('P1', 'P1', 'Tom Ek'); await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 2); await T.renameClass('P1', 'Period 1');
   const s = await T.see('Period 1', 'Tom Ek');
-  eq(s.warn('points'), GENERAL + ' The lists P1 in the Behavior and Points Tracker and P1 in the Hall Pass Log are not tied to a class. If they are Period 1 and this is the same student, open each there, choose Period 1 and press Load. No class here is called P1, as one in the Fitness and Skill Assessment Tracker is. If it is Period 1 and this is the same student, type Period 1 as its name there and press Rename this class.', 'everything that has to be done, once');
+  eq(s.warn('points'), GENERAL + ' P1 in the Behavior and Points Tracker and P1 in the Hall Pass Log are lists of no class. If they are this class and the same student, open each there, choose Period 1 and press Load. The Fitness and Skill Assessment Tracker calls a class P1, and none here has that name. If it is this class and the same student, type Period 1 as its name there and press Rename this class.', 'everything that has to be done, once');
   ok(s.his('attendance') && !s.held('attendance'), 'attendance by his id is his'); await T.load('008', 'P1', 'Period 1', true); await T.load('001', 'P1', 'Period 1', true); await T.rename060('P1', 'Period 1'); await clean(T, 'Period 1', 'Tom Ek', 'all three followed');
 });
 await block('3 a class of the Name Picker renamed in 006: 123 still looks for the old name', async T => {
   await T.picker('P3', C); await T.add123('P3'); await T.mark123('P3', 'Tom Ek', 2); await T.giveIds('P3'); await T.award('Tom Ek', 'Star'); await T.renameClass('P3', 'Period 3');
-  const line = GENERAL + ' Attendance and Lunch Count still looks for the class P3. If it is this one, rename it back to P3 here, press Update from roster there, then rename it to Period 3 again.', s = await T.see('Period 3', 'Tom Ek');
+  const line = GENERAL + ' Attendance and Lunch Count still looks for the class P3. If it is this class, rename it back to P3 here, press Update from roster there, then rename it here again.', s = await T.see('Period 3', 'Tom Ek');
   eq([s.warn('attendance'), s.warn('awards')], [line, line], 'the card says the way out'); ok(/There is no saved roster called P3/.test(await T.sync123('P3')), '123 alone cannot');
   await T.renameClass('Period 3', 'P3'); T.answer = 'same'; await T.sync123('P3'); await T.renameClass('P3', 'Period 3'); const e = await clean(T, 'Period 3', 'Tom Ek', 'followed'); ok(e.his('attendance'), 'and the mark is his');
 });
 await block('3 a list typed in 124', async T => {
   await T.newClass('P1', C); await T.add124('Mine'); await T.type124('Mine', C); await T.mark124('Mine', 'Tom Ek', 'Essay');
-  eq((await T.see('P1', 'Tom Ek')).warn('missing'), GENERAL + ' The list Mine in the Missing-Work Tracker is not tied to a class. If it is P1, open it there, choose P1 and press Use this roster.', 'the card says so'); T.answer = 'same'; await T.use124('Mine', 'P1'); const s = await clean(T, 'P1', 'Tom Ek', 'followed'); ok(s.his('missing'), 'and the entry is his');
+  eq((await T.see('P1', 'Tom Ek')).warn('missing'), GENERAL + ' The list Mine in the Missing-Work Tracker is not tied to a class. If it is this class, open it there, choose P1 and press Use this roster.', 'the card says so'); T.answer = 'same'; await T.use124('Mine', 'P1'); const s = await clean(T, 'P1', 'Tom Ek', 'followed'); ok(s.his('missing'), 'and the entry is his');
 });
 await block('3 a new name, one tool after the other', async T => {
   await T.newClass('P1', C); await T.add123('P1'); await T.add124('P1'); await T.use124('P1', 'P1'); await T.load068('P1'); await T.log068('Tom Ek', 'called'); for (const t of ['008', '013']) await T.load(t, 'P1', 'P1'); await T.record('008', 'P1', 'Tom Ek'); await T.rowRename('P1', 'Tom Ek', 'Thomas Ek'); await T.load('008', 'P1', 'P1', true);

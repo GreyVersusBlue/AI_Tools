@@ -163,7 +163,14 @@
     if (why && above && !said['=' + why]) { if (above['=' + why]) { said['=' + why] = true; why = WHAT_ABOVE; } else above['=' + why] = true; }
     var out = [g.sure ? '' : HELD_WARNING, why].filter(function (t) { return t && !said['=' + t]; });
     out.forEach(function (t) { said['=' + t] = true; });
-    return out.join(' ');
+    return out.join('\n');
+  }
+  /* The warning in bold; under it a plain line for each thing that clears it */
+  function warnBox(doc, text) {
+    var p = el(doc, 'p', 'snap-warn');
+    p.setAttribute('data-snap', 'held-warning');
+    str(text).split('\n').forEach(function (t, i) { if (i) p.appendChild(doc.createTextNode(' ')); p.appendChild(el(doc, 'span', i ? 'snap-do' : '', t)); });
+    return p;
   }
   /* The questions of one source: its groups as they are stored, a tick under each. null when there is nothing to ask. */
   function askOf(res, o) {
@@ -292,7 +299,7 @@
   function renderAsk(doc, box, s) {
     if (s.ask.lead) box.appendChild(el(doc, 'p', 'snap-note', s.ask.lead));
     s.ask.groups.forEach(function (g, n) {
-      if (g.warn) { var w = el(doc, 'p', 'snap-warn', g.warn); w.setAttribute('data-snap', 'held-warning'); box.appendChild(w); }
+      if (g.warn) box.appendChild(warnBox(doc, g.warn));
       var q = el(doc, 'div', 'snap-ask'), h = el(doc, 'p', 'snap-ask-h', g.head);
       h.id = 'snapAsk-' + s.source + '-' + n;
       q.appendChild(h);
@@ -337,6 +344,6 @@
     if (m.foot) container.appendChild(el(doc, 'p', 'snap-foot', m.foot));
   }
 
-  var HELP = { formatDate: formatDate, el: el, table: table, tick: tick, warning: warning };
+  var HELP = { formatDate: formatDate, el: el, table: table, tick: tick, warning: warning, warnBox: warnBox };
   root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, CONTACTS_OFF: CONTACTS_OFF, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, WHAT_ABOVE: WHAT_ABOVE, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
