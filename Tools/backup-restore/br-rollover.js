@@ -906,7 +906,6 @@
     { key: 'np_skipped', tool: '007', kind: 'delete' },
     { key: 'crh_archived_students', tool: '006', kind: 'delete' },
     { key: 'crh_flags_v1', tool: '006', kind: 'delete' },
-    { key: 'crh_draft_v1', tool: '006', kind: 'delete', what: 'the names typed in Class Roster Hub and not saved yet' },
     { key: 'alc_v1', tool: '123', kind: 'delete', what: 'attendance and lunch marks' },
     { key: 'escape-room-builder:monitor-record', tool: '019', kind: 'delete', what: 'the teacher monitor’s record of each team’s play' },
     { key: 'subPlanBuilder.subSaid.v1', tool: '044', kind: 'delete', what: 'the notes about what each sub said' },

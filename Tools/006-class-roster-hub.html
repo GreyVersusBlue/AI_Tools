@@ -701,7 +701,6 @@
   var RECORDS_KEY = 'crh_students_v1';           // richer per-student records, kept beside np_rosters (see note below)
   var ROSTER_ARCHIVE_KEY = 'crh_archive_v1';     // archived rosters + past school years
   var FLAGS_KEY = 'crh_flags_v1';                // StudentFlags.KEY: absent today / do not cold call, by student id
-  var DRAFT_KEY = 'crh_draft_v1';                // what was typed and is not saved yet (keepDraft below)
   /* The ceilings come from _shared/roster.js, which is what actually enforces
      them now. Kept as locals because two of them appear in messages a teacher
      reads ("list capped at 400 students") — a hardcoded number here would go on
@@ -810,7 +809,8 @@
   var normKey = Roster.normKey;
   var tokenKey = Roster.tokenKey;
   /* A CLASS HAS ONE NAME IN EVERY STORE: the one _shared/roster.js reads back. Every way a class gets a name goes through here. With two
-     spaces in it np_rosters had 'Period 3 Bio' and the records 'Period 3  Bio': after a reload every detail and flag was off the page. */
+     spaces in it np_rosters had 'Period 3 Bio' and the records 'Period 3  Bio': after a reload every detail and flag was off the page.
+     What an older version left under such a name stays in the store as it is: this page neither shows it nor takes it away. */
   function className(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 80).trim(); }
   /* The first name nobody has: tail(1), tail(2) ... behind `base`, which gives way when the two are too long. */
   function freeName(base, tail) {
@@ -898,44 +898,6 @@
     return flags;
   }
 
-  /* WHAT AN OLDER VERSION LEFT BEHIND under a class name with two spaces in it (see className) is put back with its class when that is
-     certain: one such name for the class, and nothing of its own there yet (a detail, a flag, somebody archived). Else it all stays where
-     it is. The older version gave the names new ids at the next opening: such an id stays when another tool has stored it, and else the
-     student gets the earlier one back, by which other tools may have records. Whoever is not on the list now waits for the next Save,
-     as after a change in the Name Picker. */
-  function findStranded() {
-    var all = loadAll(), db = loadRecords(), arch = loadArchive(), flags = loadFlags(), found = {}, texts = null, n = 0;
-    Object.keys(Object.assign({}, db.rosters, arch)).forEach(function (k) {
-      var c = className(k);
-      if (c !== k && k.length <= 80 && Array.isArray(all[c])) (found[c] = found[c] || []).push(k);
-    });
-    function elsewhere(id) {
-      if (!texts) {
-        texts = [];
-        for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (OWN_KEYS.indexOf(key) === -1) texts.push(localStorage.getItem(key) || ''); }
-      }
-      return texts.some(function (t) { return t.indexOf('"' + id + '"') !== -1; });
-    }
-    Object.keys(found).forEach(function (c) {
-      var k = found[c][0], now = storedClass(c), was = db.rosters[k] || {}, own = now.meta, lost = recs(was.students), away = recs(was.archived).concat(recs(was.orphans));
-      if (found[c].length > 1 || now.archived.length || archivedFor(c).length || now.base.some(function (x) { var f = flagsOf(x, flags); return x.preferred || x.say || f.absent || f.noCall; })) return;
-      var m = HubNames.match(now.view, lost), meta = Object.assign({}, was.meta);
-      Object.keys(own).forEach(function (f) { if (own[f]) meta[f] = own[f]; });
-      db.rosters[c] = { meta: meta, orphans: [], students: now.view.map(function (v, i) {
-        var x = m.of[i];
-        if (!x) return { id: v.id || newId(), name: v.name, preferred: '', say: '' };
-        if (v.id && v.id !== x.id && elsewhere(v.id)) { flags = flagsTo(flags, x.id, v.id); x = { id: v.id, preferred: x.preferred, say: x.say }; }
-        return { id: x.id, name: v.name, preferred: x.preferred, say: x.say };
-      }).concat(m.left) };
-      if (away.length) db.rosters[c].archived = away;
-      delete db.rosters[k];
-      if (Array.isArray(arch[k])) arch[c] = arch[k];
-      delete arch[k];
-      n++;
-    });
-    if (n) allOrNothing(function () { return saveRecords(db) && saveArchive(arch) && saveFlags(flags); });
-  }
-
   function recordsFor(rosterName) {
     var db = loadRecords();
     var entry = db.rosters[rosterName];
@@ -949,7 +911,6 @@
     saveRecords(db);
   }
   function dropRecordRoster(name) {
-    dropDrafts(name);
     var db = loadRecords();
     if (db.rosters[name]) { delete db.rosters[name]; saveRecords(db); }
   }
@@ -1163,6 +1124,7 @@
       }
       var on = btn.getAttribute('aria-pressed') !== 'true';
       if (!saveFlags(StudentFlags.set(loadFlags(), st.id, flag, on, StudentFlags.dayKey()))) return;
+      if (openedFlags[st.id]) openedFlags[st.id][flag] = on;
       renderStudents();
       var again = els.stuList.querySelector('button[data-flag="' + flag + '"][data-i="' + fi + '"]');
       if (again) again.focus();
@@ -1214,7 +1176,7 @@
   // ── Tabs: row editor vs. bulk textarea ───────────────────────────────────
   var activeTab = 'list';
   /* What was stored when this class was opened or last saved, for two tabs; the students taken off with the row's button since; a question is open. */
-  var opened = [], openedMeta = {}, removed = {}, asking = false;
+  var opened = [], openedMeta = {}, openedFlags = {}, removed = {}, asking = false;
   /** `keepStudents` is for the callers that have just built the student list
       themselves (import, sample data, opening a roster) — without it, coming
       back to the list tab would re-read the stale textarea and undo them. */
@@ -1567,7 +1529,9 @@
       v.list.forEach(function (c, i) { c.res = HubNames.settle(c.plan, HubNames.ticksOf(ticks, i), newId); });
       if (allOrNothing(function () { return putClasses(v.list); })) done((HubNames.notes(v.list.map(function (c) { return c.res; })) + ' ' + (void_ || '')).trim());
       else stopBatch('This browser’s storage is full or blocked: ' + ListSentence.join(groups.map(function (g) { return '"' + g.name + '"'; })) + ' could not be imported' + (importQueue.length ? ', nor what came after it.' : '.'));
-    }, function () { els.importSummary.textContent = 'Nothing is imported yet.'; });
+    }, function () {
+      els.importSummary.textContent = (batchDone.length ? 'Imported already: ' + ListSentence.join(batchDone.map(function (n) { return '"' + n + '"'; })) + '. Nothing of this file is imported yet.' : 'Nothing is imported yet.');
+    });
   }
 
   /**
@@ -1902,7 +1866,7 @@
   var RENAME_ASKERS = ['Behavior & Points Tracker', 'Digital Hall Pass / Sign-Out Log', 'Silent Reading (SSR) Log Tracker',
     'Lab Safety Contract Tracker', 'Lab Group & Role Randomizer', 'Group / Team Generator', 'Novel Study / Reading Circles Manager',   // the last three since AI-507
     'Attendance & Lunch Count', 'Missing-Work Tracker', 'Parent/Guardian Contact Log'];
-  var OWN_KEYS = [STORE_KEY, ARCHIVE_KEY, RECORDS_KEY, ROSTER_ARCHIVE_KEY, FLAGS_KEY, DRAFT_KEY];
+  var OWN_KEYS = [STORE_KEY, ARCHIVE_KEY, RECORDS_KEY, ROSTER_ARCHIVE_KEY, FLAGS_KEY];
 
   function scanDependencies(names) {
     var found = {};
@@ -2119,7 +2083,7 @@
       saveRecords(db);
     }
     settledAt(now.meta);
-    noDraft();
+    dropDraft();
     els.rosterName.value = name;
     els.metaPeriod.value = meta.period || '';
     els.metaSubject.value = meta.subject || '';
@@ -2132,19 +2096,20 @@
     renderDependencies();
     clearMsg();
     if (waits) showMsg('The names of this class were changed in another tool' + (away.length ? ': ' + (away.length === 1 ? away[0].name + ' is' : away.length + ' students are') + ' not on the list any more, and nothing of theirs is lost' : '') + '. Press Save roster to settle who is who.');
-    if (!heard) bringBack();
   }
   /* What is on the screen is what is stored. */
   function settledAt(m) {
     opened = students.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred || '', say: s.say || '' }; });
-    openedMeta = m || {}; removed = {};
+    openedMeta = m || {}; removed = {}; openedFlags = {};
+    var doc = loadFlags();
+    opened.forEach(function (x) { openedFlags[x.id] = flagsOf(x, doc); });
   }
 
   function clearEditor() {
     currentName = null;
     students = [];
     meta = {};
-    settledAt({}); noDraft();
+    settledAt({}); dropDraft();
     els.rosterName.value = '';
     els.namesInput.value = '';
     els.metaPeriod.value = els.metaSubject.value = els.metaTerm.value = '';
@@ -2297,7 +2262,6 @@
     var archive = loadArchive();
     if (archive[from] || archive[newName]) { if (archive[from]) archive[newName] = archive[from]; else delete archive[newName]; delete archive[from]; saveArchive(archive); }
     renameRecordRoster(from, newName);
-    dropDrafts(newName); editDrafts(function (l) { l.forEach(function (d) { if (d.roster === from) { d.roster = newName; if (d.name === from) d.name = newName; } }); return l; });
     currentName = els.rosterName.value = newName;
     renderArchivedList();
     refreshSwitcher();
@@ -2307,15 +2271,23 @@
   });
 
   /* What the three boxes say; one that was not changed here is what is stored now. */
-  function readMetaFromForm(now) {
-    var out = Object.assign({}, now);
-    [['period', els.metaPeriod, 20], ['subject', els.metaSubject, 60], ['term', els.metaTerm, 20]].forEach(function (f) {
+  function boxes() { return [['period', els.metaPeriod, 20, 'Period'], ['subject', els.metaSubject, 60, 'Course'], ['term', els.metaTerm, 20, 'School year']]; }
+  function readMetaFromForm(now, take) {
+    var out = Object.assign({}, now), theirs = metaClashes(now).filter(function (c) { return take && take[c.key] === false; }).map(function (c) { return c.field; });
+    boxes().forEach(function (f) {
       var v = f[1].value.trim().slice(0, f[2]);
-      out[f[0]] = v === (openedMeta[f[0]] || '') ? now[f[0]] || '' : v;
+      out[f[0]] = v === (openedMeta[f[0]] || '') || theirs.indexOf(f[0]) !== -1 ? now[f[0]] || '' : v;
     });
     out.created = now.created || Date.now();
     out.updated = Date.now();
     return out;
+  }
+  /* A box that was changed here and in another window. */
+  function metaClashes(now) {
+    return boxes().map(function (f) {
+      var v = f[1].value.trim().slice(0, f[2]), there = now[f[0]] || '', was = openedMeta[f[0]] || '';
+      return v !== was && there && there !== was && there !== v ? { field: f[0], key: ['meta', f[0], there, v].join('\n'), text: f[3] + ': “' + there + '” there, ' + (v ? '“' + v + '”' : 'nothing') + ' here' } : null;
+    }).filter(Boolean);
   }
 
   /* One question for everything that may be somebody else. look() -> { plans, seal, ... } reads the store; it is read again when the
@@ -2337,48 +2309,72 @@
   }
 
   /* Saves what is on the screen under o.name. o.form: with the boxes for period, course and year; o.noAsk: only if nothing has to be asked.
-     done(true, what to tell) once it is stored; done(false, 'later' | 'asks' | '') when not, and then nothing is. */
+     done(true, what to tell) once it is stored; done(false, 'later' | 'asks' | '') when not, and then nothing is.
+     TWO WINDOWS, or typing that came back after a reload: what was changed here goes on top of what is stored now. Where the other window
+     has changed the same thing since the typing began, or has given something to a student who was taken off here, that is asked about
+     first, line by line; what is not ticked stays as it was saved there. */
   function commit(o, done) {
     var from = currentName, into = !!from && o.name !== from, rows = students.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred || '', say: s.say || '' }; });
+    var take = into || !from ? null : {};      // the answers; under a new name nothing of the other window is touched
     function look() {
-      var now = storedClass(from || ''), base = now.is ? now.base : opened, mine = rows, gone = {}, had = {};
+      var now = storedClass(from || ''), has = belongings(from || o.name), flags = loadFlags(), off = Object.assign({}, removed), clash = [], base = now.is ? now.base : opened, mine = rows, gone = {}, had = {};
       if (now.is) {
         opened.forEach(function (x) { had[normKey(x.name)] = x.id; });
         now.view.forEach(function (v, i) { if (!v.id) v.id = had[normKey(v.name)] || '?' + i; });
-        mine = HubNames.merge(opened, now.view, rows);
+        mine = HubNames.merge(opened, now.view, rows, { take: take, removed: removed, has: has, flags: function (id) {
+          var a = flagsOf({ id: id }, flags), b = openedFlags[id] || {};
+          return StudentFlags.KINDS.filter(function (k) { return a[k.id] && !b[k.id]; }).map(function (k) { return k.id === 'absent' ? 'absent today' : 'no cold call'; });
+        } });
+        clash = mine.clash;
+        mine.stay.forEach(function (id) { delete off[id]; });
+        if (take && o.form) clash = clash.concat(metaClashes(now.meta).filter(function (c) { return !(c.key in take); }));
         mine.forEach(function (x) { if (x.id.charAt(0) === '?') x.id = ''; });
         opened.forEach(function (x) { if (!now.view.some(function (v) { return v.id === x.id; })) gone[x.id] = true; });
       }
       mine = HubNames.tidy(mine, base, MAX_NAME);
-      var p = HubNames.plan({ roster: from || o.name, rows: mine.slice(0, MAX_ROSTER), base: base, archived: into ? [] : now.archived, removed: removed, gone: gone, has: belongings(from || o.name), into: into ? o.name : '' });
-      return { now: now, plans: [p], cut: mine.cut, over: mine.length > MAX_ROSTER, seal: sealOf([now, p]) };
+      var p = HubNames.plan({ roster: from || o.name, rows: mine.slice(0, MAX_ROSTER), base: base, archived: into ? [] : now.archived, removed: off, gone: gone, has: has, into: into ? o.name : '' });
+      return { now: now, plans: [p], clash: clash, cut: mine.cut, over: mine.length > MAX_ROSTER, seal: sealOf([now, p]) };
     }
-    var asks = HubNames.ids(look().plans).length > 0;
+    var first = look(), asks = first.clash.length + HubNames.ids(first.plans).length > 0;
     if (o.noAsk && (asks || o.noAsk === 'look')) { done(false, asks ? 'asks' : ''); return; }
     if (asks && !untouched()) keepDraft();      // nothing was typed: another tool changed the list
-    askAbout(look, function (v, ticks, void_) {
-      var res = HubNames.settle(v.plans[0], HubNames.ticksOf(ticks, 0), newId), m = o.form ? readMetaFromForm(v.now.meta) : v.now.meta;
-      var kept = draftOn;
-      dropDraft();      // it may stand in the way of a store that is nearly full
-      if (!allOrNothing(function () { return putClasses([{ name: o.name, now: v.now.is ? into ? storedClass(o.name) : v.now : storedClass(o.name), into: into || !from, res: res, meta: m }]); })) { if (kept) { keepDraft(); sign(); } done(false, ''); return; }
+    ask();
+    function ask() {
+      var c = look().clash;
+      if (!c.length) { askAbout(look, store, later); return; }
+      asking = true;
+      clearMsg();
+      LeaveAsk.askList({ safe: 'keep', ids: c.map(function (x) { return x.key; }), read: function (ticks) { return HubNames.clashWords(c, ticks); } }, function (a, ticks) {
+        asking = false;
+        if (a !== 'keep') { later(); hear(); return; }
+        c.forEach(function (x) { take[x.key] = ticks[x.key] === true; });
+        ask();      // something else may have changed there meanwhile
+      });
+    }
+    function store(v, ticks, void_) {
+      if (v.clash.length) { ask(); return; }
+      var res = HubNames.settle(v.plans[0], HubNames.ticksOf(ticks, 0), newId), m = o.form ? readMetaFromForm(v.now.meta, take) : v.now.meta;
+      if (!allOrNothing(function () { return putClasses([{ name: o.name, now: v.now.is ? into ? storedClass(o.name) : v.now : storedClass(o.name), into: into || !from, res: res, meta: m }]); })) { done(false, ''); return; }
       currentName = o.name;
       if (o.form) els.rosterName.value = o.name;
-      show(res.students, m);
+      show(res.students, m, o.form);
       done(true, (HubNames.notes([res]) + ' ' + (void_ || '')).trim(), v);
-    }, function () {
+    }
+    function later() {
       if (!untouched()) keepDraft();
       showMsg('Nothing is saved yet. What you typed is still here: press Save roster when you know.');
       sign(true);
       done(false, 'later');
-    });
+    }
   }
-  /* The class as it is stored now, on the screen: the ticks stay, and so does what stands in the boxes above the list. */
-  function show(list, m) {
+  /* The class as it is stored now, on the screen: the ticks stay, and so does what was typed in the boxes above the list and is not saved yet. */
+  function show(list, m, form) {
     var ticked = {};
     students.forEach(function (s) { if (s.sel) ticked[normKey(s.name)] = true; });
     students = list.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred || '', say: s.say || '', sel: !!ticked[normKey(s.name)] }; });
     meta = m || {};
-    settledAt(meta);
+    boxes().forEach(function (f) { if (form || f[1].value === (openedMeta[f[0]] || '')) f[1].value = meta[f[0]] || ''; });
+    settledAt(meta); dropDraft();
     if (activeTab === 'text') els.namesInput.value = currentNames().join('\n');
     els.toolbar.style.display = '';
     refreshSwitcher();
@@ -2418,84 +2414,61 @@
   }
   els.saveBtn.addEventListener('click', function () { saveRoster(false); });
 
-  /* NOT SAVED YET. After "Not now", or when the page goes while the question stands, what was typed must not be gone: it is kept on this
-     device, for its class, and comes back when that class is opened, in this tab or at the next opening of the page. It ends with a Save,
-     when the typing is undone, or with Discard. It holds names: 009's new school year deletes the key.
-     { version: 1, drafts: [{ roster, tab, at, opened, ... }] }, one for each class and tab: the second of two tabs takes over what the first
-     one kept, and the first writes its own again at its next key. */
-  var TAB = 'crh-tab', draftOn = false, draftKept = true, tabId = newId();
-  try { tabId = sessionStorage.getItem(TAB) || tabId; sessionStorage.setItem(TAB, tabId); } catch (e) { /* a new one each time */ }
-  function drafts() {
-    var d = readJson(DRAFT_KEY, null);
-    return (d && Array.isArray(d.drafts) ? d.drafts : []).filter(function (x) { return x && typeof x === 'object' && typeof x.roster === 'string' && ['opened', 'students', 'form'].every(function (k) { return Array.isArray(x[k]); }); });
-  }
-  /* Straight to the store: when it is full, that is no news about a save. */
-  function editDrafts(change) {
-    var was = drafts(), list = change(was.slice());
-    if (!was.length && !list.length) return true;
-    try {
-      if (list.length) localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 1, drafts: list })); else localStorage.removeItem(DRAFT_KEY);
-      return true;
-    } catch (e) { return false; }
-  }
-  function mine(d) { return d.roster === currentName && d.tab === tabId; }
-  function dropDrafts(name) { editDrafts(function (l) { return l.filter(function (d) { return d.roster !== name; }); }); }
+  /* NOT SAVED YET: after "Not now", and while a question stands. What was typed is kept over a reload, for this tab alone (sessionStorage),
+     until it is saved, undone or discarded, or another class is opened; before the tab is left the browser asks. Nothing of it is put
+     on this device: a list that comes back by itself on another day goes over what was saved since. */
+  var DRAFT = 'crh-not-saved', draftOn = false;
   function keepDraft() {
-    if (!currentName) return;
     draftOn = true;
-    draftKept = editDrafts(function (l) {
-      return l.filter(function (d) { return !mine(d); }).concat({ roster: currentName, tab: tabId, at: Date.now(), opened: opened, meta: openedMeta, removed: removed, students: students, text: activeTab === 'text' ? els.namesInput.value : null,
-        name: els.rosterName.value, form: [els.metaPeriod.value, els.metaSubject.value, els.metaTerm.value] });
-    });
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), roster: currentName, opened: opened, meta: openedMeta, flags: openedFlags, removed: removed, students: students, tab: activeTab, text: els.namesInput.value,
+        name: els.rosterName.value, form: [els.metaPeriod.value, els.metaSubject.value, els.metaTerm.value] }));
+    } catch (e) { /* the text is on the screen all the same */ }
   }
   /* The line beside the Save button, where the message above may be out of sight. */
   function sign(asked) { document.getElementById('notSaved').textContent = draftOn || asked ? 'Not saved yet.' : ''; els.discardBtn.hidden = !draftOn; }
-  function noDraft() { draftOn = false; sign(); }
-  function dropDraft() { if (draftOn) editDrafts(function (l) { return l.filter(function (d) { return !mine(d); }); }); noDraft(); }
-  /* What was kept for this class, or for any: this tab's own first, then the newest. */
-  function draftFor(name) {
-    var all = loadAll();
-    return drafts().filter(function (d) { return name ? d.roster === name : !!all[d.roster]; }).sort(function (a, b) { return (b.tab === tabId) - (a.tab === tabId) || b.at - a.at; })[0] || null;
+  function dropDraft() { draftOn = false; sign(); try { sessionStorage.removeItem(DRAFT); } catch (e) { /* nothing was kept */ } }
+  function takeDraft() {
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (e) { return null; }
+    return d && typeof d === 'object' && Array.isArray(d.students) && Array.isArray(d.opened) && Array.isArray(d.form) && Date.now() - d.at < 12 * 3600000 ? d : null;
   }
-  function takeOut(d) { return editDrafts(function (l) { return l.filter(function (x) { return x.roster !== d.roster || x.tab !== d.tab; }); }); }
-  function bringBack() {
-    for (var d; (d = draftFor(currentName)); ) {
-      if (!takeOut(d)) return;
-      var now = storedClass(currentName), ids = {}, m = d.meta || {};
-      now.base.concat(now.archived).forEach(function (x) { ids[x.id] = true; });
-      /* the class is another one by now, or somebody has saved the same: there is nothing left to save */
-      if (d.opened.length && !d.opened.some(function (x) { return x && ids[x.id]; })) continue;
-      var list = d.students.map(function (s) { return { id: String(s.id || newId()), name: String(s.name || ''), preferred: String(s.preferred || ''), say: String(s.say || ''), sel: !!s.sel }; });
-      if (d.text === null && (d.name || currentName) === currentName && ['period', 'subject', 'term'].every(function (f, i) { return (d.form[i] || '') === (m[f] || ''); }) &&
-        asText(list) === asText(now.view) && !now.view.some(function (v) { return d.removed && d.removed[v.id]; })) continue;
-      opened = recs(d.opened); openedMeta = m; removed = d.removed || {}; students = list;
-      els.rosterName.value = d.name || currentName;
-      els.metaPeriod.value = d.form[0] || ''; els.metaSubject.value = d.form[1] || ''; els.metaTerm.value = d.form[2] || '';
-      renderStudents();
-      if (typeof d.text === 'string') { setTab('text'); els.namesInput.value = d.text; }
-      keepDraft(); sign();
-      showMsg('Your changes to "' + currentName + '" are back on the screen, and not saved yet. Press Save roster, or Discard beside it.');
+  function bringBack(d) {
+    if (!d) return;
+    var now = storedClass(d.roster), m = d.meta || {}, was = recs(d.opened), flags = loadFlags(), ids = {};
+    now.base.concat(now.archived).forEach(function (x) { ids[x.id] = true; });
+    /* the year was started over, or the class is another one: last year's names do not come back */
+    if (!now.is || (was.length && !was.some(function (x) { return ids[x.id]; }))) {
+      showMsg('What you typed for "' + d.roster + '" was not saved, and is not put back: ' + (now.is ? 'it is another class now.' : 'there is no class of that name any more.'));
       return;
     }
+    loadRosterByName(d.roster);
+    opened = was; openedMeta = m; openedFlags = d.flags || {}; removed = d.removed || {};
+    students = d.students.map(function (s) { return { id: String(s.id || newId()), name: String(s.name || ''), preferred: String(s.preferred || ''), say: String(s.say || ''), sel: !!s.sel }; });
+    els.rosterName.value = d.name || d.roster;
+    els.metaPeriod.value = d.form[0] || ''; els.metaSubject.value = d.form[1] || ''; els.metaTerm.value = d.form[2] || '';
+    renderStudents();
+    if (d.tab === 'text') { setTab('text'); els.namesInput.value = String(d.text || ''); }
+    keepDraft(); sign();
+    var newer = JSON.stringify(now.view) !== JSON.stringify(opened) || boxes().some(function (f) { return (now.meta[f[0]] || '') !== (m[f[0]] || ''); }) ||
+      opened.some(function (x) { var a = flagsOf(x, flags), b = openedFlags[x.id] || {}; return (a.absent && !b.absent) || a.noCall !== !!b.noCall; });
+    showMsg('Your changes to "' + d.roster + '" are back on the screen, and not saved yet. ' + (newer ? 'The class was changed in another window since you typed them. That stays when you press Save roster, and you are asked where the two do not agree.' : 'Press Save roster, or Discard beside it.'));
   }
-  function asText(list) { return JSON.stringify(list.map(function (x) { return [x.name, x.preferred || '', x.say || '']; })); }
+  window.addEventListener('pagehide', function () { if (draftOn && !asking) keepDraft(); });
+  window.addEventListener('beforeunload', function (e) { if (draftOn && !untouched()) { e.preventDefault(); e.returnValue = true; } });
   els.discardBtn.addEventListener('click', function () {
-    dropDraft();
     loadRosterByName(currentName);
-    if (!draftOn) showMsg('Discarded. The list is as it was saved last.', true);
+    showMsg('Discarded. The list is as it was saved last.', true);
     els.saveBtn.focus({ preventScroll: true });
   });
-  /* After every press and key, while something is kept: the latest is kept, and typing that was undone is nothing to save. */
+  /* Typing that was undone is nothing to save. */
   ['input', 'change', 'click'].forEach(function (ev) {
     document.addEventListener(ev, function () {
-      if (!draftOn || asking) return;
-      if (!untouched()) { keepDraft(); return; }
+      if (!draftOn || asking || !untouched()) return;
       dropDraft();
       if (/^(Nothing is saved yet|Your changes to )/.test(els.msg.textContent)) clearMsg();
     });
   });
-  /* No room to keep it: then the browser asks before it goes. */
-  window.addEventListener('beforeunload', function (e) { if (draftOn && !draftKept) e.preventDefault(); });
 
   /* ANOTHER TAB saved this class: it is drawn at once when nothing was changed here. What was changed here is saved on top of it. */
   function untouched() {
@@ -3611,16 +3584,16 @@
 
   // ── Init ─────────────────────────────────────────────────────────────────
   (function init() {
-    try { findStranded(); } catch (e) { /* no store to read */ }
     pruneFlags();
     renderRosterArchive();
     importSharedFileFromShareTarget();
     if (importSharedRosterFromUrl()) return;
     var all = loadAll();
-    var names = Object.keys(all), draft = draftFor();
+    var names = Object.keys(all), draft = takeDraft();
     refreshSwitcher();
     if (names.length) {
-      loadRosterByName(draft ? draft.roster : names[0]);
+      loadRosterByName(names[0]);
+      bringBack(draft);
     } else {
       clearEditor();
     }

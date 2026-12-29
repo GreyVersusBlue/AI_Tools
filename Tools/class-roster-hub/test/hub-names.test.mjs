@@ -68,12 +68,35 @@ function cases(N) {
   eq(run(N, [R('1', 'Tom A. Ek', 'x'), R('2', 'Tom B. Ek', 'y'), B], by('Tom Ek', 'Zoe Day', 'Eva Lee'), false).asked, [], '... or two left');
   eq(run(N, L, by('Tom Lee', 'Zoe Day', 'Eva Cole', 'Leo Cole'), false).asked, [], '... and the first word alone is no reason in a list of new names');
   eq(run(N, [R('l', 'Leo Day', 'L'), R('d', 'Day B. Leo', 'D')], by('Leo Q Day', 'Day Leo'), false).asked, ['renamed: Leo Day > Leo Q Day', 'renamed: Day B. Leo > Day Leo'], '... before the same words in another order');
+  const two = [R('1', 'Tom A. Ek', 'x'), R('2', 'Tom B. Ek', 'y'), B, C, R('d', 'Kai Li', 'K')], rest = ['Ben Ott', 'Mia Kim', 'Kai Li'];
+  eq(run(N, two, by('Tom Bo Ek', 'Tom Al Ek', ...rest), false).asked, ['renamed: Tom B. Ek > Tom Bo Ek', 'renamed: Tom A. Ek > Tom Al Ek'], 'two Toms, each with the initial that fits, whatever the order');
+  eq(run(N, two, by('Tom Cy Ek', 'Tom Dan Ek', ...rest), false).asked, [], '... and none that fits: nothing is offered, not by the place on the list either');
+  eq(run(N, two, by('Tom Bo Ek', 'Tom Cy Ek', ...rest), false).asked, ['renamed: Tom B. Ek > Tom Bo Ek'], '... one that fits: that one, and the other is not guessed');
+  eq(run(N, two, by('Tom Ek', ...rest), false).asked, [], '... one came where two left');
+  eq(run(N, [two[0], ...two.slice(2)], by('Tom Al Ek', 'Tom Ann Ek', ...rest), false).asked, [], '... one left, and the initial fits both who came');
+  eq(run(N, [...two, R('t', 'Tom Day', 'T'), R('e', 'Leo Day'), R('z', 'Zoe Li')], by('Tom Ek', ...rest, 'Leo Day', 'Zoe Li'), false).asked, [], '... nor another Tom for him');
+  eq(run(N, [R('1', 'Tom Ek', 'x'), ...two.slice(2), R('e', 'Leo Day'), R('z', 'Zoe Li')], by('Tom A. Ek', 'Tom B. Ek', 'Tom Cole', ...rest, 'Leo Day', 'Zoe Li'), false).asked, [], '... nor the other way round');
   const six = L.concat(R('k', 'Kai Li', 'K'), R('e', 'Leo Day'));
   eq(run(N, six, by('Zoe Li', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Eva Ek', 'Leo Day'), false).asked, ['renamed: Kai Li > Zoe Li', 'renamed: Tom Ek > Eva Ek'], 'a last name in common goes before the place');
   eq(run(N, six, by('Zoe Lee', 'Eva Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Leo Day'), false).asked, [], 'two came where one left: no guess');
   r = run(N, L, by('Ben Ott', 'Mia Kim'), false); eq([r.asked, r.away.sort()], [[], ['a/Ada Ruiz/Addie', 't/Tom Ek/Tommy']], 'taken out of the text list: archived with what is theirs');
   r = run(N, L, rows(R('t', 'Tom Eck', 'Tommy'), A), true, { into: 'P9' }); eq([r.list[0], r.away, r.left], ['t/Tom Eck/Tommy/', [], []], 'saved under another name: nobody leaves the old class');
   /* two tabs */
+  /* typed here, and the same thing changed in the other tab: q.take = the answers */
+  const X = [R('t', 'Tom Ek', 'Tommy'), R('a', 'Ada Ruiz'), R('b', 'Ben Ott')], own = r => (r.preferred || r.say ? 'something' : '');
+  const both = (now, mine, answer, q = {}) => { const o = { removed: {}, has: own, flags: () => [], ...q, take: {} }; let r = N.merge(X, now, mine, o); const text = r.clash.map(c => c.text), show = x => x.map(y => [y.id, y.name, y.preferred].join('/')).join(' '); if (answer === undefined) return [text, show(r)]; r.clash.forEach(c => { o.take[c.key] = answer; }); r = N.merge(X, now, mine, o); eq(r.clash, [], 'answered is answered'); return show(r); };
+  const there = [X[0], R('a', 'Ada Ruiz', 'Adaline'), X[2]], mine = [X[0], R('a', 'Ada Ruiz', 'Addie'), X[2]];
+  eq(both(there, mine), [['Ada Ruiz: goes by “Adaline” there, goes by “Addie” here'], 't/Tom Ek/Tommy a/Ada Ruiz/Adaline b/Ben Ott/'], 'one detail changed on both sides: a line, and until it is answered what was saved stays');
+  eq([both(there, mine, false), both(there, mine, true)], ['t/Tom Ek/Tommy a/Ada Ruiz/Adaline b/Ben Ott/', 't/Tom Ek/Tommy a/Ada Ruiz/Addie b/Ben Ott/'], '... and each answer');
+  eq(both(there, there), [[], 't/Tom Ek/Tommy a/Ada Ruiz/Adaline b/Ben Ott/'], '... the same on both sides: no line'); eq(both([X[0], R('a', 'Ada Ruiz', '', 'AH'), X[2]], mine)[0], [], '... two details of one student: no line');
+  const off = [X[0], X[2]], rm = { removed: { a: true } };
+  eq(both(there, off, undefined, rm), [['Ada Ruiz: changed there (goes by “Adaline”), taken off the list here'], 't/Tom Ek/Tommy a/Ada Ruiz/Adaline b/Ben Ott/'], 'taken off here, and given a detail there'); eq(both(there, off, true, rm), 't/Tom Ek/Tommy b/Ben Ott/', '... ticked: off');
+  eq(both(X, off, undefined, { ...rm, flags: id => (id === 'a' ? ['no cold call'] : []) }), [['Ada Ruiz: changed there (no cold call), taken off the list here'], 't/Tom Ek/Tommy a/Ada Ruiz/ b/Ben Ott/'], '... or a flag'); eq(both(X, off, undefined, rm), [[], 't/Tom Ek/Tommy b/Ben Ott/'], '... or nothing: no line');
+  eq(both(there, off)[0], [], '... out of the text list: she goes to the archived students, no line'); eq(both([X[0], R('a', 'Ada Roy'), X[2]], [X[0], R('a', ''), X[2]]), [['Ada Roy: changed there (Ada Ruiz before), taken off the list here'], 't/Tom Ek/Tommy a/Ada Roy/ b/Ben Ott/'], '... her row left blank, with a new name there and nothing to be archived for');
+  const names = [[X[0], R('a', 'Ada Roy'), X[2]], [X[0], R('a', 'Nia Cole', 'Ni'), X[2]]]; eq(both(...names), [['Ada Ruiz: “Ada Roy” there, “Nia Cole” here'], 't/Tom Ek/Tommy a/Ada Roy/ b/Ben Ott/'], 'a new name on both sides: not ticked, nothing typed for the other name stays'); eq(both(...names, true), 't/Tom Ek/Tommy a/Nia Cole/Ni b/Ben Ott/', '... ticked');
+  eq(both([...X, R('z', 'Zoe Day', 'Zo')], [...X, R('y', 'Zoe Day', 'Z')])[0], ['Zoe Day: goes by “Zo” there, goes by “Z” here'], 'added on both sides, each with a detail');
+  { const now = [R('t', 'Tom Ek', 'Tomster'), X[1], X[2]], rows = N.merge(X, now, [R('t', 'Nia Cole', 'Ni'), X[1], X[2]], { take: {}, has: own }), p = N.plan({ roster: 'P', rows, base: now, archived: [], has: own }), end = yes => { const r = N.settle(p, { p0: yes }, () => 'new'); return [r.students[0].preferred, r.archive.map(x => x.preferred)]; };
+    eq([end(false), end(true)], [['Ni', ['Tomster']], ['Tomster', []]], 'typed into the row of a new name, and changed there: a new student has what was typed, the same one what was saved'); }
   const m = (now, mine, opened = L) => N.merge(opened, now, mine).map(x => [x.id, x.name, x.preferred].join('/'));
   eq(m(L, [R('t', 'Tim Ek', 'Tommy'), A]), ['t/Tim Ek/Tommy', 'a/Ada Ruiz/Addie'], 'nothing stored meanwhile: the screen');
   eq(m([T, R('a', 'Ada Ruiz', 'Ad'), R('z', 'Zoe Day'), B, C], [R('t', 'Tom Ek', 'Tim'), A, B, C]), ['t/Tom Ek/Tim', 'a/Ada Ruiz/Ad', 'z/Zoe Day/', 'b/Ben Ott/', 'c/Mia Kim/'], 'the other tab\'s change and this one\'s, both');
@@ -100,20 +123,34 @@ const MUTANTS = [
   ['!of[i] && a[k].length === 1 &&', '!of[i] &&', 'only words that one row has'],
   ['&& b[k].length === 1 && free(b[k][0])) give', '&& free(b[k][0])) give', 'only words that one student has'],
   ['if (r.id && recs.some(', 'if (false && recs.some(', 'one row for a name'],
-  ['if ((m[f] || \'\') === (o[f] || \'\')) r[f] = n[f] || \'\'; });', '});', 'what the other tab changed'],
+  ['if (a === b) r[f] = c;', 'if (false) r[f] = c;', 'what the other tab changed'],
   ['return;       // taken off', ';       // taken off', 'taken off in the other tab'],
   ['if ((m[f] || \'\') === (o[f] || \'\')) r[f] = \'\'; }); }', '}); }', 'nothing of one who was archived in the other tab'],
   ['t = twin(m);', 't = null;', 'added in both tabs'],
   ['if (order(mine, O) === order(opened, M)) {', 'if (false) {', 'the order of the other tab'],
   ['if (order(mine, O) === order(opened, M)) {', 'if (true) {', 'the order of this tab'],
-  ['if (!O[n.id] && !M[n.id] && !taken[n.id]) {', 'if (false) {', 'who was added in the other tab'],
+  ['if ((!O[n.id] || stay[n.id]) && !M[n.id] && !taken[n.id]) {', 'if (false) {', 'who was added in the other tab'],
+  ['if ((!O[n.id] || stay[n.id]) &&', 'if (!O[n.id] &&', 'who was taken off here and stays'],
+  ['clash.push({ key: k, text: text });\n      return false;', 'return true;', 'nothing newer goes without a question'],
+  ['clash.push({ key: k, text: text });\n      return false;', 'clash.push({ key: k, text: text });\n      return true;', 'what has no answer yet stays as it was saved'],
+  ['if (own(q.take, k)) return q.take[k];', 'if (own(q.take, k)) return false;', 'the answer: what was typed here'],
+  ['.concat([\'preferred\', \'say\'].filter(function (f) { return n[f] && n[f] !== (o[f] || \'\'); }).map(function (f) { return detail(f, n[f]); }), q.flags', '.concat(q.flags', 'a detail given to one who was taken off here'],
+  ['q.flags ? q.flags(n.id) : []', '[]', 'a flag given to one who was taken off here'],
+  ['if (stay[m.id]) { out.push(copy(n)); return; }', '', 'a row left blank here whose student stays'],
+  ["(!own(q.removed || {}, n.id) && q.has && q.has(n))", 'false', 'one who goes to the archived students is not asked about'],
+  ["if (norm(m.name) && key(m.name) !== key(o.name)", 'if (false', 'a new name on both sides'],
+  ['(r.typed = r.typed || {})[f] = a;', '', 'what was typed for a new name'],
+  ['if (!r[f] || (t[f] && t[f] !== r[f] && !mineGoes(t, f, r, t.name)))', 'if (!r[f])', 'added in both tabs, each with a detail'],
   ['if (words(r)) pairs.push(', 'if (true) pairs.push(', 'nothing to lose, no question'],
   ["[[q.archived || [], 'again'], [taken, 'removed']]", "[[taken, 'removed']]", 'an archived name that is back'],
   ["[[q.archived || [], 'again'], [taken, 'removed']]", "[[q.archived || [], 'again']]", 'a removed name that is back'],
   ["if (r) pair(i, r, 'renamed'); });", '});', 'typed over in its row'],
   ['hint(tokens);', '', 'another order of the words'],
-  ["hint(function (n) { var p = key(n).split(' '); return p[0] + ' ' + p.pop(); });", '', 'a middle name put in'],
-  ["return p[0] + ' ' + p.pop(); });", "return p[0]; });", 'the first and the last word, both'],
+  ['      initials();\n', '', 'a middle name put in'],
+  ["return p[0] + ' ' + p.pop(); }", 'return p[0]; }', 'the first and the last word, both'],
+  ['a[k].forEach(function (i) { shut[i] = true; });', '', 'two who came with these words'],
+  ['shutRecs = shutRecs.concat(b[k]);', '', 'two who left with these words'],
+  ['if (l.length === 1 && a[k].filter(function (x) { return fits(x, l[0]); }).length === 1) pair(', 'if (l.length) pair(', 'an initial that fits one alone'],
   ["split(' ')[0]; });", "split(' ')[9]; });", 'a first name in common'],
   ["split(' ').pop(); });", "split(' ')[9]; });", 'a last name in common'],
   ['        gaps();\n', '', 'the same place on the list'],

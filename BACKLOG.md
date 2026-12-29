@@ -9686,8 +9686,11 @@ five tools.
   033, 068, 123 and 124 costs eleven questions. Each answer counts in its own tool only (AI-503). 006 could store "the same student, by the teacher's
   answer" beside the id, and the others could follow that without asking.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
-  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" it is kept, v1109). New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-507 above.
+  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110). New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-507 above.
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.
+- Open (AI-508): details, flags and archived students that a version before v1109 stranded under a class name with two spaces (`'Period 3  Bio'` in `crh_students_v1` and `crh_archived_students`)
+  are kept and not shown. Bring them back with a question. Done without one it went wrong twice: a new class of the same name got the details of another Tom Ek of a deleted one, and a student
+  who had been typed over there came back with the id of the new one, whose Restore then erased his details.
 - Open (AI-508): Rename and Delete of a class are not all or nothing when the store is full (the keys of a save are; `allOrNothing` in 006): half of the class can be under the old name.
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in

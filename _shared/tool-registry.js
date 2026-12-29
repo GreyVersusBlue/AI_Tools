@@ -311,8 +311,6 @@
         /* Path 3 P5's flags (absent today, do not cold call) by student id;
            _shared/student-flags.js. Never shared; deleted whole at rollover. */
         { k: 'crh_flags_v1', student: true },
-        /* AI-508: what was typed in 006 and is not saved yet, by class, until it is saved, undone or discarded. Names. */
-        { k: 'crh_draft_v1', student: true },
         { k: 'crh_students_v1', student: true, rollover: 'reduce' },
       ],
       /* Still the tool that puts rosters on disk, but it does it through

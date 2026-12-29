@@ -17,7 +17,11 @@
  * No DOM and no storage in this file. A record is { id, name, preferred, say }.
  *   match(rows, recs)         whose name is whose: { of: [the record of each row, or null], left: [records nobody has] }
  *   tidy(rows, recs, max)     the rows as they are stored: no blank ones, one row for a name (the row of the student who has it), names cut to max
- *   merge(opened, now, mine)  two tabs: what is stored now, with what was changed here since `opened` done on top
+ *   merge(opened, now, mine, q)  two tabs: what is stored now, with what was changed here since `opened` done on top. q = { take, removed, has, flags }:
+ *       where the other tab changed the same thing since, or gave something to a student who was taken off here, take[key] says whether what was
+ *       typed here goes over it; without an answer the other tab's stays, and .clash = [{ key, text }] has the line to ask. flags(id) -> the words
+ *       for the flags set since. .stay = the ids that were taken off here and stay. Without q.take what was typed here wins.
+ *   clashWords(clash, ticks) -> LeaveAsk.askList's words for those lines
  *   plan({ roster, rows, base, archived, removed, gone, has, into }) -> what the save would do, WITHOUT doing it
  *       base      the records stored for this class;  archived  the students archived there;  removed  { id: true } taken off with the row's button
  *       gone      { id: true } ids that another tab has given up, not to be used again
@@ -33,7 +37,8 @@
   function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
   function key(s) { return L().wordsKey(s); }
   function tokens(s) { return key(s).replace(/[.,;]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' '); }
-  function copy(r) { return { id: r.id || '', name: r.name, preferred: r.preferred || '', say: r.say || '' }; }
+  /* typed: what was typed into the row's details, when what another tab has saved for the same student stands in them (merge) */
+  function copy(r) { var c = { id: r.id || '', name: r.name, preferred: r.preferred || '', say: r.say || '' }; if (r.typed) c.typed = r.typed; return c; }
   function by(list, f) { var o = Object.create(null); list.forEach(function (x) { var k = f(x); (o[k] = o[k] || []).push(x); }); return o; }
   function byId(list) { var o = Object.create(null); list.forEach(function (r) { if (r.id) o[r.id] = r; }); return o; }
 
@@ -65,20 +70,50 @@
   }
 
   var FIELDS = ['name', 'preferred', 'say'];
-  function merge(opened, now, mine) {
-    if (JSON.stringify(opened.map(copy)) === JSON.stringify(now.map(copy))) return mine.map(copy);
-    var O = byId(opened), N = byId(now), M = byId(mine), taken = Object.create(null), out = [];
+  function merge(opened, now, mine, q) {
+    q = q || {};
+    var O = byId(opened), N = byId(now), M = byId(mine), taken = Object.create(null), stay = Object.create(null), clash = [], out = [];
+    function here(id, field, there, typed, text) {
+      var k = [id, field, there, typed].join('\n');
+      if (!q.take) return true;
+      if (own(q.take, k)) return q.take[k];
+      clash.push({ key: k, text: text });
+      return false;
+    }
+    function detail(f, v) { return (f === 'say' ? 'said ' : 'goes by ') + (v ? '“' + v + '”' : 'nothing'); }
+    function mineGoes(n, f, m, name) {
+      return here(n.id, f, n[f], m[f] || '', n.name + (key(name) === key(n.name) ? '' : ' (' + name + ' here)') + ': ' + detail(f, n[f]) + ' there, ' + detail(f, m[f]) + ' here');
+    }
+    /* taken off here, and changed there since. Whoever leaves with something goes to the archived students, but not by the Remove button */
+    now.forEach(function (n) {
+      var o = O[n.id], m = M[n.id];
+      if (!o || (m && norm(m.name)) || mine.some(function (x) { return key(x.name) === key(n.name); })) return;
+      var news = (key(n.name) !== key(o.name) ? [o.name + ' before'] : []).concat(['preferred', 'say'].filter(function (f) { return n[f] && n[f] !== (o[f] || ''); }).map(function (f) { return detail(f, n[f]); }), q.flags ? q.flags(n.id) : []);
+      if (!news.length || (!own(q.removed || {}, n.id) && q.has && q.has(n))) return;
+      if (!here(n.id, 'off', news.join(), '', n.name + ': changed there (' + news.join(', ') + '), taken off the list here')) stay[n.id] = true;
+    });
+    function end(l) { l.clash = clash; l.stay = Object.keys(stay); return l; }
+    if (!Object.keys(stay).length && JSON.stringify(opened.map(copy)) === JSON.stringify(now.map(copy))) return end(mine.map(copy));
     /* added in both tabs */
     function twin(m) { return now.filter(function (n) { return !O[n.id] && !M[n.id] && !taken[n.id] && norm(n.name) === norm(m.name); })[0]; }
     mine.forEach(function (m) {
       var o = O[m.id], n = N[m.id], r = copy(m), t;
-      if (o && n) FIELDS.forEach(function (f) { if ((m[f] || '') === (o[f] || '')) r[f] = n[f] || ''; });
-      else if (!n) {
+      if (stay[m.id]) { out.push(copy(n)); return; }
+      if (o && n) {
+        /* a new name on both sides: the student who has something is asked about by plan() */
+        if (norm(m.name) && key(m.name) !== key(o.name) && key(n.name) !== key(o.name) && key(m.name) !== key(n.name) && !(q.has && q.has(n)) &&
+          !here(n.id, 'name', n.name, m.name, o.name + ': “' + n.name + '” there, “' + m.name + '” here')) { out.push(copy(n)); return; }
+        FIELDS.forEach(function (f) {
+          var a = m[f] || '', b = o[f] || '', c = n[f] || '';
+          if (a === b) r[f] = c;
+          else if (f !== 'name' && c && c !== b && c !== a && !mineGoes(n, f, m, m.name)) { r[f] = c; (r.typed = r.typed || {})[f] = a; }
+        });
+      } else if (!n) {
         if (o && FIELDS.every(function (f) { return (m[f] || '') === (o[f] || ''); })) return;       // taken off in the other tab, not touched here
         /* a row typed over here whose student has left there: what is still that student's in it is not for the new name */
         if (o) { r.id = ''; ['preferred', 'say'].forEach(function (f) { if ((m[f] || '') === (o[f] || '')) r[f] = ''; }); }
         t = twin(m);
-        if (t) { taken[t.id] = true; r.id = t.id; r.preferred = r.preferred || t.preferred || ''; r.say = r.say || t.say || ''; }
+        if (t) { taken[t.id] = true; r.id = t.id; ['preferred', 'say'].forEach(function (f) { if (!r[f] || (t[f] && t[f] !== r[f] && !mineGoes(t, f, r, t.name))) r[f] = t[f] || ''; }); }
       }
       out.push(r);
     });
@@ -92,19 +127,28 @@
     }
     var prev = '';
     now.forEach(function (n) {
-      if (!O[n.id] && !M[n.id] && !taken[n.id]) {
+      if ((!O[n.id] || stay[n.id]) && !M[n.id] && !taken[n.id]) {
         var i = out.map(function (r) { return r.id; }).indexOf(prev);
         out.splice(prev ? i + 1 : 0, 0, copy(n));
         if (i === -1 && prev) out.push(out.splice(0, 1)[0]);
       }
       if (out.some(function (r) { return r.id === n.id; })) prev = n.id;
     });
-    return out;
+    return end(out);
+  }
+  function clashWords(clash, ticks) {
+    var on = clash.filter(function (c) { return ticks && ticks[c.key] === true; }).length;
+    return {
+      title: 'Changed in another window too', head: '',
+      text: 'This class was saved in another window after you began typing here. Tick only what should go over it. What is not ticked stays as it was saved there.',
+      pairs: clash.map(function (c) { return c.text; }), left: '', lines: [],
+      buttons: [['keep', !on ? 'Keep what was saved there' : on === clash.length ? 'Save what is here' : 'Save what is ticked, keep the rest'], ['cancel', 'Not now: save nothing yet']]
+    };
   }
 
   function plan(q) {
     var removed = q.removed || {}, rows = q.rows.map(copy), base = q.base.filter(function (r) { return !own(removed, r.id); }), taken = q.base.filter(function (r) { return own(removed, r.id); });
-    var m = match(rows, base), left = m.left.slice(), pairs = [], say = Object.create(null);
+    var m = match(rows, base), left = m.left.slice(), pairs = [], say = Object.create(null), shut = {}, shutRecs = [];
     function words(r) { if (!(r.id in say)) say[r.id] = q.has(r) || ''; return say[r.id]; }
     var open = rows.map(function (x, i) { return i; }).filter(function (i) { return !m.of[i]; });
     function pair(i, r, kind) {
@@ -120,19 +164,36 @@
     /* typed over in its row */
     open.slice().forEach(function (i) { var r = rows[i].id && left.filter(function (x) { return x.id === rows[i].id; })[0]; if (r) pair(i, r, 'renamed'); });
     if (!q.into) {
-      /* only the words between the first and the last are others, or the same words in another order; then, unless most of the list is new, one word in common, the same place on the list, the only two left */
-      /* the first and the last word, with or without what stands between them: a whole list out of a gradebook with middle initials */
-      hint(function (n) { var p = key(n).split(' '); return p[0] + ' ' + p.pop(); });
+      /* The first and the last word, with or without what stands between them: a whole list out of a gradebook with middle initials. Two of
+         them on either side ('Tom A. Ek', 'Tom B. Ek'): only the one whose initial fits, and else nothing is offered for them at all. */
+      initials();
+      /* then the same words in another order; then, unless most of the list is new, one word in common, the same place on the list, the only two left */
       hint(tokens);
       if (!(open.length > 1 && open.length * 2 > rows.length)) {
         hint(function (n) { return key(n).split(' ')[0]; });
         hint(function (n) { return key(n).split(' ').pop(); });
         gaps();
-        if (open.length === 1 && left.length === 1) pair(open[0], left[0], 'renamed');
+        if (open.length === 1 && left.length === 1 && !shut[open[0]] && shutRecs.indexOf(left[0]) === -1) pair(open[0], left[0], 'renamed');
       }
     }
+    function initials() {
+      function ends(n) { var p = key(n).split(' '); return p[0] + ' ' + p.pop(); }
+      function middle(n) { return key(n).split(' ').slice(1, -1).join(' ').replace(/\./g, ''); }
+      function fits(i, r) { var x = middle(rows[i].name), y = middle(r.name); return !!x && !!y && (x.indexOf(y) === 0 || y.indexOf(x) === 0); }
+      var a = by(open, function (i) { return ends(rows[i].name); }), b = by(left, function (r) { return ends(r.name); });
+      Object.keys(a).forEach(function (k) {
+        if (!b[k]) return;
+        if (a[k].length === 1 && b[k].length === 1) { pair(a[k][0], b[k][0], 'renamed'); return; }
+        a[k].forEach(function (i) { shut[i] = true; });
+        shutRecs = shutRecs.concat(b[k]);
+        a[k].forEach(function (i) {
+          var l = b[k].filter(function (r) { return fits(i, r); });
+          if (l.length === 1 && a[k].filter(function (x) { return fits(x, l[0]); }).length === 1) pair(i, l[0], 'renamed');
+        });
+      });
+    }
     function hint(f) {
-      var a = by(open, function (i) { return f(rows[i].name); }), b = by(left, function (r) { return f(r.name); });
+      var a = by(open.filter(function (i) { return !shut[i]; }), function (i) { return f(rows[i].name); }), b = by(left.filter(function (r) { return shutRecs.indexOf(r) === -1; }), function (r) { return f(r.name); });
       Object.keys(a).forEach(function (k) { if (a[k].length === 1 && b[k] && b[k].length === 1) pair(a[k][0], b[k][0], 'renamed'); });
     }
     function gaps() {
@@ -140,7 +201,7 @@
       rows.forEach(function (x, i) { if (m.of[i]) last = m.of[i].id; else if (open.indexOf(i) !== -1) (a['=' + last] = a['=' + last] || []).push(i); });
       last = '';
       base.forEach(function (r) { if (m.of.indexOf(r) !== -1) last = r.id; else if (left.indexOf(r) !== -1) (b['=' + last] = b['=' + last] || []).push(r); });
-      Object.keys(a).forEach(function (k) { if (b[k] && b[k].length === a[k].length) a[k].forEach(function (i, j) { pair(i, b[k][j], 'renamed'); }); });
+      Object.keys(a).forEach(function (k) { if (b[k] && b[k].length === a[k].length) a[k].forEach(function (i, j) { if (!shut[i] && shutRecs.indexOf(b[k][j]) === -1) pair(i, b[k][j], 'renamed'); }); });
     }
     return { q: q, rows: rows, base: base, of: m.of, pairs: pairs, leavers: q.into ? [] : left.filter(words).map(function (r) { return { rec: r, say: words(r) }; }) };
   }
@@ -158,7 +219,7 @@
       stays[id] = true;
       /* what the row shows is the student's of its own id; what was typed into it since belongs to the name that stands there now */
       function field(f) {
-        var v = row[f] || '';
+        var v = (was !== rec && row.typed && row.typed[f]) || row[f] || '';
         if (rec && was === rec) return v;
         if (was && v === (was[f] || '')) v = '';
         return v || (rec && rec[f]) || '';
@@ -210,5 +271,5 @@
     return t.join(' ');
   }
 
-  root.HubNames = { tidy: tidy, match: match, merge: merge, plan: plan, settle: settle, words: words, ids: ids, ticksOf: ticksOf, notes: notes, norm: norm };
+  root.HubNames = { tidy: tidy, match: match, merge: merge, clashWords: clashWords, plan: plan, settle: settle, words: words, ids: ids, ticksOf: ticksOf, notes: notes, norm: norm };
 })(typeof window !== 'undefined' ? window : globalThis);
