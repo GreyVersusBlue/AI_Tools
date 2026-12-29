@@ -32,6 +32,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Tests.** `test:group-names-core` (the rule, 300 chains a tool, the twenty years, 39 mutants), `test:group-names` (port 11810: real controls, keyboard and focus, axe, full store, two tabs, 1280 to 360 px, light and dark), `test:group-fuzz` (port 11811; `SEEDS`, `FIRST`, `ONLY`).
 
+**006's hint (by the Operator).** "Other tools holding these students" said that a rename is followed by 002, 022 and 027 the next time they open; they are named with the tools that ask now.
+
 ## AI-503 (selector line code, in-process): wishlist WG01 part (c), points, hall passes, reading, awards and fitness in 006's Student snapshot, printed only when ticked (`CACHE_VERSION` v1098, above main's v1097; no decision numbers)
 
 **What the five tools store (read, then driven through their real buttons).** All five keep every record under a NAME. 008, 001 and 033 also keep `idNames` { id: name }, and it proves nothing about whose the records are: `Roster.trackRenames` writes it for whatever name stands in the box, with the id of the list's own class or else of the FIRST class that has the name (a hand-typed list of P2's Tom Ek gets P1's id); the old ids stay when another class is loaded into the list (two ids, one pile of records); and when 006 gives the id a new name, a correction or another child typed over the row, the three tools carry the records to the new name without a question. 042 has a name on each award, 060 a name in each class of its own. A class renamed in 006 is not followed by any of them until it is loaded again.

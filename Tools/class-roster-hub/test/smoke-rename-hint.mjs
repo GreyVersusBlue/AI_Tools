@@ -57,6 +57,10 @@ const names = JSON.stringify([{ name: 'Ada Quill' }, { name: 'Bram Fenwick' }]);
   ok(/Exit Ticket \/ Bell Ringer Generator keys history/.test(h), 'the other tool is named beside them: ' + h);
 }
 {
+  const h = await hintFor({ lgrr_rosters: names });
+  ok(h === 'After you rename a student here, load the roster again in Lab Group & Role Randomizer: it asks whether it is the same student.', '022 asks too, since AI-507: ' + h);
+}
+{
   const h = await hintFor({});
   ok(h === 'Once you use this roster in Behavior Points, Hall Pass, SSR Log and the rest, they show up here — and this tool warns you before a delete or rename orphans that data.', 'no dependants keeps the old hint');
 }

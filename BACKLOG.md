@@ -9675,7 +9675,6 @@ five tools.
 
 #### Major Features
 
-- Open (AI-507): 006's hint under "Other tools holding these students" still says that a rename is followed by 002, 022 and 027 the next time they open. They ask now, when the roster is loaded there: move them from `RENAME_FOLLOWERS` to `RENAME_ASKERS` (`smoke-rename-hint.mjs`).
 - Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
   id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
   when the text list is saved (the token match runs before the exact names of the others are taken).
