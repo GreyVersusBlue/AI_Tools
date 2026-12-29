@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import { seedWorld } from './_snapshot-seed.mjs';
+import { hubReply } from '../../missing-work-tracker/test/_teacher.mjs';
 
 const PORT = 11611, BASE = `http://127.0.0.1:${PORT}`, FILE = '/Tools/006-class-roster-hub.html', PAGE = BASE + FILE;
 const ONLY = process.env.SNAP_CASE || '', SHOTS = process.env.SNAP_SHOTS || '';
@@ -53,8 +54,8 @@ async function tools() {
     async hub(cls) { if (!/006-/.test(page.url())) { await go('006-class-roster-hub.html'); await stub(page); } if (cls && await page.inputValue('#rosterSwitch').catch(() => '') !== cls) { await page.selectOption('#rosterSwitch', cls); await settle(page, 80); } },
     async newClass(n, names) { await w.hub(); if (await page.isVisible('#newRosterBtn')) { answer = n; await page.click('#newRosterBtn'); answer = null; } else await page.fill('#rosterName', n); await settle(page, 80); await page.click('#tabText'); await page.fill('#namesInput', names.join('\n')); await page.click('#saveBtn'); await settle(page, 80); await page.click('#tabList'); },
     row: n => page.evaluate(x => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === x), n),
-    async rename(cls, a, b) { await w.hub(cls); await page.locator('.stu-row input.nm').nth(await w.row(a)).fill(b); await page.click('#saveBtn'); await settle(page, 80); },
-    async textRename(cls, a, b) { await w.hub(cls); await page.click('#tabText'); await page.fill('#namesInput', (await page.inputValue('#namesInput')).split('\n').map(x => (x === a ? b : x)).join('\n')); await page.click('#saveBtn'); await settle(page, 80); await page.click('#tabList'); },
+    async rename(cls, a, b) { await w.hub(cls); await page.locator('.stu-row input.nm').nth(await w.row(a)).fill(b); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, true); },
+    async textRename(cls, a, b) { await w.hub(cls); await page.click('#tabText'); await page.fill('#namesInput', (await page.inputValue('#namesInput')).split('\n').map(x => (x === a ? b : x)).join('\n')); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, false); await page.click('#tabList'); },
     async preferred(cls, n, p) { await w.hub(cls); await page.check('#showDetails'); await settle(page, 60); await page.locator('.stu-row').nth(await w.row(n)).locator('input.pf').fill(p); await page.click('#saveBtn'); await settle(page, 80); },
     async add123(cls) { await go('123-attendance-lunch-count.html'); await open(); await page.selectOption('#rosterSelect', cls); await page.click('#addSectionBtn'); await settle(page, 80); },
     async absent(sec, name, n) { if (!/123-/.test(page.url())) await go('123-attendance-lunch-count.html'); await page.selectOption('#sectionSelect', sec); await page.fill('#dateInput', dayN(n)); await page.dispatchEvent('#dateInput', 'change'); await settle(page, 60); const b = page.locator('button.who', { hasText: name }).first(); await b.click(); await b.click(); await settle(page, 40); },

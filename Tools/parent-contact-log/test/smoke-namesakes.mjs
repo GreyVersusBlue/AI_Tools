@@ -7,7 +7,7 @@
 // buttons of 006 and 068 (../../missing-work-tracker/test/_teacher.mjs). Since its fix pass 1 nothing moves without the
 // teacher's answer: another child's name can be typed over a row of 006, which keeps its id. ONLY=<label> runs one block.
 import { serve, launch, settle, a11yScan } from '../../board-check/harness.mjs';
-import { teacher } from '../../missing-work-tracker/test/_teacher.mjs';
+import { teacher, hubReply } from '../../missing-work-tracker/test/_teacher.mjs';
 
 const PORT = 11650, BASE = `http://127.0.0.1:${PORT}`;
 let passed = 0, failed = 0;
@@ -130,7 +130,7 @@ await block('five pairs and thirty', async T => {
   for (const n of [5, 30]) {
     await open068(T); await p.evaluate(() => localStorage.clear()); await T.newClass('P1', names); await T.load068('P1');
     await p.evaluate(n => localStorage.setItem('pcl_entries_v1', JSON.stringify(n.map((s, i) => ({ id: 'e' + i, student: s, date: '2026-12-01', method: 'Email', reason: 'Other', initials: '', outcome: 'o' + i })))), names);
-    await T.hub('P1'); const row = p.locator('.stu-row input.nm'); for (let i = 0; i < n; i++) await row.nth(i).fill('Bartholomew Featherstonehaugh ' + names[i].split(' ')[2]); await p.click('#saveBtn'); await settle(p, 80);
+    await T.hub('P1'); const row = p.locator('.stu-row input.nm'); for (let i = 0; i < n; i++) await row.nth(i).fill('Bartholomew Featherstonehaugh ' + names[i].split(' ')[2]); await p.click('#saveBtn'); await settle(p, 80); await hubReply(p, true);
     await T.load068('P1'); eq([(await box(p)).length, new Set(Object.values(await T.entries())).size, /Feather/.test(await all(T).then(x => x[1]))], [n, 30, false], n + ': all are told in one box, none moved');
     for (const [w, h, theme] of [[360, 640, 'light'], [360, 640, 'dark'], [1280, 800, 'light'], [1280, 800, 'dark']]) {
       await p.setViewportSize({ width: w, height: h }); await open068(T); await p.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme); await settle(p, 40);
