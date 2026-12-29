@@ -138,15 +138,18 @@ const D = '2026-12-02';
   eq(A.markOf(s, D, 's1'), '', 'removed on the answer: the marks go too');
   eq(A.lunchOf(s, D, 's2'), 'bag', 'a kept student\'s lunch stays');
 
-  // a class that had no roster ids until Class Roster Hub minted them keeps its marks
+  // a class that had no roster ids until Class Roster Hub minted them: the marks wait for an answer (AI-506), and none is lost
   const m = A.blankSection('M');
   A.syncStudents(m, [{ id: 'n:ann lee', name: 'Ann Lee' }, { id: 'n:bo', name: 'Bo' }, { id: 'n:twin', name: 'Twin' }, { id: 'n:twin2', name: 'Twin' }]);
   A.setMark(m, D, 'n:ann lee', 'A'); A.setLunch(m, D, 'n:bo', 'hot'); A.setMark(m, D, 'n:twin', 'T');
   const mv = A.syncStudents(m, [{ id: 'id-1', name: 'Ann  Lee' }, { id: 'id-2', name: 'bo' }, { id: 'id-3', name: 'Twin' }, { id: 'id-4', name: 'Twin' }]);
-  eq([A.markOf(m, D, 'id-1'), A.lunchOf(m, D, 'id-2')], ['A', 'hot'], 'a student whose id changed but whose name did not keeps their marks');
+  eq([A.markOf(m, D, 'id-1'), A.lunchOf(m, D, 'id-2'), A.markOf(m, D, 'n:ann lee'), A.lunchOf(m, D, 'n:bo')], ['', '', 'A', 'hot'], 'the first ids: the marks are not given to a name unasked');
+  eq(A.waiting(m).map(x => [x.id, x.to.id, x.gap]), [['n:ann lee', 'id-1', false], ['n:bo', 'id-2', false]], '... they wait for one answer');
+  A.answerWaiting(m, { 'n:ann lee': true, 'n:bo': true });
+  eq([A.markOf(m, D, 'id-1'), A.lunchOf(m, D, 'id-2')], ['A', 'hot'], 'the same students: they keep their marks');
   eq([A.markOf(m, D, 'id-3'), A.markOf(m, D, 'id-4')], ['', ''], 'two students with one name are never matched by guess');
   eq([mv.added, mv.removed, mv.kept, mv.moved.length], [2, 1, ['Twin'], 0], 'the carried students are not counted; the twin with a mark is kept, the one without leaves');
-  eq(Object.keys(m.days[D].a).sort(), ['id-1', 'n:twin'], 'no mark is left under a carried id');
+  eq(Object.keys(m.days[D].a).sort(), ['id-1', 'n:twin'], 'no mark is left under the old id');
 
   const p = sec(1);
   A.setMark(p, '2026-01-05', 's0', 'P'); A.setMark(p, '2026-11-02', 's0', 'P'); A.setMark(p, '2026-12-02', 's0', 'P');

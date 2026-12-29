@@ -3,8 +3,9 @@
 //
 //   node Tools/missing-work-tracker/test/records-fuzz.test.mjs [seeds] [first]   (npm run test:records-fuzz)
 //
-// P3 is a class of the Name Picker, never opened in 006: it has names and no ids, so there a name used again for
-// another child cannot be told apart by anything stored, and the test does not do that. The same holds for a name
+// P3 is a class of the Name Picker: it has names and no ids, so there a name used again for another child cannot be told
+// apart by anything stored, and the test does not do that, until 006 gives the class its ids at some step (AI-506; P4 never gets them): then,
+// in most of the years, another child of a name has come just before, and nothing may go to him but by an answer. The same holds for a name
 // without an id that 124 kept from ANOTHER list when that class then gets a child of the same name: skipped too.
 //
 // Nor can a child typed over a row be told from the row's first one after a rename to that one's very name: skipped as well.
@@ -86,34 +87,57 @@ function run(S, seed, stats) {
     section.of = Object.assign(of, who);
     if (section.students.some(st => st.kept && who[st.id])) bad.push(`${tool} ${c}: a kept student has the id of one on the list`);
   };
-  ['P1', 'P2', 'P3'].forEach((c, i) => { cls[c] = []; cls[c].idless = i === 2; cls[c].used = []; const n = 2 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const f = freeName(c); if (f) { cls[c].push(child(f)); cls[c].used.push(f); } } save(c); });
+  ['P1', 'P2', 'P3', 'P4'].forEach((c, i) => { cls[c] = []; cls[c].idless = i > 1; cls[c].used = []; const n = 2 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { const f = freeName(c); if (f) { cls[c].push(child(f)); cls[c].used.push(f); } } save(c); });
+
+  /* the question that stands since a class got its ids: answered now, truthfully, or left for later */
+  const later = (tool, led, c, s, find, who, core, p) => {
+    p.first.forEach(x => { stats.first++; if (!s.students.some(y => y.kept && y.ask === x.to.id && y.name === x.from)) bad.push(`${tool} ${c}: ${x.from} is not kept for the question`); });
+    const W = core.waiting(s), list = s.students.filter(x => !x.kept).map(x => x.id);
+    (s.waits || []).forEach(x => { if (list.includes(x.to) && !p.pairs.some(y => y.id === x.id) && !W.some(y => y.id === x.id && y.to.id === x.to)) bad.push(`${tool} ${c}: the question about ${x.name} is gone without an answer`); });
+    s.waits = []; if (p.first.length) stats['mid' + tool]++;
+    if (!W.length) return;
+    if (p.first.length && W.length < p.first.length) bad.push(`${tool} ${c}: somebody is not asked about`);
+    if (r() < 0.5) { stats.notNow++; s.waits = W.map(x => ({ id: x.id, to: x.to.id, name: x.from })); return; }
+    const same = {}; W.forEach(x => { if (who[x.to.id] === s.of[x.id] && r() < 0.8) { same[x.id] = true; stats.firstSame++; } else stats.firstApart++; });
+    core.answerWaiting(s, same); audit(tool, led, c, s, find, who, null, null);
+    if (core.waiting(s).length) bad.push(`${tool} ${c}: asked again after the answer`);
+  };
+  /* as after a reload: the stored text, cleaned */
+  const reload = (core, doc, c) => { if (r() < 0.3) { const { of, waits } = doc.sections[c]; doc.sections[c] = core.clean(JSON.parse(JSON.stringify(doc))).sections[c]; Object.assign(doc.sections[c], { of, waits }); } return doc.sections[c]; };
+  const mid = seed % 4 === 0, some = () => (mid && cls.P3.length && r() < 0.6 ? 'P3' : pick(Object.keys(cls)));      // these years are about the class that gets its ids
+  const withIds = () => Object.keys(cls).filter(c => !cls[c].idless);
 
   const act = {
-    row() { const c = pick(['P1', 'P2']); if (!cls[c].length) return; const x = pick(cls[c]), f = freeName(c, x); if (f) { steps.push(`${c} row ${x.name}>${f}`); rowRename(c, x, f); } },
+    ids() {                                                  // 006 saves P3 for the first time, maybe after another child of a name came
+      const c = 'P3'; if (!cls[c].idless || !cls[c].length) return; let t = '';
+      cls[c].slice().forEach(x => { if (r() < 0.4) { t += ' another ' + x.name; const i = cls[c].indexOf(x), y = child(x.name); if (r() < 0.5) cls[c][i] = y; else { cls[c].splice(i, 1); cls[c].push(y); } } });
+      steps.push('P3 gets ids' + t); stats.ids++; cls[c].idless = false; save(c);
+    },
+    row() { const c = pick(withIds()); if (!cls[c].length) return; const x = pick(cls[c]), f = freeName(c, x); if (f) { steps.push(`${c} row ${x.name}>${f}`); rowRename(c, x, f); } },
     text() { const c = pick(Object.keys(cls)); if (!cls[c].length) return; const x = pick(cls[c]), f = cls[c].idless ? freeName(c) : freeName(c, x); if (f) { steps.push(`${c} text ${x.name}>${f}`); x.name = f; x.was.push(f); save(c); } },
     join() { const c = pick(Object.keys(cls)); const f = freeName(c); if (f && cls[c].length < 6) { steps.push(`${c} join ${f}`); cls[c].push(child(f)); save(c); } },
     leave() { const c = pick(Object.keys(cls)); if (cls[c].length > 1) { const x = pick(cls[c]); steps.push(`${c} leave ${x.name}`); cls[c].splice(cls[c].indexOf(x), 1); save(c); } },
-    replace() { const c = pick(['P1', 'P2']); if (cls[c].length < 2) return; const i = Math.floor(r() * cls[c].length), old = cls[c][i]; steps.push(`${c} another child called ${old.name}`); cls[c].splice(i, 1); save(c); cls[c].push(child(old.name)); save(c); },
+    replace() { const c = pick(withIds()); if (cls[c].length < 2) return; const i = Math.floor(r() * cls[c].length), old = cls[c][i]; steps.push(`${c} another child called ${old.name}`); cls[c].splice(i, 1); save(c); cls[c].push(child(old.name)); save(c); },
     over() {                                                 // another child's name typed over a row of 006: the id stays
-      const c = pick(['P1', 'P2']); if (!cls[c].length) return; const x = pick(cls[c]), f = freeName(c, { name: x.name, not: (x.not || []).concat(x.was.map(wk)) }); if (!f || wk(f) === wk(x.name)) return;
+      const c = pick(withIds()); if (!cls[c].length) return; const x = pick(cls[c]), f = freeName(c, { name: x.name, not: (x.not || []).concat(x.was.map(wk)) }); if (!f || wk(f) === wk(x.name)) return;
       steps.push(`${c} ${f} TYPED OVER ${x.name}`); stats.over++; const i = cls[c].indexOf(x), y = child(x.name); cls[c][i] = y; y.was = []; y.not = (x.not || []).concat(x.was.map(wk)); rowRename(c, y, f);
     },
     att() {                                                  // 123: update (or add), then a mark on a day of its own
-      const c = pick(Object.keys(cls)); if (!cls[c].length) return; steps.push('123 ' + c);
+      const c = some(); if (!cls[c].length) return; steps.push('123 ' + c);
       const l = listOf(c).map(s => ({ id: s.id || 'n:' + R.normKey(s.name), name: s.name, child: s.child }));
-      const s = alc.sections[c] || (alc.sections[c] = A.blankSection(c)), p = A.syncPlan(s, l);
+      if (!alc.sections[c]) alc.sections[c] = A.blankSection(c); const s = reload(A, alc, c), p = A.syncPlan(s, l);
       const who = {}; l.forEach(x => { who[x.id] = x.child; });
       const an = answer(p, who, s.of || {});
       A.syncStudents(s, l, an, '2026-09-01');
-      audit('123', at, c, s, A.markOf, who, an, p);
-      const q = A.syncPlan(s, l); if (q.pairs.length || q.leaving.length) bad.push(`123 ${c}: asked twice`);
+      audit('123', at, c, s, A.markOf, who, an, p); later('123', at, c, s, A.markOf, who, A, p);
+      const q = A.syncPlan(s, l); if (q.pairs.length || q.leaving.length || q.first.length) bad.push(`123 ${c}: asked twice`);
       const all = '2027-06-01', in_ = A.markAllPresent(s, all), wrong = in_.filter(id => !who[id]); if (wrong.length || in_.length !== l.length) bad.push(`123 ${c}: All present marked ${in_.length} of a class of ${l.length}`);
       if (A.totals(s, all, { off: A.outOf(s, l), today: all }).here !== l.length) bad.push(`123 ${c}: the count is not the class`);
       if (s.days[all]) delete s.days[all];
       if (s.students.length) { const x = pick(s.students), d = A.addDays('2026-01-01', ++nRec); A.setMark(s, d, x.id, 'T'); at[nRec] = { key: [c, d, x.id], child: s.of[x.id] }; }
     },
     miss() {                                                 // 124: a class of its own that is given any roster or typed names
-      const g = pick(['G1', 'G2']), typed = r() < 0.25, s = M.addSection(mwd, g, '') && mwd.sections[g], c = pick(Object.keys(cls));
+      const c0 = some(), g = mid && c0 === 'P3' && r() < 0.8 ? 'G1' : pick(['G1', 'G2']), typed = r() < (g === 'G1' && mid ? 0.05 : 0.25), s = M.addSection(mwd, g, '') && reload(M, mwd, g), c = c0;
       if (!cls[c].length) return; const of = s.of || {}, here = s.students.filter(x => !x.kept);
       let l, ros = c;
       if (typed) { ros = ''; const keep = here.filter(() => r() < 0.8); if (!keep.length) return; l = keep.map(x => ({ id: null, name: x.name, child: of[x.id] })); if (new Set(l.map(x => x.name.toLowerCase())).size < l.length || keep.length < here.length && here.some(x => !keep.includes(x) && l.some(y => y.name.toLowerCase() === x.name.toLowerCase()))) return; } else l = listOf(c);
@@ -123,8 +147,8 @@ function run(S, seed, stats) {
       p.next.forEach((x, i) => { who[x.id] = l[i].child; });
       const an = answer(p, who, of);
       M.setStudents(s, ros, l, an, '2026-09-01');
-      audit('124', mt, g, s, M.markAt, who, an, p);
-      const q = M.studentsPlan(s, ros, l); if (q.pairs.length || q.leaving.length) bad.push(`124 ${g}: asked twice`);
+      audit('124', mt, g, s, M.markAt, who, an, p); later('124', mt, g, s, M.markAt, who, M, p);
+      const q = M.studentsPlan(s, ros, l); if (q.pairs.length || q.leaving.length || q.first.length) bad.push(`124 ${g}: asked twice`);
       if (M.classList(s, { slips: true }).some(x => !who[x.id])) bad.push(`124 ${g}: a slip for a student who is not on the list`);
       if (s.students.length) { const x = pick(s.students), a = M.addAssignment(s, 'A' + (++nRec), ''); if (a) { M.setCell(s, a, x.id, 'M'); mt[nRec] = { key: [g, a, x.id], child: s.of[x.id] }; } }
     },
@@ -137,7 +161,7 @@ function run(S, seed, stats) {
         const p = CC.renames(pc.ids, seen, CC.namesNow({ ...seen, ...pc.ids }, order), CC.everyone(stores), pc);
         pc.ids = p.ids; return p.pairs;
       };
-      const kidNow = id => { for (const q of ['P1', 'P2']) { const x = listOf(q).find(y => y.id === id); if (x) return x.child; } return null; };
+      const kidNow = id => { for (const q of withIds()) { const x = listOf(q).find(y => y.id === id); if (x) return x.child; } return null; };
       const before = pc.entries.map(e => e.student).join('|'), met = Object.keys(pc.ids), found = look();
       if (pc.entries.map(e => e.student).join('|') !== before) bad.push('068: looking moved a contact');
       Object.keys(pc.ids).forEach(id => { if (!met.includes(id)) pc.kid[id] = kidNow(id.replace(/^now:/, '').split(':')[0]); });
@@ -161,11 +185,12 @@ function run(S, seed, stats) {
       const x = pick(l), id = 'e' + (++nRec); pc.entries.push({ id, student: x.name }); ct[id] = x.child;
     },
   };
-  const plan = seed % 2 ? ['row', 'row', 'row', 'over', 'text', 'join', 'leave', 'replace', 'log', 'log', 'log', 'log', 'log'] : ['row', 'row', 'over', 'over', 'text', 'join', 'leave', 'replace', 'att', 'att', 'att', 'miss', 'miss', 'miss', 'log', 'log', 'log'];
+  const plan = seed % 2 ? ['row', 'row', 'row', 'over', 'text', 'join', 'leave', 'replace', 'log', 'log', 'log', 'log', 'log'] : ['row', 'row', 'over', 'over', 'text', 'join', 'leave', 'replace', 'ids', 'att', 'att', 'att', 'miss', 'miss', 'miss', 'log', 'log', 'log'];
+  if (mid) ['att', 'miss', 'att', 'miss', 'miss', 'ids'].forEach(k => act[k]());
   for (let i = 0; i < (seed % 2 ? 60 : 40) && !bad.length; i++) act[pick(plan)]();
   return bad.length ? [`seed ${seed}: ${bad[0]}\n      ${steps.slice(-14).join(' | ')}`] : [];
 }
-const all = (S, n, first) => { const st = { asked: 0, moved: 0, apart: 0, over: 0, stayed: 0, followed: 0 }; let bad = []; for (let s = FIRST; s < FIRST + n && !(first && bad.length); s++) { bad = bad.concat(run(S, s, st)); } return { bad, st }; };
+const all = (S, n, first) => { const st = { asked: 0, moved: 0, apart: 0, over: 0, stayed: 0, followed: 0, ids: 0, first: 0, notNow: 0, firstSame: 0, firstApart: 0, mid123: 0, mid124: 0 }; let bad = []; for (let s = FIRST; s < FIRST + n && !(first && bad.length); s++) { bad = bad.concat(run(S, s, st)); } return { bad, st }; };
 
 let failed = 0;
 const real = all(SRC, N);
@@ -173,7 +198,14 @@ real.bad.slice(0, 5).forEach(b => console.log('  FAIL ' + b));
 if (real.bad.length) failed++; else console.log(`  ok   ${N} random years: every record is still its child's (${JSON.stringify(real.st)})`);
 if (Object.values(real.st).some(x => !x)) { failed++; console.log('  FAIL the random years do not reach every case: ' + JSON.stringify(real.st)); }
 const ON = "return norm(t.name) === norm(s.name) || (";
+const TAKE = "if (same[x.id] === true) {";
 const MUT = [
+  ['123 as it was: the first ids are the same children by name', 'alc', 'delete p.carry[s.id];', 'return null;', '}).filter(Boolean);\n    p.first = first;'],
+  ['124 as it was: the first ids are the same children by name', 'mw', 'delete p.carry[s.id];', 'return null;', '}).filter(Boolean);\n    p.first = first;'],
+  ['123: the answer is taken for everybody', 'alc', TAKE, 'if (true) {'], ['124: the answer is taken for everybody', 'mw', TAKE, 'if (true) {'],
+  ['123: who waits is forgotten at the next update', 'alc', 'if (s.ask && p.stay', 'if (false && p.stay'], ['124: who waits is forgotten at the next update', 'mw', 'if (s.ask && p.stay', 'if (false && p.stay'],
+  ['123: a reload loses the question', 'alc', "if (typeof s.ask === 'string' && s.ask)", 'if (false)'], ['124: a reload loses the question', 'mw', 'if (ask) { one.ask', 'if (false) { one.ask'],
+  ['123: asked again after the answer', 'alc', 'delete s.ask; delete s.gap;', ''], ['124: asked again after the answer', 'mw', 'delete s.ask; delete s.gap;', ''],
   ['068 offers a move whoever has the names', 'pcl', 'var clash = contested(id, from, to);', 'var clash = false;'],
   ['068 looks at the old name only', 'pcl', 'shared(id, from, line) || shared(id, to, line)', 'shared(id, from, line)'],
   ['068 does not look at the other classes', 'pcl', 'return people.some(', 'return [].some('],
@@ -190,8 +222,8 @@ const MUT = [
   ['a slip for the kept', 'mw', '!(opts.slips && (r.kept', '!(opts.slips && (false'],
   ['124 takes another roster\'s namesake for the same child', 'mw', 'sameList = !roster || roster === section.rosterName', 'sameList = true'],
 ];
-for (const [name, f, from, to] of MUT) {
-  const s = SRC[f].replace(from, to);
+for (const [name, f, from, to, also] of MUT) {
+  let s = SRC[f].replace(from, to); if (also) s = s.replace('});\n    p.first = first;', also);
   if (s === SRC[f]) { failed++; console.log(`  FAIL mutant "${name}": its text is not there`); continue; }
   let red = false; try { red = all({ ...SRC, [f]: s }, Math.max(N, 400), true).bad.length > 0; } catch (e) { red = true; }
   if (red) console.log(`  ok   mutant "${name}" goes red`); else { failed++; console.log(`  FAIL mutant "${name}" survived`); }
