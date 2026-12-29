@@ -9360,6 +9360,7 @@ room and what was happening in class at the time.
 
 #### Major Features
 
+- Open (AI-507): a tab of 002 left open from before v1107 still discards a leaver's pairings at its next shuffle, until it is loaded again. A typed list with a namesake of whom nothing is held yet, then a new row of that name in the roster (seed 90 of the check): carried without a question.
 - Open (AI-507): two students of one name on one list: a keep-apart or keep-together pair means the first of them, as before; the page does not say so. A name typed again with its rating left in the line keeps that rating: what is typed is the teacher's own text.
 - **Roles built in** (P7). **Done in this tool's own code (v277, AI-31-002).** Section 6 on the page takes a
   list of roles, one per line (twelve at most); every Make Groups and Reshuffle then gives each group its
@@ -11216,7 +11217,7 @@ as the student improves.
 
 #### Major Features
 
-- Open (AI-507): a new student is in no circle until the class is split again (the page says who), and a split deals everybody anew. A way to put one student into a circle by hand would settle it.
+- Open (AI-507): Import drops a question about a name that was waiting in the exported project. The marks and the pairs stay under the old name.
 - **Done (v541) — Discussion assessment.** In Meeting History each meeting has a *Discussion assessment* table:
   a box per student for Participated, Prepared and Advanced the conversation, tapped round blank, yes, some,
   not yet; the row shows its points over the boxes marked. A *Discussion Record* card adds the meetings up per
