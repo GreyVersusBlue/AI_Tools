@@ -182,6 +182,7 @@ async function chain(seed) {
   async function sameOrder(t) {
     const l = await t.H('names'), left = t.rows.slice(), out = l.map(x => { const i = left.findIndex(y => norm(y.name) === norm(x)); return i === -1 ? null : left.splice(i, 1)[0]; });
     if (left.length || out.includes(null)) die(`the page shows ${l.join(' | ')}; the ledger has ${t.rows.map(x => x.name).join(' | ')}`);
+    if (!touched(t)) t.opened = clone(out);          // the page drew it in this order, nobody moved a row
     t.rows = out;
   }
   async function step(t, kind) { await act(t, kind); await sync(t); }
@@ -234,12 +235,12 @@ async function chain(seed) {
     } else if (kind === 'move' && x && x.name.trim()) {
       const typed = pick(['P1', 'P2', 'P3', 'N  4', ' N 5  b '].filter(c => clean(c) !== t.cls)), to = clean(typed), name = norm(x.name); say(`move ${x.name} to ${to}`); n('moves');
       await H('tick', i);
-      const done = await commit(t, () => H('move', Object.keys(W).includes(to) ? to : typed), saveOf, () => {
+      await commit(t, () => H('move', Object.keys(W).includes(to) ? to : typed), saveOf, () => {
         const c = W[t.cls], k = c.list.findIndex(y => norm(y.name) === name), d = W[to] || (W[to] = { list: [], away: [] }); if (k === -1) return [];
         const y = c.list[k], twin = (d.np || d.list.map(z => z.name)).some(z => norm(z) === name);
         if (twin && !d.list.some(z => z.u === y.u)) return []; c.list.splice(k, 1); if (!twin) { d.list.push(y); if (d.np) d.np.push(y.name); } return [to];
       });
-      if (!done) await t.H('untick');
+      await t.H('untick');
     } else if (kind === 'elsewhere') {                                  // the Name Picker changes the list, and knows nothing of ids
       const c = W[t.cls], l = (c.np || c.list.map(y => y.name)).slice(), k = Math.floor(r() * l.length); if (!l.length) return;
       if (r() < 0.6) l[k] = r() < 0.5 ? l[k] + 'a' : free(); else l.splice(k, 1);

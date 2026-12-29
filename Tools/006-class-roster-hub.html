@@ -816,7 +816,7 @@
   function freeName(base, tail) {
     for (var all = loadAll(), n = 1, name; ; n++) {
       var end = tail(n).slice(-60);
-      name = className(className(base).slice(0, 80 - end.length) + end);
+      name = className(base.slice(0, 80 - end.length) + end);
       if (!all[name]) return name;
     }
   }
@@ -1269,8 +1269,9 @@
     var lines = ragged.slice(0, 5).map(function (g) { return g.line; }).join(', ') + (ragged.length > 5 ? ' and ' + (ragged.length - 5) + ' more' : '');
     return ragged.length + (ragged.length === 1 ? ' row has' : ' rows have') + ' fewer cells than the widest (line' + (ragged.length === 1 ? ' ' : 's ') + lines + '), so the missing cells are blank.';
   }
-  /* This page's own export has 'Name' among six columns no other tool names: without this its header was a student and the preferred names the names. */
-  function looksLikeHeader(row) { return Roster.looksLikeHeader(row) || EXPORT_HEADERS.every(function (h) { return row.indexOf(h) !== -1; }); }
+  var looksLikeHeader = function (row) {      // or this page's own export: its header was a student, and the preferred names the names
+    return Roster.looksLikeHeader(row) || EXPORT_HEADERS.every(function (h) { return row.indexOf(h) !== -1; });
+  };
   var flipLastFirst = Roster.flipLastFirst;
   var guessColumn = Roster.guessColumn;
 

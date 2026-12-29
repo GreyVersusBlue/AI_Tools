@@ -120,10 +120,10 @@
     /* typed over in its row */
     open.slice().forEach(function (i) { var r = rows[i].id && left.filter(function (x) { return x.id === rows[i].id; })[0]; if (r) pair(i, r, 'renamed'); });
     if (!q.into) {
-      /* the same words in another order, or only the ones between the first and the last are others; then, unless most of the list is new, one word in common, the same place on the list, the only two left */
-      hint(tokens);
+      /* only the words between the first and the last are others, or the same words in another order; then, unless most of the list is new, one word in common, the same place on the list, the only two left */
       /* the first and the last word, with or without what stands between them: a whole list out of a gradebook with middle initials */
       hint(function (n) { var p = key(n).split(' '); return p[0] + ' ' + p.pop(); });
+      hint(tokens);
       if (!(open.length > 1 && open.length * 2 > rows.length)) {
         hint(function (n) { return key(n).split(' ')[0]; });
         hint(function (n) { return key(n).split(' ').pop(); });

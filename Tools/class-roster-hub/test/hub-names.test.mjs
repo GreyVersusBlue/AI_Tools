@@ -67,6 +67,7 @@ function cases(N) {
   eq(run(N, L, by('Tom A. Ek', 'Tom B. Ek', 'Zoe Day'), false).asked, [], '... but not when two came with these words');
   eq(run(N, [R('1', 'Tom A. Ek', 'x'), R('2', 'Tom B. Ek', 'y'), B], by('Tom Ek', 'Zoe Day', 'Eva Lee'), false).asked, [], '... or two left');
   eq(run(N, L, by('Tom Lee', 'Zoe Day', 'Eva Cole', 'Leo Cole'), false).asked, [], '... and the first word alone is no reason in a list of new names');
+  eq(run(N, [R('l', 'Leo Day', 'L'), R('d', 'Day B. Leo', 'D')], by('Leo Q Day', 'Day Leo'), false).asked, ['renamed: Leo Day > Leo Q Day', 'renamed: Day B. Leo > Day Leo'], '... before the same words in another order');
   const six = L.concat(R('k', 'Kai Li', 'K'), R('e', 'Leo Day'));
   eq(run(N, six, by('Zoe Li', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Eva Ek', 'Leo Day'), false).asked, ['renamed: Kai Li > Zoe Li', 'renamed: Tom Ek > Eva Ek'], 'a last name in common goes before the place');
   eq(run(N, six, by('Zoe Lee', 'Eva Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Leo Day'), false).asked, [], 'two came where one left: no guess');
