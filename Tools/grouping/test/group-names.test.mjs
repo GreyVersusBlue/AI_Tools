@@ -69,6 +69,7 @@ function rule(W) {
       { const h = start(); h.hub({ P1: N, P2: [['b9', 'Tomas Berg'], ['b2', 'Zoe Lind'], ['b3', 'Ivy Byron']] }); h.load('P2'); ok(!wait(h).includes('Tom Ek>'), t('... a namesake in another class is not meant')); h.load('P1'); eq(wait(h), 'Tom Ek>Tomas Berg', t('... back: the right one is')); }
       { const h = start(); h.type(['Uma Vik'].concat(N.slice(1).map(x => x[1]))); eq([wait(h), !!h.asked()], ['Tom Ek>Uma Vik', true], t('... a new name typed over it: asked about that one')); }
       { const h = start(); h.type(P2.map(x => x[1]).slice(1).concat('Tomas Berg')); eq([wait(h), h.s.rosterName], ['Tom Ek>Tomas Berg', ''], t('... pasted with another list: asked there')); h.reopen(); h.answer([false]); eq(wait(h), '', t('... another student there')); h.load('P1'); eq(wait(h), 'Tom Ek>Tomas Berg', t('... which says nothing of the one in the class')); h.type(P2.map(x => x[1]).slice(1).concat('Tomas Berg')); eq(wait(h), '', t('... and on a typed list it is over')); }
+      if (kind !== '027') { const h = hands(W, kind); h.hub({ P1: P1.map(x => [null, x[1]]), P2: [[null, 'Tom Ek'], [null, 'Zoe Lind'], [null, 'Ivy Byron']] }); h.load('P1'); h.group(T(0).slice(0, 5)); h.pair('Tom Ek', 'Ana Li'); h.load('P2'); h.answer(null); h.load('P1'); ok(wait(h).includes('Tom Ek (earlier)>Tom Ek'), t('names only: not now about a namesake, and back: the one who was there is asked about')); h.reopen(); h.answer(h.s.nameAsk.map(() => false)); h.load('P1'); ok(!wait(h).includes('Tom Ek'), t('... once')); h.load('P2'); ok(wait(h).includes('Tom Ek (earlier)>Tom Ek'), t('... and in the other class it waits still')); h.load('P1'); ok(!wait(h).includes('Tom Ek (earlier)>Tom Ek'), t('... and here the answer counts')); }
       { const h = start(); h.type(N.slice(1).map(x => x[1]).concat('Uma Vik')); h.same('Tom Ek', 'Uma Vik'); eq([h.s.nameAsk, h.s.laterAsk], [undefined, undefined], t('... the same student as somebody else: over')); } }
     { const h = cls(W, kind, { p1: P1.map(x => [null, x[1]]) }); h.hub({ P1, P2 }); h.load('P1'); h.answer(null); h.load('P2'); h.answer(null); h.load('P1'); eq((h.s.nameAsk || []).map(x => x.to).sort(), P1.map(x => x[1]).sort(), t('the first ids, not now, another class and back: everybody is asked about still')); }
   }
@@ -161,8 +162,9 @@ const MUTANTS = [
   ['the question is forgotten at the next load', "s.nameAsk = asks.concat(before);", 's.nameAsk = asks;'],
   ['a question goes when one of the two is not on the list', "else later.push(x);", ''],
   ['a question that rests is not asked again', "var waits = waiting(s);", 'var waits = arr(s.nameAsk);'],
-  ['the question of one class is asked in another', "s.rosterName ? (x['in'] || '') !== s.rosterName : x.only;", 'false;'],
-  ['an answer about a typed list is one about the class', "z.only = true;", ''],
+  ['the question of one class is asked in another', "s.rosterName ? (x['in'] || '') !== s.rosterName : arr(x.no).indexOf('') !== -1;", 'false;'],
+  ['an answer about a typed list is one about the class', "z.no = uniq(arr(z.no).concat(s.rosterName || ''));", ''],
+  ['the same name in the class it came from is not asked about', "if (y['in']) { also.how = 'back'; also.turn = true; }", "if (y['in']) return;"],
   ['one name gone and one new, and the question stays with the old one', "to: came[0], kind: 'new', how: '', 'in': y['in'], turn: true", "to: y.to, kind: 'new', how: '', 'in': y['in'], turn: true"],
   ['a new spelling ends the question', "to: here(x.to) });", 'to: x.to });'],
   ['yet another name in the row is not asked about', "before.push({ from: y.from, to: here(rows[y.id])", "[].push({ from: y.from, to: here(rows[y.id])"],

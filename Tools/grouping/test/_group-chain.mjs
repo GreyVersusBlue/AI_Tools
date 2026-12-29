@@ -77,8 +77,8 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
     if (JSON.stringify(s).includes('\\u0000')) { bad('a name of the machine is stored'); fine = false; }
     const at = k => [...w.by].filter(([n, o]) => who(o) === k && !tiles.has(n)).map(([n]) => n), live = s.nameAsk || [], kept = live.concat(s.laterAsk || []);
     for (const q of open) {
-      const rec = who(q.rec), names = at(rec), to = [...tiles].find(([, k]) => who(k) === who(q.to)); if (!names.length || rec === who(q.to)) continue;
-      const here = to && (cls === q.cls || !cls);
+      const rec = who(q.rec), names = at(rec), to = [...tiles].find(([, k]) => k === q.to); if (!names.length || rec === who(q.to)) continue;
+      const here = to && (cls ? cls === q.cls : words(to[0]) === q.name);      // a typed list knows him by his name only
       if (!(here ? live : kept).some(x => names.includes(x.from) || tiles.has(x.from) && x.kind === 'first')) { log.push(`${why}: the question about what is under ${names}${to ? ' and ' + to[0] : ''} (${q.cls || 'typed'}) is gone${here && kept.some(x => names.includes(x.from)) ? ' from the page' : ''}`); bad('unasked'); fine = false; }
     }
     live.forEach(x => { const q = { rec: w.kid(x.from), to: tiles.get(x.to), cls, name: words(x.to) }; if (!open.some(o => who(o.rec) === who(q.rec) && who(o.to) === who(q.to) && o.cls === cls)) open.push(q); });

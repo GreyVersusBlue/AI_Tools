@@ -21,7 +21,7 @@
  *
  * STORED in the class's own record, each only while there is something in it: nameAsk [{ from, to, kind, how, id, in }]: from = the name it is
  * kept under, to = who may be the same student, id and in = the roster id and the class of `to`, where known; laterAsk, the same, for the ones that
- * cannot be asked now (only: true = never again on a typed list); settledNames (the list
+ * cannot be asked now (no: [class], where the answer was another student; '' = a typed list); settledNames (the list
  * before the typing that is going on), rosterRolls { roster: [name] }, awayRatings { name: 1-5 }. idNames { id: name } is what says whose
  * id a name has here; the ids of the roster are looked at when a list is loaded, never when groups are made.
  *
@@ -241,7 +241,7 @@
     all.forEach(function (x) {
       if (!own(h, x.from) || (x.kind !== 'first' && x.from === x.to) || had.some(function (y) { return sameAsk(x, y); })) return;
       had.push(x);
-      var other = s.rosterName ? (x['in'] || '') !== s.rosterName : x.only;      // the one of this name in another class is not meant; a typed list may be any class
+      var other = s.rosterName ? (x['in'] || '') !== s.rosterName : arr(x.no).indexOf('') !== -1;      // the one of this name in another class is not meant; a typed list may be any class
       if (on[x.to] && !other && !of[x.from] && (x.kind === 'first' ? x.from === x.to : !on[x.from])) { of[x.from] = true; now.push(x); } else later.push(x);
     });
     if (now.length) s.nameAsk = now; else delete s.nameAsk;
@@ -339,7 +339,13 @@
         if (key(rows[y.id]) !== key(y.to)) { before.push({ from: y.from, to: here(rows[y.id]), kind: 'renamed', how: '', id: y.id, 'in': to, turn: true }); delete y.id; } else y.to = here(rows[y.id]);
       }
       if (y.kind === 'first' && y.from !== y.to) { y.kind = 'again'; y.how = 'back'; }
-      if (!typed && !y['in'] && y.to in idOf) before.push(entry(Object.assign({}, y)));      // it was a typed list: the one of this class may be meant as well
+      /* it was a typed list, or another class and the name itself: the one of this class may be meant as well */
+      if (!typed && y.to in idOf && (y['in'] || '') !== to && arr(y.no).indexOf(to) === -1 && (!y['in'] || y.kind === 'again')) {
+        var also = entry(Object.assign({}, y));
+        delete also.no; if (!idOf[y.to]) delete also.id;
+        if (y['in']) { also.how = 'back'; also.turn = true; }
+        before.push(also);
+      }
       before.push(y);
     });
     shift(kind, s, r.moves, r.ids);
@@ -401,10 +407,10 @@
     moves.forEach(function (m) { under[m[0]] = m[1]; });
     moved.forEach(function (x) { one[x.from] = x.to; });
     s.nameAsk = arr(s.laterAsk).filter(function (y) { return !own(one, y.from); })
-      .concat(apart.filter(function (x) { return x['in'] && x['in'] !== s.rosterName; }))      // a typed list: said of the one on it, not of the one in that class
+      .concat(apart.filter(function (x) { return x.kind !== 'first' && x['in'] && x['in'] !== s.rosterName; }))      // a typed list: said of the one on it, not of the one in that class
       .map(function (y) { 
         var z = Object.assign({}, y, { from: under[y.from] || y.from, to: own(one, y.to) ? one[y.to] : y.to });
-        if (z['in'] && !s.rosterName && apart.some(function (x) { return x.from === y.from && x.to === y.to; })) z.only = true;
+        if (apart.some(function (x) { return x.from === y.from && x.to === y.to; })) z.no = uniq(arr(z.no).concat(s.rosterName || ''));
         return z;
       }).filter(function (y) { return y.from !== y.to || y.kind === 'first'; });
     delete s.laterAsk;

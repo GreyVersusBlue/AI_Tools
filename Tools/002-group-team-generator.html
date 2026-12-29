@@ -959,7 +959,7 @@
     if (!names.length) { box.innerHTML = ''; return; }
     box.innerHTML = '<details' + ((was ? was.open : names.length < 4) ? ' open' : '') + '><summary>' + (names.length === 1 ? '1 rating rests: its student is' : names.length + ' ratings rest: their students are') + ' not on the list now</summary>' +
       names.map(function (n) {
-        return '<div class="pair-item"><span>' + escapeHtml(n) + ': ' + escapeHtml(String(away[n])) + '<br>' + GroupNames.sameButtonHtml(n, names.length === 1, 'btn-secondary btn-small') + '</span>' +
+        return '<div class="pair-item"><span>' + escapeHtml(n) + ': ' + escapeHtml(String(away[n])) + '<br>' + GroupNames.sameButtonHtml(n, true, 'btn-secondary btn-small') + '</span>' +
           '<button type="button" class="x" data-remove-rating="' + escapeAttr(n) + '" title="Remove" aria-label="Remove the rating of ' + escapeAttr(n) + '">&#10005;</button></div>';
       }).join('') + '</details>';
   }
