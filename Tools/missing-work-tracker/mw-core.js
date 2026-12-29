@@ -5,8 +5,9 @@
  *
  *   doc = { v: 1, current: '<section name>', sections: { [name]: {
  *     rosterName: '<np_rosters name or "">',
- *     students:    [{ id, name, kept? }],          // kept: the day one who is not on the list was kept (AI-499);
- *                                                  // an older build drops it, and the question comes once more
+ *     students:    [{ id, name, kept?, ask?, gap? }],   // kept: the day one who is not on the list was kept (AI-499);
+ *                                                  // an older build drops it, and the question comes once more.
+ *                                                  // ask, gap: kept, and maybe the student `ask` on the list (AI-506)
  *     assignments: [{ id, title, due }],           // due: 'YYYY-MM-DD' or ''
  *     cells:       { [assignmentId]: { [studentId]: 'M' | 'L' | 'E' } }   // blank = nothing recorded
  *   } } }
@@ -37,7 +38,9 @@
       var id = str(st.id, 24), name = str(st.name, LIMITS.name);
       if (!id || !name || seen[id]) return;
       seen[id] = true;
-      out.students.push(isIso(st.kept) ? { id: id, name: name, kept: st.kept } : { id: id, name: name });
+      var one = { id: id, name: name }, ask = str(st.ask, 24);
+      if (isIso(st.kept)) { one.kept = st.kept; if (ask) { one.ask = ask; if (st.gap) one.gap = true; } }
+      out.students.push(one);
     });
     var aseen = {};
     ((s && s.assignments) || []).forEach(function (a) {
@@ -126,8 +129,73 @@
     });
     /* the roster has just been given its ids: nobody here has one of them yet */
     var firstIds = sameList && !section.students.some(function (s) { return !s.kept && given[s.id]; });
-    return root.LeaveAsk.plan({ old: section.students, next: next, held: function (id) { return { marks: holds(section, id) }; },
-      firstIds: function (id) { return firstIds && isNameId(id); } });
+    return firstTime(root.LeaveAsk.plan({ old: section.students, next: next, held: function (id) { return { marks: holds(section, id) }; },
+      firstIds: function (id) { return firstIds && isNameId(id); } }), section.students, function (id) { return !!given[id]; }, LIMITS.students);
+  }
+  /* AI-506: a class that had only names for ids is given real ones. The same name is NOT the same child: he may have left, and
+     another of his name been typed in, and nothing stored tells such a class from one where nobody left (the Name Picker keeps names
+     and no dates, and the ids are made at one Save, whoever the children are). So whoever holds something is kept beside the new
+     student of the name, marked `ask`, and the page asks one question for the class (first-ids.js); the list is new at once.
+     Who holds nothing needs no question. plan.first = [{ id, from, to }]. With no room for both, they are asked about before. */
+  function firstTime(p, old, real, max) {
+    var first = old.filter(function (s) { return p.carry[s.id] && real(p.carry[s.id]) && root.LeaveAsk.what(p.held[s.id]); }).map(function (s) {
+      var to = p.next.filter(function (x) { return x.id === p.carry[s.id]; })[0];
+      delete p.carry[s.id];
+      return { id: s.id, from: s.name, to: { id: to.id, name: to.name }, kind: 'again', kept: '' };
+    });
+    p.first = first;
+    p.stay = p.stay.concat(first.map(function (x) { return { id: x.id, name: x.from }; }));
+    if (first.length && root.LeaveAsk.settle(p, null, 'x', max).full) {
+      p.stay = p.stay.filter(function (s) { return !first.some(function (x) { return x.id === s.id; }); });
+      p.pairs = first.concat(p.pairs); p.first = [];
+    }
+    return p;
+  }
+  /* After settle(): who waits for an answer. `ask` = the id of the student on the list who may be the same one; `gap` = there is a
+     reason to doubt it (another name, or that name was off the list before), so 'all the same' does not mean this one. */
+  function markAsk(old, p, r, answer) {
+    var ask = {}, same = answer && answer.same || {};
+    function put(id, to, gap) { ask[r.moves[id] || id] = { to: to, gap: gap }; }
+    old.forEach(function (s) { if (s.ask && p.stay.some(function (x) { return x.id === s.id; })) put(s.id, s.ask, s.gap); });
+    if (p.first.length) p.pairs.forEach(function (x) { if (!same[x.id]) put(x.id, x.to.id, true); });
+    p.first.forEach(function (x) { put(x.id, x.to.id, false); });
+    r.students.forEach(function (s) { var a = s.kept && ask[s.id]; if (a) { s.ask = a.to; if (a.gap) s.gap = true; } });
+  }
+  /* The question that stands: [{ id, from, to: { id, name }, gap, held, clash }], those with a gap last. clash = what is recorded for
+     both and differs: the newer one, on the list, stays (not worked out when `quick`). */
+  function waiting(section, quick) {
+    var same = root.LeaveAsk.sameWords, list = section ? section.students.filter(function (s) { return !s.kept; }) : [], out = [];
+    (section ? section.students : []).forEach(function (s) {
+      if (!s.kept || !s.ask) return;
+      var to = list.filter(function (x) { return x.id === s.ask; })[0], gap = !!s.gap, l;
+      if (!to) {      // that one is off the list as well: the only other one of the name
+        l = list.filter(function (x) { return same(x.name, s.name); }); gap = true;
+        if (l.length === 1 && section.students.filter(function (x) { return x.kept && same(x.name, s.name); }).length === 1) to = l[0];
+      }
+      var held = { marks: holds(section, s.id) };
+      if (!to || !root.LeaveAsk.what(held)) return;
+      out.push({ id: s.id, from: s.name, to: { id: to.id, name: to.name }, gap: gap || !same(s.name, to.name), held: held,
+        clash: quick ? [] : joinPlan(section, s.id, to.id, false).lost.filter(function (x) { return x.away || x.value !== slots(section, to.id)[x.kind][x.key]; }) });
+    });
+    return out.filter(function (x) { return !x.gap; }).concat(out.filter(function (x) { return x.gap; }));
+  }
+  /* The one the question named has left the list, and another of the name is on it: the question is about that one from now on, by
+     id, also when the name changes later. */
+  function pinAsk(section) {
+    waiting(section, true).forEach(function (x) {
+      section.students.forEach(function (s) { if (s.id === x.id && s.ask !== x.to.id) { s.ask = x.to.id; if (x.gap) s.gap = true; } });
+    });
+  }
+  /* The answer: `same` = { id: true } for the ones who are the same student; the others stay as they are kept, and nobody is asked about
+     again. -> { moved: [pair], apart: [pair] } */
+  function answerWaiting(section, same) {
+    var out = { moved: [], apart: [] };
+    waiting(section).forEach(function (x) {
+      if (same[x.id] === true) { joinStudents(section, x.id, x.to.id, false); out.moved.push(x); return; }
+      section.students.forEach(function (s) { if (s.id === x.id) { delete s.ask; delete s.gap; } });
+      out.apart.push(x);
+    });
+    return out;
   }
 
   /* Replace the section's students. NO MARK IS DROPPED OR GIVEN TO ANOTHER NAME UNLESS `answer` SAYS SO (LeaveAsk.settle
@@ -139,11 +207,13 @@
     var plan = studentsPlan(section, rosterName, list), r = root.LeaveAsk.settle(plan, answer, isIso(today) ? today : '2000-01-01', LIMITS.students);
     if (r.full) return { full: true, n: 0, kept: [], moved: [], left: [] };
     section.rosterName = str(rosterName, LIMITS.name);
+    markAsk(section.students, plan, r, answer);
     section.students = r.students;
     Object.keys(section.cells).forEach(function (aId) {
       root.LeaveAsk.shift(section.cells[aId], r);
       if (!Object.keys(section.cells[aId]).length) delete section.cells[aId];
     });
+    pinAsk(section);
     return { n: plan.next.length, kept: r.kept.map(function (s) { return s.name; }), moved: r.moved, left: r.removed.map(function (s) { return s.name; }) };
   }
   /* All a student holds, as text: what LeaveAsk.seal() compares. */
@@ -281,12 +351,12 @@
 
   /* A plain letter body. The wording follows 085's "Missing / Late Work Notice" and is duplicated
      here on purpose (085 has no input from other tools); keep the two close if one changes. */
-  function slipText(name, items, className, dateText, teacher) {
+  function slipText(name, items, className, dateText, teacher, note) {
     var list = (items || []).map(function (a) { return '- ' + (typeof a === 'string' ? a : itemLine(a)); }).join('\n');
     return 'Subject: Missing work for ' + name + (className ? ' in ' + className : '') + '\n\n' +
       'Dear Parent/Guardian,\n\n' +
       'I wanted to flag that ' + name + ' currently has missing work' + (className ? ' in ' + className : '') +
-      (dateText ? ' as of ' + dateText : '') + ':\n\n' + list + '\n\n' +
+      (dateText ? ' as of ' + dateText : '') + ':\n\n' + list + '\n\n' + (note ? note + '\n\n' : '') +
       'Missing work can still be turned in. Please check in with ' + name +
       ' about this when you can, and reach out if there\u2019s something going on that\u2019s getting in the way.\n\n' +
       'Thank you,\n' + (teacher || '[Teacher Name]');
@@ -296,7 +366,9 @@
      counts, then each assignment's title), row 2 the due dates, then one row per student with
      M, L, E or blank. readGrid() ignores the count columns and reads titles, dues and marks. */
   var FIXED = ['Student', 'Missing', 'Late', 'Excused'];
-  function gridRows(section) {
+  /* off[id] === 'wait' (AI-506): a row of marks that wait says so in the name, and readGrid() takes that off again */
+  var EARLIER = ' (from before the update)';
+  function gridRows(section, off) {
     var head = FIXED.concat(section.assignments.map(function (a) { return a.title; }));
     var due = ['Due', '', '', ''].concat(section.assignments.map(function (a) { return a.due; }));
     var rows = [head, due];
@@ -306,7 +378,7 @@
         if (k === 'M') m++; else if (k === 'L') l++; else if (k === 'E') e++;
         return k;
       });
-      rows.push([st.name, m, l, e].concat(marks));
+      rows.push([st.name + (off && off[st.id] === 'wait' ? EARLIER : ''), m, l, e].concat(marks));
     });
     return rows;
   }
@@ -321,7 +393,8 @@
       out.assignments.push({ title: t, due: isIso(String(rows[1][c] || '')) ? String(rows[1][c]) : '' });
     }
     for (var r = 2; r < rows.length && out.students.length < LIMITS.students; r++) {
-      var name = str(rows[r][0], LIMITS.name);
+      var name = String(rows[r][0] == null ? '' : rows[r][0]);
+      name = str(name.slice(-EARLIER.length) === EARLIER ? name.slice(0, -EARLIER.length) : name, LIMITS.name);
       if (!name) continue;
       out.students.push(name);
       out.marks.push(cols.map(function (cc) { var k = String(rows[r][cc] || '').trim().toUpperCase(); return isMark(k) ? k : ''; }));
@@ -365,7 +438,7 @@
   var api = {
     LIMITS: LIMITS, MARKS: MARKS, MARK_WORDS: MARK_WORDS, isIso: isIso, isMark: isMark, nextMark: nextMark,
     blankSection: blankSection, clean: clean, addSection: addSection, removeSection: removeSection,
-    studentsPlan: studentsPlan, setStudents: setStudents, outOf: outOf, record: record, joinPlan: joinPlan, joinStudents: joinStudents, removeStudent: removeStudent, holds: holds, isNameId: isNameId, addAssignment: addAssignment, findAssignment: findAssignment,
+    studentsPlan: studentsPlan, setStudents: setStudents, waiting: waiting, answerWaiting: answerWaiting, outOf: outOf, record: record, joinPlan: joinPlan, joinStudents: joinStudents, removeStudent: removeStudent, holds: holds, isNameId: isNameId, addAssignment: addAssignment, findAssignment: findAssignment,
     renameAssignment: renameAssignment, removeAssignment: removeAssignment,
     markAt: markAt, setCell: setCell, cycleCell: cycleCell, missingFor: missingFor, classList: classList,
     counts: counts, CONTACT_METHODS: CONTACT_METHODS, CONTACT_REASON: CONTACT_REASON, contactEntries: contactEntries, shortDate: shortDate, itemLine: itemLine, slipText: slipText, gridRows: gridRows, readGrid: readGrid

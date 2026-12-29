@@ -580,6 +580,7 @@
         took(r, 'passes logged', size(s.log) + size(s.outNow));
         took(r, 'days of history', size(s.history));
         s.namesText = ''; s.outNow = []; s.log = []; s.history = []; s.approvalNames = []; s.idNames = {};
+        delete s.offRoster; delete s.typing;      // names kept off the list, and a list half typed
         keeps(r, 'destinations', size(s.destinations));
       }, 'classes');
     } },
@@ -596,6 +597,7 @@
         took(r, 'days of history', size(s.history));
         took(r, 'goals', size(s.goals));
         s.namesText = ''; s.points = {}; s.posCount = {}; s.negCount = {}; s.log = []; s.history = []; s.goals = {}; s.idNames = {};
+        delete s.offRoster; delete s.typing;
         if ('teamOf' in s) s.teamOf = {};
         ['teamBank', 'teamDay'].forEach(function (f) {
           if (isObj(s[f])) { var z = {}; Object.keys(s[f]).forEach(function (t) { z[t] = 0; }); s[f] = z; }
@@ -647,7 +649,7 @@
         if (!isObj(s)) { r.value[k] = s; return; }
         var q = shallow(s);
         names += size(s.roster); sample = sample.concat(arr(s.roster)); signed += size(s.contracts); docs += size(s.documents);
-        q.roster = []; q.contracts = {}; q.idNames = {};
+        q.roster = []; q.contracts = {}; q.idNames = {}; delete q.offRoster;
         if ('dueDate' in s) q.dueDate = '';
         r.value[k] = q;
       });
@@ -991,7 +993,7 @@
         var q = shallow(s);
         names += size(s.roster); sample = sample.concat(arr(s.roster));
         Object.keys(isObj(s.logs) ? s.logs : {}).forEach(function (who) { logs += size(s.logs[who]); });
-        q.roster = []; q.logs = {}; q.finished = {}; q.idNames = {};
+        q.roster = []; q.logs = {}; q.finished = {}; q.idNames = {}; delete q.offRoster;
         if ('notes' in s) {
           Object.keys(isObj(s.notes) ? s.notes : {}).forEach(function (who) { notes += size(s.notes[who]); });
           q.notes = {};

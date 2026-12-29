@@ -5,7 +5,8 @@
 //
 // The ledger knows the CHILD each record was made for, which no tool does. Two classes with namesakes and one with names only; rows
 // typed over, spelling fixes, new ids, children who leave, join and change class, ids that change places; sections made, made again,
-// renamed onto each other, deleted; lists loaded and typed; answers of every kind; days filed; reloads. After every step: each record
+// renamed onto each other, deleted; lists loaded, typed and pasted; answers of every kind; days filed; reloads, also on a question
+// and before a box is left (AI-505). After every step: each record
 // is there once, under a name that is on the list only when that child has the name there, and two children never share a name's
 // records, unless an answer said so. What the names alone cannot tell is not made: see `held still`.
 import { serve, launch, prepPage } from '../../board-check/harness.mjs';
@@ -65,26 +66,35 @@ async function term(tool, seed, tabs) {
     return true;
   }
   /* the question, answered. tiles = the new list with its children */
-  async function answer(L, tiles, apply) {
+  async function answer(L, tiles, apply, typed) {
     const q = await D('asked');
     if (!q) { apply(); return; }
     st.asked++;
     if (q.ticked) await bad('a tick is on');
     if (!/^keep/.test(q.focus)) await bad('the safe answer has not the focus: ' + q.focus);
-    const mode = pick(['truth', 'truth', 'none', 'none', 'random', 'all', 'cancel', 'escape']);
+    const mode = pick(['truth', 'truth', 'none', 'none', 'random', 'all', 'cancel', 'escape', 'reload', 'reload']);
     const marks = await page.evaluate(n => window.D.marks(window.D.sets()[n]), await sectionNow()), owner = new Map();
     const pairs = q.pairs.map(t => {
       let m = /^(.+?) → (.+?) \(/.exec(t); if (m) return [m[1], m[2]];
-      m = /^(.+?), (?:typed again|on the roster again|now the one of P\d|a new entry on the roster)(?: as (.+?))? \((?!earlier)/.exec(t); if (!m) throw new Error('a line I cannot read: ' + t); return [m[1], m[2] || m[1]];
+      m = /^(.+?), (?:typed again|also on the new list|on the roster again|now the one of P\d|a new entry on the roster)(?: as (.+?))? \((?!earlier)/.exec(t); if (!m) throw new Error('a line I cannot read: ' + t); return [m[1], m[2] || m[1]];
     });
     log.push(`${mode}: ${q.title} ${JSON.stringify(q.pairs)}`);
+    /* the page is loaded again while the question stands: a list typed in 001 or 008 waits, and is asked about again; elsewhere nothing has happened */
+    if (mode === 'reload') {
+      await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(60); st.reloaded++;
+      const waits = !!typed && (tool === '001' || tool === '008'), again = !!await D('asked');
+      if (again !== waits) await bad(waits ? 'a reload, and nobody is asked any more' : 'a reload, and a question stands'); else if (waits) await answer(L, tiles, apply, typed);
+      return;
+    }
     if (mode === 'cancel' || mode === 'escape') { if (mode === 'cancel') await D('answer', 'cancel'); else await page.keyboard.press('Escape'); return; }
     for (const [i, [from, to]] of pairs.entries()) {
       const his = [...L.recs].filter(([m]) => marks[m] && marks[m][0] === from), same = his.every(([, k]) => k === tiles.get(to));
       if (!tiles.has(to)) await bad(`the question is about ${to}, who is not on the list`);
       const tick = mode === 'all' || (mode === 'truth' && his.length && same) || (mode === 'random' && R() < .5);
       if (!tick) continue;
-      await D('tick', i); st.ticked++; his.forEach(([m]) => owner.set(m, tiles.get(to)));
+      await D('tick', i); st.ticked++;
+      if (typed && from === to && his.length) { tiles.set(to, his[0][1]); continue; }      // told so: whoever is on the typed list is the child of before, and his id stays
+      his.forEach(([m]) => owner.set(m, tiles.get(to)));
     }
     await D('answer', 'keep');
     owner.forEach((k, m) => L.recs.set(m, k)); apply();
@@ -109,14 +119,30 @@ async function term(tool, seed, tabs) {
       await D('load', c); await answer(L, tiles, () => { L.tiles = tiles; L.from = c; });
     } else if (op < .66) {
       /* typed: a line goes, a child of a class comes, a new child comes, or one name is written for another */
-      const tiles = new Map(L.tiles), way = R();
+      let tiles = new Map(L.tiles); const way = R(), left = R() < .7;
+      if (R() < .6 && names.length) {      // another class pasted over it: not one that has every old name, in the old order, and more
+        const c = pick(['P1', 'P2']), old = names.map(words), next = world[c].map(s => words(s.name)), came = next.filter(n => !old.includes(n)).length;
+        let i = 0; next.forEach(n => { if (n === old[i]) i++; });
+        if (came >= 2 && came * 2 >= next.length && !(old.length > 2 && i === old.length)) {
+          tiles = new Map(world[c].map(s => [s.name, s.kid])); world[c].forEach(s => { if (Object.values(world).flat().filter(x => words(x.name) === words(s.name)).length > 1) Object.values(world).flat().filter(x => words(x.name) === words(s.name)).forEach(x => typedKids.add(x.kid)); });
+          log.push(`${cur}: paste ${c}: ${[...tiles].map(([n, k]) => n + '=' + k.k).join(', ')}`); st.pasted++;
+          await D('type', [...tiles.keys()]); await answer(L, tiles, () => { L.tiles = tiles; L.from = c; }, true);
+          if (!await check()) break; st.steps++; continue;
+        }
+      }
       if (way < .35 && names.length) tiles.delete(pick(names));
       const c = pick(['P1', 'P2']), s = pick(world[c]), at = Object.values(world).flat().filter(x => words(x.name) === words(s.name)).length;
       const visit = s && [...tiles.keys()].every(n => words(n) !== words(s.name)) && L.from !== 'P3' && !(L.from === c && at < 2);
       if (way >= .35 && way < .75 && visit) { tiles.set(s.name, s.kid); if (at > 1) Object.values(world).flat().filter(x => words(x.name) === words(s.name)).forEach(x => typedKids.add(x.kid)); }
       if (way >= .75 && names.length) { const old = pick(names); tiles.delete(old); tiles.set(fresh(), R() < .5 ? L.tiles.get(old) : kid()); }
       log.push(`${cur}: type ${[...tiles].map(([n, k]) => n + '=' + k.k).join(', ')}`);
-      await D('type', [...tiles.keys()]); await answer(L, tiles, () => { L.tiles = tiles; });
+      if (left || T.save) await D('type', [...tiles.keys()]);
+      else {      // the page is loaded again before the box is left
+        log.push('... and reload in the box'); st.reloaded++;
+        await page.evaluate(([b, l]) => { const e = document.querySelector(b); e.value = l; e.dispatchEvent(new Event('input', { bubbles: true })); }, [T.box, [...tiles.keys()].join('\n')]);
+        await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(60);
+      }
+      await answer(L, tiles, () => { L.tiles = tiles; }, true);
     } else if (op < .82) {
       const c = pick(['P1', 'P1', 'P2', 'P2', 'P3']), l = world[c], s = pick(l), what = pick(['fix', 'over', 'text', 'leave', 'join', 'namesake', 'words', 'swap', 'move']);
       if (!s) continue;
@@ -162,7 +188,7 @@ async function term(tool, seed, tabs) {
 }
 
 for (const tool of only) {
-  stats[tool] = { terms: 0, steps: 0, records: 0, asked: 0, ticked: 0 };
+  stats[tool] = { terms: 0, steps: 0, records: 0, asked: 0, ticked: 0, pasted: 0, reloaded: 0 };
   const first = await prepPage(browser, BASE, { width: 1280, height: 900 }), tabs = [first], errors = [];
   for (let i = 1; i < TABS; i++) tabs.push(await first.context().newPage());
   for (const p of tabs) { p.on('pageerror', e => errors.push(String(e))); p.setDefaultTimeout(5000); await open(p, BASE, tool); }

@@ -428,6 +428,7 @@
       </div>
     </div>
     <p class="hint">Tap a student's status pill to mark today's date as signed &mdash; tap again to undo. Use the date field to backdate, and the note field for things like "needs updated parent signature."</p>
+    <div id="parkBox"></div>
     <div class="student-rows" id="studentRows"></div>
     <p class="empty-hint" id="noStudentsHint" style="display:none;">No students yet &mdash; paste a roster above.</p>
     <p class="empty-hint" id="allCaughtUpHint" style="display:none;">Everyone showing is signed &mdash; turn off &ldquo;Show missing only&rdquo; to see the full roster.</p>
@@ -531,7 +532,7 @@
   [
     'toolbar', 'sectionSwitch', 'newSectionBtn', 'deleteSectionBtn',
     'sectionName', 'dueDate',
-    'rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'rosterCount', 'namesBox',
+    'rosterHubSelect', 'rosterHubLoadBtn', 'rosterInput', 'saveRosterBtn', 'rosterCount', 'namesBox', 'parkBox',
     'docsEditor', 'addDocBtn', 'addRulesDocBtn', 'printFormsBtn',
     'summaryCount', 'docBreakdown', 'dueNote', 'downloadReminderBtn', 'missingWrap', 'allSignedHint', 'missingList', 'noRosterHint',
     'studentRows', 'noStudentsHint', 'allCaughtUpHint', 'missingOnlyToggle', 'markAllSignedBtn',
@@ -624,6 +625,7 @@
          records across instead of orphaning them. */
       rosterName: s.rosterName, idNames: s.idNames
     };
+    if (s.offRoster) all[s.name].offRoster = s.offRoster;      // only while there are any (name-records.js)
     return writeAllSections(all);
   }
   function deleteSectionData(name) {
@@ -763,7 +765,8 @@
       roster: data.roster || [],
       contracts: data.contracts || {},
       rosterName: typeof data.rosterName === 'string' ? data.rosterName : '',
-      idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {}
+      idNames: (data.idNames && typeof data.idNames === 'object') ? data.idNames : {},
+      offRoster: Array.isArray(data.offRoster) ? data.offRoster : undefined
     };
     s.documents.forEach(function (d) {
       if (typeof d.body !== 'string') d.body = '';
@@ -787,12 +790,73 @@
   }
   /* The class again as it is stored now: another tab, or an answer about a name. */
   function redraw() { applyStateToForm(); renderAll(); }
+  /* A note or a date that is half typed belongs to the child it was begun for (AI-505). The box holds that child's WHOLE note, and
+     a browser fires `change` when it is taken away: so before the rows are drawn again, the typing is put aside. It goes back into
+     the box of the same child, or, when another one has the name now, to records.park(); and what leaves the page meanwhile stores
+     nothing (rowsOn is null). */
+  var rowsOn = null;
+  function halfRows() {
+    return Array.prototype.filter.call(els.studentRows.querySelectorAll('.s-note, .s-date'), function (i) { return i.value !== i.defaultValue; });
+  }
+  function keepRows() {
+    var mine = [], a = document.activeElement;
+    halfRows().forEach(function (i) {
+      var name = i.dataset.note || i.dataset.date, at = i === a;
+      if (records.same(rowsOn, name)) mine.push({ note: i.dataset.note, date: i.dataset.date, doc: i.dataset.doc, value: i.value, was: i.defaultValue, at: at, from: at && i.dataset.note ? i.selectionStart : null, to: at && i.dataset.note ? i.selectionEnd : null });
+      else parkRow(i, name);
+    });
+    rowsOn = null;
+    return mine;
+  }
+  function backInRows(mine) {
+    rowsOn = records.snap();
+    mine.forEach(function (m) {
+      var i = Array.prototype.filter.call(els.studentRows.querySelectorAll('.s-note, .s-date'), function (x) { return x.dataset.note === m.note && x.dataset.date === m.date && x.dataset.doc === m.doc; })[0];
+      if (!i) {      // only the missing ones are shown, and this one is not: stored, as leaving the box does
+        if (m.note) noteOf(m.note).note = noteWith(noteOf(m.note).note, m.was, m.value); else setDocDate(m.date, m.doc, m.value);
+        saveCurrentState();
+        return;
+      }
+      i.value = m.note ? noteWith(i.defaultValue, m.was, m.value) : m.value;
+      if (!m.at) return;
+      i.focus();
+      if (m.from !== null) i.setSelectionRange(i.value.length - (m.value.length - m.from), i.value.length - (m.value.length - m.to));
+    });
+  }
+  function noteOf(name) { return state.contracts[name] || (state.contracts[name] = defaultContract()); }
+  /* what is typed in a box that began with `was`, when the note is another one by now (another tab): both stay */
+  function noteWith(now, was, typed) { return !now || now === was ? typed : typed.indexOf(was) === 0 ? now + typed.slice(was.length) : now + ' / ' + typed; }
+  function storeRow(i) {
+    if (i.value === i.defaultValue || !records.same(rowsOn, i.dataset.note || i.dataset.date)) return false;      // the row is just being taken away: keepRows() has it
+    if (i.dataset.note) { var c = noteOf(i.dataset.note); i.value = c.note = noteWith(c.note, i.defaultValue, i.value); }
+    else setDocDate(i.dataset.date, i.dataset.doc, i.value || '');
+    i.defaultValue = i.value;
+    saveCurrentState();
+    return true;
+  }
+  function parkRow(i, name) {
+    var note = !!i.dataset.note, value = i.value, was = i.defaultValue, doc = i.dataset.doc;
+    var typed = note && was && value.indexOf(was) === 0 ? value.slice(was.length).trim() : value;      // not the old note once more
+    if (!typed) return;
+    records.park({ name: name, on: rowsOn, what: note ? 'a note' : 'a date', text: note ? typed : formatDate(value), label: note ? 'Add it to this student\u2019s note' : 'Set it for this student', run: function (to) {
+      if (note) {
+        var c = noteOf(to);
+        c.note = c.note && c.note === was ? value : c.note ? c.note + ' / ' + typed : typed;
+      } else {
+        if (!docById(doc)) { records.say('That document is not in this class.'); return false; }
+        setDocDate(to, doc, value);
+      }
+      saveCurrentState();
+      renderAll();
+      return true;
+    } });
+  }
 
   function applyStateToForm() {
     els.sectionName.value = state.name;
     els.dueDate.value = state.dueDate || '';
     var text = state.roster.join('\n');
-    if (rosterShown === null || els.rosterInput.value === rosterShown) els.rosterInput.value = text;
+    if (rosterShown === null || els.rosterInput.value === rosterShown) { els.rosterInput.value = text; boxOn = records.snap(); }
     rosterShown = text;
     els.rosterCount.textContent = state.roster.length + ' student' + (state.roster.length === 1 ? '' : 's');
     renderDocsEditor();
@@ -918,11 +982,12 @@
     }
     var btn = e.target.closest('[data-remove-doc]');
     if (!btn || state.documents.length <= 1) return;
-    if (!confirm('Remove this required document? Existing signed/unsigned records for it are kept but hidden.')) return;
-    state.documents = state.documents.filter(function (d) { return d.id !== btn.dataset.removeDoc; });
-    renderDocsEditor();
-    saveCurrentState();
-    renderAll();
+    records.sure('Remove this required document? Existing signed/unsigned records for it are kept but hidden.', function () {
+      state.documents = state.documents.filter(function (d) { return d.id !== btn.dataset.removeDoc; });
+      renderDocsEditor();
+      saveCurrentState();
+      renderAll();
+    });
   });
 
   els.addDocBtn.addEventListener('click', function () {
@@ -938,14 +1003,16 @@
   els.addRulesDocBtn.addEventListener('click', function () {
     if (!state || !window.LabRules) return;
     var have = state.documents.some(function (d) { return Array.isArray(d.rules); });
-    if (have && !confirm('This class already has a document with a rules list. Add another copy of the lab rules?')) return;
+    if (have) records.sure('This class already has a document with a rules list. Add another copy of the lab rules?', addRules); else addRules();
+  });
+  function addRules() {
     state.documents.push({ id: nextDocId(), label: LabRules.DOC_LABEL, fee: '', body: LabRules.DOC_BODY, rules: LabRules.copy() });
     renderDocsEditor();
     saveCurrentState();
     renderAll();
     var added = els.docsEditor.querySelector('[data-rules-for="' + CSS.escape(state.documents[state.documents.length - 1].id) + '"]');
     if (added) added.scrollIntoView({ block: 'nearest' });
-  });
+  }
 
   els.sectionName.addEventListener('change', function () {
     if (!state) return;
@@ -976,26 +1043,28 @@
   els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
 
   els.newSectionBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new class / section:', 'New Class');
-    if (!name) return;
-    name = name.trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listSections(), name);
-    if (there !== undefined) {
-      loadSection(there);
-      records.say('There is already a class \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
-      return;
-    }
-    newSection(name);
+    records.after(function () { return prompt('Name for the new class / section:', 'New Class'); }, function (name) {
+      if (!name) return;
+      name = name.trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listSections(), name);
+      if (there !== undefined) {
+        loadSection(there);
+        records.say('There is already a class \u201c' + there + '\u201d. It is open now; nothing in it was changed.');
+        return;
+      }
+      newSection(name);
+    });
   });
 
   els.deleteSectionBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely, including its roster and all contract records? This can’t be undone.')) return;
-    deleteSectionData(state.name);
-    var remaining = listSections();
-    if (remaining.length) loadSection(remaining[0]);
-    else newSection('New Class');
+    records.sure('Delete "' + state.name + '" completely, including its roster and all contract records? This can’t be undone.', function () {
+      deleteSectionData(state.name);
+      var remaining = listSections();
+      if (remaining.length) loadSection(remaining[0]);
+      else newSection('New Class');
+    });
   });
 
   /* The saved-roster dropdown is _shared/roster.js's picker now: one reader of
@@ -1021,6 +1090,7 @@
      names that are not on the roster and two tabs of one class are
      _shared/name-records.js's. Opening the page writes nothing. */
   var rosterShown = '';      // the roster box as the page last filled it: typing that is not saved yet stays
+  var boxOn = null;          // ... and the class it was then: a list begun on another one is not this one's (AI-505)
   function tidy(list) {
     var seen = {};
     return list.filter(function (n) { var k = '=' + n.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
@@ -1032,6 +1102,7 @@
       try { var all = JSON.parse(raw); return (state && all && Object.prototype.hasOwnProperty.call(all, state.name) && all[state.name]) || null; } catch (e) { return null; }
     },
     get: function () { return state; },
+    strip: els.parkBox,
     put: put,
     names: function (s) { return s.roster; },
     setNames: function (s, list) {
@@ -1042,6 +1113,8 @@
     adopt: function (s) { state = s; rosterShown = null; },
     redraw: redraw,
     gone: function () {
+      halfRows().forEach(function (i) { parkRow(i, i.dataset.note || i.dataset.date); });
+      rowsOn = null; els.studentRows.textContent = '';
       var was = state.name, names = listSections(), current = getCurrentName();
       if (names.length) loadSection(names.indexOf(current) !== -1 ? current : names[0]); else newSection('New Class');
       records.say('\u201c' + was + '\u201d was renamed or deleted in another tab. This is \u201c' + state.name + '\u201d.');
@@ -1049,11 +1122,12 @@
   });
 
   els.saveRosterBtn.addEventListener('click', function () {
-    if (state) records.typed(state.roster.slice(), tidy(parseRoster(els.rosterInput.value)));
+    if (state) records.typed(tidy(parseRoster(els.rosterInput.value)), null, boxOn);
   });
 
   /* ---------- student rows ---------- */
   function renderStudentRows() {
+    var typed = keepRows();
     els.noStudentsHint.style.display = state.roster.length ? 'none' : '';
     var onlyMissing = els.missingOnlyToggle.checked;
     var visible = onlyMissing
@@ -1087,6 +1161,7 @@
         '<input type="text" class="s-note" data-note="' + escapeAttr(name) + '" value="' + escapeAttr(c.note || '') + '" placeholder="Note (optional)" aria-label="Note for ' + escapeAttr(name) + '">';
       els.studentRows.appendChild(row);
     });
+    backInRows(typed);
   }
 
   els.studentRows.addEventListener('click', function (ev) {
@@ -1109,20 +1184,13 @@
   });
 
   els.studentRows.addEventListener('change', function (ev) {
-    var dateInput = ev.target.closest('[data-date]');
-    var noteInput = ev.target.closest('[data-note]');
-    if (dateInput) {
-      setDocDate(dateInput.dataset.date, dateInput.dataset.doc, dateInput.value || '');
-      saveCurrentState();
-      renderSummary();
-      return;
-    }
-    if (noteInput) {
-      var name2 = noteInput.dataset.note;
-      var c2 = state.contracts[name2] || (state.contracts[name2] = defaultContract());
-      c2.note = noteInput.value;
-      saveCurrentState();
-    }
+    var input = ev.target.closest('.s-date, .s-note');
+    if (input && storeRow(input) && input.dataset.date) renderSummary();
+  });
+  /* typing that was put back into a new box fires no change event of its own when the box is left */
+  els.studentRows.addEventListener('focusout', function (ev) {
+    var input = ev.target.closest('.s-date, .s-note');
+    if (input && input.isConnected && storeRow(input) && input.dataset.date) renderSummary();
   });
 
   els.missingOnlyToggle.addEventListener('change', renderStudentRows);
@@ -1133,14 +1201,15 @@
     if (!toMark.length) return;
     var confirmMsg = 'Mark all ' + toMark.length + ' remaining student' + (toMark.length === 1 ? '' : 's') +
       ' as signed for every required document, today?';
-    if (!confirm(confirmMsg)) return;
-    toMark.forEach(function (name) {
-      state.documents.forEach(function (docDef) {
-        if (!getDoc(name, docDef.id).signed) setDocSigned(name, docDef.id, true);
+    records.sure(confirmMsg, function () {
+      toMark.forEach(function (name) {
+        state.documents.forEach(function (docDef) {
+          if (!getDoc(name, docDef.id).signed) setDocSigned(name, docDef.id, true);
+        });
       });
+      saveCurrentState();
+      renderAll();
     });
-    saveCurrentState();
-    renderAll();
   });
 
   /* ---------- summary ---------- */

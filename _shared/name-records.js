@@ -10,17 +10,22 @@
  *     as...' and 'Remove', and leaves it out of everything the class sees and of every press for the whole class.
  *   - THE SAME NAME CAN BE ANOTHER CHILD, and here both would have one set of records. So it is asked about when the name was off the list
  *     and is back, when the roster gives it another id, when the section takes up another roster and no id says that it is the same child,
- *     and when a typed list takes up a roster and somebody else has the name too.
+ *     and when a typed list takes up a roster and somebody else has the name too, is kept apart already, or most of the class is new.
  *     Kept apart, the old records go under 'Tom Ek (earlier)'.
+ *   - and (AI-505) when most of a typed list is new: another class pasted over the old one, with a namesake in it.
+ *   - A TYPED LIST IS NOT STORED BEFORE ITS QUESTION IS ANSWERED (001 and 008 took every key). What is being typed is kept beside the list
+ *     (section.typing), so a reload or a closed tab loses nothing: the question comes again at the next opening.
+ *   - HALF-WRITTEN TEXT BELONGS TO THE CHILD IT WAS BEGUN FOR: snap() when a form is opened, same() before it is stored. When another child
+ *     has the name now, or nobody, the text goes to park(): on the screen, with whose it was, stored nowhere until the teacher chooses.
  * idNames { id: name } is the section's own, as before: which name's records an id has. It is written with a press, never by opening.
  *
  * THE PURE HALF
  *   plan({ was, next, from, to, typed, ids, held, rosters }) -> what the new list would do, WITHOUT doing it
  *       was, next  [name] the list before and after;  from, to  the roster it follows before and after ('' = none)
- *       typed      the list was typed, so no id says anything;  ids  idNames
+ *       typed      the list was typed, so no id says anything;  ids  idNames;  other(name)  typed on a list on which the name was another child
  *       held       { name: 'words for what is under it' }, only names with something
  *       rosters    [{ name, students: [{ id | null, name }] }]
- *     -> { pairs: [{ id, from, to, kind, say, own }], carry: [[from, to]], left: [name], q }
+ *     -> { pairs: [{ id, from, to, kind, say, own }], carry: [[from, to]], left: [name], whole: most of the typed list is new, q }
  *       kind  'renamed' (the id has another name), 'new' (one leaves, one is new), 'again' (the same name, maybe another child)
  *       own   what `to` has already under its own name, when that is another entry than `from`
  *   settle(plan, ticks) -> { moves: [[from, to]], ids, moved: [pair], kept: [name] }      nothing ticked = everybody kept apart
@@ -28,6 +33,10 @@
  *   KINDS.points | passes | reading | contracts = { names(section), held(section, name) -> words or '', move(section, from, to), drop(section, name), join }
  *       move() puts the records of one name under another and joins them with what is there. Nothing calls it but an answer.
  *   shift(kind, section, moves)      all moves at once, so two names can change places
+ *   snap(kind, section, list) -> who is behind each name now;  same(before, now, name) -> is it the same child, by the ids, the
+ *       '(earlier)' names and whole(list before, list now). A child without records or an id cannot be told from a namesake.
+ *   offRoster [name] is the section's own too: the names it has kept. One that is on the list all the same was put there without an answer
+ *       (by a page older than this rule): asked about at opening.
  *
  * THE PAGE HALF: keeper({ ... }) at the end of this file has the flow: ask, look at the store again, all or nothing, the list of names kept. */
 (function (root) {
@@ -40,9 +49,33 @@
   function uniq(a) { var s = Object.create(null); return a.filter(function (x) { if (s[x]) return false; s[x] = true; return true; }); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+  /* Another class was typed or pasted over the list: two names or more, and half of the list, are new. A list that only grew (every old name
+     is still there, in its order, and there are three or more) is the same class. */
+  function whole(was, next) {
+    var w = uniq(was.map(key)), n = uniq(next.map(key)), had = Object.create(null), i = 0;
+    w.forEach(function (k) { had[k] = true; });
+    var fresh = n.filter(function (k) { return !had[k]; }).length;
+    if (!w.length || fresh < 2 || fresh * 2 < n.length) return false;
+    n.forEach(function (k) { if (k === w[i]) i++; });
+    return w.length < 3 || i < w.length;
+  }
+
+  /* ---- who is behind a name ---- */
+  function isEarlier(n) { return / \(earlier( \d+)?\)$/.test(n); }
+  function snap(kind, s, list) { return { list: list.slice(), roster: s.rosterName || '', ids: clone(isObj(s.idNames) ? s.idNames : {}), earlier: KINDS[kind].names(s).filter(isEarlier).sort() }; }
+  function same(a, b, name) {
+    if (arr(a.list).indexOf(name) === -1 || b.list.indexOf(name) === -1) return false;
+    if (b.earlier.some(function (e) { return e.indexOf(name + ' (earlier') === 0 && arr(a.earlier).indexOf(e) === -1; })) return false;
+    function idsIn(o) { return keysOf(o.ids).filter(function (i) { return o.ids[i] === name; }); }
+    var x = idsIn(a), y = idsIn(b);
+    if (x.length) return y.some(function (i) { return x.indexOf(i) !== -1; });
+    return !whole(a.list, b.list) && (!a.roster || a.roster === b.roster);
+  }
+
   function plan(q) {
     var ids = isObj(q.ids) ? q.ids : {}, next = uniq(q.next), was = uniq(q.was), held = q.held;
-    var out = { pairs: [], carry: [], left: [], q: { next: next, was: was, ids: ids, held: held, typed: !!q.typed, from: q.from, to: q.to, rowOf: Object.create(null) } };
+    var out = { pairs: [], carry: [], left: [], whole: !!q.typed && whole(was, next), q: { next: next, was: was, ids: ids, held: held, typed: !!q.typed, from: q.from, to: q.to, rowOf: Object.create(null) } };
+    out.q.another = function (n) { return !!q.typed && (out.whole || !!q.other && was.indexOf(n) !== -1 && q.other(n)); };
     var onNext = Object.create(null), wasKey = Object.create(null), heldKey = Object.create(null), home = Object.create(null), nameOf = Object.create(null), fromThere = false;
     next.forEach(function (n) { (onNext[key(n)] = onNext[key(n)] || []).push(n); });
     was.forEach(function (n) { wasKey[key(n)] = true; });
@@ -63,19 +96,20 @@
     /* an id that only another class has was given to the name by a guess (the first class that has the name): it proves nothing */
     function sure(i) { return !!q.from && (!fromThere || !home[i] || !!home[i][q.from]); }
     var knows = Object.keys(ids).some(sure);
-    function contested(k, mine, there) {
-      return mine.some(function (i) { return there.indexOf(i) === -1; }) || rosters.some(function (r) {
+    function contested(k, mine, there, mineOf) {
+      return mine.some(function (i) { return there.indexOf(i) === -1; }) || Object.keys(held).some(function (x) { return isEarlier(x) && x.slice(0, x.lastIndexOf(' (')) === mineOf; }) || rosters.some(function (r) {
         return r.name !== q.to && r.students.some(function (s) { return key(s.name) === k && (!s.id || there.indexOf(s.id) === -1); });
       });
     }
     function sameChild(n, k) {
       if (was.indexOf(n) === -1) return false;                       // it was off the list: asked, whatever the id says
-      if (q.typed) return true;
+      if (q.typed) return !out.q.another(n);
       var mine = idsOf(n), known = mine.filter(sure), there = out.q.rowOf[k] || [];
       if (known.length && there.length) return known.some(function (i) { return there.indexOf(i) !== -1; });
+      if (!q.from && whole(was, next)) return false;                 // a typed list, and most of this class was not on it
       if (q.from && q.from !== q.to) return false;                   // loaded from another class, and no id says that it is the same child
       if (q.from && q.from === q.to && (!there.length || !mine.length && !knows)) return true;      // the same roster, which has just been given its ids or has none
-      return !contested(k, mine, there);
+      return !contested(k, mine, there, n);
     }
     function pair(from, to, kind) { out.pairs.push({ id: 'p' + out.pairs.length, from: from, to: to, kind: kind, say: held[from], back: was.indexOf(from) === -1, own: from !== to && own(held, to) ? held[to] : '' }); }
     var target = Object.create(null);
@@ -98,7 +132,7 @@
   }
 
   function settle(p, ticks) {
-    var q = p.q, moves = p.carry.slice(), ids = {}, moved = [], kept = p.left.slice(), taken = Object.create(null), filled = Object.create(null);
+    var q = p.q, moves = p.carry.slice(), ids = {}, moved = [], kept = p.left.slice(), taken = Object.create(null);
     var away = Object.create(null);
     p.carry.forEach(function (m) { away[m[0]] = true; });
     p.pairs.forEach(function (x) { if (x.from !== x.to && ticks && ticks[x.id] === true) away[x.from] = true; });
@@ -112,11 +146,14 @@
     });
     var to = Object.create(null);
     moves.forEach(function (m) { to[m[0]] = m[1]; });
-    Object.keys(q.held).forEach(function (n) { filled[to[n] || n] = true; });
-    Object.keys(q.ids).forEach(function (i) { if (typeof q.ids[i] === 'string') ids[i] = to[q.ids[i]] || q.ids[i]; });
+    Object.keys(q.ids).forEach(function (i) {
+      var n = q.ids[i];
+      if (typeof n !== 'string') return;
+      /* whoever had the name left nothing here: the id says nothing of the one who has it now, also when records of another come to the name */
+      if (!own(q.held, n) && q.next.indexOf(n) !== -1 && (!q.typed || q.was.indexOf(n) === -1 || q.another(n))) return;
+      ids[i] = to[n] || n;
+    });
     q.next.forEach(function (n) {
-      /* whoever had the name left nothing here: the id says nothing of the one who has it now */
-      if (!filled[n] && (!q.typed || q.was.indexOf(n) === -1)) Object.keys(ids).forEach(function (i) { if (ids[i] === n) delete ids[i]; });
       if (!q.typed) (q.rowOf[key(n)] || []).forEach(function (i) { ids[i] = n; });
     });
     return { moves: moves, ids: ids, moved: moved, kept: kept };
@@ -126,12 +163,13 @@
     var P = p.pairs, one = P.length === 1 ? P[0] : null, on = P.filter(function (x) { return ticks && ticks[x.id] === true; }), again = P.every(function (x) { return x.kind === 'again'; });
     function line(x) {
       var t = x.from + ' → ' + x.to;
-      if (x.kind === 'again') t = x.from + (x.back ? (p.q.typed ? ', typed again' : ', on the roster again') : p.q.from !== p.q.to ? ', now the one of ' + p.q.to : ', a new entry on the roster') + (x.from === x.to ? '' : ' as ' + x.to);
+      if (x.kind === 'again') t = x.from + (x.back ? (p.q.typed ? ', typed again' : ', on the roster again') : p.q.typed ? ', also on the new list' : p.q.from !== p.q.to ? ', now the one of ' + p.q.to : ', a new entry on the roster') + (x.from === x.to ? '' : ' as ' + x.to);
       return t + ' (' + x.say + ')' +
         (P.some(function (y) { return y !== x && y.to === x.to; }) ? '. If both lines with ' + x.to + ' are ticked, they are put together' : x.own ? '. ' + x.to + ' has ' + x.own + ' already: ticked, they are put together' : '');
     }
     var text = one ? 'Tick it only if this is the same student. If not, the records stay ' + (one.kind === 'again' ? 'apart, under “' + settle(p, {}).kept.pop() + '”.' : 'with ' + one.from + '.')
       : 'Tick only the ones that are the same student. The other records stay ' + (again ? 'apart, under the name with “(earlier)”.' : 'with the old name.');
+    if (p.q.typed && P.some(function (x) { return x.kind === 'again' && !x.back; })) text = (p.whole ? 'Most of this list is new. ' : 'The class was changed in another tab while this list was being typed. ') + text;
     if (P.some(function (x) { return x.own; }) && joinNote) text += ' ' + joinNote;
     if (p.left.length) text += ' ' + (p.left.length === 1 ? p.left[0] + ' is' : p.left.length + ' other students are') + ' not on the new list; the records stay, under “Not on the roster”.';
     var go = 'Not the same: keep apart';
@@ -276,7 +314,7 @@
     moves.forEach(function (m, i) { K.move(s, '\u0000' + i, m[1]); });
   }
 
-  root.NameRecords = { plan: plan, settle: settle, words: words, KINDS: KINDS, held: heldAll, shift: shift };
+  root.NameRecords = { plan: plan, settle: settle, words: words, KINDS: KINDS, held: heldAll, shift: shift, whole: whole, snap: snap, same: same };
 
   /* ---- the page half ----
    * keeper(t): t = {
@@ -285,8 +323,11 @@
    *   put(section) -> did it go into the store? (the page's own save, which calls wrote()),  adopt(section, moves) it is the one on screen now (stored; not drawn yet),
    *   replace(section) take it, freshly read, without drawing,  redraw() draw it all again,  gone() this section is not in the store any more,
    *   key the storage key,
-   *   names(section), setNames(section, list), tidy(list)? }
-   * -> load(roster), typed(was, next, undo), opened(), wrote(ok), draw(), off(name), tag(name), say(text), sync()
+   *   names(section) the list that is stored, setNames(section, list), tidy(list)?,
+   *   resume()? there is a section.typing: put it in the box and settle it,  hide()? the class may be watching: no names before a press,
+   *   strip: the element for text whose child is another one now }
+   * -> load(roster), typed(next, undo, on), opened(), wrote(ok), draw(), off(name), tag(name), say(text), sync(),
+   *    snap(), same(before, name), park({ name, on, what, text, label, run(name) }), after(run, then), sure(text, then)
    *
    * All or nothing: an answer is worked out on a copy, and the page takes the copy only when it is stored. It is carried out only while the
    * section, the roster and its ids are what the question was about; else the question is asked again, with why.
@@ -304,8 +345,18 @@
     '.nr-kept li span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }' +
     '.nr-kept li button { width: auto; margin: 0; font-size: .8rem; padding: .3rem .6rem; }' +
     '.nr-kept summary:focus-visible, .nr-kept button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
+    '.nr-park { margin: 0 0 .9rem; border: 2px solid var(--accent); border-radius: 9px; padding: .7rem .8rem; background: var(--card); color: var(--ink); font-size: .95rem; }' +
+    '.nr-park p { margin: 0 0 .5rem; overflow-wrap: anywhere; }' +
+    '.nr-park .nr-text { white-space: pre-wrap; max-height: 12rem; overflow-y: auto; border-left: 3px solid var(--line-strong); padding-left: .6rem; user-select: text; }' +
+    '.nr-park .nr-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }' +
+    '.nr-park select { flex: 1 1 11rem; min-width: 0; width: auto; max-width: 100%; margin: 0; }' +
+    '.nr-park button { flex: 0 1 auto; width: auto; margin: 0; }' +
+    '.nr-park button:disabled { opacity: .5; cursor: default; }' +
+    '.nr-park [hidden] { display: none !important; }' +
+    '.nr-park select:focus-visible, .nr-park button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
     '.nr-off { font-weight: 400; font-style: italic; color: var(--muted); }';
   var CHANGED = 'Something was changed in another tab meanwhile, so nothing was done yet. Please look again.';
+  var ELSEWHERE = 'This class was changed in another tab, so nothing was done just now. Please look again.';
   var REFUSED = 'Nothing was changed: this browser’s storage is full or blocked.';
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function some(list, max) { return list.length > max ? list.slice(0, max).join(', ') + ' and ' + (list.length - max) + ' more' : list.join(', '); }
@@ -319,13 +370,16 @@
   }
 
   function keeper(t) {
-    var K = KINDS[t.kind], seen = t.raw(), unsaved = false, drawn = '', due = false;
+    var K = KINDS[t.kind], seen = t.raw(), unsaved = false, drawn = '', due = false, stale = false, turns = 0, parked = [];
     if (!document.getElementById('nameRecordsCss')) { var st = el('style', CSS); st.id = 'nameRecordsCss'; document.head.appendChild(st); }
     var said = el('p', '', 'nr-said'), kept = el('details', '', 'nr-kept'), sum = el('summary'), list = el('ul');
     said.setAttribute('role', 'status'); kept.hidden = true;
     kept.appendChild(sum); kept.appendChild(el('p', 'Their records stay here, out of everything the class sees.')); kept.appendChild(list);
     t.box.appendChild(said); t.box.appendChild(kept);
 
+    function snapNow() { return snap(t.kind, t.get(), t.names(t.get())); }
+    function sameNow(on, name) { return !!on && !!t.get() && same(on, snapNow(), name); }
+    function who(s) { return JSON.stringify([t.names(s), s.idNames, s.rosterName, K.names(s).filter(isEarlier).sort()]); }
     function say(text) { said.textContent = text; }
     function off(name) { return t.names(t.get()).indexOf(name) === -1; }
     function held() { return heldAll(t.kind, t.get()); }
@@ -350,20 +404,21 @@
       if (now === was) return '';
       seen = now;
       var a = t.section(now), b = t.section(was || '');
-      if (!a) return b ? 'gone' : '';
+      if (!a) { if (b) turns++; return b ? 'gone' : ''; }
       if (b && JSON.stringify(a) === JSON.stringify(b)) return '';
-      var s = t.get(), names = JSON.stringify([t.names(s), s.idNames, s.rosterName]);
+      var names = who(t.get());
       t.replace(a);
       if (unsaved) { unsaved = false; say('Not kept: a change that could not be saved, because another tab has changed this class since.'); }
-      s = t.get();
-      return JSON.stringify([t.names(s), s.idNames, s.rosterName]) === names ? 'changed' : 'names';
+      if (who(t.get()) === names) return 'changed';
+      turns++; stale = true;      // until it is drawn: what is on the screen are the names of before
+      return 'names';
     }
     function wrote(ok) { if (ok) { seen = t.raw(); unsaved = false; } else unsaved = true; if (t.get()) draw(); return ok; }
     function typing() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type) && !a.closest('#leaveAsk'); }
     function redraw() {
       var a = document.activeElement, id = a && a.id, from = null, to = null;
       try { from = a.selectionStart; to = a.selectionEnd; } catch (e) { /* not a text box */ }
-      due = false; t.redraw(); draw();
+      due = stale = false; t.redraw(); draw(); parked.forEach(function (x) { x.fill(); });
       var b = id && document.getElementById(id);
       if (!b || document.activeElement !== document.body && document.activeElement !== b) return;
       b.focus();
@@ -381,17 +436,22 @@
       root.addEventListener(type, function (e) {
         if (e.target && e.target.closest && e.target.closest('#leaveAsk')) return;
         var r = fresh();
+        if (!r && stale) r = 'names';
         if (!r) return;
         if (r === 'changed') { setTimeout(soon, 0); return; }      // after the page's own handler, which may still read the box
         e.stopImmediatePropagation(); e.preventDefault();
         if (r === 'gone') { t.gone(); return; }
-        redraw(); say('This class was changed in another tab, so nothing was done just now. Please look again.');
+        redraw(); say(ELSEWHERE);
       }, true);
     });
 
     /* ---- a new list ---- */
     /* later: a press may be under way (leaving the box of names by a tap), and what is drawn again under a finger loses the tap */
     function store(copy, moves, text, later) {
+      var on = Object.create(null), off = Object.keys(heldAll(t.kind, copy));
+      t.names(copy).forEach(function (x) { on[x] = true; });
+      off = off.filter(function (x) { return !on[x]; });
+      if (off.length) copy.offRoster = off; else delete copy.offRoster;
       if (!t.put(copy)) { say(REFUSED); return false; }
       t.adopt(copy, moves); say(text);
       if (later) showNow(); else redraw();
@@ -403,11 +463,13 @@
       var next = c.next();
       if (!next.length && !c.typed) { say('That roster is empty, so nothing was changed.'); return; }
       function seal() { return JSON.stringify([t.get(), c.next(), c.typed ? [] : rosters()]); }
-      var s = t.get(), all = c.typed ? [] : rosters(), mark = JSON.stringify([s, next, all]), p = plan({ was: c.was || t.names(s), next: next, from: s.rosterName, to: c.to, typed: c.typed, ids: s.idNames, held: held(), rosters: all });
+      var s = t.get(), all = c.typed ? [] : rosters(), mark = JSON.stringify([s, next, all]), now = snapNow();
+      var p = plan({ other: c.on && function (x) { return !same(c.on, now, x); }, was: t.names(s), next: next, from: s.rosterName, to: c.to, typed: c.typed, ids: s.idNames, held: held(), rosters: all });
       function finish(ticks) {
         var r = settle(p, ticks), copy = clone(s), text = [];
         shift(t.kind, copy, r.moves);
-        t.setNames(copy, next); copy.rosterName = c.to; copy.idNames = r.ids;
+        t.setNames(copy, next); copy.rosterName = p.whole ? '' : c.to;      // another class was typed over it: it follows the old roster no more
+        copy.idNames = r.ids; delete copy.typing;
         if (!c.typed) text.push('Loaded ' + n(next.length, 'student', 'students') + ' from ' + c.to + '.');
         p.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; the records came along.'); });
         if (p.carry.length > 3) text.push((p.carry.length - 3) + ' more names are written another way; their records came along.');
@@ -417,12 +479,68 @@
         if (!store(copy, r.moves, text.join(' '), c.typed && !p.pairs.length) && c.undo) c.undo();
       }
       if (!p.pairs.length) { finish({}); return; }
-      L().askList({ why: why, safe: 'keep', ids: p.pairs.map(function (x) { return x.id; }), read: function (ticks) { return words(p, ticks, K.join); } }, function (a, ticks) {
-        if (a !== 'keep') { if (c.undo) c.undo(); say('Nothing was changed.'); return; }
+      quiet('keep', why, function () { L().askList({ why: why, safe: 'keep', ids: p.pairs.map(function (x) { return x.id; }), read: function (ticks) { return words(p, ticks, K.join); } }, answered); }, answered);
+      function answered(a, ticks) {
+        if (a !== 'keep') { if (c.undo) c.undo(); say(c.none || 'Nothing was changed.'); return; }
         if (fresh() === 'gone') { t.gone(); return; }
         if (seal() !== mark) { redraw(); update(c, CHANGED); return; }
         finish(ticks);
-      });
+      }
+    }
+    /* The names and counts of a question only after a press, while the page hides them from the class. */
+    function quiet(safe, why, open, answered) {
+      if (!t.hide || !t.hide()) { open(); return; }
+      L().askList({ why: why, safe: safe, ids: [], read: function () {
+        return { title: 'A question about names', text: 'The class may be watching, so the names are not shown yet.' + (safe === 'keep' ? ' Kept apart, every record stays with the student it was made for.' : ''),
+          buttons: [['show', 'Show the names'], ['cancel', 'Cancel']].concat(safe === 'keep' ? [['keep', 'Keep apart']] : []) };
+      } }, function (a) { if (a === 'show') open(); else answered(a, {}); });
+    }
+
+    /* ---- text whose child is another one now ---- */
+    /* x = { name, on: the snap() it was begun on, what: 'a reading entry', text, label, run(name) -> done?, say? } */
+    function park(x) {
+      if (!t.strip) return;
+      var box = el('div', '', 'nr-park'), whose = el('p'), text = el('p', x.text, 'nr-text'), row = el('div', '', 'nr-row'), pick = el('select'), go = el('button', x.label), show = el('button', 'Show it'), rem = el('button', 'Delete the text', 'secondary');
+      box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Text that is not stored yet');
+      go.type = show.type = rem.type = 'button'; pick.setAttribute('aria-label', 'Whose is it?');
+      var from = x.on && x.on.roster ? x.name + ' of ' + x.on.roster : 'the ' + x.name + ' who was on the list then', hidden = !!t.hide && t.hide();
+      var why = !x.name ? '' : ' ' + (t.names(t.get()).indexOf(x.name) !== -1 ? 'The class has changed: ' + x.name + ' is another student now.' : x.name + ' is not on the list any more.');
+      whose.appendChild(el('b', 'Not stored: ' + x.what + (x.name ? ' for ' + from : '') + '.')); var reason = document.createTextNode(why); whose.appendChild(reason);
+      function reveal() {
+        whose.hidden = text.hidden = hidden; show.hidden = !hidden; pick.hidden = go.hidden = hidden || !x.run;
+        if (hidden) { box.insertBefore(cover, whose); } else if (cover.parentNode) cover.remove();
+      }
+      var cover = el('p', 'Something half-written is not stored yet: the class was changed.');
+      function close() { box.remove(); parked = parked.filter(function (y) { return y !== me; }); }
+      var listed = '', me = { fill: function (another) {      // another = another section is open now: nobody chosen for the one before stays chosen
+        var now = JSON.stringify(t.names(t.get()));
+        if (now === listed && !another) return;
+        listed = now;
+        if (another) reason.data = ' Another class is open now.';
+        var on = L().labels(uniq(t.names(t.get())).map(function (n) { return { id: n, name: n }; }));
+        pick.textContent = ''; pick.appendChild(el('option', 'Whose is it? Choose a student\u2026')).value = '';
+        on.forEach(function (s) { pick.appendChild(el('option', s.label)).value = s.id; });
+        go.disabled = true;
+      } };
+      pick.addEventListener('change', function () { go.disabled = !pick.value; });
+      show.addEventListener('click', function () { hidden = false; reveal(); (x.run ? pick : rem).focus(); });
+      go.addEventListener('click', function () { if (pick.value && x.run(pick.value)) close(); });
+      rem.addEventListener('click', function () { close(); say('The text was deleted.'); });
+      [pick, go, show, rem].forEach(function (n) { row.appendChild(n); }); [whose, text, row].forEach(function (n) { box.appendChild(n); });
+      me.fill(); reveal(); parked.push(me); t.strip.appendChild(box);
+      later(function () { say((said.textContent + ' Something half-written was not stored, because the class has changed. It is still on the screen.').trim()); });
+    }
+    function later(f) { setTimeout(f, 0); }
+
+    /* A prompt or a confirm stops this tab, and what another tab writes meanwhile arrives only after it. then(answer, did the names change?) */
+    function after(run, then) {
+      var turn = turns, at = Date.now(), v = run();
+      function on() {
+        var r = fresh();
+        if (r === 'gone') t.gone(); else if (r === 'names') redraw(); else if (r) soon();
+        then(v, turns !== turn);
+      }
+      if (Date.now() - at < 50) on(); else setTimeout(on, 60);
     }
 
     /* ---- one name that is kept ---- */
@@ -441,45 +559,58 @@
       one(name, function (s, h, go) {
         var on = uniq(t.names(s)).map(function (x) { return { id: x, name: x }; }), a = L();
         if (!on.length) { say('There is nobody on the roster yet.'); return; }
-        a.askSame({ name: name, held: { say: h }, why: why, people: a.pick({ id: '', name: name.replace(/ \(earlier( \d+)?\)$/, '') }, a.labels(on)), read: function (to) {
+        quiet('cancel', why, function () { a.askSame({ name: name, held: { say: h }, why: why, people: a.pick({ id: '', name: name.replace(/ \(earlier( \d+)?\)$/, '') }, a.labels(on)), read: function (to) {
           var has = K.held(s, to);
           return { text: name + '’s ' + h + ' will be under ' + to + '. ' + (has ? to + ' has ' + has + ' already: they are put together, and cannot be told apart afterwards. ' + K.join + ' ' : '') + name + ' is then off this list.',
             lines: [], tick: '', button: 'Move ' + h + ' to ' + to };
-        } }, function (r) {
+        } }, moved); }, function () {});
+        function moved(r) {
           if (!r) return;
           var copy = go(function () { askSame(name, CHANGED); });
           if (!copy) return;
           shift(t.kind, copy, [[name, r.to]]); moveIds(copy, name, r.to);
           if (store(copy, [[name, r.to]], 'Moved ' + h + ' to ' + r.to + '.')) refocus();
-        });
+        }
       });
     }
     function askRemove(name, why) {
       one(name, function (s, h, go) {
-        L().askRemove({ name: name, held: { say: h }, why: why }, function (yes) {
+        quiet('cancel', why, function () { L().askRemove({ name: name, held: { say: h }, why: why }, function (yes) {
           if (!yes) return;
           var copy = go(function () { askRemove(name, CHANGED); });
           if (!copy) return;
           K.drop(copy, name); moveIds(copy, name, '');
           if (store(copy, [[name, '']], 'Removed ' + name + ' and ' + h + '.')) refocus();
-        });
+        }); }, function () {});
       });
     }
 
     return {
       load: function (roster) { update({ to: roster, next: function () { return uniq((t.tidy || uniq)(root.Roster.getRoster(roster) || [])); } }); },
-      /* was = the list before the typing; undo() puts it back when the question is cancelled */
-      typed: function (was, next, undo) { update({ typed: true, was: was, to: t.get().rosterName, next: function () { return next; }, undo: undo }); },
+      /* undo() empties the box again when the question is cancelled; on = snap() of when the typing began */
+      typed: function (next, undo, on) { update({ typed: true, on: on, to: t.get().rosterName, next: function () { return next; }, undo: undo }); },
       /* a section has been opened. One that follows a roster and has no ids yet learns them here; stored with the next press */
       opened: function () {
-        seen = t.raw(); drawn = ''; say('');
-        var s = t.get(), on = Object.create(null);
+        seen = t.raw(); drawn = ''; stale = false; say('');
+        var s = t.get(), on = Object.create(null), names = t.names(s), h = held(), kept = Object.create(null);
         if (s.rosterName && !Object.keys(s.idNames).length) {
           t.names(s).forEach(function (x) { on[x] = true; });
           rosters().forEach(function (r) { if (r.name === s.rosterName) r.students.forEach(function (x) { if (x.id && on[x.name]) s.idNames[x.id] = x.name; }); });
         }
-        draw();
+        /* a list that waits for its answer, and a kept name that somebody put on the list without one: asked when the page is drawn */
+        arr(s.offRoster).forEach(function (x) { if (typeof x === 'string' && own(h, x)) kept[key(x)] = true; });
+        var without = names.filter(function (x) { return !kept[key(x)]; });
+        if (without.length < names.length) t.setNames(s, without);
+        draw(); parked.forEach(function (x) { x.fill(true); });
+        later(function () {
+          if (t.get() !== s) return;
+          if (without.length < names.length) update({ typed: true, to: s.rosterName, next: function () { return names; }, undo: function () { t.redraw(); }, none: 'Not on the list now: ' + some(names.filter(function (x) { return kept[key(x)]; }), 5) + '. The records stay, under \u201cNot on the roster\u201d.' });
+          else if (s.typing && t.resume) t.resume();
+        });
       },
+      hidden: function () { return !!t.hide && !!t.hide(); },
+      snap: snapNow, same: sameNow, park: park, after: after,
+      sure: function (text, then) { after(function () { return root.confirm(text); }, function (yes, turned) { if (yes && turned) say(ELSEWHERE); else if (yes) then(); }); },
       /* for something that is no press on this page (a scanned code): false when the section is not there any more */
       sync: function () { var r = fresh(); if (r === 'gone') { t.gone(); return false; } if (r) redraw(); return true; },
       wrote: wrote, draw: draw, off: off, say: say,
