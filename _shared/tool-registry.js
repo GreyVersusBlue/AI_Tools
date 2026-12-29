@@ -331,6 +331,14 @@
         'pcl_entries_v1',
         'pcl_idnames_v1',
         'gvb-command-center:settings',
+        // WG01 (c): the closed fold 'From other tools', printed only when the teacher ticks it.
+        'behavior-points-tracker-sections',
+        'hall-pass-log-sections',
+        'sslt_sections_v1',
+        'gvb-certificate-maker:awards',
+        'fsat_tracker_v1',
+        // the names somebody was kept apart from in 013; none of its records
+        'lsct_sections_v1',
       ],
     },
     {

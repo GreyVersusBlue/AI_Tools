@@ -33,7 +33,9 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/student-flags.js"></script>
+<script src="../_shared/name-records.js"></script>
 <script src="../_shared/student-snapshot.js"></script>
+<script src="../_shared/snapshot-tools.js"></script>
 <script src="class-roster-hub/snapshot-view.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/state-link.js"></script>
@@ -263,6 +265,11 @@
   .snap-ask-h { margin: 0 0 .2rem; font-size: .82rem; font-weight: 600; overflow-wrap: anywhere; }
   .snap-ask .snap-table th, .snap-ask .snap-table td { padding: .2rem; letter-spacing: 0; }
   .snap-ask .snap-tick { margin: .4rem 0 .1rem; overflow-wrap: anywhere; }
+  .snap-do { display: block; margin-top: .25rem; font-weight: 400; }
+  .snap-fold { padding: .55rem 0; border-top: 1px dashed var(--line); }
+  .snap-fold > summary { cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; }
+  .snap-fold-h { font-weight: 700; font-size: .92rem; }
+  .snap-fold-found { color: var(--muted); font-size: .8rem; }
   .snap-status { margin: 0 0 .4rem; font-size: .8rem; color: var(--muted); }
   .snap-status:empty { display: none; }
   #snapBody:focus { outline: none; }
@@ -619,7 +626,7 @@
 
       <div class="card" id="snapshotCard">
         <div class="card-title">Student snapshot</div>
-        <p class="hint">One student's attendance, missing work and family contacts on one page, for a conference. It only reads what the other tools already hold: nothing is typed, saved or sent, and no student is kept when you leave.</p>
+        <p class="hint">One student's attendance, missing work and family contacts on one page, for a conference, with points, hall passes, reading, awards and fitness if you tick them. It only reads what the other tools already hold: nothing is typed, saved or sent, and no student is kept when you leave.</p>
         <div id="snapControls">
         <label for="snapStudent">Student</label>
         <select id="snapStudent" autocomplete="off"><option value="">Choose a student&hellip;</option></select>
@@ -1750,11 +1757,12 @@
     { re: /^pe-tournament-stations$/, label: 'Tournament Bracket & Station Rotation', href: '021-pe-tournament-stations.html' },
     { re: /^gvb-bracket[:\-]/, label: 'Bracket / Tournament Generator', href: '020-bracket-tournament-generator.html' }
   ];
-  /* The eight tools that call Roster.trackRenames: they keep the student's stable id
-     and move their history to the new name when they next open. The rest match by name. */
-  var RENAME_FOLLOWERS = ['Behavior & Points Tracker', 'Digital Hall Pass / Sign-Out Log', 'Silent Reading (SSR) Log Tracker',
-    'Lab Safety Contract Tracker', 'Lab Group & Role Randomizer', 'Group / Team Generator',
-    'Novel Study / Reading Circles Manager'];
+  /* What a rename here does to the other tools. The first ask whether it is the same student when the roster is loaded there
+     (AI-504: another child's name can be typed over a row); the next move their history to the new name when they open;
+     the rest match by name. */
+  var RENAME_ASKERS = ['Behavior & Points Tracker', 'Digital Hall Pass / Sign-Out Log', 'Silent Reading (SSR) Log Tracker',
+    'Lab Safety Contract Tracker'];
+  var RENAME_FOLLOWERS = ['Lab Group & Role Randomizer', 'Group / Team Generator', 'Novel Study / Reading Circles Manager'];
   var OWN_KEYS = [STORE_KEY, ARCHIVE_KEY, RECORDS_KEY, ROSTER_ARCHIVE_KEY, FLAGS_KEY];
 
   function scanDependencies(names) {
@@ -1799,9 +1807,10 @@
       return '<li><a href="' + d.href + '">' + escapeHtml(d.label) + '</a>' +
              '<span class="n">' + d.hits + ' of ' + names.length + ' students</span></li>';
     }).join('');
-    var keep = [], byName = [];
-    deps.forEach(function (d) { (RENAME_FOLLOWERS.indexOf(d.label) !== -1 ? keep : byName).push(d.label); });
+    var ask = [], keep = [], byName = [];
+    deps.forEach(function (d) { (RENAME_ASKERS.indexOf(d.label) !== -1 ? ask : RENAME_FOLLOWERS.indexOf(d.label) !== -1 ? keep : byName).push(d.label); });
     var bits = [];
+    if (ask.length) bits.push('After you rename a student here, load the roster again in ' + ListSentence.join(ask) + ': ' + (ask.length === 1 ? 'it asks' : 'each asks') + ' whether it is the same student.');
     if (keep.length) bits.push('Renaming a student here is followed by ' + ListSentence.join(keep) + ' the next time ' + (keep.length === 1 ? 'it opens' : 'they open') + '.');
     if (byName.length) bits.push(ListSentence.join(byName) + (byName.length === 1 ? ' keys' : ' key') + ' history to the student’s name, so a rename here does not carry over.');
     els.depHint.textContent = bits.join(' ');
@@ -2923,8 +2932,8 @@
   });
 
   // ── Student snapshot (WG01 b) ───────────────────────────────────────────────
-  /* One student's attendance (123), missing work (124) and family contacts (068), read-only, on screen and on one
-     printed page. Privacy: nothing here is typed, stored or sent. The student picked lives in SNAP only: not in
+  /* One student's attendance (123), missing work (124) and family contacts (068), and in a closed fold 008, 001, 033, 042 and
+     060, read-only, on screen and on one printed page. Privacy: nothing here is typed, stored or sent. The student picked lives in SNAP only: not in
      storage, the share link, the exports, the device handoff, the roster print, document.title or a file name. Any
      change to the roster or the student wipes the page, the print sheet and an open preview at once. The pages and
      sources are decided in Tools/class-roster-hub/snapshot-view.js (the printed sheet never carries a flag, a note
@@ -3060,6 +3069,7 @@
     snapCandidates().forEach(function (c) { if (c.id === id) found = c; });
     snapClosePreview(); snapClearSheet();
     snapTicksOff('');   // no tick carries over to the next child
+    snapEls.snapBody.textContent = '';   // nor an open fold
     SNAP.key = ''; SNAP.seen = '';
     SNAP.picked = found ? { id: found.id, name: found.name, preferred: found.preferred, rosterName: currentName } : null;
     snapDraw();
@@ -3119,9 +3129,10 @@
     document.getElementById('printArea').classList.remove('active');   // a roster printed earlier leaves its class list switched on: it must not ride along on a child's page
     var printOutcomes = SNAP.said;
     /* One build of the sheet with the row caps at level t (attendance t rows, missing work 0.8 t, contacts 0.5 t: 10, 8, 5 at t = 10). */
-    function build(t, multi) {
+    function build(t, multi, bare) {      // bare: without what is ticked in the fold
       var m = SnapshotView.model(r.res, { audience: 'print', today: r.today, rangeKind: SNAP.kind, rangeFrom: r.range && r.range.from, printOutcomes: printOutcomes,
         caps: { attendance: t, missing: Math.max(1, Math.round(t * 0.8)), contacts: Math.max(1, Math.round(t * 0.5)) } });
+      if (bare) m.sections = m.sections.filter(function (s) { return !SnapshotTools.owns(s.source); });
       area.textContent = '';
       var head = document.createElement('div');
       var h = document.createElement('h2'); h.textContent = p.name; head.appendChild(h);
@@ -3148,21 +3159,27 @@
   /* The type and the rows of the sheet. Largest of 12, 11.5 ... 9 pt at which the usual rows (10, 8 and 5) fit one letter page
      (10 in of height, 6% spare); if even 9 pt does not fit, the caps come down together until it does; if the page has room,
      the caps go up until it is full. Under it all at 9 pt and one row per table, the sheet is more than a page and
-     the child's name and the dates head each page. Never under 9 pt. */
+     the child's name and the dates head each page. Never under 9 pt.
+     What is ticked in the fold takes no row from the rest: that is fitted alone, then the type goes down, then there is a second page. */
   var SNAP_MAX_T = 40;
   function snapFit(area, build) {
     var st = area.style, sizes = [12, 11.5, 11, 10.5, 10, 9.5, 9], limit = 0.94 * 10 * 96, font = 9, t = 10, i, fits = false, multi = false;
+    var more = build(10).sections.some(function (s) { return SnapshotTools.owns(s.source); });
     var tmp = { display: 'block', position: 'absolute', visibility: 'hidden', left: '0', top: '0', width: '7.5in' };
     Object.keys(tmp).forEach(function (k) { st.setProperty(k, tmp[k]); });
-    function tryIt(tt, f, mu) { build(tt, mu); st.setProperty('font-size', f + 'pt'); return area.offsetHeight <= limit; }
-    for (i = 0; i < sizes.length && !fits; i++) if (tryIt(10, sizes[i], false)) { fits = true; font = sizes[i]; }
+    function tryIt(tt, f, all) { build(tt, false, more && !all); st.setProperty('font-size', f + 'pt'); return area.offsetHeight <= limit; }
+    for (i = 0; i < sizes.length && !fits; i++) if (tryIt(10, sizes[i])) { fits = true; font = sizes[i]; }
     if (!fits) {
-      for (t = 9; t >= 1 && !fits; t--) if (tryIt(t, 9, false)) fits = true;
+      for (t = 9; t >= 1 && !fits; t--) if (tryIt(t, 9)) fits = true;
       t = fits ? t + 1 : 1;
     } else {
       var best = 10;
-      for (t = 11; t <= SNAP_MAX_T; t++) { if (!tryIt(t, font, false)) break; best = t; }
+      for (t = 11; t <= SNAP_MAX_T; t++) { if (!tryIt(t, font)) break; best = t; }
       t = best;
+    }
+    if (more && fits) {
+      var f = sizes.filter(function (s) { return s <= font && tryIt(t, s, true); })[0];
+      if (f) font = f; else fits = false;
     }
     if (!fits) multi = true;
     build(t, multi);
@@ -3191,7 +3208,8 @@
   window.addEventListener('pageshow', function () { snapStart(); setTimeout(snapStart, 0); });
   els.stuList.addEventListener('input', function (e) { if (e.target && e.target.classList && e.target.classList.contains('nm')) snapSync(); });
   /* Another tab: Command Center's projector switch, or a tool this page reads. */
-  var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY, ARCHIVE_KEY, ROSTER_ARCHIVE_KEY];
+  var SNAP_KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', FLAGS_KEY, 'np_rosters', RECORDS_KEY, ARCHIVE_KEY, ROSTER_ARCHIVE_KEY,
+    'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1', 'gvb-certificate-maker:awards', 'fsat_tracker_v1', 'lsct_sections_v1'];
   window.addEventListener('storage', function (e) {
     if (e.key !== null && SNAP_KEYS.indexOf(e.key) < 0) return;
     if (snapProjector() && (e.key === SETTINGS_KEY || e.key === null)) { SNAP.override = false; snapClosePreviewAndSheet(); }

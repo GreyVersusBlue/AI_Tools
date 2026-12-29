@@ -55,7 +55,7 @@ export async function runReaders({ SITE, SOURCE }) {
   // ---------- the module under test, per source text (the mutants load a broken copy) ----------
   function suite(src, worlds) {
     const c = {}; c.globalThis = c; vm.createContext(c);
-    vm.runInContext(src, c);
+    vm.runInContext(read('_shared/name-records.js'), c); vm.runInContext(src, c);
     const SS = c.StudentSnapshot;
     let passed = 0, bad = 0;
     const ok = (cond, m) => { if (cond) passed++; else { bad++; console.log('  FAIL ' + m); } };
@@ -68,14 +68,16 @@ export async function runReaders({ SITE, SOURCE }) {
 
     // ===== 0. shape =====
     ok(SS && typeof SS.attention === 'function' && R && ['flags', 'attendance', 'missing', 'contacts'].every(k => typeof R[k] === 'function'), 'readers exist');
-    eq(Object.keys(R), ['flags', 'attendance', 'missing', 'contacts'], 'reader order');
+    const ORDER = ['flags', 'attendance', 'missing', 'contacts', 'points', 'passes', 'reading', 'awards', 'fitness'];
+    eq(Object.keys(R), ORDER, 'reader order');
     const empty = SS.collect(ctxOf({}), W('x1', 'Sam Lee'));
-    eq(empty.map(r => r.source), ['flags', 'attendance', 'missing', 'contacts'], 'collect: all four, in order');
-    eq(empty.map(r => r.tool), ['006', '123', '124', '068'], 'tools');
+    eq(empty.map(r => r.source), ORDER, 'collect: all nine, in order');
+    eq(empty.map(r => r.tool), ['006', '123', '124', '068', '008', '001', '033', '042', '060'], 'tools');
     ok(empty.every(r => ['source', 'tool', 'label', 'href', 'matchedBy', 'ambiguous', 'range', 'note', 'summary', 'rows'].every(k => k in r)), 'every field is there when nothing is stored');
     ok(empty.slice(1).every(r => r.matchedBy === null && r.ambiguous === false && r.rows.length === 0 && r.summary.length === 0 && r.note === SS.NOTHING), 'no keys: no data, said in words');
     eq(empty[3].followUpsDue, null, 'contacts: followUpsDue is null when nothing was stored');
-    eq(empty.map(r => r.href), ['006-class-roster-hub.html', '123-attendance-lunch-count.html', '124-missing-work-tracker.html', '068-parent-contact-log.html'], 'hrefs');
+    ok(empty.every(r => fs.existsSync(path.join(SITE, 'Tools', r.href))), 'every href is a page of the site');
+    eq(empty.slice(0, 4).map(r => r.href), ['006-class-roster-hub.html', '123-attendance-lunch-count.html', '124-missing-work-tracker.html', '068-parent-contact-log.html'], 'hrefs');
 
     // ===== 1. normName is Roster.normKey =====
     {
@@ -323,13 +325,13 @@ export async function runReaders({ SITE, SOURCE }) {
       Object.defineProperty(boom.mwt_v1, 'sections', { get() { throw new Error('getter'); }, enumerable: true });
       Object.defineProperty(boom.pcl_entries_v1[0], 'student', { get() { throw new Error('getter'); }, enumerable: true });
       Object.defineProperty(boom.crh_flags_v1, 'flags', { get() { throw new Error('getter'); }, enumerable: true });
-      let gt = 0; try { eq(SS.collect({ read: k => boom[k], today: TODAY }, W('x1', 'S')).map(r => r.matchedBy), [null, null, null, null], 'a store with a throwing getter: four empty results'); } catch (e) { gt++; }
+      let gt = 0; try { eq(SS.collect({ read: k => boom[k], today: TODAY }, W('x1', 'S')).map(r => r.matchedBy), Array(9).fill(null), 'a store with a throwing getter: nine empty results'); } catch (e) { gt++; }
       eq(gt, 0, 'a store with a throwing getter does not throw');
       eq(threw, 0, `junk: ${checked} reader calls on junk of every type never threw and always returned a result`);
       // a reader that throws
       const bad = { read: () => { throw new Error('boom'); }, today: TODAY };
-      eq(SS.collect(bad, W('x1', 'Sam Lee')).map(r => r.matchedBy), [null, null, null, null], 'a throwing read: four empty results');
-      eq(SS.collect(null, W('x1', 'S')).length, 4, 'no context: four results'); eq(SS.collect(undefined, undefined).length, 4, 'nothing at all: four results');
+      eq(SS.collect(bad, W('x1', 'Sam Lee')).map(r => r.matchedBy), Array(9).fill(null), 'a throwing read: nine empty results');
+      eq(SS.collect(null, W('x1', 'S')).length, 9, 'no context: nine results'); eq(SS.collect(undefined, undefined).length, 9, 'nothing at all: nine results');
       // __proto__ as a name or id is an ordinary student when its data is there
       const po = JSON.parse('{"alc_v1":{"sections":{"P1":{"rosterName":"P1","students":[{"id":"__proto__","name":"constructor"}],"days":{"2026-12-01":{"a":{"__proto__":"A"}}}}}}}');
       eq(R.attendance(ctxOf(po), W('__proto__', 'constructor')).summary[0], ['Absent', '1 absence'], '__proto__ as an id is an ordinary id');
@@ -450,7 +452,7 @@ export async function runReaders({ SITE, SOURCE }) {
       const oc = {}; oc.globalThis = oc; vm.createContext(oc);
       vm.runInContext(read('_shared/student-flags.js'), oc); vm.runInContext(OLD, oc);
       const OLDSS = oc.StudentSnapshot;
-      const nc = {}; nc.globalThis = nc; vm.createContext(nc); vm.runInContext(read('_shared/student-flags.js'), nc); vm.runInContext(src, nc);
+      const nc = {}; nc.globalThis = nc; vm.createContext(nc); vm.runInContext(read('_shared/student-flags.js'), nc); vm.runInContext(read('_shared/name-records.js'), nc); vm.runInContext(src, nc);
       const NEW = nc.StudentSnapshot;
       let same = 0, differ = 0, nonzero = 0;
       for (let n = 0; n < 500; n++) {
@@ -506,7 +508,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['contacts: done follow-ups due', "e.followDone !== true) due++;", "true) due++;"],
     ['flags: absent any day', "absent = e.absent === today;", "absent = typeof e.absent === 'string';"],
     ['unwrap: envelope not unwrapped', "return isObj(raw) && typeof raw.v === 'number' && own(raw, 'data') ? raw.data : raw;", "return raw;"],
-    ['guard: throws escape', "try { return READERS[source](ctx, who); } catch (e) { return noData(source, ''); }", "return READERS[source](ctx, who);"],
+    ['guard: throws escape', "var res = noData(source, '');\n        if (own(MORE", "throw e;\n        if (own(MORE"],
     ['contacts: the student id is the first part after the date', "var i = id.lastIndexOf('-');", "var i = id.indexOf('-', 15);"],
     ['range: 200 days not applied', "if (oldest !== '' && oldest <= addDays(cutoff, 14) && (rg.from === null || rg.from < cutoff)) {", "if (false) {"],
     ['range: 199 days', "var ALC_KEEP_DAYS = 200;", "var ALC_KEEP_DAYS = 199;"],
@@ -528,7 +530,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['rule: marks under his id without his name in the list', "if (!by[id]) by[id] = [];", ""],
     ['linked: only his own name and id', "L.ids[x.id] = L.toks[x.t] = more = true;", ""],
     ['linked: one step only', "L.ids[x.id] = L.toks[x.t] = more = true;", "L.ids[x.id] = L.toks[x.t] = true;"],
-    ['alone: twice on his class', "if (all.on[w.rosterName] && all.on[w.rosterName][t] > 1) return false;", ""],
+    ['alone: twice on his class', "return !twiceOnClass(all, w, name) && !all.rows", "return !all.rows"],
     ['alone: a preferred name of another child', "if (x.t !== t && x.p !== t) return false;", "if (x.t !== t) return false;"],
     ['alone: his own id on another class is a second child', "if (x.id && w.id) return x.id !== w.id;", "if (x.id && w.id) return x.id !== w.id || x.cls !== w.rosterName;"],
     ['alone: a typed name in a list of another class', "return x.id !== '' || x.cls !== w.rosterName;", "return false;"],
@@ -538,7 +540,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['alone: archived students', "arr(arch[r]).forEach(function (n) { add('', n, '', r, 'record'); });", ""],
     ['alone: archived classes', "arr(old.rosters).forEach(snap);", ""],
     ['alone: archived years', "arr(old.years).forEach(snap);", ""],
-    ['alone: the contact list\'s map', "add(id, map.ids[id], '', '', 'map');", ""],
+    ['alone: the contact list\'s map', "add(id, map.ids[id], '', '', 'map', { source: 'contacts' });", ""],
     ['alone: a name twice in one list', "twice[tok(st.name)] ? 'twice' : 'list'", "'list'"],
     ['068: an entry with another name on his id is counted', "(sid ? sid === w.id :", "(sid ? !!L.ids[sid] :"],
     ['068: another id with his name is counted', "(sid ? sid === w.id :", "(sid ? true :"],
