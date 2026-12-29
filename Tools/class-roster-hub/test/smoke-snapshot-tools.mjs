@@ -68,7 +68,7 @@ async function story(o = {}) {
   }
   for (let i = 0; i < 5; i++) await tick(page, i);
   s = await print(page); const t = Object.fromEntries((s || []).map(x => [x.h, x.t.replace(/\s+/g, ' ')]));
-  ok(/^Points Points 34 Points without a date 3$/.test(t.Points || ''), 'paper, points: ' + t.Points); ok(/^Hall passes Hall passes 6 Minutes in all 42$/.test(t['Hall passes'] || ''), 'paper, hall passes: ' + t['Hall passes']); ok(/Reading entries 3 Minutes in all 60 Books finished, all dates 1/.test(t['Reading log'] || ''), 'paper, reading: ' + t['Reading log']);
+  ok(/^Points Points with a date in this range 34 Points that are not filed under a date yet are not in this number\.$/.test(t.Points || ''), 'paper, points: ' + t.Points); ok(/^Hall passes Hall passes 6 Minutes in all 42$/.test(t['Hall passes'] || ''), 'paper, hall passes: ' + t['Hall passes']); ok(/Reading entries 3 Minutes in all 60 Books finished, all dates 1/.test(t['Reading log'] || ''), 'paper, reading: ' + t['Reading log']);
   ok(/Award 1.*Award 2.*Award 3 \+2 more$/.test(t.Awards || '') && !/Award 4/.test(t.Awards), 'paper, awards: ' + t.Awards); ok(/Test 1 99.*Test 5 5 \+2 more Results are kept without dates\.$/.test(t['Fitness results'] || ''), 'paper, fitness: ' + t['Fitness results']);
   if (!o.break) { const n = await pages(page, 'sheet-all-ticked'); ok(n <= 2, 'two pages at most with everything ticked: ' + n); }
   await after(page); eq(await on(page), 0, 'every tick is off after the print'); await unfold(page);

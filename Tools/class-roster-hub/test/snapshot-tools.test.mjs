@@ -122,7 +122,7 @@ function suite(src, opt = {}) {
   const lab = (roster, contracts, off) => ({ lsct_sections_v1: { L: { roster, rosterName: 'P1', idNames: {}, contracts, ...(off ? { offRoster: off } : {}) } } }), SIGNED = { docs: { d: { signed: true } } };
   const pclOf = (name, ids) => ({ pcl_entries_v1: [{ id: 'e1', student: name, date: D, method: 'Email', reason: 'Other', outcome: '' }], ...(ids ? { pcl_idnames_v1: { ids } } : {}) });
   const alcOf = (students, marks) => ({ alc_v1: { sections: { P1: { rosterName: 'P1', students, days: { [D]: { a: Object.fromEntries(marks.map(i => [i, 'A'])) } } } } } });
-  const TYPED = alcOf([{ id: 'n:tom ek', name: 'Tom Ek' }], ['n:tom ek']), fold = (o, w) => SV.model(SS.collect(ctx(o), w), { audience: 'screen', today: TODAY, name: w.name }).fold, warns = (o, w, s) => fold(o, w).blocks.find(b => b.source === s).groups.map(g => g.warn);
+  const TYPED = alcOf([{ id: 'n:tom ek', name: 'Tom Ek' }], ['n:tom ek']), fold = (o, w) => SV.model(SS.collect(ctx(o), w), { audience: 'screen', today: TODAY, name: w.name }).fold, warns = (o, w, s) => SV.model(SS.collect(ctx(o), w).filter(q => q.source === s), { audience: 'screen', today: TODAY, name: w.name }).fold.blocks[0].groups.map(g => g.warn);
   {     // 1. kept apart in one tool: a namesake in all the others
     const apart = Object.fromEntries(['points', 'passes', 'reading'].map(s => [s, put(s, { P1: ['P1', N1, [['Tom Ek (earlier)', E], ['Tom Ek', D]], { idtom: 'Tom Ek', idold: 'Tom Ek (earlier)' }] })]));
     apart.contracts = lab(N1, { 'Tom Ek (earlier 2)': SIGNED, 'Tom Ek': SIGNED });
@@ -175,6 +175,7 @@ function suite(src, opt = {}) {
     eq([all1(S('')), all1(S('P0')), all1(S('', four.slice(0, 3).concat('Zoe Lind')))], Array(3).fill([G1 + line]), 'a typed list, a list of a class that is gone, three of four names on the class');
     eq([all1(S('', ['Tom Ek', 'Bea Lund'])), all1(S('', four.slice(0, 2).concat('Zoe Lind', 'Ivo Marek'))), all1(S('P2'), { ...map, P2: [rec('idz', 'Zoe Lind')] }), all1(S(''), { ...map, P2: four.slice(1).map((n, i) => rec('z' + i, n)) })], Array(4).fill([G1]), 'no sentence: two names, half of the names, a list of another class, a list that may as well be another class');
     eq([all1(S('', four, { idold: 'Tom Ek' })), all1(S(''), { ...map, P2: [rec('idoth', 'Tom Ek')] }), all1({ ...S(''), ...lab(four, { 'Tom Ek (earlier)': SIGNED }) })], Array(3).fill([G1]), 'no sentence when something else cannot be cleared: an id that is not his, a namesake on another class, one kept apart');
+    eq(fold({ ...mach(map), ...A1, ...S('') }, TOM).blocks.map(b => b.groups.map(g => g.warn)), [[G1 + line], [G1 + ' ' + SV.WHAT_ABOVE]], 'the fold writes a sentence out once');
     const F = 'No class here is called PE, as one in the Fitness and Skill Assessment Tracker is. If it is P1 and this is the same student, type P1 as its name there and press Rename this class.', fit = put('fitness', { PE: ['', four, [['Tom Ek', D]]] });
     eq([all1(fit), all1({ ...S(''), ...fit }), all1(put('fitness', { PE: ['', four, [['Tom Ek', D]]], P1: ['', four, []] }))], [[G1 + ' ' + F], [G1 + line + ' ' + F], [G1]], '060: rename; with a list, both; not when a class P1 is there already');
     const typed = r => ({ alc_v1: { sections: { P3: { rosterName: r, students: four.map(n => ({ id: 'n:' + n.toLowerCase(), name: n })), days: { [D]: { a: { 'n:tom ek': 'A' } } } } } } }), back = 'Attendance and Lunch Count still looks for the class P3. If it is this one, rename it back to P3 here, press Update from roster there, then rename it to P1 again.';
@@ -435,6 +436,7 @@ if (!process.argv.includes('--no-mutants')) {
     ['view', '3: the sentence takes the warning away', "g.sure ? '' : HELD_WARNING", "g.why ? '' : HELD_WARNING"],
     ['snap', '4: the total does not say what it covers', "board ? 'Points with a date in this range' : true", "true"],
     ['snap', '4: the number without a date beside the total', "board && !o.n && !o.undated ?", "board ?"],
+    ['view', '3: the sentence stands at every tool', "if (above['=' + why])", "if (0)"],
     ['tools', '4: nothing is said of what is left out', "res.boardLeft ? BOARD_LEFT : ''", "''"],
     ['snap', '4: a 0 without a date is something left out', "out.n > 0 && out.sum[3] !== 0;", "out.n > 0 && out.live;"],
     ['snap', '060 is not a place', "list('fitness', name, {", "(function () {})('fitness', name, {"],

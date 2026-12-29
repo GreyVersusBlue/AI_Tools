@@ -36,9 +36,9 @@
   function fmt(res, rows, o, V) { return rows.map(function (r) { return r.map(function (c, i) { return i === 0 && dated(res) ? V.formatDate(str(c), o.today) || 'No date' : str(c); }); }); }
 
   function screen(results, o, V) {
-    var fold = { found: [], printing: '', lead: LEAD, blocks: [], nothing: '' }, none = [], prints = [];
+    var fold = { found: [], printing: '', lead: LEAD, blocks: [], nothing: '' }, none = [], prints = [], above = {};
     mine(results).forEach(function (res) {
-      var groups = Array.isArray(res.groups) ? res.groups : [], on = o.ticks && o.ticks[res.source] || {}, said = {}, any = false;
+      var groups = Array.isArray(res.groups) ? res.groups : [], on = o.ticks && o.ticks[res.source] || {}, said = { above: above }, any = false;
       if (res.failed) { fold.found.push(res.label + ': not readable'); fold.blocks.push({ source: res.source, label: res.label, href: res.href, byName: false, notes: [UNREADABLE], groups: [], after: [] }); return; }
       if (!groups.length && res.leftNote) { fold.found.push(res.label + ': see the note'); fold.blocks.push({ source: res.source, label: res.label, href: res.href, byName: false, notes: ['Nothing was found under this name for these dates.', res.leftNote], groups: [], after: [] }); return; }
       if (!groups.length) { none.push(res.label); return; }

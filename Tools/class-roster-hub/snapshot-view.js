@@ -46,6 +46,7 @@
   var NOTHING_AT_ALL = 'Nothing was found under this name in attendance, missing work or family contacts for these dates.';
   var FOOT = 'This page shows only what was found under this name. If something seems to be missing, please ask.';
   var HELD_WARNING = 'These may be about another student.';
+  var WHAT_ABOVE = 'What to do is said above.';
   var CONTACTS_LEAD = 'The contact log goes by name, so none of these print until you tick them.';
   var HELD_AFTER = 'Without a tick, the sheet says that some records are not shown.';
   var SAID_LABEL = 'Print what was said, too';
@@ -155,10 +156,12 @@
   }
 
   /* What stands over a group: the general warning, and what clears it (g.why, only where that is known), each once for each source: `said` is
-     {} at the first group of a source. When 068's own question is the only reason (g.sure), the sentence stands alone. */
+     {} at the first group of a source; said.above is one for the whole fold, where the sentence is not written out again. When 068's own question is the only reason (g.sure), the sentence stands alone. */
   function warning(g, said) {
     if (g.counted === true) return '';
-    var out = [g.sure ? '' : HELD_WARNING, str(g.why)].filter(function (t) { return t && !said['=' + t]; });
+    var why = str(g.why), above = said.above;
+    if (why && above && !said['=' + why]) { if (above['=' + why]) { said['=' + why] = true; why = WHAT_ABOVE; } else above['=' + why] = true; }
+    var out = [g.sure ? '' : HELD_WARNING, why].filter(function (t) { return t && !said['=' + t]; });
     out.forEach(function (t) { said['=' + t] = true; });
     return out.join(' ');
   }
@@ -335,5 +338,5 @@
   }
 
   var HELP = { formatDate: formatDate, el: el, table: table, tick: tick, warning: warning };
-  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, CONTACTS_OFF: CONTACTS_OFF, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
+  root.SnapshotView = { model: model, render: render, formatDate: formatDate, KEEP_DAYS: KEEP_DAYS, NOT_COMPLETE: NOT_COMPLETE, CONTACTS_OFF: CONTACTS_OFF, NO_ASSIGNMENTS: NO_ASSIGNMENTS, NO_MARKS: NO_MARKS, NO_RECORD: NO_RECORD, NOTHING_AT_ALL: NOTHING_AT_ALL, FOOT: FOOT, HELD_WARNING: HELD_WARNING, WHAT_ABOVE: WHAT_ABOVE, CONTACTS_LEAD: CONTACTS_LEAD, HELD_AFTER: HELD_AFTER, SAID_NOTE: SAID_NOTE, PRINT_CAPS: PRINT_CAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

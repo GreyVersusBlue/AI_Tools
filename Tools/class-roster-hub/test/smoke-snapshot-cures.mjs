@@ -4,7 +4,7 @@
 //   node Tools/class-roster-hub/test/smoke-snapshot-cures.mjs      (npm run test:snapshot-cures; port 11731)      ONLY=<part of a label>
 //
 //   1. an answer in one tool says nothing about the records of another: an earlier Tom Ek with an award and a test result, a new Tom Ek,
-//      and every answer, true or hasty, in 008, 001 and 033: nothing of the earlier one is ever counted
+//      and every answer, true or hasty, in 008, 001, 033 and 013: nothing of the earlier one is ever counted
 //   2. a new name in 006's text list: the award under the old name is mentioned when a list of the class still has it; a new name in the
 //      row list: it is held, and the sheet says that some records are not shown
 //   3. the sentence that says what clears a warning: it is followed with the buttons it names, and the warning is gone
@@ -18,7 +18,7 @@ let passed = 0, failed = 0;
 const ok = (c, label) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + label); return false; };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const server = await serve(PORT), browser = await launch(), C = ['Tom Ek', 'Ada Byron', 'Kai Oduya', 'Max Li'];
-const SRC = { '008': 'points', '001': 'passes', '033': 'reading' }, FIVE = ['points', 'passes', 'reading', 'awards', 'fitness'], GENERAL = 'These may be about another student.';
+const SRC = { '008': 'points', '001': 'passes', '033': 'reading' }, FIVE = ['points', 'passes', 'reading', 'awards', 'fitness'], GENERAL = 'These may be about another student.', ABOVE = GENERAL + ' What to do is said above.';
 
 /* The teacher's hands for the tools _teacher.mjs does not have. The tools that keep a list stand in a tab of their own. */
 async function hands() {
@@ -31,7 +31,7 @@ async function hands() {
   Object.assign(T, {
     async load(t, sec, cls, yes) { const p = await tab(t); await section(p, sec); await D(p, 'load', cls); await settle(p, 60); return reply(p, yes); },
     async type(t, sec, names) { const p = await tab(t); await section(p, sec); await D(p, 'type', names); await settle(p, 60); await reply(p, false); },
-    async record(t, sec, name) { const p = await tab(t); await section(p, sec); await D(p, 'record', name, 'm1'); await settle(p, 40); },
+    async record(t, sec, name) { const p = await tab(t); await section(p, sec); await D(p, 'record', name, t === '013' ? 'm1s' : 'm1'); await settle(p, 40); },
     async award(name, title) {
       const p = T.page; await T.go('042-certificate-award-maker.html'); await p.evaluate(() => document.querySelector('.mode-tab[data-mode="single"]').click()); await p.fill('#studentName', name);
       await p.selectOption('#awardTitle', await p.evaluate(() => [...document.querySelectorAll('#awardTitle option')].map(o => o.value).find(v => /custom/i.test(v)))); await p.fill('#awardTitleCustom', title); await p.fill('#certDate', day(3)); await p.click('#recordBtn'); await settle(p, 50);
@@ -68,7 +68,7 @@ const block = async (label, f) => {
 console.log('Class Roster Hub: Student snapshot, answers and what clears a warning');
 
 /* ---- 1. an answer in one tool ---- */
-for (const t of ['008', '001', '033']) for (const [how, early, yes] of [['the new Tom\'s own record, answered truly', false, true], ['the earlier Tom\'s record, answered in haste', true, true], ['the earlier Tom\'s record, kept apart', true, false]])
+for (const t of ['008', '001', '033', '013']) for (const [how, early, yes] of [['the new Tom\'s own record, answered truly', false, true], ['the earlier Tom\'s record, answered in haste', true, true], ['the earlier Tom\'s record, kept apart', true, false]])
   await block(`1 ${t}, ${how}`, async T => {
     await T.newClass('P1', C); await T.load(t, 'P1', 'P1'); if (early) await T.record(t, 'P1', 'Tom Ek');
     await T.award('Tom Ek', 'EARLIER AWARD'); await T.fitness('P1', 'P1', 'Tom Ek'); await T.leaves('Tom Ek'); await T.comes('Tom Ek');
@@ -102,7 +102,7 @@ const clean = async (T, cls, name, label, want = []) => { const s = await T.see(
 for (const [t, name] of [['008', 'the Behavior and Points Tracker'], ['001', 'the Hall Pass Log'], ['033', 'the Silent Reading Log']]) await block(`3 a list typed in ${t}`, async T => {
   await T.newClass('P1', C); await T.type(t, 'Mine', C); await T.record(t, 'Mine', 'Tom Ek'); await T.award('Tom Ek', 'Star');
   const s = await T.see('P1', 'Tom Ek'), line = `${GENERAL} The list Mine in ${name} is not tied to a class. If it is P1 and this is the same student, open it there, choose P1 and press Load.`;
-  eq([s.warn(SRC[t]), s.warn('awards')], [line, line], 'the card says which list and what to press'); await T.load(t, 'Mine', 'P1', true); await clean(T, 'P1', 'Tom Ek', 'loaded');
+  eq([s.warn(SRC[t]), s.warn('awards')], [line, ABOVE], 'the card says which list and what to press'); await T.load(t, 'Mine', 'P1', true); await clean(T, 'P1', 'Tom Ek', 'loaded');
 });
 await block('3 a typed list of another kind gets no advice', async T => {
   await T.newClass('P1', C); await T.type('001', 'Club', ['Tom Ek', 'Zoe Lind', 'Ivo Marek', 'Nia Cole']); await T.record('001', 'Club', 'Tom Ek');
@@ -111,7 +111,7 @@ await block('3 a typed list of another kind gets no advice', async T => {
 await block('3 060, a class with a name of its own', async T => {
   await T.newClass('P1', C); await T.fitness('', 'P1', 'Tom Ek'); await T.award('Tom Ek', 'Star');
   const line = GENERAL + ' No class here is called My class, as one in the Fitness and Skill Assessment Tracker is. If it is P1 and this is the same student, type P1 as its name there and press Rename this class.', s = await T.see('P1', 'Tom Ek');
-  eq([s.warn('fitness'), s.warn('awards')], [line, line], 'the card says so'); await T.rename060('My class', 'P1'); await clean(T, 'P1', 'Tom Ek', 'renamed there');
+  eq([s.warn('awards'), s.warn('fitness')], [line, ABOVE], 'the card says so'); await T.rename060('My class', 'P1'); await clean(T, 'P1', 'Tom Ek', 'renamed there');
 });
 await block('3 a class renamed in 006', async T => {
   await T.newClass('P1', C); await T.load('008', 'P1', 'P1'); await T.record('008', 'P1', 'Tom Ek'); await T.load('001', 'P1', 'P1'); await T.record('001', 'P1', 'Tom Ek'); await T.fitness('P1', 'P1', 'Tom Ek'); await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 2); await T.renameClass('P1', 'Period 1');
