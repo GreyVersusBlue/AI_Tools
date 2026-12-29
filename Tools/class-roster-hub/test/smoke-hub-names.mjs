@@ -91,9 +91,9 @@ await block('other presses that save', async (H, page) => {
 await block('flags', async (H, page) => {
   await H.make('P1', NAMES, THINGS); await H.over('Ada Ruiz', 'Nia Cole'); const s = await H('store'); await H('flag', 1); eq(await H('store'), s, 'a flag pressed on a name that is not saved yet is not set on the child who had the row'); ok(/Save the roster first: Nia Cole is not saved yet/.test(await H('said')), '... and the page says why');
   await H('save'); await H('answer', [false]); await H('flag', 1); await H.reload(); const w = await P1(H); eq([w.list['Nia Cole'].no, w.away[0].no], [true, false], '... saved, it is hers alone');
-  await H('add', 'Zoe Day'); await H('flag', 4); await H('save'); eq((await P1(H)).list['Zoe Day'].no, true, 'a flag on a new row is kept through the save');
+  await H('add', 'Zoe Day'); await H('flag', 4); ok(/Save the roster first: Zoe Day is not saved yet/.test(await H('said')), 'nor on a new row, whose flag a reload took away'); await H('save'); await H('flag', 4); eq((await P1(H)).list['Zoe Day'].no, true, '... saved, it is');
   await H('arch', 0); await H.reload(); ok(/1 archived student keeps a flag/.test(await page.textContent('#flagSummary')), 'the bar counts an archived student\'s flag apart: ' + await page.textContent('#flagSummary'));
-  await H('archiveClass'); await H('ok'); await H.reload(); await H('restoreClass', 0); eq((await P1(H)).away.find(x => x.name === 'Tom Ek'), TOM, 'a class archived, the page reloaded, the class restored: flags and archived students are back');
+  await H.make('P2', ['Kai Day']); await H('open', 'P1'); await H('archiveClass'); await H('ok'); await H.reload(); await H('restoreClass', 0); eq((await P1(H)).away.find(x => x.name === 'Tom Ek'), TOM, 'a class archived, the page reloaded, the class restored: flags and archived students are back');
 });
 
 await block('left and come back', async (H, page) => {
@@ -121,8 +121,11 @@ await block('two tabs', async (H, page) => {
   await G('save'); await G('answer', [false]); await settle(page, 90); eq(Object.keys((await P1(G)).list), ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day'], 'both changes are saved'); eq(await H('names'), ['Nia Cole', 'Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Zoe Day'], 'a tab in which nothing was typed shows it at once');
   await H.over('Ada Ruiz', 'Eva Lee'); await H('save'); await G('detail', 1, 'pf', 'Addy'); await G('save'); const s = await H('store'); await H('answer', [false]);
   const q = await H('asked'); ok(q && /another tab meanwhile/.test(q.text) && /goes by Addy/.test(q.pairs[0]), 'changed in the other tab while the question stood: it is asked again, with what is there now: ' + JSON.stringify(q)); eq(await H('store'), s, '... and nothing was stored'); await H('answer', [false]); eq((await P1(H)).away.map(x => x.pf), ['Tommy', 'Addy'], '... then it is');
+  await H('restore', (await H('archived')).indexOf('Tom Ek')); await H.over('Tom Ek', 'Tom Eck'); await H('save'); await settle(p2, 90); await G('arch', (await G('names')).indexOf('Tom Ek')); await H('answer', [true]);
+  eq([await H('asked'), (await P1(H)).list['Tom Eck'], (await P1(H)).away.find(x => x.name === 'Tom Ek')], [null, thing('Tom Eck'), TOM], 'archived in the other tab while the question about him stood: he stays there with what is his'); ok(/your answer was not needed any more/.test(await H('said')), '... and the page says that the answer did nothing: ' + await H('said'));
+  await settle(p2, 90);
   /* archived over there, and typed over here */
-  await H('restore', 0); await settle(p2, 90); await G.over('Tom Ek', 'Leo Cole'); await H('arch', (await H('names')).indexOf('Tom Ek')); await settle(p2, 90); await G('save'); eq(await G('asked'), null, 'archived in the other tab, typed over in this one'); const w = await P1(G); eq([w.list['Leo Cole'], w.away.find(x => x.name === 'Tom Ek')], [thing('Leo Cole'), TOM], '... the new name has nothing of his'); 
+  await H('restore', (await H('archived')).indexOf('Tom Ek')); await settle(p2, 90); await G.over('Tom Ek', 'Leo Cole'); await H('arch', (await H('names')).indexOf('Tom Ek')); await settle(p2, 90); await G('save'); eq(await G('asked'), null, 'archived in the other tab, typed over in this one'); const w = await P1(G); eq([w.list['Leo Cole'], w.away.find(x => x.name === 'Tom Ek')], [thing('Leo Cole'), TOM], '... the new name has nothing of his'); 
 });
 
 await block('another tool changed the list', async (H, page) => {

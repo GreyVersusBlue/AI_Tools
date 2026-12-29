@@ -15,6 +15,7 @@ const n = k => { st[k] = (st[k] || 0) + 1; };
 const p0 = await prepPage(browser, BASE, { width: 1280, height: 900 }), p1 = await p0.context().newPage();
 const T = [await hands(p0, BASE), await hands(p1, BASE)];
 [p0, p1].forEach(p => p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 300))));
+const tight = x => x.replace(/ +/g, ' ').split('\n').sort().join('\n');      // the order is the page's
 const clone = x => JSON.parse(JSON.stringify(x));
 
 async function chain(seed) {
@@ -67,12 +68,12 @@ async function chain(seed) {
 
   /* A press that saves. jobs() = [{ cls, tab }] the classes it saves; then(ok) what else it does in the ledger. */
   async function commit(t, press, jobs, then, busy) {
-    const before = await t.H('store'), known = Object.keys(W); let q, asks = 0;
+    const before = await t.H('store'); let q, asks = 0;
     await press();
     for (;;) {
       q = await t.H('asked');
       const js = jobs(), several = js.length > 1;
-      const run = ls => js.map(j => { const c = W[j.cls] || (W[j.cls] = { list: [], away: [] }), v = c.np ? view(c.np, c.list, fresh) : null; if (v) v.rows.forEach((x, i) => { if (!v.of[i]) { const o = j.tab.opened.find(y => norm(y.name) === norm(x.name)); if (o) x.u = o.u; } }); return saved(c.list, c.away, j.tab, ls && ls(j.cls), fresh, v ? v.rows : c.list); });
+      const run = ls => js.map(j => { const c = W[j.cls] || { list: [], away: [] }, v = c.np ? view(c.np, c.list, fresh) : null; if (v) v.rows.forEach((x, i) => { if (!v.of[i]) { const o = j.tab.opened.find(y => norm(y.name) === norm(x.name)); if (o) x.u = o.u; } }); return saved(c.list, c.away, j.tab, ls && ls(j.cls), fresh, v ? v.rows : c.list); });
       const must = run(null).flatMap((x, i) => x.must.map(m => [...m, js[i].cls]));
       if (must.length && !q) { n('unasked'); die('no question about ' + JSON.stringify(must) + '; the page says: ' + await t.H('said')); }
       if (q) {
@@ -95,10 +96,10 @@ async function chain(seed) {
           if (r() < 0.5) await t.H('answer', null); else await t.H.page.keyboard.press('Escape');
           await t.H.page.waitForTimeout(8);
           if (await t.H('store') !== s) die('stored after "Not now"');
-          Object.keys(W).forEach(c => { if (!known.includes(c)) delete W[c]; });
+          await t.H.page.waitForTimeout(80); heard(null, [t.cls]);
           if (await t.H('importing')) { await t.H('importStop'); return false; }
           if (!/Nothing is saved yet/.test(await t.H('said'))) die('it does not say that nothing is saved: ' + await t.H('said'));
-          const l = (await t.H('names')).join('\n'); if (l !== t.rows.map(x => x.name).join('\n')) die('the text is not there any more: ' + l);
+          const l = (await t.H('names')).join('\n'); if (tight(l) !== tight(t.rows.map(x => x.name).join('\n'))) die(`the text is not there any more: ${l.replace(/\n/g, ' | ')}; the ledger has ${t.rows.map(x => x.name).join(' | ')}`);
           if (r() < 0.4) await step(t, 'reload');
           return false;
         }
@@ -107,9 +108,11 @@ async function chain(seed) {
         await t.H('answer', yes);
         const again = await t.H('asked');
         if (again) { if (!/another tab meanwhile/.test(again.text)) die('asked twice without a reason'); n('askedAgain'); continue; }
-        const got = run(cls => lines(q, yes, cls, several));
-        js.forEach((j, i) => { W[j.cls].list = got[i].store; W[j.cls].away = got[i].away; W[j.cls].np = null; });
-      } else { const got = run(() => []); js.forEach((j, i) => { W[j.cls].list = got[i].store; W[j.cls].away = got[i].away; W[j.cls].np = null; }); }
+        /* the other tab took away what the question was about: it is saved without the answer, and the page says so */
+        const void_ = /your answer was not needed any more/.test(await t.H('said')); if (void_) n('voided');
+        const got = run(cls => (void_ ? [] : lines(q, yes, cls, several)));
+        js.forEach((j, i) => { W[j.cls] = { list: got[i].store, away: got[i].away, np: null }; });
+      } else { const got = run(() => []); js.forEach((j, i) => { W[j.cls] = { list: got[i].store, away: got[i].away, np: null }; }); }
       break;
     }
     n('saves');
@@ -151,10 +154,10 @@ async function chain(seed) {
     else if (kind === 'up' && i > 0) { await H('up', i); t.rows.splice(i - 1, 0, t.rows.splice(i, 1)[0]); }
     else if (kind === 'detail' && x) { const k = pick(['pf', 'sy']), v = word(k === 'pf' ? 'g' : 's'); say(`${k} of ${x.name}: ${v}`); await H('detail', i, k, v); x[k] = v; }
     else if (kind === 'flag' && x) {
-      const o = t.opened.find(y => y.u === x.u), c = W[t.cls], s = c.list.find(y => y.u === x.u), can = o ? words(o.name) === words(x.name) && !!s : true;
+      const c = W[t.cls], s = c.list.find(y => y.u === x.u), can = !!s && words(s.name) === words(x.name);
       say('no call for ' + (x.name || 'a row')); await H('flag', i); const said = await H('said');
       if (!can) { if (!/is not saved yet, so the flag was not set/.test(said)) die('a flag on a row that is not saved: ' + said); n('flagRefused'); }
-      else if (s) { s.no = !s.no; tabs.forEach(y => ['rows', 'opened'].forEach(l => y[l] && y.cls === t.cls && y[l].forEach(z => { if (z.u === s.u) z.no = s.no; }))); } else x.no = !x.no;
+      else { s.no = !s.no; tabs.forEach(y => ['rows', 'opened'].forEach(l => y[l] && y.cls === t.cls && y[l].forEach(z => { if (z.u === s.u) z.no = s.no; }))); }
     } else if (kind === 'text' || kind === 'file') {
       let l = t.rows.map(y => y.name).filter(y => y.trim()); const how = pick(['one', 'one', 'two', 'drop', 'more', 'shuffle', 'all', 'order']);
       const k = Math.floor(r() * l.length);
@@ -196,7 +199,7 @@ async function chain(seed) {
       say(`another tool: ${t.cls} is ${l.join(' | ')}`); n('elsewhere');
       await tabs.find(y => y !== t).H.page.evaluate(([c, l]) => { const a = JSON.parse(localStorage.getItem('np_rosters')); a[c] = l; localStorage.setItem('np_rosters', JSON.stringify(a)); }, [t.cls, l]);
       c.np = l; tabs.forEach(y => { if (y.cls === t.cls) y.stale = true; }); for (const y of tabs) await open(y, y.cls);
-    } else if (kind === 'reload') { say('reload'); n('reloads'); const back = await H('said'); await H.reload(); const s = await H('said'); if (/are back on the screen/.test(s)) { n('drafts'); const l = (await H('names')).join('\n'); if (l !== t.rows.map(y => y.name).join('\n')) die('the draft is not what was typed: ' + l + ' / ' + back); } else { load(t, await H('now')); } await compare('reload'); }
+    } else if (kind === 'reload') { say('reload'); n('reloads'); const back = await H('said'); await H.reload(); const s = await H('said'); if (/are back on the screen/.test(s)) { n('drafts'); const l = (await H('names')).join('\n'); if (tight(l) !== tight(t.rows.map(y => y.name).join('\n'))) die('the draft is not what was typed: ' + l + ' / ' + back); } else { load(t, await H('now')); } await compare('reload'); }
     else if (kind === 'class') {
       const o = tabs.find(y => y !== t); if (Object.keys(W).length < 2 || touched(o)) return;
       say('archive the class ' + t.cls); n('classes');

@@ -9680,9 +9680,13 @@ five tools.
   enough, 100 ms was). The surest cure is a question in the page (LeaveAsk's box) instead of `confirm()`; look at every tool of the family that reads the store after one
   (001, 008, 013, 033, 068, 123, 124 since AI-501 and AI-505). A suite must store from a second PROCESS with a real dialog: a stubbed `confirm` hides it. With it: focus falls
   to the body after an answer opened from "Is this the same student?"; 002's project day has no case that goes red without its check.
-- Open (AI-499): 006 could ask itself when a row is typed over with another name ("Same student, or a new one?") and give a new student a new
-  id. Until then 068, 123 and 124 each ask. Related: with 'Tom Ek' and 'Ek, Tom' both on one list, `Roster.reconcile` can hand one the other's id
-  when the text list is saved (the token match runs before the exact names of the others are taken).
+- **Fixed (AI-508, v1108):** another name in a row, in the text list, from a file or before Arch, Move and Restore is asked about at the save, and a new
+  student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
+- **Open, for Devon (AI-508): should 006's answer spare the other tools theirs?** One mended name in a class used in all of 006, 001, 002, 008, 013, 022, 027,
+  033, 068, 123 and 124 costs eleven questions. Each answer counts in its own tool only (AI-503). 006 could store "the same student, by the teacher's
+  answer" beside the id, and the others could follow that without asking.
+- Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
+  typed and not saved is lost without a word when another class is opened. New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-507 above.
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
@@ -9700,7 +9704,8 @@ five tools.
   new name. Taking such a list for the class whose names it has was tried and dropped (HISTORY, AI-503 fix pass 1): it can count another child's record.
   Since fix pass 2 the card says which list it is and what to do there.
   **Open, a child who left and came back** is held in points, passes, reading, awards, fitness, contacts and typed names for good: 008, 001 and 033 keep both ids beside the name, and an
-  answer there says nothing about the other tools. 006 could ask when a name comes back ("The same Tom Ek as before?") and give him his id again.
+  answer there says nothing about the other tools. Since AI-508 006 asks when an archived name is typed again, and gives him his id back, which 123 and 124 follow; the five and
+  contacts go by the name and still hold him.
   Suites: `npm run test:snapshot-tools`, `npm run test:snapshot-fold`, `npm run test:snapshot-cures`.
   Reader suite: `npm run test:snapshot-readers`.
   Open after the last check of (c): a student who left and came back is held for good in the five and in contacts, with the general warning only;

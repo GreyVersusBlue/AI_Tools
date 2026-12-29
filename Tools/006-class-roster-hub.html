@@ -1100,9 +1100,9 @@
       var fi = Number(btn.getAttribute('data-i'));
       var st = students[fi];
       if (!st || !st.id) return;
-      /* a flag is stored at the press, by the id of the row: not while the row still belongs to the student whose name was typed over */
-      var saved = opened.filter(function (x) { return x.id === st.id; })[0];
-      if (saved && (!LeaveAsk.sameWords(saved.name, st.name) || !recs((loadRecords().rosters[currentName] || {}).students).some(function (x) { return x.id === st.id; }))) {
+      /* A flag is stored at the press, by the id of the row: not while the row still belongs to the student whose name was typed over, nor
+         on a row that is not saved, whose id nobody knows yet (the next opening of this page takes such a flag away). */
+      if (!recs((loadRecords().rosters[currentName] || {}).students).some(function (x) { return x.id === st.id && LeaveAsk.sameWords(x.name, st.name); })) {
         showMsg('Save the roster first: ' + (st.name.trim() || 'this row') + ' is not saved yet, so the flag was not set.');
         return;
       }
@@ -1494,9 +1494,9 @@
       });
       return { list: list, plans: list.map(function (c) { return c.plan; }), seal: sealOf(list.map(function (c) { return [c.now, c.plan]; })) };
     }
-    askAbout(look, function (v, ticks) {
+    askAbout(look, function (v, ticks, void_) {
       v.list.forEach(function (c, i) { c.res = HubNames.settle(c.plan, HubNames.ticksOf(ticks, i), newId); });
-      if (allOrNothing(function () { return putClasses(v.list); })) done(HubNames.notes(v.list.map(function (c) { return c.res; })));
+      if (allOrNothing(function () { return putClasses(v.list); })) done((HubNames.notes(v.list.map(function (c) { return c.res; })) + ' ' + (void_ || '')).trim());
       else { importQueue = []; closeImport(); }
     }, function () { els.importSummary.textContent = 'Nothing is imported yet.'; });
   }
@@ -2255,12 +2255,12 @@
   function sealOf(x) { return JSON.stringify(x, function (k, v) { return k === 'q' || k === 'meta' ? undefined : v; }); }
   function askAbout(look, go, later, why) {
     var v = look(), ids = HubNames.ids(v.plans);
-    if (!ids.length) { go(v, {}); return; }
+    if (!ids.length) { go(v, {}, why ? 'Another tab changed the class while the question stood, so your answer was not needed any more. Please look at the list.' : ''); return; }
     asking = true;
     clearMsg();      // no 'Saved' of before behind the question
     LeaveAsk.askList({ why: why, safe: 'keep', ids: ids, read: function (ticks) { return HubNames.words(v.plans, ticks); } }, function (a, ticks) {
       asking = false;
-      if (a !== 'keep') { later(); return; }
+      if (a !== 'keep') { later(); hear(); return; }      // what another tab stored meanwhile
       var now = look();
       if (now.seal !== v.seal) askAbout(look, go, later, MEANWHILE); else go(now, ticks);
     });
@@ -2286,13 +2286,13 @@
     var asks = HubNames.ids(look().plans).length > 0;
     if (o.noAsk && (asks || o.noAsk === 'look')) { done(false, asks ? 'asks' : ''); return; }
     if (asks) keepDraft();
-    askAbout(look, function (v, ticks) {
+    askAbout(look, function (v, ticks, void_) {
       var res = HubNames.settle(v.plans[0], HubNames.ticksOf(ticks, 0), newId), m = o.form ? readMetaFromForm(v.now.meta) : v.now.meta;
       if (!allOrNothing(function () { return putClasses([{ name: o.name, now: v.now.is ? into ? storedClass(o.name) : v.now : storedClass(o.name), into: into || !from, res: res, meta: m }]); })) { done(false, ''); return; }
       currentName = o.name;
       if (o.form) els.rosterName.value = o.name;
       show(res.students, m);
-      done(true, HubNames.notes([res]), v);
+      done(true, (HubNames.notes([res]) + ' ' + (void_ || '')).trim(), v);
     }, function () {
       keepDraft();
       showMsg('Nothing is saved yet. What you typed is still here: press Save roster when you know.');
@@ -2392,7 +2392,7 @@
       var a = document.activeElement, sel = a && els.stuList.contains(a) ? a.className.split(' ')[0] : '', at = a && a.getAttribute('data-i'), said = [els.msg.textContent, els.msg.className], tab = activeTab;
       loadRosterByName(currentName, true);
       if (tab === 'text') setTab('text');
-      if (said[0] && !els.msg.textContent) { els.msg.textContent = said[0]; els.msg.className = said[1]; }
+      if (said[0] && (!els.msg.textContent || /^Nothing is saved yet/.test(said[0]))) { els.msg.textContent = said[0]; els.msg.className = said[1]; }
       var b = sel && els.stuList.querySelector('.' + sel + '[data-i="' + at + '"]');
       if (b) b.focus({ preventScroll: true });
     } else { renderArchivedList(); refreshSwitcher(); }

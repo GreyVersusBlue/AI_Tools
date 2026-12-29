@@ -51,7 +51,7 @@ export function saved(store, away, tab, ask, fresh, now = store) {
   /* what the row showed was its own student's; what was typed into it is for the name that stands there now */
   const put = (r, b) => {
     const s = S.get(r.u), f = k => (b && s === b ? r[k] : (s && r[k] === s[k] ? '' : r[k]) || (b ? b[k] : ''));
-    return { u: b ? b.u : S.has(r.u) || !r.u || away.some(x => x.u === r.u) || next.some(x => x.u === r.u) ? fresh() : r.u, name: r.name, pf: f('pf'), sy: f('sy'), no: b ? b.no || (!s && r.no) : !s && r.no };
+    return { u: b ? b.u : S.has(r.u) || !r.u || away.some(x => x.u === r.u) || next.some(x => x.u === r.u) ? fresh() : r.u, name: r.name.replace(/\s+/g, ' ').trim(), pf: f('pf'), sy: f('sy'), no: b ? b.no || (!s && r.no) : !s && r.no };
   };
   list.forEach((r, i) => {
     let b = whose[i], line = null;
