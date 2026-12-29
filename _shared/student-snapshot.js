@@ -457,7 +457,7 @@
         var s = doc.sections[name], twice = Object.create(null);
         if (isObj(s)) arr(s.students).forEach(function (st) {
           if (!isObj(st)) return;
-          add(st.id, st.name, '', s.rosterName, st.kept && !realId(st.id) ? 'kept' : twice[tok(st.name)] ? 'twice' : 'list', { source: key === 'alc_v1' ? 'attendance' : 'missing', section: s, kept: !!st.kept });
+          add(st.id, st.name, '', s.rosterName, st.kept && !realId(st.id) ? 'kept' : twice[tok(st.name)] ? 'twice' : 'list', { source: key === 'alc_v1' ? 'attendance' : 'missing', section: s, kept: !!st.kept, ask: st.kept && typeof st.ask === 'string' ? st.ask : '' });
           twice[tok(st.name)] = true;
         });
       });
@@ -471,12 +471,13 @@
     var any = Object.create(null);
     Object.keys(out.on).forEach(function (r) { Object.keys(out.on[r]).forEach(function (t) { any[t] = true; }); });
     out.lists = toolLists(ctx);
+    out.docs = { attendance: readDoc(ctx, 'alc_v1'), missing: readDoc(ctx, 'mwt_v1') };
     out.lists.forEach(function (l) {
       var on = { more: true, source: l.source, list: l };
       Object.keys(l.toks).forEach(function (t) { if (l.holds[t] || !any[t]) out.rows.push({ id: '', t: t, p: '', cls: l.cls, at: l.toks[t] > 1 ? 'twice' : 'list', name: '', more: true, bare: !l.holds[t], source: l.source, list: l }); });
-      Object.keys(l.ids).forEach(function (id) { if (isId(id)) add(id, l.ids[id], '', l.cls, 'map', l.holds[tok(l.ids[id])] || l.off.indexOf(l.ids[id]) >= 0 ? on : { more: true, idle: true, source: l.source, list: l }); });
+      Object.keys(l.ids).forEach(function (id) { add(id, l.ids[id], '', l.cls, 'map', l.holds[tok(l.ids[id])] || l.off.indexOf(l.ids[id]) >= 0 ? on : { more: true, idle: true, source: l.source, list: l }); });
       Object.keys(l.names).forEach(function (n) { if (earlierOf(n)) add('', earlierOf(n), '', l.cls, 'earlier', on); });
-      l.off.forEach(function (n) { if (!Object.keys(l.ids).some(function (id) { return isId(id) && l.ids[id] === n; })) add('', n, '', l.cls, 'kept', on); });
+      l.off.forEach(function (n) { if (!Object.keys(l.ids).some(function (id) { return l.ids[id] === n; })) add('', n, '', l.cls, 'kept', on); });
     });
     return out;
   }
@@ -486,8 +487,6 @@
        earlier: { tok: true } the names somebody was kept apart from here, 'Tom Ek (earlier)' }.
      cls: the roster it was last loaded from (060 has none: its own name). 013's contracts are read for the names that are kept, no more. */
   var LISTS = { points: 'behavior-points-tracker-sections', passes: 'hall-pass-log-sections', reading: 'sslt_sections_v1', fitness: 'fsat_tracker_v1', contracts: 'lsct_sections_v1' };
-  /* a line of idNames that is an id, and not NameRecords' 'same:<id>' (the teacher said so) */
-  function isId(k) { return k.slice(0, 5) !== 'same:'; }
   function toolLists(ctx) {
     if (during && during.lists) return during.lists;
     var out = [];
@@ -553,17 +552,12 @@
   /* The same for the three readers of one collect() call, which reads the stores once for it; nothing is kept after the call. */
   var during = null;
   function people(ctx) { return during ? during.all || (during.all = everyone(ctx)) : everyone(ctx); }
-  /* The same, and HIS IDS on w */
-  function peopleFor(ctx, w) {
-    var all = people(ctx);
-    w.his = during ? during.his || (during.his = hisIds(ctx, all, w)) : hisIds(ctx, all, w);
-    return all;
-  }
   /* LINKED (header): { ids, toks }. five: for the five of part c, the ids that stand beside a name with nothing under it too */
   function linked(all, w, five) {
     var L = { ids: Object.create(null), toks: Object.create(null) }, more = true;
     if (w.id) L.ids[w.id] = true;
     Object.keys(w.names).forEach(function (n) { L.toks[tok(n)] = true; });
+    all.rows.forEach(function (x) { if (asksFor(x, w)) { L.toks[x.t] = true; if (x.id) L.ids[x.id] = true; } });
     while (more) {
       more = false;
       all.rows.forEach(function (x) {
@@ -573,6 +567,8 @@
     }
     return L;
   }
+  /* A row that 123 or 124 keeps until the teacher has said whether it is this student (AI-506): `ask` is his id. */
+  function asksFor(x, w) { return !!w.id && x.ask === w.id; }
   /* Whose id a line is about: 068's 'now:<id>' is the name the roster has given the id since, so it is his own. */
   function ownId(id) { return id.slice(0, 4) === 'now:' ? id.slice(4).split(':')[0] : id; }
   /* Did somebody say that `x` and the student of `id` are two? 123 / 124: 'k1-<id>' (cut at 24 letters) or a row that is kept; 068: 'was:<id>' */
@@ -580,70 +576,91 @@
     var k = /^k\d+-/.exec(x.id);
     return x.id === id ? !!x.kept : k ? (k[0] + id).slice(0, 24) === x.id : x.id.slice(0, 4) === 'was:' && x.id.slice(4).split(':')[0] === id;
   }
-  /* Is something stored where this line stands? */
-  function holdsThere(ctx, x) {
-    var s = x.section;
-    if (x.source === 'attendance') return isObj(s.days) && Object.keys(s.days).some(function (d) { return isObj(s.days[d]) && isObj(s.days[d].a) && own(s.days[d].a, x.id); });
-    if (x.source === 'missing') return isObj(s.cells) && Object.keys(s.cells).some(function (a) { return isObj(s.cells[a]) && own(s.cells[a], x.id); });
-    if (x.source === 'contacts') return arr(readDoc(ctx, 'pcl_entries_v1')).some(function (e) { return isObj(e) && tok(e.student) === x.t; });
-    return true;
-  }
-  /* HIS IDS (header): his own, and an earlier one of a child who left and came back, when the teacher said so. In 008, 001 and 033 the earlier id
-     then stands beside his name with his own, and NameRecords wrote 'same:<id>' (v1098 and older put two ids there without a question).
-     Not when anything says otherwise: a child on a class now has that id; 123, 124 or 068 keep it apart; 123 or 124 have marks under it, or 008, 001 or 033 a record
-     beside it, where nobody has been asked yet. -> { id: true } */
-  function hisIds(ctx, all, w) {
-    var out = Object.create(null), found = Object.create(null);
-    if (!w.id) return out;
-    out[w.id] = true;
-    function mine(l, id) { return typeof l.ids[id] === 'string' && !!w.names[normName(l.ids[id])]; }
-    function said(l, id) { return mine(l, id) && mine(l, w.id) && l.ids['same:' + id] === l.ids[id]; }
-    all.lists.forEach(function (l) { Object.keys(l.ids).forEach(function (id) { if (isId(id) && id !== w.id && realId(id) && said(l, id)) found[id] = true; }); });
-    Object.keys(found).forEach(function (id) {
-      if (all.rows.some(function (x) { return x.id && (saidApart(x, id) || (x.id === id && (x.at === 'roster' || ((x.source === 'attendance' || x.source === 'missing') && holdsThere(ctx, x))))); })) return;
-      if (all.lists.some(function (l) { return own(l.ids, id) && (l.holds[tok(l.ids[id])] || root.NameRecords.earlierOf(l.ids[id])) && !said(l, id); })) return;
-      out[id] = true;
-    });
-    return out;
-  }
-  /* ALONE (header): nobody but this student has the name. o.five: for the five of part c, which know 068's 'now:' line and his earlier ids
-     everywhere; the older four know those only in the lists of the five (so the five's lists make them stricter, and nothing makes them looser).
-     o.list: the list a record stands in; where somebody was kept apart from him there, the name is his. o.now: only 068's 'now:' line is looked past. */
-  function alone(all, w, name, o) {
-    var t = tok(name), his = w.his || {}, five = !!o && o.five, l = o && o.list;
-    if (all.on[w.rosterName] && all.on[w.rosterName][t] > 1) return false;
-    return !all.rows.some(function (x) {
+  /* ALONE (header): nobody but this student has the name. o.five: for the five of part c, which know 068's 'now:' line everywhere; the
+     older four know it only in the lists of the five (so the five's lists make them stricter, and nothing makes them looser).
+     o.list: the list a record stands in; where somebody was kept apart from him there, the name is his. o.now: only 068's 'now:' line is looked past.
+     another(...) -> function (row): is this somebody else, as far as anybody can say? */
+  function another(w, name, o) {
+    var t = tok(name), five = !!o && o.five, l = o && o.list;
+    return function (x) {
       if (x.t !== t && x.p !== t) return false;
       if ((x.idle || x.bare) && !five) return false;
       if (x.at === 'earlier' && l && l.earlier[t]) return false;
-      if ((five || x.more || (o && o.now && x.id !== ownId(x.id))) && x.id && his[ownId(x.id)]) return false;
+      if ((five || x.more || (o && o.now && x.id !== ownId(x.id))) && x.id && w.id && ownId(x.id) === w.id) return false;
       if (x.id && w.id) return x.id !== w.id;
       if (x.at === 'list') return x.id !== '' || x.cls !== w.rosterName;      // a typed name in a list of his own class is his
       return !(x.at === 'roster' && x.cls === w.rosterName);                  // on his class with no id, or he has none: himself
-    });
+    };
   }
+  function twiceOnClass(all, w, name) { return !!all.on[w.rosterName] && all.on[w.rosterName][tok(name)] > 1; }
+  function alone(all, w, name, o) { return !twiceOnClass(all, w, name) && !all.rows.some(another(w, name, o)); }
 
-  /* The lines that have another name for one of his ids: a tool that was not brought up to date, or one where the two were kept apart. */
+  /* The lines that have another name for his id: a tool that was not brought up to date, or one where the two were kept apart. */
   function oldNames(all, w) {
     var mine = Object.create(null), out = [];
     Object.keys(w.names).forEach(function (n) { mine[tok(n)] = true; });
     all.rows.forEach(function (x) {
-      if (!x.id || !x.t || mine[x.t]) return;
-      Object.keys(w.his).some(function (id) {
-        var apart = saidApart(x, id);
-        if (apart || ownId(x.id) === id) out.push({ x: x, apart: apart });
-        return apart || ownId(x.id) === id;
-      });
+      if (!x.t || mine[x.t]) return;
+      if (asksFor(x, w)) out.push({ x: x, apart: false });
+      else if (x.id && w.id) { var apart = saidApart(x, w.id); if (apart || ownId(x.id) === w.id) out.push({ x: x, apart: apart }); }
     });
     return out;
   }
-  var TOOLS = { attendance: 'Attendance and Lunch Count', missing: 'the Missing-Work Tracker', contacts: 'the Contact Log', points: 'the Behavior and Points Tracker', passes: 'the Hall Pass Log', reading: 'the Silent Reading Log' };
+  var TOOLS = { attendance: 'Attendance and Lunch Count', missing: 'the Missing-Work Tracker', contacts: 'the Contact Log', points: 'the Behavior and Points Tracker', passes: 'the Hall Pass Log', reading: 'the Silent Reading Log',
+    fitness: 'the Fitness and Skill Assessment Tracker', contracts: 'the Lab Safety Contract Tracker' };
   /* [{ source, name }] -> 'The Contact Log still has Tomas Ek. Load the roster there.' */
   function stillHas(list) {
     var names = [], by = Object.create(null);
     list.forEach(function (x) { var n = cut(x.name, 60); if (!TOOLS[x.source] || !n) return; if (!by[n]) { by[n] = []; names.push(n); } if (by[n].indexOf(TOOLS[x.source]) < 0) by[n].push(TOOLS[x.source]); });
     var t = names.map(function (n) { var l = listOf(by[n]); return l.charAt(0).toUpperCase() + l.slice(1) + (by[n].length > 1 ? ' still have ' : ' still has ') + n + '.'; });
     return t.length ? t.join(' ') + ' Load the roster there.' : '';
+  }
+  /* WHAT CLEARS THE WARNING: one sentence for each reason why a record is held, only when every reason has one ('' otherwise: a namesake, a name
+     kept apart, two ids beside a name cannot be cleared), so that the warning goes when they are followed (smoke-snapshot-cures.mjs does it).
+     why = { rows: the rows that may be somebody else, old: oldNames() } */
+  function cures(all, w, why) {
+    var out = [], still = [], load = [], known = Object.create(null), stuck = false;
+    all.rows.forEach(function (x) { if (x.at === 'roster') known[x.cls] = true; });
+    Object.keys(all.on).forEach(function (c) { known[c] = true; });
+    function say(t) { if (!t) stuck = true; else if (t !== ' ' && out.indexOf(t) < 0) out.push(t); }
+    function waits(x) { return asksFor(x, w) ? TOOLS[x.source].charAt(0).toUpperCase() + TOOLS[x.source].slice(1) + ' has not been told yet whether earlier marks are this student\u2019s. Answer there.' : ''; }
+    /* Is a list that names no class of 006 his class, by its looks? For the words only ('If it is P1'): it never makes a record count. */
+    function looksHis(names) {
+      var n = Object.keys(names).length, c = cut(w.rosterName, 40);
+      function on(r) { return Object.keys(names).filter(function (t) { return all.on[r] && all.on[r][t]; }).length; }
+      return c === w.rosterName && n >= 3 && on(c) >= 3 && on(c) >= n * 0.75 && !Object.keys(all.on).some(function (r) { return r !== c && on(r) >= n / 2; });
+    }
+    function untied(x) {
+      var l = x.list, s = x.section, cls = w.rosterName, name, names = Object.create(null);
+      if (known[x.cls] || x.id || x.at !== 'list' || !cls) return '';
+      if (s) arr(s.students).forEach(function (y) { if (isObj(y) && !y.kept && tok(y.name)) names[tok(y.name)] = true; });
+      if (!looksHis(l ? l.toks : names)) return '';
+      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'No class here is called ' + cut(l.name, 40) + ', as one in ' + TOOLS.fitness + ' is. If it is ' + cls + ', type ' + cls + ' as its name there and press Rename this class.';
+      if (x.source === 'attendance') return x.cls ? 'Attendance and Lunch Count still looks for the class ' + cut(x.cls, 40) + '. If it is this one, rename it back to ' + cut(x.cls, 40) + ' here, press Update from roster there, then rename it to ' + cls + ' again.' : '';
+      if (l) { name = cut(l.name, 40) + ' in ' + TOOLS[l.source]; if (load.indexOf(name) < 0) load.push(name); return ' '; }
+      return 'The list ' + cut(sectionOf(all.docs[x.source], s), 40) + ' in ' + TOOLS[x.source] + ' is not tied to a class. If it is ' + cls + ', open it there, choose ' + cls + ' and press Use this roster.';
+    }
+    why.rows.forEach(function (x) {
+      if (x.source === 'contacts' && x.id.slice(0, 4) === 'now:' && ownId(x.id) === w.id) return;      // the old name beside it says it: oldNames
+      say(waits(x) || untied(x));
+    });
+    why.old.forEach(function (r) {
+      var x = r.x;
+      if (!r.apart && asksFor(x, w)) say(waits(x));
+      else if (!r.apart && TOOLS[x.source] && (x.source === 'contacts' || x.cls === w.rosterName)) still.push(x);
+      else stuck = true;
+    });
+    if (load.length) out.unshift((load.length > 1 ? 'The lists ' : 'The list ') + listOf(load) + (load.length > 1 ? ' are' : ' is') + ' not tied to a class. If ' + (load.length > 1 ? 'they are ' : 'it is ') + w.rosterName + ', open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
+    if (still.length) out.unshift(stillHas(still));
+    return stuck ? '' : out.join(' ');
+  }
+  function sectionOf(doc, s) { return isObj(doc) && isObj(doc.sections) ? Object.keys(doc.sections).filter(function (n) { return doc.sections[n] === s; })[0] || '' : ''; }
+  /* The rows that may be somebody else of this name; null when it stands twice on his own class, which nothing here can clear */
+  function whoElse(all, w, name, o) { return twiceOnClass(all, w, name) ? null : all.rows.filter(another(w, name, o)); }
+  /* ... for a record under his name in 123, 124 or 068 -> { why, sure } */
+  function whyHeld(all, w, name) {
+    var t = only068(all, w, name), rows = t ? null : whoElse(all, w, name);
+    return t ? { why: t, sure: true } : { why: rows ? cures(all, w, { rows: rows, old: rows.some(function (x) { return x.source === 'contacts'; }) ? oldNames(all, w).filter(function (r) { return r.x.source === 'contacts'; }) : [] }) : '', sure: false };
   }
   /* Held under his name of now by nothing but 068's 'now:' line: the Contact Log has not been answered. -> the sentence, or '' */
   function only068(all, w, name) {
@@ -671,9 +688,11 @@
           out.list.push({ name: label, section: s, sid: sid, how: 'name' }); return; }
         var got = look(s, sid);
         if (!got.n) return;
-        var why = isHis && mine && !realId(sid) ? only068(all, w, names[0]) : '', sure = why !== '';
-        if (!isHis && names.length === 1 && mine && w.his[sid]) why = stillHas([{ source: kind, name: names[0] }]);
-        out.held.push({ why: why, sure: sure, key: JSON.stringify([name, sid]), name: label, section: s, sid: sid, n: got.n, tail: got.tail, rows: got.rows, mine: mine,
+        var asks = all.rows.some(function (x) { return x.section === s && asksFor(x, w) && names.indexOf(x.name) >= 0 && s.students.some(function (y) { return isObj(y) && y.id === sid && y.ask === w.id; }); });
+        var q = isHis && (!realId(sid) || asks) ? whyHeld(all, w, names[0]) : { why: '', sure: false };
+        if (!isHis && asks) q.why = cures(all, w, { rows: all.rows.filter(function (x) { return x.section === s && asksFor(x, w); }), old: [] });
+        else if (!isHis && names.length === 1 && mine && sid === w.id) q.why = stillHas([{ source: kind, name: names[0] }]);
+        out.held.push({ why: q.why, sure: q.sure, key: JSON.stringify([name, sid]), name: label, section: s, sid: sid, n: got.n, tail: got.tail, rows: got.rows, mine: mine,
           who: listOf(names.filter(function (x, i) { return x && names.indexOf(x) === i; })) || w.display, cls: plain(s.rosterName) === plain(name) ? '' : cut(s.rosterName, 40) });
       });
       if (!mine || touched) return;
@@ -792,7 +811,7 @@
     var w = cleanWho(who);
     if (!rg.ok) return badRange('attendance');
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('attendance', rangeText(rg));
-    var all = peopleFor(ctx, w), doc = readDoc(ctx, 'alc_v1');
+    var all = people(ctx), doc = readDoc(ctx, 'alc_v1');
     function look(s, sid) {
       var t = tally(s, [sid], rg);
       return { n: t.marked, tail: t.marked > t.rows.length ? ', ' + (t.rows.length ? t.marked - t.rows.length + ' of them ' : t.marked > 1 ? 'all ' : '') + 'present' : '', rows: t.rows };
@@ -876,7 +895,7 @@
     if (!rg.ok) return badRange('missing');
     var rs = rangeText(rg), open = rg.from === null && rg.to === null;
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('missing', rs);
-    var m = matchSections(peopleFor(ctx, w), 'missing', readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); }, function (s, sid) {
+    var m = matchSections(people(ctx), 'missing', readDoc(ctx, 'mwt_v1'), w, function (s) { return Array.isArray(s.assignments) && isObj(s.cells); }, function (s, sid) {
       var t = items(s, [sid], rg, open);
       return { n: t.rows.length, tail: '', rows: t.rows };
     });
@@ -925,7 +944,7 @@
     if (!rg.ok) return badRange('contacts');
     var rs = rangeText(rg);
     if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData('contacts', rs);
-    var all = peopleFor(ctx, w), L = linked(all, w), map = readDoc(ctx, 'pcl_idnames_v1'), mapped = isObj(map) && isObj(map.ids) && w.id && own(map.ids, w.id) ? map.ids[w.id] : '';
+    var all = people(ctx), L = linked(all, w), map = readDoc(ctx, 'pcl_idnames_v1'), mapped = isObj(map) && isObj(map.ids) && w.id && own(map.ids, w.id) ? map.ids[w.id] : '';
     var today = isIso(ctx.today) ? ctx.today : localIso(Date.now()), sheet = isObj(ctx.include);
     var res = blankResult('contacts', rs), mine = [], any = false, due = 0, byName = false, groups = [], at = Object.create(null), solo = Object.create(null);
     arr(readDoc(ctx, 'pcl_entries_v1')).forEach(function (e, i) {
@@ -942,7 +961,7 @@
       var cls = entryClass(e, all), k = JSON.stringify(counted ? ['his', key] : ['held', key, cls, sid]), g = at[k];
       if (!g) {
         g = at[k] = { key: k, counted: counted, who: plain(e.student) || 'no name', cls: counted ? '' : cls, from: [], list: [] }; groups.push(g);
-        if (!counted && his && !sid) { g.why = only068(all, w, key); g.sure = g.why !== ''; }
+        if (!counted && his && !sid) { var q = whyHeld(all, w, key); g.why = q.why; g.sure = q.sure; }
         else if (!counted && !his && mapped && tok(mapped) === tok(e.student)) g.why = stillHas([{ source: 'contacts', name: plain(e.student) }]);
       }
       if (counted && cls) g.from.push(cls);
@@ -982,19 +1001,9 @@
   /* ===== WG01 part c: points (008), hall passes (001), reading (033), awards (042) and fitness (060). See the table: ALL FIVE KEEP
      THEIR RECORDS UNDER A NAME. Nothing private to the teacher leaves here at all: no destination, no reason, no note, no book title. */
 
-  /* Until AI-504 008, 001 and 033 carried a record to the new name whenever a row of 006 got one, without a question. So when his id has, or had,
-     another name anywhere (123 / 124's 'k1-<id>' and 068's 'was:<id>' stand for that too), what they keep under his name may be the
-     earlier child's: held. But where the teacher has said IN THIS LIST that he is the same student ('same:<id>', NameRecords), only a tool that still
-     HOLDS something under the old name makes it held, and it is named; and one where the two were kept apart, for then two answers differ.
-     -> null, or { why: the sentence, or '' for the general warning } */
-  function doubtOf(ctx, all, w, l) {
-    var old = oldNames(all, w), said = Object.keys(w.his).some(function (id) { return typeof l.ids[id] === 'string' && l.ids['same:' + id] === l.ids[id] && !!w.names[normName(l.ids[id])]; });
-    if (!old.length) return null;
-    if (!said) return { why: '' };
-    old = old.filter(function (r) { return r.apart || r.x.at === 'roster' || (r.x.at !== 'record' && !r.x.idle && holdsThere(ctx, r.x)); });
-    if (!old.length) return null;
-    return { why: old.some(function (r) { return r.apart || r.x.at === 'roster'; }) ? '' : stillHas(old.map(function (r) { return r.x; })) };
-  }
+  /* Until AI-504 008, 001 and 033 carried a record to the new name whenever a row of 006 got one, without a question, and what they asked since is not
+     written down. So when his id has, or had, another name anywhere (123 / 124's 'k1-<id>' and 068's 'was:<id>' stand for that too), what they keep
+     under his name may be the earlier child's: held. */
   function parsed(text) { return typeof text === 'string' ? localIso(Date.parse(text)) : ''; }
   /* The day 008 filed. Its `iso` is the UTC date (an evening in New York is filed as tomorrow), `date` the local one: that one when the two are a day apart at most. */
   function pointDay(h) {
@@ -1002,8 +1011,8 @@
     if (!iso) return local;
     return local && (local === iso || addDays(local, 1) === iso || addDays(iso, 1) === local) ? local : iso;
   }
-  /* A number for the summary; `paper` marks what a sheet may print (SnapshotTools prints nothing without the mark). */
-  function pair(label, value, paper) { return [label, String(value), paper ? 'paper' : 'screen']; }
+  /* A number for the summary; `paper` marks what a sheet may print (SnapshotTools prints nothing without the mark); a text is the label the sheet has for it. */
+  function pair(label, value, paper) { return [label, String(value), paper ? 'paper' : 'screen'].concat(typeof paper === 'string' ? [paper] : []); }
 
   /* One entry for each tool: read(pile, rg, out) puts what one stored name of one list has into `out`; total(out) makes the summary.
      out = { n, rows, sum, undated, from (oldest day still kept, when older ones are gone) } */
@@ -1029,8 +1038,8 @@
         if (isObj(p.section[bag])) Object.keys(p.raw).forEach(function (n) { if (own(p.section[bag], n) && num(p.section[bag][n])) { out.sum[3 + i] += num(p.section[bag][n]); out.live = true; } });
       });
     }, total: function (o) {
-      var s = o.n ? [pair('Points', o.sum[0], true), pair('Positive', o.sum[1]), pair('Negative', o.sum[2])] : [];
-      if (o.live) s.push(pair('Points without a date', o.sum[3], o.sum[3] !== 0));      // on the board, not filed under a day: a 0 says nothing to a family
+      var board = o.sum[3] !== 0, s = o.n ? [pair('Points', o.sum[0], board ? 'Points with a date in this range' : true), pair('Positive', o.sum[1]), pair('Negative', o.sum[2])] : [];
+      if (o.live) s.push(pair('Points without a date', o.sum[3], board && !o.n && !o.undated ? 'Points on the board now' : false));      // not filed under a day: beside a total the sheet says in words what that covers (boardLeft); alone it is the number there is
       if (o.undated) s.push(pair('Days with no date, not counted', o.undated, true));
       return s;
     }, short: function (o) { return o.n ? String(o.sum[0]) : o.live ? o.sum[3] + ' without a date' : 'no date'; },
@@ -1124,10 +1133,10 @@
       if (!L.toks[tok(name)]) return;
       var key = normName(name), at = out.filter(function (p) { return p.list === l && p.name === key; })[0];
       if (!at) {
-        var his = !!w.names[key] && (!l || l.cls === w.rosterName) && alone(all, w, key, { five: true, list: l }), doubt = his && three ? doubtOf(ctx, all, w, l) : null, why = '';
-        if (doubt) { his = false; why = doubt.why; }
-        else if (three && !w.names[key] && l.cls === w.rosterName && Object.keys(w.his).some(function (id) { return typeof l.ids[id] === 'string' && normName(l.ids[id]) === key; })) why = stillHas([{ source: source, name: plain(name) }]);
-        out.push(at = { why: why, sure: !!doubt && why !== '', list: l, name: key, who: plain(name), label: l ? cut(l.name, 40) : '', section: l ? l.section : [], raw: Object.create(null), counted: his,
+        var now = !!w.names[key], his = now && (!l || l.cls === w.rosterName) && alone(all, w, key, { five: true, list: l }), old = now && three ? oldNames(all, w) : [], why = '';
+        if (now && (!his || old.length)) { var rows = whoElse(all, w, key, { five: true, list: l }); his = false; why = rows ? cures(all, w, { rows: rows, old: old }) : ''; }
+        else if (three && !now && l.cls === w.rosterName && w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key) why = stillHas([{ source: source, name: plain(name) }]);
+        out.push(at = { why: why, list: l, name: key, who: plain(name), label: l ? cut(l.name, 40) : '', section: l ? l.section : [], raw: Object.create(null), counted: his,
           byId: his && !!l && !!w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key,
           cls: l && l.cls !== plain(l.name) ? cut(l.cls, 40) : '', mine: !l || l.cls === w.rosterName });
       }
@@ -1142,6 +1151,32 @@
     else toolLists(ctx).forEach(function (l) { if (l.source === source) Object.keys(l.names).forEach(function (n) { put(n, l); }); });
     return out;
   }
+  /* Awards under a name that a list of his class still has, that is not on the roster, when he is not in that list (retyped in 006's text list, which gives
+     a new id, or a child who left): nothing ties them to him, so it is a sentence on the screen, as for the lists themselves (leftNote). */
+  function leftAwards(ctx, all, w, L, dated) {
+    var on = all.on[w.rosterName] || {}, lists = [], names = [], seen = Object.create(null);
+    if (!w.rosterName) return '';
+    all.lists.forEach(function (l) { if (l.cls === w.rosterName && l.source !== 'contracts') lists.push([l.source, l.name, Object.keys(l.toks).filter(function (t) { return !l.off.some(function (n) { return tok(n) === t; }) && !root.NameRecords.earlierOf(nameOf(l, t)); }), l.toks]); });
+    ['attendance', 'missing'].forEach(function (k) {
+      var d = all.docs[k];
+      if (isObj(d) && isObj(d.sections)) Object.keys(d.sections).forEach(function (n) {
+        var s = d.sections[n], has = Object.create(null);
+        if (!isObj(s) || plain(s.rosterName) !== w.rosterName) return;
+        arr(s.students).forEach(function (y) { if (isObj(y) && tok(y.name)) has[tok(y.name)] = !y.kept; });
+        lists.push([k, n, Object.keys(has).filter(function (t) { return has[t]; }), has]);
+      });
+    });
+    var from = '';
+    arr(readDoc(ctx, 'gvb-certificate-maker:awards')).forEach(function (e) {
+      var t = isObj(e) ? tok(e.name) : '';
+      if (!t || seen[t] || on[t] || L.toks[t] || !dated(e)) return;
+      var l = lists.filter(function (x) { return x[2].indexOf(t) >= 0 && !Object.keys(x[3]).some(function (y) { return L.toks[y]; }); })[0];
+      if (!l) return;
+      seen[t] = true; names.push(plain(e.name)); from = from || 'the list ' + cut(l[1], 40) + ' in ' + TOOLS[l[0]];
+    });
+    return names.length ? 'There are awards for ' + some(names, 4) + ' too, who ' + (names.length > 1 ? 'are' : 'is') + ' not on the roster of ' + cut(w.rosterName, 40) + ' but still in ' + from + '.' : '';
+  }
+  function nameOf(l, t) { return Object.keys(l.names).filter(function (n) { return tok(n) === t; })[0] || ''; }
   function readMore(source) {
     var T = MORE[source];
     return function (ctx, who) {
@@ -1150,7 +1185,7 @@
       var rs = T.undatable ? 'No dates' : rangeText(rg);
       if (!isObj(ctx) || typeof ctx.read !== 'function' || !w) return noData(source, rs);
       rg.open = rg.from === null && rg.to === null;
-      var all = peopleFor(ctx, w), res = blankResult(source, rs), sheet = isObj(ctx.include);
+      var all = people(ctx), res = blankResult(source, rs), sheet = isObj(ctx.include);
       function read(list) {
         var out = { n: 0, rows: [], sum: [0, 0, 0, 0, 0, 0], undated: 0, live: false };
         if (list.length === 1 && list[0].out) return list[0].out;      // read once already
@@ -1170,7 +1205,7 @@
       }
       function group(list, counted, key) {
         var o = read(list), t = table(o, list), p = list[0];
-        return { key: key, counted: counted, why: counted ? '' : p.why, sure: p.sure, n: o.n, short: T.short(o), summary: o.total, columns: t.columns, rows: t.rows, total: t.total, list: list,
+        return { key: key, counted: counted, why: counted ? '' : p.why, n: o.n, short: T.short(o), summary: o.total, columns: t.columns, rows: t.rows, total: t.total, list: list,
           head: counted ? '' : T.head(o) + ' for ' + p.who + (p.label ? ' under ' + p.label : '') + (p.cls ? ', a list of ' + p.cls : '') };
       }
       var groups = (his.length ? [group(his, true, '["his"]')] : []).concat(held.map(function (p) { return group([p], false, JSON.stringify([p.label ? p.list.name : '', p.name])); }));
@@ -1193,7 +1228,8 @@
           old.push(plain(n)); where = where || cut(l.name, 40);
         });
       });
-      res.leftNote = old.length ? 'The list ' + where + ' there still has ' + some(old, 4) + ', who ' + (old.length > 1 ? 'are' : 'is') + ' not on the roster of ' + cut(w.rosterName, 40) + '.' : '';
+      if (source === 'awards') res.leftNote = leftAwards(ctx, all, w, L, function (e) { return !isIso(e.iso) || inRange(rg, e.iso); });
+      else res.leftNote = old.length ? 'The list ' + where + ' there still has ' + some(old, 4) + ', who ' + (old.length > 1 ? 'are' : 'is') + ' not on the roster of ' + cut(w.rosterName, 40) + '.' : '';
       res.ambiguous = res.heldCount > 0;
       res.noteTeacherOnly = res.ambiguous || res.leftNote !== '';
       if (!groups.length) { res.note = NOTHING; return res; }
@@ -1214,6 +1250,7 @@
       if (!used.length) return res;
       var out = read(used), t = table(out, used);
       res.summary = out.total; res.columns = t.columns; res.rows = t.rows; res.total = t.total;
+      res.boardLeft = source === 'points' && out.n > 0 && out.sum[3] !== 0;
       res.matchedBy = used.every(function (p) { return p.byId; }) ? 'id' : 'name';
       return res;
     };

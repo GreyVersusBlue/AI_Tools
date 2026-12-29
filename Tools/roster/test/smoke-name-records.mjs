@@ -206,7 +206,7 @@ await block('008 the joined day', async (X, page, D) => {
     history: [day([['Tom Ek', 3, 5, 'm1t'], ['Tomas Ek', 2, null, 'm1u'], ['Ada Byron', 1, null, '']], '2026-12-01'), day([['Tom Ek', 1, 5, '']], '2026-11-30')], rosterName: '', idNames: { a1: 'Tom Ek' } };
   await X.put(JSON.stringify({ current: 'P1', sets: { P1: sec } })); await X.again(); X.eq(await D('kept'), ['Tom Ek (6 points entries and 1 purchase)'], 'what he has');
   await D('keptBtn', 'Tom Ek', 0); await D('same', 'Tomas Ek'); const s = await page.evaluate(() => window.D.sets().P1);
-  X.eq([s.points, s.posCount, s.goals, s.teamOf, s.spend[0].name, s.noteHome, s.storeCarry, s.idNames, s.teamBank.tm1], [{ 'Tomas Ek': 3 }, { 'Tomas Ek': 3 }, { 'Tomas Ek': 3 }, { 'Tomas Ek': 'tm1' }, 'Tomas Ek', { 'Tomas Ek': '2026-12-01' }, { earned: { 'Tomas Ek': 4 }, spent: { 'Tomas Ek': 3 } }, { a1: 'Tomas Ek', 'same:a1': 'Tomas Ek' }, 7], 'every part, and the answer beside the id (AI-503)');
+  X.eq([s.points, s.posCount, s.goals, s.teamOf, s.spend[0].name, s.noteHome, s.storeCarry, s.idNames, s.teamBank.tm1], [{ 'Tomas Ek': 3 }, { 'Tomas Ek': 3 }, { 'Tomas Ek': 3 }, { 'Tomas Ek': 'tm1' }, 'Tomas Ek', { 'Tomas Ek': '2026-12-01' }, { earned: { 'Tomas Ek': 4 }, spent: { 'Tomas Ek': 3 } }, { a1: 'Tomas Ek' }, 7], 'every part');
   X.eq(s.history.map(h => h.rows.map(r => [r.name, r.points, r.pos, r.goal, r.notes.length])), [[['Tomas Ek', 5, 5, 5, 2], ['Ada Byron', 1, 1, null, 0]], [['Tomas Ek', 1, 1, 5, 0]]], 'the days');
 }, ['008']);
 

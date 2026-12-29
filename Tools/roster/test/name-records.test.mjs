@@ -105,18 +105,6 @@ function run(src) {
     if (want.ids) got.ids = r.ids;
     same(got, want, label);
   }
-  /* 'same:<id>' (AI-503): the teacher's answer is written down, follows its name, and decides nothing here */
-  {
-    const q = o => ({ was: ['Ada Byron'], next: ['Tom Ek', 'Ada Byron'], from: 'P1', to: 'P1', ids: IDS, held: { 'Tom Ek': '2', 'Ada Byron': '1' }, rosters: [NEW], ...o }), go = (o, t) => { const p = N.plan(q(o)); return [p, N.settle(p, t ? { p0: true } : {})]; };
-    same(go({}, true)[1].said, { 'same:a1': 'Tom Ek' }, 'said the same: written for the id that had the records');
-    same(go({}, false)[1].said, {}, 'kept apart: nothing is said');
-    same(go({ was: names(P1), next: names(NIA), rosters: [NIA] }, true)[1].said, { 'same:a1': 'Nia Cole' }, 'a new name, the same student');
-    const twice = { ...IDS, n1: 'Tom Ek', 'same:a1': 'Tom Ek' }, after = go({ was: ['Ada Byron'], ids: twice, rosters: [row(NEW, 'n1', 'Tom Ek')] }, false)[1];
-    same([after.ids.a1, after.ids['same:a1']], ['Tom Ek (earlier)', 'Tom Ek (earlier)'], 'it goes with the name when the next one is kept apart');
-    for (const o of [{}, { was: names(P1) }, { was: names(P1), from: '', ids: {} }, { was: names(P1), rosters: [P1, P2] }, { was: names(P1), next: names(NIA), rosters: [NIA] }]) { const f = ids => { const [p, r] = go({ ...o, ids }, false); return [p.pairs, p.carry, r.moves, r.kept]; }, ids = o.ids || IDS; same(f({ ...ids, 'same:zz': 'Tom Ek' }), plain(f(ids)), 'the line decides nothing: ' + JSON.stringify(o).slice(0, 60)); }
-    same(N.same(snap(T, 'P1', { a1: 'Tom Ek', 'same:zz': 'Tom Ek' }), snap(T, 'P1', { b1: 'Tom Ek', 'same:zz': 'Tom Ek' }), 'Tom Ek'), false, 'the line is no id of a child');
-    same(['Tom Ek (earlier)', 'Tom Ek (earlier 12)', 'Tom Ek', 'Tom (earlier) Ek', 'Tom Ek (earlier )', null].map(N.earlierOf), ['Tom Ek', 'Tom Ek', '', '', '', ''], 'earlierOf');
-  }
   for (const [label, [a, b, want]] of Object.entries(SAME)) same(N.same(a, b, 'Tom Ek'), want, 'same child: ' + label);
   for (const [kind, [before, after]] of Object.entries(BOTH)) {
     const s = plain(before); N.shift(kind, s, [['A', 'B']]); same(s, after, kind + ': put together');
@@ -135,8 +123,6 @@ const MUTANTS = {
   'another class says nothing': ["if (q.from && q.from !== q.to) return false;", ""],
   'a namesake in another class does not count': ["return mine.some(function (i) { return there.indexOf(i) === -1; }) ||", "return false &&"],
   'a guessed id is believed': ["return !!q.from && (!fromThere || !home[i] || !!home[i][q.from]);", "return true;"],
-  'an answer is not written down': ["if (ids[i] === from) out[SAME + i] = to;", ""],
-  'an answer is an id': ["return k.slice(0, SAME.length) !== SAME;", "return true;"],
   'the other student with the same words': ["return x === n || was.indexOf(x) === -1;", "return true;"],
   'two old names of the same words': ["&& (to === n || heldKey[k].length === 1)", ""],
   'apart, but under the same name': ["var t = apart(x.to); moves.push([x.from, t]); kept.push(t);", "kept.push(x.from);"],
@@ -146,7 +132,7 @@ const MUTANTS = {
   'typed: every name is new': ["if (q.typed) return !out.q.another(n);", ""],
   'another class typed over the old one is the old one': ["if (q.typed) return !out.q.another(n);", "if (q.typed) return true;"],
   'an edit of a few names is another class': ["fresh * 2 < n.length", "fresh * 9 < n.length"],
-  'one of the name kept apart says nothing': ["return earlierOf(x) === mineOf;", "return false;"],
+  'one of the name kept apart says nothing': ["return isEarlier(x) && x.slice", "return false && x.slice"],
   'another class loaded over a typed list': ["if (!q.from && whole(was, next)) return false;", ""],
   'a list that only grew is another class': ["return w.length < 3 || i < w.length;", "return true;"],
   'a list of one or two that grew is the same class': ["return w.length < 3 || i < w.length;", "return i < w.length;"],

@@ -154,21 +154,22 @@
     });
   }
 
-  /* What stands over a group: the general warning, once for each source, and the tool that still has the old name (g.why). When that is the
-     only reason (g.sure: it is his name of now), the sentence stands alone. */
-  function warning(g, warned) {
+  /* What stands over a group: the general warning, and what clears it (g.why, only where that is known), each once for each source: `said` is
+     {} at the first group of a source. When 068's own question is the only reason (g.sure), the sentence stands alone. */
+  function warning(g, said) {
     if (g.counted === true) return '';
-    return [g.sure || warned ? '' : HELD_WARNING, str(g.why)].filter(Boolean).join(' ');
+    var out = [g.sure ? '' : HELD_WARNING, str(g.why)].filter(function (t) { return t && !said['=' + t]; });
+    out.forEach(function (t) { said['=' + t] = true; });
+    return out.join(' ');
   }
   /* The questions of one source: its groups as they are stored, a tick under each. null when there is nothing to ask. */
   function askOf(res, o) {
     var groups = Array.isArray(res.groups) ? res.groups.filter(isObj) : [], src = str(res.source), contacts = src === 'contacts';
     if (!groups.length) return null;
-    var on = isObj(o.ticks) && isObj(o.ticks[src]) ? o.ticks[src] : {}, warned = false, any = false;
+    var on = isObj(o.ticks) && isObj(o.ticks[src]) ? o.ticks[src] : {}, said = {}, any = false;
     var ask = { lead: contacts ? CONTACTS_LEAD : '', after: contacts ? '' : HELD_AFTER, moreText: '', said: null, groups: groups.map(function (g) {
       var all = fmtRows(src, g.rows, o.today), rows = src === 'attendance' ? all.slice(0, SCREEN_ROWS) : all, total = typeof g.total === 'number' ? g.total : all.length;
-      var is = Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = warning(g, warned);
-      if (g.counted !== true && !g.sure) warned = true;
+      var is = Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = warning(g, said);
       if (is) any = true;
       return { key: str(g.key), head: str(g.head), columns: (Array.isArray(g.columns) ? g.columns : []).map(str), rows: rows, more: total > rows.length ? '+' + (total - rows.length) + ' more' : '',
         label: 'These are about ' + (str(o.name) || 'this student') + '. Print them' + (g.counted === true ? '.' : ' too.'), on: is, warn: warn };

@@ -21,6 +21,7 @@
   var PARTLY = 'If you tick only part of this, the sheet says that some records are not shown.';
   var NO_DATES = 'Results are kept without dates, so they are the same for any dates you choose.';
   var NO_DATES_PAPER = 'Results are kept without dates.';
+  var BOARD_LEFT = 'Points that are not filed under a date yet are not in this number.';
   var UNREADABLE = 'What is stored there could not be read.';
 
   function owns(source) { return Object.prototype.hasOwnProperty.call(OWN, source); }
@@ -28,7 +29,7 @@
   function listOf(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function mine(results) { return (Array.isArray(results) ? results : []).filter(function (r) { return r && owns(r.source); }); }
   function pairs(summary, paper) {
-    return (Array.isArray(summary) ? summary : []).filter(function (p) { return !paper || p[2] === 'paper'; }).map(function (p) { return [str(p[0]), str(p[1])]; });
+    return (Array.isArray(summary) ? summary : []).filter(function (p) { return !paper || p[2] === 'paper'; }).map(function (p) { return [str(paper && p[3] || p[0]), str(p[1])]; });
   }
   function kept(res, o, V) { return res.keptFrom ? 'Only the days from ' + V.formatDate(res.keptFrom, o.today) + ' on are still kept.' : ''; }
   function dated(res) { return res.source !== 'fitness'; }
@@ -37,7 +38,7 @@
   function screen(results, o, V) {
     var fold = { found: [], printing: '', lead: LEAD, blocks: [], nothing: '' }, none = [], prints = [];
     mine(results).forEach(function (res) {
-      var groups = Array.isArray(res.groups) ? res.groups : [], on = o.ticks && o.ticks[res.source] || {}, warned = false, any = false;
+      var groups = Array.isArray(res.groups) ? res.groups : [], on = o.ticks && o.ticks[res.source] || {}, said = {}, any = false;
       if (res.failed) { fold.found.push(res.label + ': not readable'); fold.blocks.push({ source: res.source, label: res.label, href: res.href, byName: false, notes: [UNREADABLE], groups: [], after: [] }); return; }
       if (!groups.length && res.leftNote) { fold.found.push(res.label + ': see the note'); fold.blocks.push({ source: res.source, label: res.label, href: res.href, byName: false, notes: ['Nothing was found under this name for these dates.', res.leftNote], groups: [], after: [] }); return; }
       if (!groups.length) { none.push(res.label); return; }
@@ -48,8 +49,7 @@
       if (kept(res, o, V)) block.notes.push(kept(res, o, V));
       if (res.leftNote) block.notes.push(res.leftNote);
       block.groups = groups.map(function (g) {
-        var prints = pairs(g.summary, true).length > 0, is = prints && Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = V.warning(g, warned);
-        if (!g.counted && !g.sure) warned = true;
+        var prints = pairs(g.summary, true).length > 0, is = prints && Object.prototype.hasOwnProperty.call(on, g.key) && on[g.key] === true, warn = V.warning(g, said);
         if (is) any = true;
         return { key: g.key, head: str(g.head), warn: warn, summary: pairs(g.summary), columns: g.columns.slice(), rows: fmt(res, g.rows, o, V),
           more: g.total > g.rows.length ? '+' + (g.total - g.rows.length) + ' more' : '', on: is,
@@ -79,7 +79,7 @@
       }
       out.push({ source: res.source, tool: str(res.tool), label: str(res.label), href: '', byName: false, notes: [], notComplete: res.heldCount !== 0, lines: false, none: '', summary: sum,
         columns: columns, rows: rows, more: cap && res.total > rows.length ? '+' + (res.total - rows.length) + ' more' : '',
-        keepNote: [dated(res) ? '' : NO_DATES_PAPER, kept(res, o, V)].filter(Boolean).join(' '), ask: null });
+        keepNote: [dated(res) ? '' : NO_DATES_PAPER, res.boardLeft ? BOARD_LEFT : '', kept(res, o, V)].filter(Boolean).join(' '), ask: null });
     });
     return out;
   }
@@ -121,5 +121,5 @@
     return d;
   }
 
-  root.SnapshotTools = { owns: owns, screen: screen, print: print, render: render, LEAD: LEAD, PARTLY: PARTLY, NO_DATES: NO_DATES, NO_DATES_PAPER: NO_DATES_PAPER, PAPER_ROWS: PAPER_ROWS };
+  root.SnapshotTools = { owns: owns, screen: screen, print: print, render: render, LEAD: LEAD, PARTLY: PARTLY, NO_DATES: NO_DATES, NO_DATES_PAPER: NO_DATES_PAPER, BOARD_LEFT: BOARD_LEFT, PAPER_ROWS: PAPER_ROWS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
