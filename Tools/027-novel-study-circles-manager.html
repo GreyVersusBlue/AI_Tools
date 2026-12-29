@@ -129,6 +129,10 @@
   .group-edit-row { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin-bottom: .6rem; background: var(--card); }
   .group-edit-row input[type="text"] { margin-bottom: .4rem; font-weight: 700; }
   .group-edit-row .members { font-size: .78rem; color: var(--muted); }
+  .place-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 0 .6rem; margin-top: .4rem; }
+  .place-row > div { min-width: 0; }
+  .place-row select { width: 100%; }
+  .place-row button { grid-column: 1 / -1; width: auto; justify-self: start; }
   .group-edit-row .ct-links { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; margin-top: .35rem; font-size: .85rem; }
   .group-edit-row .ct-links a { display: inline-block; padding: .2rem 0; min-height: 24px; overflow-wrap: anywhere; }
 
@@ -1299,9 +1303,28 @@
       var placed = {}, out;
       state.groups.forEach(function (g) { g.members.forEach(function (n) { placed['#' + n] = true; }); });
       out = studentNames().filter(function (n) { return !placed['#' + n]; });
-      return out.length ? '<p class="hint" id="notPlaced">In no circle yet: ' + out.map(escapeHtml).join(', ') + '. Split into groups again to place ' + (out.length === 1 ? 'this student' : 'them') + '.</p>' : '';
+      if (!out.length) return '';
+      /* One or two who came later go into a circle here; splitting again would deal everybody anew. The smallest circle is offered first. */
+      var here = function (g) { return g.members.filter(function (n) { return !offList(n); }).length; };
+      var small = state.groups.reduce(function (a, g) { return here(g) < here(a) ? g : a; });
+      return '<div id="notPlaced"><p class="hint">In no circle yet: ' + out.map(escapeHtml).join(', ') + '.</p>' +
+        '<div class="place-row"><div><label for="placeWho">Student</label><select id="placeWho">' + out.map(function (n) { return '<option>' + escapeHtml(n) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label for="placeIn">Circle</label><select id="placeIn">' + state.groups.map(function (g, i) {
+          return '<option value="' + i + '"' + (g === small ? ' selected' : '') + '>' + escapeHtml(g.label || 'Group ' + (i + 1)) + ' (' + here(g) + ')</option>';
+        }).join('') + '</select></div>' +
+        '<button type="button" class="secondary" id="placeBtn">Put into this circle</button></div></div>';
     })();
   }
+  els.groupEditList.addEventListener('click', function (e) {
+    if (!e.target.closest('#placeBtn')) return;
+    var who = document.getElementById('placeWho').value, g = state.groups[+document.getElementById('placeIn').value];
+    if (!who || !g || offList(who)) return;
+    g.members.push(who);
+    saveCurrent();
+    renderGroupEditList();
+    showMsg(who + ' is in ' + (g.label || 'that circle') + ' now. The others stay where they are.', true);
+    (document.getElementById('placeWho') || els.splitBtn).focus({ preventScroll: true });
+  });
 
   els.groupEditList.addEventListener('input', function (e) {
     var input = e.target.closest('[data-group-label]');
@@ -1431,7 +1454,7 @@
   }
 
   els.resetHistoryBtn.addEventListener('click', function () {
-    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.')) return;
+    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.') || keep.late()) return;
     armUndo('history-reset', 'reset role history');
     setRoleMemory(Grouping.history.empty());
     saveCurrent();
@@ -1693,7 +1716,7 @@
   els.meetingHistory.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-del-meeting]');
     if (!btn) return;
-    if (!confirm('Delete this meeting from the log? This does not undo its effect on role fairness history.')) return;
+    if (!confirm('Delete this meeting from the log? This does not undo its effect on role fairness history.') || keep.late()) return;
     armUndo('meeting-delete', 'delete meeting');
     var id = btn.dataset.delMeeting;
     state.meetings = (state.meetings || []).filter(function (m) { return m.id !== id; });
@@ -2321,12 +2344,12 @@
   });
 
   els.printAcctBtn.addEventListener('click', function () {
-    var members = [];
-    if (state.groups && state.groups.length) {
-      state.groups.forEach(function (g) { g.members.forEach(function (name) { members.push({ name: name, group: g.label }); }); });
-    } else {
-      studentNames().forEach(function (name) { members.push({ name: name, group: '' }); });
-    }
+    /* a card for everybody on the list, by circle, then who is in none; nobody who is off it */
+    var members = [], placed = {};
+    (state.groups || []).forEach(function (g) {
+      g.members.forEach(function (name) { if (offList(name)) return; placed['#' + name] = true; members.push({ name: name, group: g.label }); });
+    });
+    studentNames().forEach(function (name) { if (!placed['#' + name]) members.push({ name: name, group: '' }); });
     if (!members.length) { showMsg('Add a roster or split into groups first.'); return; }
     // Prefer the next not-yet-due schedule row; fall back to the latest logged meeting's checkpoint.
     var nextLabel = '';
@@ -2450,6 +2473,7 @@
     };
     /* AI-507: only while there is something in them (grouping/group-names.js) */
     if (Array.isArray(loaded.nameAsk) && loaded.nameAsk.length) out.nameAsk = loaded.nameAsk;
+    if (Array.isArray(loaded.laterAsk) && loaded.laterAsk.length) out.laterAsk = loaded.laterAsk;
     if (typeof loaded.settledNames === 'string') out.settledNames = loaded.settledNames;
     if (loaded.rosterRolls && typeof loaded.rosterRolls === 'object') out.rosterRolls = loaded.rosterRolls;
     return out;

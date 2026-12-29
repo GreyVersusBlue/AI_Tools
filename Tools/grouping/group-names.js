@@ -14,10 +14,14 @@
  *   - THE FIRST IDS of a class that was a list of names (the Name Picker) prove nothing (AI-506), so it asks once, about everybody. Until it
  *     is answered the class stays the list of names it was: the ids are not taken.
  *   - A class that was loaded before and is loaded again over another one is the same class: rosterRolls says who was on it, by id.
+ *   - A QUESTION THAT IS NOT ANSWERED ENDS ONLY WITH AN ANSWER, or when nothing is left of what it is about. While one of the two is not on
+ *     the list, or another class is loaded, it rests in laterAsk; it is the waiting line again when both can be meant again.
  *   - What is typed is the teacher's own text: a rating stands in the line it is typed in. A loaded list has no ratings, so the page
  *     carries them over, and keeps those of who is off the list in awayRatings.
  *
- * STORED in the class's own record, each only while there is something in it: nameAsk [{ from, to, kind, how }], settledNames (the list
+ * STORED in the class's own record, each only while there is something in it: nameAsk [{ from, to, kind, how, id, in }]: from = the name it is
+ * kept under, to = who may be the same student, id and in = the roster id and the class of `to`, where known; laterAsk, the same, for the ones that
+ * cannot be asked now (only: true = never again on a typed list); settledNames (the list
  * before the typing that is going on), rosterRolls { roster: [name] }, awayRatings { name: 1-5 }. idNames { id: name } is what says whose
  * id a name has here; the ids of the roster are looked at when a list is loaded, never when groups are made.
  *
@@ -173,14 +177,16 @@
           if (root.NscAssess.rowsOf(m).some(function (x) { return x.name === name; })) marks++;
           if (root.NscAssess.studentsOf(m).indexOf(name) !== -1) met++;
         });
-        if (marks) o.strong.push('discussion marks from ' + n(marks, 'meeting', 'meetings'));
+        if (marks) o.strong.push('discussion marks from ' + (!r && met > marks ? marks + ' of ' : '') + n(!r && met > marks ? met : marks, 'meeting', 'meetings'));
         if (at !== -1) o.light.push('a place in ' + (s.groups[at].label || 'Group ' + (at + 1)));
-        if (r) o[r >= ROLES ? 'light' : 'more'].push(n(r, 'role', 'roles')); else if (met) o.more.push(n(met, 'meeting', 'meetings'));
+        if (r) o[r >= ROLES ? 'light' : 'more'].push(n(r, 'role', 'roles')); else if (met && !marks) o.more.push(n(met, 'meeting', 'meetings'));
         o.part = r * 3 >= ROLES;
         return o;
       },
       move: function (s, from, to) {
-        if (groupOf(arr(s.groups), to, circle) === -1) arr(s.groups).forEach(function (g) { rename(circle(g), from, to); });
+        /* whoever was put into a circle by hand meanwhile stays there, and has one place */
+        var placed = groupOf(arr(s.groups), to, circle) !== -1;
+        arr(s.groups).forEach(function (g) { if (placed) g.members = circle(g).filter(function (x) { return x !== from; }); else rename(circle(g), from, to); });
         arr(s.meetings).forEach(function (m) {
           if (root.NscAssess.studentsOf(m).indexOf(to) === -1) arr(m && m.groups).forEach(function (g) { arr(g && g.assignment).forEach(function (a) { if (a && a.name === from) a.name = to; }); });
           root.NscAssess.rename(m, from, to);
@@ -223,14 +229,28 @@
     if (kind === '002') { var old = H().toLegacyPairs(h); s.pairHistory = old.pairHistory; s.pairGen = old.pairGen; }
     else s.history = H().toLegacyRoles(h);
   }
+  function waiting(s) { return arr(s.nameAsk).concat(arr(s.laterAsk)); }
+  /* the same question: about one entry of the roster, or one name in one class ('' = a typed list) */
+  function sameAsk(a, b) { return a.from === b.from && a.to === b.to && (a.id && b.id ? a.id === b.id : (a['in'] || '') === (b['in'] || '')); }
+  /* Which questions can be asked now, one for each name; the others rest. One about nothing any more goes. */
+  function sortAsks(kind, s, names) {
+    var on = Object.create(null), of = Object.create(null), now = [], later = [], had = [], all = waiting(s);
+    if (!all.length) { delete s.nameAsk; delete s.laterAsk; return; }
+    var h = heldAll(kind, s);
+    names.forEach(function (x) { on[x] = true; });
+    all.forEach(function (x) {
+      if (!own(h, x.from) || (x.kind !== 'first' && x.from === x.to) || had.some(function (y) { return sameAsk(x, y); })) return;
+      had.push(x);
+      var other = s.rosterName ? (x['in'] || '') !== s.rosterName : x.only;      // the one of this name in another class is not meant; a typed list may be any class
+      if (on[x.to] && !other && !of[x.from] && (x.kind === 'first' ? x.from === x.to : !on[x.from])) { of[x.from] = true; now.push(x); } else later.push(x);
+    });
+    if (now.length) s.nameAsk = now; else delete s.nameAsk;
+    if (later.length) s.laterAsk = later; else delete s.laterAsk;
+  }
   function sweep(kind, s, names) {
     var on = Object.create(null), f = KINDS[kind].absent;
     names.forEach(function (x) { on[x] = true; });
-    if (Array.isArray(s.nameAsk)) {
-      var all = heldAll(kind, s);
-      s.nameAsk = s.nameAsk.filter(function (x) { return on[x.to] && own(all, x.from) && (x.kind === 'first' ? x.from === x.to : !on[x.from]); });
-      if (!s.nameAsk.length) delete s.nameAsk;
-    }
+    sortAsks(kind, s, names);
     /* an absent mark is for a day: that of a child who is off the list goes, unless a question waits */
     if (f && Array.isArray(s[f])) s[f] = s[f].filter(function (x) { return on[x] || arr(s.nameAsk).some(function (a) { return a.from === x; }); });
     ['awayRatings', 'rosterRolls'].forEach(function (k) { if (isObj(s[k]) && !Object.keys(s[k]).length) delete s[k]; });
@@ -286,6 +306,7 @@
 
     var p = R().plan({ typed: typed, was: was, next: next, from: from, to: to, ids: ids, held: all, rosters: rosters }), r = R().settle(p, {});
     var away = Object.create(null), h = memory(s), back = 0, asks = [];
+    var waits = waiting(s);
     r.moves.forEach(function (m) { away[m[0]] = m[1]; });
     p.pairs.forEach(function (x) { if (x.kind === 'again') back++; });
     p.pairs.forEach(function (x) {
@@ -294,21 +315,44 @@
       if (!(w.strong.length || (linked && w.light.length) || (x.kind === 'again' && back >= MANY && w.part))) return;
       asks.push({ from: away[x.from] || x.from, to: x.to, kind: x.kind, how: x.kind !== 'again' ? '' : x.back ? 'back' : typed ? 'list' : turned ? 'class' : 'entry' });
     });
-    var before = arr(s.nameAsk), spell = Object.create(null), target = Object.create(null);
-    p.carry.forEach(function (m) { spell[m[0]] = m[1]; });
+    /* the questions that wait: under the names of now */
+    var before = [], byName = Object.create(null), target = Object.create(null);
+    next.forEach(function (x) { (byName[key(x)] = byName[key(x)] || []).push(x); });
+    /* one name gone and one new: the new one may be who the question was about */
+    var gone = was.filter(function (x) { return !byName[key(x)]; }), came = next.filter(function (x) { return !was.some(function (y) { return key(y) === key(x); }); }), swap = !other && gone.length === 1 && came.length === 1;
+    function here(x) { var l = byName[key(x)] || []; return l.indexOf(x) !== -1 || l.length !== 1 ? x : l[0]; }
     p.pairs.forEach(function (x) { target[x.to] = target[x.from] = true; });
-    before.forEach(function (x) {
-      if (x.kind === 'first' || target[x.to] || target[x.from] || asks.some(function (a) { return a.from === x.from; })) return;
-      asks.push({ from: spell[x.from] || x.from, to: spell[x.to] || x.to, kind: x.kind, how: x.how });
+    /* what belongs to the entry of the roster is known by its id, else by its class */
+    var idOf = Object.create(null), at = typed && p.whole ? '' : to;
+    if (!typed) next.forEach(function (x) { idOf[x] = ''; });
+    Object.keys(rows).forEach(function (i) { idOf[here(rows[i])] = i; });
+    function entry(x) { if (idOf[x.to] && x.kind !== 'first') x.id = idOf[x.to]; if (at) x['in'] = at; return x; }
+    waits.forEach(function (x) {
+      var y = Object.assign({}, x, { from: away[x.from] || x.from, to: here(x.to) });
+      if (!typed && y['in'] && !rosters.some(function (o) { return o.name === y['in']; })) delete y['in'];
+      if (swap && !y.id && y.kind !== 'first' && key(gone[0]) === key(y.to) && (y['in'] || '') === (typed && p.whole ? '' : to) || swap && typed && y.id && key(gone[0]) === key(y.to) && y['in'] === to) {
+        before.push({ from: y.from, to: came[0], kind: 'new', how: '', 'in': y['in'], turn: true });
+      }
+      if (y.id && own(rows, y.id)) {
+        y['in'] = to;
+        /* yet another name stands in that row: it may be this one too */
+        if (key(rows[y.id]) !== key(y.to)) { before.push({ from: y.from, to: here(rows[y.id]), kind: 'renamed', how: '', id: y.id, 'in': to, turn: true }); delete y.id; } else y.to = here(rows[y.id]);
+      }
+      if (y.kind === 'first' && y.from !== y.to) { y.kind = 'again'; y.how = 'back'; }
+      if (!typed && !y['in'] && y.to in idOf) before.push(entry(Object.assign({}, y)));      // it was a typed list: the one of this class may be meant as well
+      before.push(y);
     });
     shift(kind, s, r.moves, r.ids);
     delete s.settledNames;
+    asks.forEach(entry);
     if (first || typed && !p.whole && before.some(function (x) { return x.kind === 'first'; })) {
       var has = heldAll(kind, s), firsts = next.filter(function (x) { return own(has, x) && !target[x] && (typed || was.indexOf(x) !== -1 || p.carry.some(function (m) { return m[1] === x; })); });
       first = first && firsts.length > 0;
       if (first) Object.keys(rows).forEach(function (i) { if (!own(ids, i)) delete s.idNames[i]; });
-      asks = asks.concat(firsts.filter(function (x) { return !typed || before.some(function (b) { return b.kind === 'first' && b.from === x; }); }).map(function (x) { return { from: x, to: x, kind: 'first', how: '' }; }));
+      asks = asks.concat(firsts.filter(function (x) { return !typed || before.some(function (b) { return b.kind === 'first' && b.from === x; }); }).map(function (x) { return entry({ from: x, to: x, kind: 'first', how: '' }); }));
     }
+    if (!typed && !first) before = before.filter(function (x) { return x.kind !== 'first' || x['in'] !== to; });      // the roster has no ids any more
+    var old = before.filter(function (x) { var t = x.turn; delete x.turn; return !t; });
     if (typed) { if (p.whole) s.rosterName = ''; }
     else {
       s[K.list] = q.next.join('\n'); s.rosterName = to;
@@ -319,9 +363,9 @@
       }
     }
     if (kind === '002') writeRatings(s, q.parse);
-    if (asks.length) s.nameAsk = asks; else delete s.nameAsk;
+    s.nameAsk = asks.concat(before); delete s.laterAsk;
     sweep(kind, s, next);
-    return { section: s, asks: arr(s.nameAsk), fresh: arr(s.nameAsk).some(function (x) { return !before.some(function (b) { return b.from === x.from && b.to === x.to && b.kind === x.kind; }); }),
+    return { section: s, asks: arr(s.nameAsk), fresh: arr(s.nameAsk).some(function (x) { return !old.some(function (b) { return sameAsk(b, x); }); }),
       carry: p.carry, moves: r.moves, kept: uniq(r.kept.concat(p.pairs.map(function (x) { return away[x.from] || x.from; }))).filter(function (x) { return next.indexOf(x) === -1; }) };
   }
 
@@ -353,14 +397,24 @@
       put(s.rosterRolls, r.name, names.slice());
     });
     shift(kind, s, moves, ids);
-    delete s.nameAsk;
+    var under = Object.create(null), one = Object.create(null);
+    moves.forEach(function (m) { under[m[0]] = m[1]; });
+    moved.forEach(function (x) { one[x.from] = x.to; });
+    s.nameAsk = arr(s.laterAsk).filter(function (y) { return !own(one, y.from); })
+      .concat(apart.filter(function (x) { return x['in'] && x['in'] !== s.rosterName; }))      // a typed list: said of the one on it, not of the one in that class
+      .map(function (y) { 
+        var z = Object.assign({}, y, { from: under[y.from] || y.from, to: own(one, y.to) ? one[y.to] : y.to });
+        if (z['in'] && !s.rosterName && apart.some(function (x) { return x.from === y.from && x.to === y.to; })) z.only = true;
+        return z;
+      }).filter(function (y) { return y.from !== y.to || y.kind === 'first'; });
+    delete s.laterAsk;
     if (kind === '002') writeRatings(s, q.parse);
     sweep(kind, s, names);
     return { section: s, moves: moves, moved: moved, apart: apart };
   }
   function same(kind, section, from, to, q) {
     var s = clone(section), moves = [[from, to]];
-    if (Array.isArray(s.nameAsk)) s.nameAsk = s.nameAsk.filter(function (x) { return x.from !== from; });
+    s.nameAsk = waiting(s).filter(function (x) { return x.from !== from; }).map(function (x) { return x.to === from ? Object.assign({}, x, { to: to }) : x; }); delete s.laterAsk;
     shift(kind, s, moves, carryIds(idsNow(s), moves));
     if (kind === '002') writeRatings(s, q.parse);
     sweep(kind, s, namesOf(kind, s, q.parse));
@@ -412,7 +466,9 @@
    *   put(section) -> did it go into the store? (nothing is drawn),  show(section, { moves, loaded, elsewhere }) it is the one on screen now: draw it. loaded: a step of the page's own Undo made before it would bring another child's memory back,
    *   mine(storage key),  gone() the section is not in the store any more }
    * -> load(roster), typing() before a typed list is saved, settle() -> the typed list is settled (also when a box is left, and before groups are made),
-   *    opened(), wrote(ok) after every save, off(name), same(name), draw(), say(text)
+   *    opened(), wrote(ok) after every save, off(name), same(name), draw(), say(text),
+ *    late() after a confirm() and before what it stores: true = another tab was there meanwhile, do nothing,  current() before the page stores
+ *    something by itself: is the section on screen the stored one
  * sameButtonHtml(name, alone, cls) -> the markup of 'Same student as...' for one name; mount() listens for it anywhere on the page */
   function sameButtonHtml(name, alone, cls) {
     var b = el('button', (alone ? 'Same' : name + ': same') + ' student as\u2026', cls + ' gn-same');
@@ -427,6 +483,7 @@
     '.gn-off { display: block; font-size: .8rem; font-style: italic; color: var(--muted, var(--text-dim)); }' +
     '.gn-same { width: auto; margin: .2rem .4rem .1rem 0; padding: .25rem .55rem; font-size: .78rem; font-style: normal; white-space: normal; }' +
     '.gn-box button:focus-visible, .gn-same:focus-visible { outline: 3px solid var(--accent-2, currentColor); outline-offset: 2px; }';
+  var PRESS = 'button, a, summary, [role="button"]';
   var ELSEWHERE = 'This class was changed in another tab, so nothing was done just now. Please look again.', REFUSED = 'Nothing was changed: this browser’s storage is full or blocked.';
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function rosters() {
@@ -435,7 +492,7 @@
 
   function mount(t) {
     if (!document.getElementById('groupNamesCss')) { var st = el('style', CSS); st.id = 'groupNamesCss'; document.head.appendChild(st); }
-    var kind = t.kind, seen = t.raw(), back = null, due = false, open = false, opening = 0;
+    var kind = t.kind, seen = t.raw(), back = null, open = false, opening = 0, quiet = false, unasked = false, pressed = false;
     var said = el('p'), undo = el('button', 'Undo', t.button || 'secondary small'), wait = el('div', '', 'gn-wait'), told = el('p'), look = el('button', '', t.button || 'secondary small');
     said.setAttribute('role', 'status'); undo.type = look.type = 'button'; undo.hidden = wait.hidden = true; undo.setAttribute('aria-label', 'Undo the answer about the names');
     t.box.classList.add('gn-box');
@@ -454,6 +511,7 @@
     function off(name) { var l = names(); return l.length > 0 && l.indexOf(name) === -1; }
     function draw() {
       undo.hidden = !back;
+      if (waiting(t.get()).some(function (x) { return !held(kind, t.get(), x.from); })) sortAsks(kind, t.get(), names());      // a pair was removed by hand
       var l = asks(kind, t.get(), t.parse), firsts = l.filter(function (x) { return x.kind === 'first'; }).length;
       wait.hidden = !l.length;
       if (!l.length) return;
@@ -466,7 +524,7 @@
     function redraw(s, o) {
       var a = document.activeElement, id = a && a.id, from = null, to = null;
       try { from = a.selectionStart; to = a.selectionEnd; } catch (e) { /* not a text box */ }
-      due = false; t.show(s, o); draw();
+      t.show(s, o); draw();
       var b = id && document.getElementById(id);
       if (!b || b === document.activeElement || document.activeElement !== document.body) return;
       b.focus();
@@ -479,27 +537,27 @@
       if (t.get()) draw();
     }
 
-    /* ---- what another tab has stored ---- */
-    function fresh() {
-      var now = t.raw();
-      if (now === seen) return '';
-      seen = now;
-      return now === null ? 'gone' : 'changed';
+    /* ---- what another tab has stored ----
+       `seen` is the stored text that is on this screen: only what draws or stores the section sets it. (It was set when the page HEARD of a
+       change too, and an answer given after that wrote this tab's old section over the new one.) */
+    function fresh() { var now = t.raw(); return now === seen ? '' : now === null ? 'gone' : 'changed'; }
+    function take() {
+      if (t.raw() === null) { t.gone(); return false; }
+      back = null; seen = t.raw(); redraw(JSON.parse(seen), { moves: [], elsewhere: true }); return true;
     }
-    function take() { back = null; redraw(JSON.parse(t.raw()), { moves: [], elsewhere: true }); }
     function typingNow() { var a = document.activeElement; return !!a && !a.closest('#leaveAsk') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type); }
-    var later = L().whenUp(function () { if (!due || typingNow() || open) return; var s = t.raw(); due = false; if (s === null) t.gone(); else take(); });
+    var later = L().whenUp(function () { if (fresh() && !typingNow() && !open) take(); });
     root.addEventListener('storage', function (e) {
       if (e.key !== null && !t.mine(e.key)) return;
-      if (fresh()) { due = true; later(); }
+      if (fresh()) later();
     });
-    document.addEventListener('focusout', function () { if (due) setTimeout(later, 0); });
+    document.addEventListener('focusout', function () { if (fresh()) setTimeout(later, 0); });
     ['click', 'input', 'change'].forEach(function (type) {
       root.addEventListener(type, function (e) {
         var at = e.target;
         if (!at || !at.closest || at.closest('#leaveAsk') || at.closest('a')) return;
-        if (!fresh() && !due) { if (type !== 'input' && at !== t.input) settle(); return; }
-        if (t.raw() === null) { e.stopImmediatePropagation(); e.preventDefault(); due = false; t.gone(); return; }
+        if (!fresh()) { if (type !== 'input' && at !== t.input) { quiet = type === 'click' && !!at.closest(PRESS); settle(); quiet = false; } return; }
+        if (t.raw() === null) { e.stopImmediatePropagation(); e.preventDefault(); t.gone(); return; }
         if (type === 'click' && typingNow() && at === document.activeElement) return;
         if (type === 'input' && /^(TEXTAREA|INPUT)$/.test(at.tagName) && at.id && !/^(checkbox|radio)$/.test(at.type)) {
           /* what is typed goes on, into what is stored now */
@@ -509,19 +567,23 @@
         e.stopImmediatePropagation(); e.preventDefault(); take(); say(ELSEWHERE);
       }, true);
     });
+    root.addEventListener('pointerdown', function (e) { pressed = !!(e.target && e.target.closest && e.target.closest(PRESS)); }, true);
+    root.addEventListener('keydown', function () { pressed = false; }, true);
 
     /* ---- the question ---- */
     var soon = L().whenUp(function () { if (opening) ask(''); });
     function askSoon() { opening = 1; setTimeout(soon, 0); }
+    /* Every answer looks at the store first. true = another tab was there, and what it stored is on the screen now. */
+    function late() { if (!fresh()) return false; if (take()) say(ELSEWHERE); return true; }
     function ask(why) {
-      opening = 0;
+      opening = 0; unasked = false;
       var s = t.get(), list = asks(kind, s, t.parse), q = { roster: s.rosterName || '' }, mark = JSON.stringify([s.nameAsk, list, names()]), first = list.some(function (x) { return x.kind === 'first'; });
       if (!list.length || open || document.querySelector('dialog[open]')) return;
       open = true;
       L().askList({ why: why, safe: first ? 'cancel' : 'keep', ids: list.map(function (x, i) { return i; }), read: function (ticks) { return words(list, ticks, q); } }, function (a, ticks) {
         open = false;
-        if (a === 'cancel') { draw(); if (!wait.hidden) { look.focus({ preventScroll: true }); wait.scrollIntoView({ block: 'nearest' }); } return; }
-        if (fresh()) { if (t.raw() === null) { t.gone(); return; } take(); }
+        if (a === 'cancel') { if (!fresh() || take()) draw(); else return; if (!wait.hidden) { look.focus({ preventScroll: true }); wait.scrollIntoView({ block: 'nearest' }); } return; }
+        if (fresh() && !take()) return;
         var now = t.get(), again = asks(kind, now, t.parse);
         if (JSON.stringify([now.nameAsk, again, names()]) !== mark) { if (again.length) ask('Something was changed in another tab meanwhile, so nothing was done yet. Please look again.'); else say(ELSEWHERE); return; }
         if (a === 'show') list.forEach(function (x, i) { if (x.kind === 'first') ticks[i] = true; });
@@ -553,7 +615,8 @@
       var rest = r.kept.filter(function (x) { return !r.asks.some(function (a) { return a.from === x; }); });      // the line below says the others
       if (rest.length) text.push('Not on the list now, and kept: ' + some(rest, 5) + '.');
       say(text.join(' '));
-      if (r.fresh) askSoon();
+      if (r.fresh && q.typed && (quiet || pressed)) unasked = true;      // groups may be on the projector now: only the line, until it is pressed or a list is loaded
+      else if (r.fresh || !q.typed && unasked && r.asks.length) askSoon();
       return true;
     }
     function settle() {
@@ -563,8 +626,9 @@
       delete s.settledNames;
     }
     /* after the press that left the box: what is drawn again under a finger loses the tap */
-    var left = L().whenUp(function () { if (document.activeElement !== t.input) settle(); });
+    var left = L().whenUp(function () { if (document.activeElement !== t.input && !fresh()) settle(); });
     t.input.addEventListener('focusout', function () { setTimeout(left, 0); });
+    t.input.addEventListener('focus', function () { pressed = false; });
 
     /* ---- one name that is off the list ---- */
     function sameAs(name, why) {
@@ -576,7 +640,7 @@
         return { text: 'Everything of ' + name + ' will be under ' + to + (has ? ', together with what ' + to + ' has already (' + has + ')' : '') + '.' + (w ? ' The rating of ' + to + ' on the list stays.' : ''), lines: [], tick: '', button: 'Move it to ' + to };
       } }, function (r) {
         if (!r) return;
-        if (fresh()) { if (t.raw() === null) { t.gone(); return; } take(); }
+        if (fresh() && !take()) return;
         if (JSON.stringify(t.get()) !== mark) { sameAs(name, 'Something was changed meanwhile, so nothing was done yet. Please look again.'); return; }
         var out = same(kind, t.get(), name, r.to, { parse: t.parse });
         if (!t.put(out.section)) { say(REFUSED); return; }
@@ -594,10 +658,11 @@
         return update({ to: roster, next: next.slice(), rosters: rosters(), parse: t.parse }, 'Loaded ' + n(next.length, 'student', 'students') + ' from ' + roster + '.');
       },
       typing: function () { var s = t.get(); if (!own(s, 'settledNames')) s.settledNames = String(s[KINDS[kind].list] || ''); },
-      settle: settle, opened: function () { seen = t.raw(); back = null; due = false; say(''); draw(); }, wrote: wrote, draw: draw, off: off, same: sameAs, say: say,
+      settle: settle, opened: function () { seen = t.raw(); back = null; unasked = false; say(''); draw(); }, wrote: wrote, draw: draw, off: off, same: sameAs, say: say, late: late,
+      current: function () { return !fresh() || !open && !typingNow() && take(); },
       ids: function (list) { return idsOf(t.get(), list); }
     };
   }
 
-  root.GroupNames = { sameButtonHtml: sameButtonHtml, change: change, answer: answer, same: same, asks: asks, words: words, idsOf: idsOf, held: held, together: together, namesOf: namesOf, KINDS: KINDS, mount: mount };
+  root.GroupNames = { sameButtonHtml: sameButtonHtml, change: change, answer: answer, same: same, asks: asks, waiting: waiting, words: words, idsOf: idsOf, held: held, together: together, namesOf: namesOf, KINDS: KINDS, mount: mount };
 })(typeof window !== 'undefined' ? window : globalThis);

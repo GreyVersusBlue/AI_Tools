@@ -76,17 +76,56 @@ await block('the pairs of somebody who is not on the list', async (X, page, D) =
 
 await block('a circle and marks of somebody who is not on the list', async (X, page, D) => {
   await X.start(); await hub(page, { P1: P1.slice(1).concat([['n1', 'Zoe Lind'], ['n2', 'Ivy Byron']]), P2 }); X.eq(await X.load('P1'), null, 'one leaves, two come: no question');
-  const rows = (await D('pairRows')).join(' '); X.ok(/Tom Ek not on the list now/.test(rows) && /In no circle yet: Zoe Lind, Ivy Byron\. Split into groups again to place them\./.test(rows), 'said at the circles: ' + rows);
+  const rows = (await D('pairRows')).join(' '); X.ok(/Tom Ek not on the list now/.test(rows) && /In no circle yet: Zoe Lind, Ivy Byron\./.test(rows), 'said at the circles: ' + rows);
   X.ok(/Tom Ek ?not on the list now/.test(await page.textContent('#assessRecord')), 'and in the discussion record');
   await page.click('#logMeetingBtn'); await settle(page, 60); X.eq((await D('section')).meetings[0].groups[0].assignment.map(a => a.name).sort(), ['Ana Li', 'Kai Oduya', 'Mia Cole'], 'a meeting gives roles only to who is on the list');
   X.ok(await D('same', 'Tom Ek', 'Zoe Lind'), 'Same student as...'); X.eq([await X.whose(), (await D('section')).groups[0].members.includes('Zoe Lind')], [['Zoe Lind'], true], 'marks and circle go along');
 }, ['027']);
 
+await block('put into a circle, and the cards of the reading log', async (X, page, D) => {
+  await X.start(); await hub(page, { P1: over(P1, 'a1', 'Nia Cole').concat([['n1', 'Zoe Lind']]), P2 }); await X.load('P1'); await D('answer', 'keep'); const cards = () => page.$$eval('#printAcctGrid h3', l => l.map(x => x.textContent).sort()), was = (await D('section')).groups[0].members;
+  await page.click('#printAcctBtn'); X.eq(await cards(), ['Ana Li', 'Kai Oduya', 'Mia Cole', 'Nia Cole', 'Zoe Lind'], 'a card for everybody on the list, none for who is off it');
+  X.eq((await a11yScan(page, { include: '#notPlaced' })).map(v => v.id), [], 'axe'); await page.focus('#placeWho'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await settle(page, 60);
+  X.eq([(await D('section')).groups[0].members, await page.evaluate(() => document.activeElement.id), await page.$$eval('#placeWho option', l => l.map(x => x.textContent))], [was.concat('Nia Cole'), 'placeWho', ['Zoe Lind']], 'by keyboard: she is in, and the others stay');
+  await page.click('#placeBtn'); X.eq([(await D('section')).groups[0].members.length, await page.$('#notPlaced')], [6, null], 'and the next one'); await page.click('#logMeetingBtn'); X.eq((await D('section')).meetings[0].groups[0].assignment.length, 5, 'both are in the meeting');
+}, ['027']);
+
+await block('not now, and other lists in between', async (X, page, D) => {
+  const N = over(P1, 'a1', 'Tomas Berg'), Q = P2.slice(1), names = N.map(x => x[1]), waits = async () => (await D('waits')).includes('Tom Ek → Tomas Berg');
+  await X.start(); await hub(page, { P1: N, P2: Q }); await X.load('P1'); await D('answer', 'cancel'); await X.load('P2'); X.eq([await D('asked'), await D('waits')], [null, ''], 'another class: nothing to ask'); await X.again(); X.eq([await X.load('P1'), await waits()], [null, true], 'back, also after a reload: it waits again');
+  await D('type', names.slice(1)); await X.q(); X.eq(await D('waits'), '', 'typed off'); await D('type', names); X.eq([await X.q(), await waits()], [null, true], '... and on again'); await D('reopen'); await D('tick', 0); await D('answer', 'keep'); X.eq(await X.whose(), ['Tomas Berg'], 'and it can be answered');
+});
+
+await block('an answer after another tab has stored something', async (X, page, D) => {
+  const two = await page.context().newPage(); await open(two, BASE, X.id); const E = (g, ...a) => two.evaluate(([g, a]) => window.D[g](...a), [g, a]);
+  const things = async () => { const s = await D('section'); return [s[X.T.list].split('\n')[0], JSON.stringify(s.keepApart || (s.meetings || []).flatMap(m => (m.assess || []).map(a => a.name)).sort()), await X.roles('Kai Oduya')]; };
+  for (const how of ['answer', 'same', 'undo', 'first', 'not now']) for (const what of ['groups', 'judge', 'load']) {
+    await page.evaluate(() => localStorage.clear()); await X.start(how === 'first' ? { P1: P1.map(x => [null, x[1]]), P2 } : { P1, P2 }); await hub(page, how === 'first' ? { P1, P2: P2.slice(1) } : { P1: NIA.concat([['n5', 'Uma Vik']]), P2: P2.slice(1) }); await X.load('P1');
+    if (how === 'same') { await D('answer', 'keep'); await page.click('[data-gn-same="Tom Ek"]'); await page.selectOption('#leaveAskPick', 'Uma Vik'); }
+    if (how === 'undo') { await D('tick', 0); await D('answer', 'keep'); }
+    await two.goto(BASE + '/Tools/' + X.T.file, { waitUntil: 'load' }); await settle(two, 40);
+    if (what === 'groups') await E('group', ROLES); else if (what === 'load') await E('load', 'P2'); else if (X.id === '027') await E('mark', 'Kai Oduya'); else await E('pair', 'Kai Oduya', 'Mia Cole');
+    await settle(page, 120); const [list, judged, roles] = await things();
+    if (how === 'undo') await D('undo'); else if (how === 'same') await D('answer', 'move'); else if (how === 'not now') { await D('answer', 'cancel'); await settle(page, 40); await D('type', (await D('lines')).concat('Zed Pike')); } else if (how === 'first') await D('answer', 'show'); else { await D('tick', 0); await D('answer', 'keep'); }
+    await settle(page, 120); const [l2, j2, r2] = await things(); X.ok(l2 === list && r2 === roles && (what !== 'judge' || /Kai Oduya/.test(j2)), `${how}, after ${what} there: what the other tab stored is still there (${l2}, ${j2}, ${r2}; was ${list}, ${judged}, ${roles})`);
+    if (await D('asked')) await D('answer', 'cancel');
+  }
+  await two.close();
+});
+
+await block('a confirm that is open while another tab stores', async (X, page, D) => {
+  await X.start(); const raw = () => page.evaluate(k => localStorage.getItem(k || 'gtg:data:' + localStorage.getItem('gtg:current')), X.T.key);
+  await page.evaluate(k => { window.confirm = () => { const n = k || 'gtg:data:' + localStorage.getItem('gtg:current'); localStorage.setItem(n, localStorage.getItem(n).replaceAll('Mia Cole', 'Mia Coll')); return true; }; }, X.T.key);
+  await page.evaluate(s => document.querySelector(s).click(), X.id === '002' ? '#reset-pair-history-btn' : '#resetHistoryBtn'); X.ok(/Mia Coll/.test(await raw()) && await X.roles('Kai Oduya') === 1 && /changed in another tab/.test(await D('said')), 'nothing is written over it');
+});
+
 await block('typed, and Make Groups pressed at once', async (X, page, D) => {
   await X.start(); await page.focus(X.T.box); await D('keys', ['Nia Cole', 'Ana Li', 'Kai Oduya', 'Mia Cole']);
   await page.click(X.id === '002' ? '#generate-btn' : X.id === '022' ? '#shuffleBtn' : '#splitBtn'); const q = await X.q();
   const s = await D('section'), made = X.id === '002' ? await page.textContent('#results') : X.id === '022' ? JSON.stringify(s.lastGroups) : JSON.stringify(s.groups);
-  X.ok(/Nia Cole/.test(made) && !/Tom Ek/.test(made), 'the press counts: the groups are made first'); X.eq([q && q.pairs.length, await X.whose()], [1, ['Tom Ek']], '... then the question');
+  X.ok(/Nia Cole/.test(made) && !/Tom Ek/.test(made), 'the press counts: the groups are made first'); X.eq([q, !!await D('waits'), await X.whose()], [null, true, ['Tom Ek']], '... and nothing opens over them: only the line');
+  await D('reopen'); X.eq((await D('asked')).pairs.length, 1, 'the button opens it'); await page.keyboard.press('Escape'); await settle(page, 60); await D('type', P1.map(x => x[1])); await X.q(); await D('tick', 0); await D('answer', 'keep');
+  await page.focus(X.T.box); await D('keys', ['Uma Vik', 'Ana Li', 'Kai Oduya', 'Mia Cole']); await page.click(X.id === '002' ? '#generate-btn' : X.id === '022' ? '#shuffleBtn' : '#splitBtn'); X.eq([await X.q(), !!await D('waits')], [null, true], 'once more: the line'); await hub(page, { P1: over(P1, 'a1', 'Uma Vik'), P2 }); X.ok(!!await X.load('P1'), 'or the next Load does, for nobody has seen it yet');
 });
 
 await block('the page is closed while a name is typed', async (X, page, D) => {
@@ -138,7 +177,9 @@ await block('a new class under a name that is there', async (X, page, D) => {
 
 await block('ratings', async (X, page, D) => {
   await X.start(); await D('rate', 'Tom Ek', 4); await D('rate', 'Ana Li', 2); await X.load('P1'); X.eq((await D('lines')).slice(0, 2), ['Tom Ek, 4', 'Ana Li, 2'], 'a loaded list keeps them'); await hub(page, { P1: NIA, P2 }); const q = await X.load('P1');
-  X.eq([(await D('lines')).slice(0, 2), q && /a rating of 4/.test(q.pairs[0])], [['Nia Cole', 'Ana Li, 2'], true], 'and does not give one to another child'); if (q) { await D('tick', 0); await D('answer', 'keep'); } X.eq((await D('lines'))[0], 'Nia Cole, 4', 'the same student: she has it');
+  X.eq([(await D('lines')).slice(0, 2), q && /a rating of 4/.test(q.pairs[0])], [['Nia Cole', 'Ana Li, 2'], true], 'and does not give one to another child'); if (q) { await D('tick', 0); await D('answer', 'cancel'); }
+  const kept = () => page.$eval('#ratings-kept', e => e.innerText.replace(/\s+/g, ' ').trim()); X.ok(/^1 rating rests: its student is not on the list now Tom Ek: 4 Same student as/.test(await kept()), 'not answered: the rating is in sight: ' + await kept()); X.eq((await a11yScan(page, { include: '#ratings-kept' })).map(v => v.id), [], 'axe');
+  await D('reopen'); await D('tick', 0); await D('answer', 'keep'); X.eq([(await D('lines'))[0], await kept()], ['Nia Cole, 4', ''], 'the same student: she has it'); await D('undo'); await D('reopen'); await D('answer', 'keep'); X.ok(/Tom Ek: 4/.test(await kept()), 'another student: in sight still'); await page.click('[data-remove-rating="Tom Ek"]'); X.eq([await kept(), (await D('section')).awayRatings], ['', undefined], 'and it can be removed');
 }, ['002']);
 
 await block('groups from a link', async (X, page, D) => {
@@ -150,6 +191,7 @@ await block('groups from a link', async (X, page, D) => {
 await block('a multi-day lab', async (X, page, D) => {
   await X.start(); await hub(page, { P1: P1.slice(1), P2 }); await X.load('P1'); await page.click('#rotateDayBtn'); await settle(page, 60); const s = await D('section');
   X.eq([s.lastGroups[0].members.map(m => m.name).sort(), await X.roles('Tom Ek')], [['Ana Li', 'Kai Oduya', 'Mia Cole'], 1], 'who left gets no role the next day'); await page.click('#scheduleBtn'); X.ok(!/Tom Ek/.test(await page.textContent('#resultsArea')), '... and is not in the schedule');
+  await D('group', ROLES); X.ok(/1 keep-apart pair rested, because one of its students was not on the list/.test(await page.textContent('#warnArea')) && !/Tom Ek/.test(await page.textContent('#warnArea')), 'a shuffle says that a pair rested, and not whose: ' + await page.textContent('#warnArea'));
 }, ['022']);
 
 await block('Undo of a shuffle after the list has changed', async (X, page, D) => {

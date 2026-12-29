@@ -114,6 +114,10 @@
   .pair-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
   .pair-item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.65rem; font-size: 0.82rem; }
   .pair-item .x { flex-shrink: 0; background: transparent; border: 1px solid var(--border); color: var(--text-dim); width: 1.6rem; height: 1.6rem; border-radius: 4px; font-size: 0.8rem; padding: 0; }
+  #ratings-kept details { margin-top: 0.5rem; font-size: 0.82rem; }
+  #ratings-kept summary { cursor: pointer; padding: 0.2rem 0; }
+  #ratings-kept .pair-item { margin-top: 0.35rem; }
+  #ratings-kept .pair-item span { min-width: 0; overflow-wrap: anywhere; }
   .pair-item .x:hover { background: var(--danger); color: var(--status-ink); border-color: var(--danger); }
 
   .empty-hint { font-size: 0.82rem; color: var(--text-dim); text-align: center; padding: 2rem 1rem; }
@@ -324,6 +328,7 @@
         <textarea id="names-input" placeholder="Aiden Smith&#10;Brooklyn Jones, 4&#10;Charlie Patel, 2&#10;..." spellcheck="false"></textarea>
         <div id="name-count">0 names</div>
         <div id="names-kept"></div>
+        <div id="ratings-kept"></div>
       </div>
       <div class="control-group" id="absent-wrap" style="display:none;">
         <label>Mark absent today <span style="font-weight:400;">(excluded from grouping only — stays on the roster)</span></label>
@@ -944,8 +949,29 @@
     els.generateBtn.disabled = getActiveStudents().length < 2;
     populatePairSelects();
     renderSeatNearHint();
+    renderRatingsKept();
     saveCurrentConfig();
   }
+
+  /* The rating of somebody who is not on the list rests, and is in sight here, as a resting pair is (AI-507). */
+  function renderRatingsKept() {
+    var box = document.getElementById('ratings-kept'), away = (state && state.awayRatings) || {}, names = Object.keys(away).filter(offList), was = box.querySelector('details');
+    if (!names.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<details' + ((was ? was.open : names.length < 4) ? ' open' : '') + '><summary>' + (names.length === 1 ? '1 rating rests: its student is' : names.length + ' ratings rest: their students are') + ' not on the list now</summary>' +
+      names.map(function (n) {
+        return '<div class="pair-item"><span>' + escapeHtml(n) + ': ' + escapeHtml(String(away[n])) + '<br>' + GroupNames.sameButtonHtml(n, names.length === 1, 'btn-secondary btn-small') + '</span>' +
+          '<button type="button" class="x" data-remove-rating="' + escapeAttr(n) + '" title="Remove" aria-label="Remove the rating of ' + escapeAttr(n) + '">&#10005;</button></div>';
+      }).join('') + '</details>';
+  }
+  document.getElementById('ratings-kept').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-remove-rating]');
+    if (!btn || !state.awayRatings) return;
+    delete state.awayRatings[btn.getAttribute('data-remove-rating')];
+    if (!Object.keys(state.awayRatings).length) delete state.awayRatings;
+    saveCurrentConfig();
+    renderRatingsKept();
+    (document.querySelector('#ratings-kept .x') || els.namesInput).focus({ preventScroll: true });
+  });
 
   els.namesInput.addEventListener('input', function () { keep.typing(); onNamesChanged(); });
   /* A flag pressed in Class Roster Hub in another tab (or a roster's ids
@@ -1727,7 +1753,7 @@
 
   els.resetPairHistoryBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Clear ALL retained pairing history for "' + state.name + '"? This also blanks the pairing grid and can\'t be undone — the next shuffle won\'t try to avoid repeating any pairing, and "everyone pairs with everyone" starts over from scratch.')) return;
+    if (!confirm('Clear ALL retained pairing history for "' + state.name + '"? This also blanks the pairing grid and can\'t be undone — the next shuffle won\'t try to avoid repeating any pairing, and "everyone pairs with everyone" starts over from scratch.') || keep.late()) return;
     state.pairHistory = {};
     state.pairGen = 0;
     delete state.groupHistory;
@@ -1749,7 +1775,7 @@
   els.rolesInput.addEventListener('input', function () { if (state) saveCurrentConfig(); });
   els.resetRolesBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Clear ALL role history for "' + state.name + '"? Everyone starts again as if nobody had held a role, and this can\'t be undone. The pairing memory is not touched.')) return;
+    if (!confirm('Clear ALL role history for "' + state.name + '"? Everyone starts again as if nobody had held a role, and this can\'t be undone. The pairing memory is not touched.') || keep.late()) return;
     delete state.roleHistory;
     saveCurrentConfig();
     showMsg('Role history reset for this class.');
@@ -1866,7 +1892,7 @@
       With opts.alreadyRecorded (Start, on groups a shuffle put in the memory today) the day is marked counted and
       nothing is recorded a second time. */
   function countProjectDay(opts) {
-    if (!state || !state.projectTeams) return false;
+    if (!state || !state.projectTeams || (keep && !keep.current()) || !state.projectTeams) return false;      // another tab may have counted it
     var pt = GtgTeams.normalize(state.projectTeams);
     if (!pt) return false;
     var today = GtgTeams.localDate(new Date());
@@ -1973,7 +1999,7 @@
     var old = state.projectTeams;
     var rec = lastGroups.recorded;
     var alreadyRecorded = !!(rec && rec.date === GtgTeams.localDate(new Date()) && rec.sig === groupsSig(lastGroups.groups));
-    if (old && !confirm('Replace the ' + old.teams.length + ' project team' + (old.teams.length === 1 ? '' : 's') + ' you have with the groups on screen? Students who are absent today are left out of the new teams, and the pairing memory is not changed.')) return;
+    if (old && !confirm('Replace the ' + old.teams.length + ' project team' + (old.teams.length === 1 ? '' : 's') + ' you have with the groups on screen? Students who are absent today are left out of the new teams, and the pairing memory is not changed.') || keep.late()) return;
     var tasksOf = {};
     if (old) old.teams.forEach(function (t) { tasksOf[t.name] = t.tasks; });
     var pt = GtgTeams.fromGroups(lastGroups.groups.map(function (g, i) {
@@ -2030,7 +2056,7 @@
   });
   els.ptDissolveBtn.addEventListener('click', function () {
     if (!state || !state.projectTeams) return;
-    if (!confirm('Dissolve the project teams for "' + state.name + '"? The teams and their task lists are deleted, so this can’t be undone. The pairing memory keeps what they earned, and your contract wording is kept for the next project.')) return;
+    if (!confirm('Dissolve the project teams for "' + state.name + '"? The teams and their task lists are deleted, so this can’t be undone. The pairing memory keeps what they earned, and your contract wording is kept for the next project.') || keep.late()) return;
     delete state.projectTeams;
     saveCurrentConfig();
     renderProjectTeams();

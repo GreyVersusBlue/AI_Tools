@@ -5,6 +5,8 @@
 // under. From that every keep-apart and keep-together pair, rating, pairing count, circle, meeting and discussion mark in the store is
 // read as a thing of CHILDREN and compared with what the ledger holds: `lost`, or on another child (`misfiled`), pairs counted apart.
 // An answer changes the ledger as the teacher said, also when the answer is wrong.
+// A question that was not answered may not go (`unasked`): while what it is about is kept off the list, it is stored, and it is asked
+// whenever the class it was asked in is there again with who may be the same child.
 //
 // What no page can know is not made: a child put in another one's place with the same name AND the same id, or in a class that has
 // names only, between two loads. (The first ids of such a class are in it: then it asks.)
@@ -30,7 +32,7 @@ const canon = l => l.map(([t, d, a, b]) => t + '|' + d + '|' + (b === undefined 
 const isPair = x => /^(apart|together)\|/.test(x);
 function tally(list) { const c = new Map(); list.forEach(x => c.set(x, (c.get(x) || 0) + 1)); return c; }
 
-/* D = the hands: { load(roster), type(lines), group(tokens), pair(a, b, together), rate(name, n), mark(name), section(), asked(), answer(ticks | null), reopen(), same(from, to), undo(), hub(world), reload()? } */
+/* D = the hands: { load(roster), type(lines), group(tokens), pair(a, b, together), rate(name, n), mark(name), section(), asked(), answer(ticks | null), meanwhile(on)? the hands are in the other tab, reopen(), same(from, to), undo(), hub(world), reload()? } */
 export async function chain(kind, seed, D, st, STEPS = 18) {
   const R = rng(seed * 7919 + +kind * 31), pick = l => l[Math.floor(R() * l.length)], log = [];
   let nk = 0, ni = 0, nt = 0, fails = 0;
@@ -46,7 +48,7 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
   /* A teacher who says that two are the same student is believed, from then on and everywhere. */
   let alias = new Map(); const who = k => { while (alias.has(k)) k = alias.get(k); return k; }, one = (k, to) => { if (who(k) !== who(to)) alias.set(who(k), who(to)); };
   const again = x => x.replace(/[^|]*$/, e => e.split('&').map(k => who(+k)).sort((a, b) => a - b).join('&'));
-  let tiles = new Map(), book = {}, undo = null;
+  let tiles = new Map(), book = {}, undo = null, open = [], cls = '';
   const bad = (what, n = 1) => { fails++; st[what] = (st[what] || 0) + n; if ((st.said = (st.said || 0) + 1) <= (st.show || 6)) console.log(`  FAIL ${kind} seed ${seed}: ${what}\n    ${log.join('\n    ')}`); };
 
   const label = new Map();      // who had a name last, for one that has nothing of the ledger's own under it
@@ -73,6 +75,13 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
     for (const [x, c] of want) if ((have.get(x) || 0) < c) { log.push(`${why}: gone ${x}`); bad(isPair(x) ? 'pairLost' : 'lost'); fine = false; }
     for (const [x, c] of have) if ((want.get(x) || 0) < c) { log.push(`${why}: too many ${x}`); bad(isPair(x) ? 'pairMisfiled' : 'misfiled'); fine = false; }
     if (JSON.stringify(s).includes('\\u0000')) { bad('a name of the machine is stored'); fine = false; }
+    const at = k => [...w.by].filter(([n, o]) => who(o) === k && !tiles.has(n)).map(([n]) => n), live = s.nameAsk || [], kept = live.concat(s.laterAsk || []);
+    for (const q of open) {
+      const rec = who(q.rec), names = at(rec), to = [...tiles].find(([, k]) => who(k) === who(q.to)); if (!names.length || rec === who(q.to)) continue;
+      const here = to && (cls === q.cls || !cls);
+      if (!(here ? live : kept).some(x => names.includes(x.from) || tiles.has(x.from) && x.kind === 'first')) { log.push(`${why}: the question about what is under ${names}${to ? ' and ' + to[0] : ''} (${q.cls || 'typed'}) is gone${here && kept.some(x => names.includes(x.from)) ? ' from the page' : ''}`); bad('unasked'); fine = false; }
+    }
+    live.forEach(x => { const q = { rec: w.kid(x.from), to: tiles.get(x.to), cls, name: words(x.to) }; if (!open.some(o => who(o.rec) === who(q.rec) && who(o.to) === who(q.to) && o.cls === cls)) open.push(q); });
     tiles.forEach((k, n) => label.set(n, k));
     return fine;
   }
@@ -81,7 +90,9 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
   async function answerIt(tilesNow) {
     const q = await D.asked(); if (!q) return;
     st.asked = (st.asked || 0) + 1;
-    const s = await D.section(), list = s.nameAsk, w = whose(s), first = list.some(x => x.kind === 'first');
+    let s = await D.section(); const list = s.nameAsk, first = list.some(x => x.kind === 'first');
+    if (D.meanwhile && !first && tiles.size > 1 && R() < .4) { log.push('meanwhile, in the other tab:'); await D.meanwhile(true); await groupNow(); await D.meanwhile(false); s = await D.section(); st.meanwhile = (st.meanwhile || 0) + 1; }
+    const w = whose(s);
     if (!/cancel/.test(q.focus) === first) bad('the safe answer has not the focus: ' + q.focus);
     if (q.ticked) bad('a tick is on');
     const mode = pick(['truth', 'truth', 'truth', 'none', 'random', 'later', ...(D.reload ? ['reload'] : [])]);
@@ -89,31 +100,35 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
     if (mode === 'later') { await D.answer(null); return; }
     if (mode === 'reload') { await D.reload(); if (await D.asked()) bad('it asks again by itself'); return; }
     const yes = list.map(x => (mode === 'truth' ? w.kid(x.from) === who(tilesNow.get(x.to)) : mode === 'random' && R() < .5));
-    const before = { want: book.want, role: new Map(book.role), tiles: new Map(tiles), alias: new Map(alias) };
+    const before = { want: book.want, role: new Map(book.role), tiles: new Map(tiles), alias: new Map(alias), open: open.slice() };
     /* the ledger does as it is told */
     list.forEach((x, i) => { if (yes[i]) one(w.kid(x.from), tilesNow.get(x.to)); });
+    list.forEach((x, i) => { const rec = w.kid(x.from), to = who(tilesNow.get(x.to)); open = open.filter(o => who(o.rec) !== who(rec) || (!yes[i] && who(o.to) !== to && !(cls === '' && o.cls === '' && o.name === words(x.to)))); });      // a name on two typed lists is one name
     const told = read(s);
     /* of two ratings the one on the list stays */
     if (kind === '002') list.forEach((x, i) => { const on = parse(s.names).find(p => p.name === x.to); if (yes[i] && x.kind !== 'first' && on && on.skill && s.awayRatings && s.awayRatings[x.from]) told.splice(told.indexOf(`rating|${s.awayRatings[x.from]}|${who(tilesNow.get(x.to))}`), 1); });
     if (kind === '002') { const got = new Map(); list.forEach((x, i) => { if (!yes[i] || x.kind === 'first' || !s.awayRatings || !s.awayRatings[x.from]) return; const on = parse(s.names).find(p => p.name === x.to); if (on && on.skill) return; if (got.has(x.to)) told.splice(told.indexOf(`rating|${s.awayRatings[x.from]}|${who(tilesNow.get(x.to))}`), 1); got.set(x.to, 1); }); }
     book.want = told; yes.forEach(y => y && (st.ticked = (st.ticked || 0) + 1));
     await D.answer(yes, first);
+    if (await D.asked()) { log.push('asked again, for something it says has changed'); await D.answer(yes, first); if (await D.asked()) bad('it asks for ever'); }
     undo = before;
   }
 
+  async function groupNow() {
+    const names = [...tiles.keys()], tokens = names.map((_, i) => `t${++nt}x${seed}i${i}`); log.push(`groups of ${names.map(n => n + '=' + tiles.get(n)).join(', ')}`);
+    await D.group(tokens);
+    const s = await D.section(), got = things(kind, s).filter(x => x[0] === 'role' && tokens.includes(x[1])), add = [];
+    if (got.length !== names.length) bad(`${got.length} roles for ${names.length} students`);
+    got.forEach(([, r, n]) => { if (!tiles.has(n)) bad(`a role for ${n}, who is not on the list`); book.role.set(r, tiles.get(n)); add.push(['role', r, tiles.get(n)]); });
+    if (kind === '002') names.forEach((a, i) => names.slice(i + 1).forEach(b => add.push(['met', '', tiles.get(a), tiles.get(b)])));
+    if (kind === '027') names.forEach(a => add.push(['meeting', s.meetings[0].id, tiles.get(a)]));
+    book.want = book.want.concat(canon(add)); undo = null; st.groupings = (st.groupings || 0) + 1;
+  }
   const drop = x => { book.want = book.want.map(again); const i = book.want.indexOf(again(x)); if (i !== -1) book.want.splice(i, 1); else bad('the ledger has no ' + x); };
   for (let step = 0; step < STEPS && !fails; step++) {
     const names = [...tiles.keys()], op = R(), sec = await D.section(), waits = (sec.nameAsk || []).length, first = (sec.nameAsk || []).some(x => x.kind === 'first');
-    if (op < .2 && names.length > 1 && !first) {
-      const tokens = names.map((_, i) => `t${++nt}x${seed}i${i}`); log.push(`groups of ${names.map(n => n + '=' + tiles.get(n)).join(', ')}`);
-      await D.group(tokens);
-      const s = await D.section(), got = things(kind, s).filter(x => x[0] === 'role' && tokens.includes(x[1])), add = [];
-      if (got.length !== names.length) bad(`${got.length} roles for ${names.length} students`);
-      got.forEach(([, r, n]) => { if (!tiles.has(n)) bad(`a role for ${n}, who is not on the list`); book.role.set(r, tiles.get(n)); add.push(['role', r, tiles.get(n)]); });
-      if (kind === '002') names.forEach((a, i) => names.slice(i + 1).forEach(b => add.push(['met', '', tiles.get(a), tiles.get(b)])));
-      if (kind === '027') names.forEach(a => add.push(['meeting', s.meetings[0].id, tiles.get(a)]));
-      book.want = book.want.concat(canon(add)); undo = null; st.groupings = (st.groupings || 0) + 1;
-    } else if (op < .34 && names.length > 1 && !first) {
+    if (op < .2 && names.length > 1 && !first) await groupNow();
+    else if (op < .34 && names.length > 1 && !first) {
       const s = await D.section(), w = whose(s), known = names.filter(n => w.by.has(n)), a = pick(known.length ? known : names), b = pick(names.filter(n => n !== a && w.by.has(n)).concat([]));
       if (!w.by.has(a)) continue;
       if (kind === '027') { if (!(s.meetings || []).length || !s.meetings[0].groups.some(g => g.assignment.some(x => x.name === a))) continue; if ((s.meetings[0].assess || []).some(x => x.name === a)) continue; await D.mark(a); book.want.push(`mark|${s.meetings[0].id}:2|${tiles.get(a)}`); log.push(`discussion mark for ${a}`); }
@@ -122,7 +137,7 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
       } else if (b) { const t = kind === '002' && R() < .3; await D.pair(a, b, t); book.want.push(canon([[t ? 'together' : 'apart', '', tiles.get(a), tiles.get(b)]])[0]); log.push(`${t ? 'together' : 'apart'}: ${a} & ${b}`); st.pairs = (st.pairs || 0) + 1; }
       undo = null;
     } else if (op < .56) {
-      const c = pick(['P1', 'P1', 'P1', 'P2', 'P3']); tiles = new Map(world[c].map(s => [s.name, s.kid])); undo = null;
+      const c = pick(['P1', 'P1', 'P1', 'P2', 'P3']); tiles = new Map(world[c].map(s => [s.name, s.kid])); undo = null; cls = c;
       log.push(`load ${c}: ${world[c].map(s => s.name + '=' + s.kid + '/' + s.id).join(', ')}`); st.loads = (st.loads || 0) + 1;
       await D.load(c); if (!await check('load')) break; await settled(); await answerIt(tiles);
     } else if (op < .64) {
@@ -137,19 +152,19 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
         const c = pick(['P1', 'P2']), old = names.map(words), nx = world[c].map(s => words(s.name)), came = nx.filter(n => !old.includes(n)).length; let i = 0; nx.forEach(n => { if (n === old[i]) i++; });
         if (!(came >= 2 && came * 2 >= nx.length && !(old.length > 2 && i === old.length))) continue;
         names.filter(n => rated[n]).forEach(n => { drop(`rating|${rated[n]}|${tiles.get(n)}`); delete rated[n]; });
-        next.clear(); world[c].forEach(s => { next.set(s.name, s.kid); frozen.add(s.kid); Object.values(world).flat().filter(x => words(x.name) === words(s.name)).forEach(x => frozen.add(x.kid)); }); st.pasted = (st.pasted || 0) + 1;
+        next.clear(); world[c].forEach(s => { next.set(s.name, s.kid); frozen.add(s.kid); Object.values(world).flat().filter(x => words(x.name) === words(s.name)).forEach(x => frozen.add(x.kid)); }); st.pasted = (st.pasted || 0) + 1; cls = '';
       }
       const lines = [...next.keys()].map(n => (rated[n] ? n + ', ' + rated[n] : n));
       names.filter(n => !next.has(n) && rated[n]).forEach(n => drop(`rating|${rated[n]}|${tiles.get(n)}`));      // the line is the teacher's own text
       log.push(`type ${[...next].map(e => e.join('=')).join(', ')}`); st.typed = (st.typed || 0) + 1;
       tiles = next; undo = null; await D.type(lines); if (!await check('typed')) break; await settled(); await answerIt(tiles);
     } else if (op < .68 && waits) { log.push('the question again'); await D.reopen(); await answerIt(tiles); }
-    else if (op < .72 && undo && D.undo) { log.push('undo of the answer'); await D.undo(); book.want = undo.want; book.role = undo.role; tiles = undo.tiles; alias = undo.alias; undo = null; st.undone = (st.undone || 0) + 1; }
+    else if (op < .72 && undo && D.undo) { log.push('undo of the answer'); await D.undo(); book.want = undo.want; book.role = undo.role; tiles = undo.tiles; alias = undo.alias; open = undo.open; undo = null; st.undone = (st.undone || 0) + 1; }
     else if (op < .76 && names.length) {
       const w = whose(sec), offs = [...w.by.keys()].filter(n => !tiles.has(n)); if (!offs.length || first) continue;
       const f = pick(offs), to = names.find(n => who(tiles.get(n)) === w.kid(f)) || pick(names);
       if (!await D.same(f, to)) continue;
-      one(w.kid(f), tiles.get(to)); const told = read(sec);
+      open = open.filter(o => who(o.rec) !== w.kid(f)); one(w.kid(f), tiles.get(to)); const told = read(sec);
       if (kind === '002' && sec.awayRatings && sec.awayRatings[f]) { const on = parse(sec.names).find(p => p.name === to); if (on.skill) told.splice(told.indexOf(`rating|${sec.awayRatings[f]}|${who(tiles.get(to))}`), 1); }
       log.push(`${f} is the same student as ${to}`); book.want = told; undo = null; st.same = (st.same || 0) + 1;
     } else if (op < .79 && D.reload) { log.push('the page is loaded again'); await D.reload(); undo = null; if (await D.asked()) bad('it asks by itself after a reload'); }

@@ -628,7 +628,7 @@
       r.value.names = ''; r.value.absentNames = []; r.value.keepApart = []; r.value.keepTogether = [];
       r.value.pairHistory = {}; r.value.pairGen = 0; r.value.idNames = {};
       delete r.value.roleHistory; delete r.value.groupHistory;
-      ['nameAsk', 'settledNames', 'rosterRolls', 'awayRatings'].forEach(function (f) { delete r.value[f]; }); // names of students (AI-507)
+      ['nameAsk', 'laterAsk', 'settledNames', 'rosterRolls', 'awayRatings'].forEach(function (f) { delete r.value[f]; }); // names of students (AI-507)
       if (isObj(v.projectTeams)) {
         var teams = Array.isArray(v.projectTeams.teams) ? v.projectTeams.teams : [];
         took(r, 'project teams', teams.length, teams.map(function (t) { return isObj(t) ? String(t.name || '') : ''; }).filter(Boolean));
@@ -675,7 +675,7 @@
         q.students = ''; q.history = {}; q.lastGroups = null; q.checkoutLog = []; q.keepApart = []; q.absent = [];
         q.lastExcludedForSafety = []; q.idNames = {};
         delete q.groupHistory; // the engine's role memory (v342), which the page reads before history
-        delete q.nameAsk; delete q.settledNames; delete q.rosterRolls; // names of students (AI-507)
+        delete q.nameAsk; delete q.laterAsk; delete q.settledNames; delete q.rosterRolls; // names of students (AI-507)
         r.value[k] = q;
       });
       took(r, 'names', names, sample);
@@ -973,7 +973,7 @@
         groups += size(p.groups); meetings += size(p.meetings);
         q.students = ''; q.groups = []; q.history = {}; q.meetings = []; q.idNames = {};
         delete q.groupHistory; // the engine's role memory (v343), which the page reads before history
-        delete q.nameAsk; delete q.settledNames; delete q.rosterRolls; // names of students (AI-507)
+        delete q.nameAsk; delete q.laterAsk; delete q.settledNames; delete q.rosterRolls; // names of students (AI-507)
         r.value[k] = q;
         books++;
       });

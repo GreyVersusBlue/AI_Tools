@@ -947,7 +947,7 @@
     els.rolePresetSelect.value = '';
     if (!preset) return;
     if (!window.confirm('Replace the ' + state.roles.length + ' role' + (state.roles.length === 1 ? '' : 's') +
-        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?')) return;
+        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?') || keep.late()) return;
     state.roles = preset.roles;
     renderRoleList();
     saveCurrent();
@@ -1087,7 +1087,7 @@
     var limit = limitingEquipment();
     if (!limit) { showMsg('List at least one item and how many you have first.', false); return; }
     var groups = groupCountFor(studentNames().length || limit.count);
-    if ((state.stations || []).length && !window.confirm('Replace the ' + state.stations.length + ' station row(s) below with ' + groups + ' built from this equipment list?')) return;
+    if ((state.stations || []).length && !window.confirm('Replace the ' + state.stations.length + ' station row(s) below with ' + groups + ' built from this equipment list?') || keep.late()) return;
     var gear = equipmentRows().filter(function (e) { return e.item && e.count > 0; }).map(function (e) { return e.item; }).join(', ');
     state.stations = [];
     for (var i = 0; i < groups; i++) state.stations.push({ name: 'Station ' + (i + 1), equipment: gear });
@@ -1396,6 +1396,9 @@
         violations.map(function (p) { return escapeHtml(p[0]) + ' &amp; ' + escapeHtml(p[1]); }).join(', ') +
         '. Try more groups, or fewer keep-apart constraints.');
     }
+    /* as in 002: only how many, for the class may be watching; the names stand at the pairs */
+    var resting = (state.keepApart || []).filter(function (p) { return p.some(offList); }).length;
+    if (resting) warnings.push('🛈 ' + resting + ' keep-apart pair' + (resting === 1 ? ' rested, because one of its students was' : 's rested, because a student of each was') + ' not on the list (see Keep Apart).');
     if (held.kept.length) {
       warnings.push('🛈 Kept ' + held.kept.length + ' group' + (held.kept.length === 1 ? '' : 's') + ' as ' + (held.kept.length === 1 ? 'it was' : 'they were') +
         ' (members, roles and station) and regrouped ' + pool.length + ' other student' + (pool.length === 1 ? '' : 's') + '.');
@@ -1610,7 +1613,7 @@
   });
 
   els.resetHistoryBtn.addEventListener('click', function () {
-    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.')) return;
+    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.') || keep.late()) return;
     setRoleMemory(Grouping.history.empty());
     saveCurrent();
     renderHistoryHint();
@@ -2226,6 +2229,7 @@
        saves exactly as it did. */
     /* AI-507: only while there is something in them (grouping/group-names.js) */
     if (Array.isArray(loaded.nameAsk) && loaded.nameAsk.length) out.nameAsk = loaded.nameAsk;
+    if (Array.isArray(loaded.laterAsk) && loaded.laterAsk.length) out.laterAsk = loaded.laterAsk;
     if (typeof loaded.settledNames === 'string') out.settledNames = loaded.settledNames;
     if (loaded.rosterRolls && typeof loaded.rosterRolls === 'object') out.rosterRolls = loaded.rosterRolls;
     if (lastGroups && typeof loaded.day === 'number' && loaded.day >= 2 && loaded.day <= 999 && Math.floor(loaded.day) === loaded.day) out.day = loaded.day;
