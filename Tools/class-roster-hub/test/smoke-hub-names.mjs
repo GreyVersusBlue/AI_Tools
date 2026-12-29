@@ -5,7 +5,7 @@
 // Everything through the page's real controls; the stores are only read. Before AI-508 a name typed over a row kept the row's id, and
 // with it the other child's preferred name, how it is said and the flags. Invented children only.
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
-import { hands, FILE } from './_hub-hands.mjs';
+import { hands } from './_hub-hands.mjs';
 const PORT = 11830, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '', SHOTS = process.env.SHOTS || '';
 const server = await serve(PORT), browser = await launch();
 let passed = 0, failed = 0;

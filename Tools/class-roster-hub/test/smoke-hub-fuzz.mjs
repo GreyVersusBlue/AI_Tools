@@ -7,7 +7,7 @@
 // question answered line by line at random, left, or overtaken by the other tab. After every save each word a student was given must be
 // at the student the ledger says, once: `lost` and `misfiled` are counted, the no-call flags apart, and a question that did not come.
 import { serve, launch, prepPage } from '../../board-check/harness.mjs';
-import { hands, FILE } from './_hub-hands.mjs';
+import { hands } from './_hub-hands.mjs';
 import { rng, POOL, POINTS, blank, saved, lines, view, has, norm, words } from './_hub-ledger.mjs';
 const PORT = 11831, BASE = `http://127.0.0.1:${PORT}`, SEEDS = +(process.env.SEEDS || 12), FIRST = +(process.env.FIRST || 1), TRACE = !!process.env.TRACE;
 const server = await serve(PORT), browser = await launch(), st = {}, errs = [];

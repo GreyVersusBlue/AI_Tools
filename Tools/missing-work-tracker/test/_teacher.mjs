@@ -58,6 +58,12 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
       const i = await p.evaluate(n => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === n), from);
       await p.locator('.stu-row input.nm').nth(i).fill(to); await p.click('#saveBtn'); await settle(p, 60); await hubReply(p, true);
     },
+    /* the name a student goes by: with it 006 asks when the row gets another name, and rowRename's answer keeps the id (AI-508) */
+    async goesBy(cls, name, v) {
+      await T.hub(cls); await p.check('#showDetails');
+      const i = await p.evaluate(n => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === n), name);
+      await p.locator('.stu-row input.pf').nth(i).fill(v); await p.click('#saveBtn'); await settle(p, 60);
+    },
     async textList(cls, f) {
       await T.hub(cls); await p.click('#tabText');
       const v = (await p.inputValue('#namesInput')).split('\n').filter(Boolean);
