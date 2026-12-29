@@ -61,6 +61,7 @@ function rule(W) {
     { const h = cls(W, kind); h.hub({ P1: P1.slice(1), P2 }); h.load('P1'); ok(h.same('Tom Ek', 'Leo Paz') === false, t('two who were in one group are not one student')); h.type(['Ana Li', 'Kai Roth', 'Mia Cole', 'Leo Paz', 'Uma Ek', 'Sam Lind']); ok(h.same('Tom Ek', 'Uma Ek') && judged(kind, h.s, 'Uma Ek'), t('Same student as...')); ok(JSON.stringify(h.s).indexOf('Tom Ek') === -1 || kind === '022', t('... and nothing is left under the old name')); }
     { const h = hands(W, kind), before = plain(EMPTY[kind]()); h.hub({ P1: P1.map(x => [null, x[1]]) }); h.type(['Tom Ek', 'Ana Li']); eq(Object.keys(h.s).sort(), Object.keys(before).sort(), t('a class that never had a question has no new field')); }
   }
+  for (const [n, want] of [[3, 0], [4, 5]]) { const h = cls(W, '022', { pair: false, n }); h.hub({ P1: P1.map(x => ['n' + x[0], x[1]]), P2 }); h.load('P1'); eq(h.asked() ? h.asked().pairs.length : 0, want, `022: a class made again with new ids after ${n} labs`); }
   { const h = cls(W, '002'); h.rate('Tom Ek', 4); h.rate('Ana Li', 2); h.load('P1'); eq(h.s.names.split('\n').slice(0, 2), ['Tom Ek, 4', 'Ana Li, 2'], '002: a load keeps the ratings');
     h.hub({ P1: row(P1, 'a1', 'Nia Cole'), P2 }); h.load('P1'); eq([h.s.names.split('\n')[0], h.s.awayRatings], ['Nia Cole', { 'Tom Ek': 4 }], '002: a rating does not pass to the child on his row'); ok(/a rating of 4/.test(h.asked().pairs[0]), '002: ... and is in the question');
     const wait = plain(h.s); h.rate('Nia Cole', 1); ok(/the rating on the list stays/.test(h.asked().pairs[0]), '002: ... which says when both have one'); h.answer([true]); eq([h.s.names.split('\n')[0], h.s.awayRatings], ['Nia Cole, 1', undefined], '002: ... the one on the list stays'); h.s = wait; h.reopen(); h.answer([true]); eq(h.s.names.split('\n')[0], 'Nia Cole, 4', '002: the same student has the rating again'); }
@@ -129,6 +130,7 @@ const MUTANTS = [
   ['a mark is no reason to ask', "o.strong.push('discussion marks from '", "o.more.push('discussion marks from '"],
   ['every trace is asked about', "if (!(w.strong.length || (linked && w.light.length) ||", "if (!(w.say ||"],
   ['memory alone, for any two', 'linked && w.light.length', 'w.light.length'],
+  ['a class made again is not asked about', 'back >= MANY && w.part', 'false'],
   ['no light question at all', 'linked && w.light.length', 'false'],
   ['the pairs do not move', "movePairs(s, 'keepApart', from, to); movePairs", 'movePairs'],
   ['the pairs do not move (022)', "movePairs(s, 'keepApart', from, to); moveMark", 'moveMark'],

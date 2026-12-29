@@ -9,8 +9,8 @@
  *     and stops nobody: 'Not now' leaves a line on the page (section.nameAsk) that opens it again, also after a reload.
  *   - IT ASKS ONLY ABOUT WHAT MATTERS (worth() below): strong = a keep-apart or keep-together pair, a rating, a discussion mark: always.
  *     light = 30 pairings (some ten groupings in fours) or 10 roles, a place in a circle, a project team or a group that is kept: only
- *     when something says it may be the same child: the id of the roster, the same name, or a first or last name in common. Four names or
- *     more at once that all come back or all have new ids are asked about whatever they hold. Less than that starts empty without a word.
+ *     when something says it may be the same child: the id of the roster, the same name, or a first or last name in common. From four names on that
+ *     come back or have new ids at once (a class made again), a third of that is enough. Less than that starts empty without a word.
  *   - THE FIRST IDS of a class that was a list of names (the Name Picker) prove nothing (AI-506), so it asks once, about everybody. Until it
  *     is answered the class stays the list of names it was: the ids are not taken.
  *   - A class that was loaded before and is loaded again over another one is the same class: rosterRolls says who was on it, by id.
@@ -104,7 +104,8 @@
   function labMembers(g) { return arr(g && g.members).map(function (m) { return m && m.name; }); }
   function circle(g) { return arr(g && g.members); }
 
-  /* worth(s, name, h) -> { strong: [words], light: [words], more: [words] }; more = kept, but never a reason to ask */
+  /* worth(s, name, h) -> { strong: [words], light: [words], more: [words], part }; more = kept, but never a reason to ask; part = a third of
+     what is light: reason enough when it is about many at once */
   var KINDS = {
     '002': {
       list: 'names', absent: 'absentNames',
@@ -122,6 +123,7 @@
         if (c) o[c >= PAIRINGS ? 'light' : 'more'].push(n(c, 'pairing', 'pairings'));
         var r = isObj(s.roleHistory) && own(s.roleHistory, name) && isObj(s.roleHistory[name]) ? sum(s.roleHistory[name].counts) : 0;
         if (r) o[r >= ROLES ? 'light' : 'more'].push(n(r, 'turn at the roles', 'turns at the roles'));
+        o.part = c * 3 >= PAIRINGS || r * 3 >= ROLES;
         var teams = arr(isObj(s.projectTeams) && s.projectTeams.teams), at = groupOf(teams, name, circle);
         if (at !== -1) o.light.push('a place in ' + (teams[at].name || 'Team ' + (at + 1)));
         if (arr(s.absentNames).indexOf(name) !== -1) o.more.push('an absent mark');
@@ -147,6 +149,7 @@
         var o = { strong: [], light: [], more: [] }, a = partners(s, 'keepApart', name), r = roleList(s, name), at = groupOf(arr(s.lastGroups), name, labMembers);
         if (a.length) o.strong.push(pairWords(a, 'keep-apart', 'kept apart from'));
         if (r) o[r >= ROLES ? 'light' : 'more'].push(n(r, 'role', 'roles'));
+        o.part = r * 3 >= ROLES;
         if (at !== -1) o[s.lastGroups[at].locked || s.day >= 2 ? 'light' : 'more'].push('a place in Group ' + (at + 1));
         if (arr(s.absent).indexOf(name) !== -1) o.more.push('an absent mark');
         if (!r && at === -1 && arr(s.lastExcludedForSafety).indexOf(name) !== -1) o.more.push('a note from the last shuffle');
@@ -173,6 +176,7 @@
         if (marks) o.strong.push('discussion marks from ' + n(marks, 'meeting', 'meetings'));
         if (at !== -1) o.light.push('a place in ' + (s.groups[at].label || 'Group ' + (at + 1)));
         if (r) o[r >= ROLES ? 'light' : 'more'].push(n(r, 'role', 'roles')); else if (met) o.more.push(n(met, 'meeting', 'meetings'));
+        o.part = r * 3 >= ROLES;
         return o;
       },
       move: function (s, from, to) {
@@ -287,7 +291,7 @@
     p.pairs.forEach(function (x) {
       var w = worth(kind, s, x.from, h), linked = x.kind !== 'new' || near(x.from, x.to);
       if (x.kind === 'new' && other) return;      // another class: that one goes and one comes says nothing
-      if (!(w.strong.length || (linked && w.light.length) || (x.kind === 'again' && back >= MANY && w.say))) return;
+      if (!(w.strong.length || (linked && w.light.length) || (x.kind === 'again' && back >= MANY && w.part))) return;
       asks.push({ from: away[x.from] || x.from, to: x.to, kind: x.kind, how: x.kind !== 'again' ? '' : x.back ? 'back' : typed ? 'list' : turned ? 'class' : 'entry' });
     });
     var before = arr(s.nameAsk), spell = Object.create(null), target = Object.create(null);
@@ -487,7 +491,7 @@
       root.addEventListener(type, function (e) {
         var at = e.target;
         if (!at || !at.closest || at.closest('#leaveAsk') || at.closest('a')) return;
-        if (!fresh() && !due) { if (type === 'click' && at !== t.input && own(t.get(), 'settledNames')) setTimeout(settle, 0); return; }
+        if (!fresh() && !due) { if (type !== 'input' && at !== t.input) settle(); return; }
         if (t.raw() === null) { e.stopImmediatePropagation(); e.preventDefault(); due = false; t.gone(); return; }
         if (type === 'click' && typingNow() && at === document.activeElement) return;
         if (type === 'input' && /^(TEXTAREA|INPUT)$/.test(at.tagName) && at.id && !/^(checkbox|radio)$/.test(at.type)) {

@@ -648,8 +648,11 @@
   function populatePairSelects() {
     var opts = '<option value="">Select a name&hellip;</option>' +
       studentNames().map(function (n) { return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join('');
-    els.pairA.innerHTML = opts;
-    els.pairB.innerHTML = opts;
+    [els.pairA, els.pairB].forEach(function (sel) {
+      var was = sel.value;
+      sel.innerHTML = opts;
+      if (was && studentNames().indexOf(was) !== -1) sel.value = was;
+    });
   }
 
   /* A pair with somebody who is not on the list rests, and says so. It is never dropped without a word. */

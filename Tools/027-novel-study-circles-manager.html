@@ -1619,7 +1619,7 @@
     if (!sum.students.length) return '';
     var head = '<tr><th>Student</th>' + NscAssess.CRITERIA.map(function (c) { return '<th class="c">' + escapeHtml(c.label) + '</th>'; }).join('') + '<th class="c">Points</th></tr>';
     var body = sum.students.map(function (st) {
-      return '<tr><td>' + escapeHtml(st.name) + (screen ? ' ' + offNoteHtml(st.name) : offList(st.name) ? ' <span class="gn-off">not on the list now</span>' : '') + '</td>' + NscAssess.CRITERIA.map(function (c) {
+      return '<tr><td>' + escapeHtml(st.name) + (screen ? offNoteHtml(st.name) : offList(st.name) ? ' <span class="gn-off">not on the list now</span>' : '') + '</td>' + NscAssess.CRITERIA.map(function (c) {
         var x = st.criteria[c.key];
         var parts = [];
         if (x.yes) parts.push(x.yes + ' yes');

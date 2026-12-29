@@ -449,12 +449,12 @@ if (want('3b')) {
   ok(!/<img|<b>/.test(await p.evaluate(() => window.__printed)), '... and on the sheets');
   eq(await p.evaluate(() => window.__hit2 || 0), 0, '... and nothing ran');
 
-  // A student who leaves the roster loses their role history on the next shuffle.
+  // A student who leaves the roster keeps their role history, and nobody else gets it (AI-507; until then it was thrown away).
   await p.fill('#roles-input', ROLES.join('\n'));
   await p.fill('#names-input', ns.slice(1).join('\n'));
   await p.dispatchEvent('#names-input', 'input'); await settle(p, 100);
   await p.click('#generate-btn'); await settle(p, 100);
-  ok(!(ns[0] in (await readState(p)).roleHistory), 'a student who left the roster has no role history after the next shuffle');
+  ok(ns[0] in (await readState(p)).roleHistory, 'a student who left the roster still has a role history after the next shuffle');
   const rh = (await readState(p)).roleHistory;
   ok(ns.slice(1).every(n => n in rh), '... and everyone still on it has');
   await p.context().close();

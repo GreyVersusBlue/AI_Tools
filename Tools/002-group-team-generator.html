@@ -1085,10 +1085,11 @@
   function populatePairSelects() {
     var opts = '<option value="">Select a name&hellip;</option>' +
       students.map(function (s) { return '<option value="' + escapeAttr(s.name) + '">' + escapeHtml(s.name) + '</option>'; }).join('');
-    els.pairA.innerHTML = opts;
-    els.pairB.innerHTML = opts;
-    els.togetherA.innerHTML = opts;
-    els.togetherB.innerHTML = opts;
+    [els.pairA, els.pairB, els.togetherA, els.togetherB].forEach(function (sel) {
+      var was = sel.value;
+      sel.innerHTML = opts;
+      if (was && students.some(function (s) { return s.name === was; })) sel.value = was;
+    });
   }
 
   /* A pair with somebody who is not on the list rests, and says so. It is never dropped without a word. */

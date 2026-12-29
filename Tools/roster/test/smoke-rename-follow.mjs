@@ -307,19 +307,21 @@ async function loadRoster(page, sel, btn) {
   ok(errors.length === 0, `002 (v343 save): no page errors (${errors.slice(0, 2).join(' | ')})`);
 
   /* Renamed again, with no id map at all (an older page can lose it): the
-     memory follows the id it now holds, by itself. */
+     memory follows the id it now holds, by itself. The words are the same: since
+     AI-507 any other change of a name starts empty or is asked about
+     (grouping/test/smoke-group-names.mjs). */
   await page.evaluate(([roster, next]) => {
     const d = JSON.parse(localStorage.getItem('gtg:data:Block A'));
     d.idNames = {};
     localStorage.setItem('gtg:data:Block A', JSON.stringify(d));
     window.Roster.setRoster(roster, next);
     window.Roster.syncRecords(roster, next);
-  }, [ROSTER, ['Smith Aiden', NEW[1]]]);
+  }, [ROSTER, ['SMITH, Aiden', NEW[1]]]);
   await page.reload({ waitUntil: 'networkidle' });
   await settle(page, 350);
   await loadRoster(page, '#roster-select', '#load-roster-btn');
   const again = await page.evaluate(() => JSON.parse(localStorage.getItem('gtg:data:Block A')));
-  const k2 = 'Smith Aiden' < NEW[1] ? 'Smith Aiden␟' + NEW[1] : NEW[1] + '␟Smith Aiden';
+  const k2 = NEW[1] + '␟SMITH, Aiden';
   eq(again.pairHistory, { [k2]: { gen: 3, count: 4 } }, '002 (by id): a second rename is followed with no id map');
   eq(again.groupHistory && again.groupHistory.keys, ['i:' + ids[0], 'i:' + ids[1]], '002 (by id): ...on the same keys');
   ok(errors.length === 0, `002 (by id): no page errors (${errors.slice(0, 2).join(' | ')})`);
@@ -329,10 +331,10 @@ async function loadRoster(page, sel, btn) {
 /* ── 022 and 027 since v345/v346: the role memory keyed by roster id ────────
    (A) a save from v342–v344, its groupHistory keyed by name, across a rename:
    the id map keys it on load, the rename moves it, and the press that hands
-   out roles saves it by id. (B) a rename onto a name that already has roles is
-   refused, as it always was: the roles stay under the old name, the student
-   reads the ones the new name has, and the press after it does not merge the
-   two (the refused student is unbound from the id). */
+   out roles saves it by id. (B) a rename onto a name that already has roles:
+   two may be meant, so neither passes (AI-507; until then the student read
+   the roles the new name had): both are kept under "(earlier)" names, the
+   student starts empty, and the press after it does not merge them. */
 const ROLE_TOOLS = [
   { tool: '022', file: '022-lab-group-role-randomizer.html', key: 'lgrr_rosters', current: 'lgrr_current', cls: 'Block A', press: '#shuffleBtn',
     record: (old, history, groupHistory, idNames, roster) => ({
@@ -380,14 +382,17 @@ for (const T of ROLE_TOOLS) {
     const gh = (ids, old) => ({ v: 1, gen: 2, keys: ['i:' + ids[0], 'n:Aiden Smith'], names: [old[0], 'Aiden Smith'], seen: [0, 0], pairs: {}, roles: { 0: ['Recorder'], 1: ['Materials'] } });
     const { page, errors } = await stageArgs(T.file, seedWith(), [T2, { [OLD[0]]: ['Recorder'], 'Aiden Smith': ['Materials'] }, gh.toString()]);
     await loadRoster(page, '#rosterHubSelect', '#rosterHubLoadBtn');
+    const keep = page.locator('#leaveAsk [data-answer="keep"]');
+    eq(await keep.count(), T.tool === '027' ? 1 : 0, `${T.tool} (two old names): asked where a place in a circle is at stake, not for one role`);
+    if (await keep.count()) await keep.click();
     await page.click(T.press);
     await settle(page, 250);
     const saved = await read(page);
-    eq(saved.history[OLD[0]], ['Recorder'], `${T.tool} (refused): the roles stay under the old name`);
-    eq(saved.history[NEW[0]] && saved.history[NEW[0]][0], 'Materials', `${T.tool} (refused): the student reads the new name's roles`);
+    eq([saved.history['Aiden Smith (earlier)'], saved.history['Aiden Smith (earlier 2)']].map(x => (x || []).join()).sort(), ['Materials', 'Recorder'], `${T.tool} (two old names): both are kept, apart`);
+    eq((saved.history[NEW[0]] || []).length <= 1, true, `${T.tool} (two old names): the student starts empty`);
     const names = saved.groupHistory ? saved.groupHistory.names : [];
-    ok(names.length === new Set(names).size, `${T.tool} (refused): no name is in the memory twice (${JSON.stringify(names)})`);
-    ok(errors.length === 0, `${T.tool} (refused): no page errors (${errors.slice(0, 2).join(' | ')})`);
+    ok(names.length === new Set(names).size, `${T.tool} (two old names): no name is in the memory twice (${JSON.stringify(names)})`);
+    ok(errors.length === 0, `${T.tool} (two old names): no page errors (${errors.slice(0, 2).join(' | ')})`);
     await page.close();
   }
 }
