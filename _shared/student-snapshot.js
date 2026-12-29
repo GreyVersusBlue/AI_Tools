@@ -457,7 +457,7 @@
         var s = doc.sections[name], twice = Object.create(null);
         if (isObj(s)) arr(s.students).forEach(function (st) {
           if (!isObj(st)) return;
-          add(st.id, st.name, '', s.rosterName, st.kept && !realId(st.id) ? 'kept' : twice[tok(st.name)] ? 'twice' : 'list', { source: key === 'alc_v1' ? 'attendance' : 'missing', section: s, kept: !!st.kept, ask: st.kept && typeof st.ask === 'string' ? st.ask : '' });
+          add(st.id, st.name, '', s.rosterName, st.kept && !realId(st.id) ? 'kept' : twice[tok(st.name)] ? 'twice' : 'list', { source: key === 'alc_v1' ? 'attendance' : 'missing', section: s, sec: name, kept: !!st.kept, ask: st.kept && typeof st.ask === 'string' ? st.ask : '' });
           twice[tok(st.name)] = true;
         });
       });
@@ -635,10 +635,10 @@
       if (known[x.cls] || x.id || x.at !== 'list' || !cls) return '';
       if (s) arr(s.students).forEach(function (y) { if (isObj(y) && !y.kept && tok(y.name)) names[tok(y.name)] = true; });
       if (!looksHis(l ? l.toks : names)) return '';
-      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'No class here is called ' + cut(l.name, 40) + ', as one in ' + TOOLS.fitness + ' is. If it is ' + cls + ', type ' + cls + ' as its name there and press Rename this class.';
+      if (l && l.source === 'fitness') return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' : 'No class here is called ' + cut(l.name, 40) + ', as one in ' + TOOLS.fitness + ' is. If it is ' + cls + ' and this is the same student, type ' + cls + ' as its name there and press Rename this class.';
       if (x.source === 'attendance') return x.cls ? 'Attendance and Lunch Count still looks for the class ' + cut(x.cls, 40) + '. If it is this one, rename it back to ' + cut(x.cls, 40) + ' here, press Update from roster there, then rename it to ' + cls + ' again.' : '';
       if (l) { name = cut(l.name, 40) + ' in ' + TOOLS[l.source]; if (load.indexOf(name) < 0) load.push(name); return ' '; }
-      return 'The list ' + cut(sectionOf(all.docs[x.source], s), 40) + ' in ' + TOOLS[x.source] + ' is not tied to a class. If it is ' + cls + ', open it there, choose ' + cls + ' and press Use this roster.';
+      return 'The list ' + cut(x.sec, 40) + ' in ' + TOOLS[x.source] + ' is not tied to a class. If it is ' + cls + ', open it there, choose ' + cls + ' and press Use this roster.';
     }
     why.rows.forEach(function (x) {
       if (x.source === 'contacts' && x.id.slice(0, 4) === 'now:' && ownId(x.id) === w.id) return;      // the old name beside it says it: oldNames
@@ -650,11 +650,10 @@
       else if (!r.apart && TOOLS[x.source] && (x.source === 'contacts' || x.cls === w.rosterName)) still.push(x);
       else stuck = true;
     });
-    if (load.length) out.unshift((load.length > 1 ? 'The lists ' : 'The list ') + listOf(load) + (load.length > 1 ? ' are' : ' is') + ' not tied to a class. If ' + (load.length > 1 ? 'they are ' : 'it is ') + w.rosterName + ', open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
+    if (load.length) out.unshift((load.length > 1 ? 'The lists ' : 'The list ') + listOf(load) + (load.length > 1 ? ' are' : ' is') + ' not tied to a class. If ' + (load.length > 1 ? 'they are ' : 'it is ') + w.rosterName + ' and this is the same student, open ' + (load.length > 1 ? 'each' : 'it') + ' there, choose ' + w.rosterName + ' and press Load.');
     if (still.length) out.unshift(stillHas(still));
     return stuck ? '' : out.join(' ');
   }
-  function sectionOf(doc, s) { return isObj(doc) && isObj(doc.sections) ? Object.keys(doc.sections).filter(function (n) { return doc.sections[n] === s; })[0] || '' : ''; }
   /* The rows that may be somebody else of this name; null when it stands twice on his own class, which nothing here can clear */
   function whoElse(all, w, name, o) { return twiceOnClass(all, w, name) ? null : all.rows.filter(another(w, name, o)); }
   /* ... for a record under his name in 123, 124 or 068 -> { why, sure } */
@@ -688,9 +687,9 @@
           out.list.push({ name: label, section: s, sid: sid, how: 'name' }); return; }
         var got = look(s, sid);
         if (!got.n) return;
-        var asks = all.rows.some(function (x) { return x.section === s && asksFor(x, w) && names.indexOf(x.name) >= 0 && s.students.some(function (y) { return isObj(y) && y.id === sid && y.ask === w.id; }); });
+        var asks = all.rows.some(function (x) { return x.source === kind && x.sec === name && asksFor(x, w) && names.indexOf(x.name) >= 0 && s.students.some(function (y) { return isObj(y) && y.id === sid && y.ask === w.id; }); });
         var q = isHis && (!realId(sid) || asks) ? whyHeld(all, w, names[0]) : { why: '', sure: false };
-        if (!isHis && asks) q.why = cures(all, w, { rows: all.rows.filter(function (x) { return x.section === s && asksFor(x, w); }), old: [] });
+        if (!isHis && asks) q.why = cures(all, w, { rows: all.rows.filter(function (x) { return x.source === kind && x.sec === name && asksFor(x, w); }), old: [] });
         else if (!isHis && names.length === 1 && mine && sid === w.id) q.why = stillHas([{ source: kind, name: names[0] }]);
         out.held.push({ why: q.why, sure: q.sure, key: JSON.stringify([name, sid]), name: label, section: s, sid: sid, n: got.n, tail: got.tail, rows: got.rows, mine: mine,
           who: listOf(names.filter(function (x, i) { return x && names.indexOf(x) === i; })) || w.display, cls: plain(s.rosterName) === plain(name) ? '' : cut(s.rosterName, 40) });

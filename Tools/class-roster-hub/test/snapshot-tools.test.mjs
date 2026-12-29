@@ -145,41 +145,51 @@ function suite(src, opt = {}) {
     const four = ['Tom Ek', 'Bea Lund', 'Cy Dee', 'Ed Fay'], map = { P1: four.map((n, i) => rec('id' + 'tbce'[i], n)) }, w = { ...TOM, id: 'idt' };
     eq(['points', 'passes', 'reading', 'fitness'].map(s => st(R[s](ctx({ ...mach(map), ...put(s, { 'My class': ['', four, [['Tom Ek', D]]] }) }), w))), Array(4).fill(HELD), 'a typed list with the names of one class, never loaded, the child perhaps a new one: held');
   }
-  {     // 3. the same student, by an answer
-    const back = m => ({ idold: 'Tom Ek', idtom: 'Tom Ek', idbea: 'Bea Lund', ...(m ? { 'same:idold': 'Tom Ek' } : {}) }), o = m => ({ ...mach({ P1 }), ...['points', 'passes', 'reading'].reduce((x, s) => ({ ...x, ...put(s, { P1: ['P1', N1, [['Tom Ek', D]], back(m)] }) }), {}), ...awards([['Tom Ek', D]]) });
-    const all4 = (x, want, msg, w = TOM) => ['points', 'passes', 'reading', 'awards'].forEach(s => eq(st(R[s](ctx(x), w)), s === 'awards' && want === COUNT ? NAME : want, `${s}: ${msg}`));
-    all4(o(true), COUNT, 'left and came back, the same by an answer in every tool');
-    all4(o(false), HELD, 'two ids and no answer written down (v1098 and older did it unasked)');
-    const one = o(true); delete one[KEY.passes].sets.P1.idNames['same:idold']; all4(one, HELD, 'one tool with a record has not been asked');
-    one[KEY.passes].sets.P1.history = []; ['points', 'reading', 'awards'].forEach(s => eq(st(R[s](ctx(one), TOM)), s === 'awards' ? NAME : COUNT, s + ': ... and it holds nothing: that is no reason'));
-    all4({ ...o(true), ...mach({ P1, P2: [rec('idold', 'Tom Ek')] }) }, HELD, 'the earlier id is a child on another class today');
-    all4({ ...o(true), ...alcOf([{ id: 'idold', name: 'Tom Ek', kept: E }, { id: 'idtom', name: 'Tom Ek' }], []) }, HELD, '123 keeps the two apart');
-    all4({ ...o(true), ...alcOf([{ id: 'k1-idold', name: 'Tom Ek', kept: E }, { id: 'idtom', name: 'Tom Ek' }], []) }, HELD, '123 keeps the two apart under an id of its own');
-    all4({ ...o(true), ...alcOf([{ id: 'idold', name: 'Tom Ek' }], ['idold']) }, HELD, '123 has marks under the earlier id and has not been asked');
-    all4({ ...o(true), pcl_idnames_v1: { ids: { 'was:idold': 'Tom Ek' } } }, HELD, '068 keeps the two apart');
-    const two = o(true); two[KEY.points].sets.P1.idNames['same:idold'] = two[KEY.points].sets.P1.idNames.idold = 'Tom Ek (earlier)'; all4(two, HELD, 'two answers that differ');
-    eq([st(R.contacts(ctx({ ...o(true), ...pclOf('Tom Ek') }), TOM)), st(R.attendance(ctx({ ...o(true), ...TYPED }), TOM))], [NAME, NAME], 'the four of part (b): an earlier id in the five\'s lists is himself');
-    const twoIds = { ids: { idold: 'Tom Ek', idtom: 'Tom Ek' } }; eq(st(R.contacts(ctx({ ...o(true), ...pclOf('Tom Ek'), pcl_idnames_v1: twoIds }), TOM)), HELD, '... in 068\'s own map it is not (as before)');
-    // a new name
-    const N3 = ['Nia Cole', 'Bea Lund'], ren = (m = true) => ({ ...mach({ P1: over }), ...['points', 'passes', 'reading'].reduce((x, s) => ({ ...x, ...put(s, { P1: ['P1', N3, [['Nia Cole', D]], { idtom: 'Nia Cole', ...(m ? { 'same:idtom': 'Nia Cole' } : {}) }] }) }), {}) });
-    const three = (x, want, msg) => ['points', 'passes', 'reading'].forEach(s => eq(st(R[s](ctx(x), NIA)), want, `${s}: ${msg}`)), SAY = 'The Contact Log still has Tom Ek. Load the roster there.';
-    const pending = { ...ren(), ...pclOf('Tom Ek', { idtom: 'Tom Ek', 'now:idtom': 'Nia Cole' }), ...awards([['Nia Cole', D]]) };
-    three(pending, HELD, 'renamed, the same by an answer, a contact under the old name');
-    eq(['points', 'passes', 'reading'].map(s => warns(pending, NIA, s)), Array(3).fill([SAY]), '... and the card names the tool, in place of the general warning');
+  {     // 3. what an answer in one tool proves (fix pass 2): nothing about another tool's records, and nothing by an id beside a name
+    const back = { idold: 'Tom Ek', idtom: 'Tom Ek', idbea: 'Bea Lund' }, three = ['points', 'passes', 'reading'];
+    three.forEach(s => {      // the teacher said 'the same' in this tool: both ids stand beside the name; the award and the test result are the earlier child's
+      const o = { ...mach({ P1 }), ...put(s, { P1: ['P1', N1, [['Tom Ek', D]], back] }), ...awards([['Tom Ek', D]]), ...put('fitness', { P1: ['P1', N1, [['Tom Ek', D]]] }) };
+      eq([s, 'awards', 'fitness'].map(x => st(R[x](ctx(o), TOM))), [HELD, HELD, HELD], `"the same student" in ${s}: no award and no test result is counted by it, nor what stands there`);
+      eq([warns(o, TOM, s), warns(o, TOM, 'awards')], [[SV.HELD_WARNING], [SV.HELD_WARNING]], '... and no word of a way to clear it');
+      eq([st(R.contacts(ctx({ ...o, ...pclOf('Tom Ek') }), TOM)), st(R.attendance(ctx({ ...o, ...TYPED }), TOM))], [HELD, HELD], '... contacts and a typed name are held too'); });
+    // a new name: every tool that still has the old one is named, whether something is stored there or not
+    const N3 = ['Nia Cole', 'Bea Lund'], ren = { ...mach({ P1: over }), ...three.reduce((x, s) => ({ ...x, ...put(s, { P1: ['P1', N3, [['Nia Cole', D]], { idtom: 'Nia Cole' }] }) }), {}) };
+    const each = (x, want, msg) => three.forEach(s => eq(st(R[s](ctx(x), NIA)), want, `${s}: ${msg}`)), G1 = SV.HELD_WARNING, SAY = 'The Contact Log still has Tom Ek. Load the roster there.';
+    each(ren, COUNT, 'renamed, and no tool has the old name');
+    const pending = { ...ren, ...pclOf('Tom Ek', { idtom: 'Tom Ek', 'now:idtom': 'Nia Cole' }), ...awards([['Nia Cole', D]]) };
+    each(pending, HELD, 'renamed, a contact under the old name'); eq(three.map(s => warns(pending, NIA, s)), Array(3).fill([G1 + ' ' + SAY]), '... and the card names the tool');
     eq(st(R.awards(ctx(pending), NIA)), NAME, '... an award under the new name is hers: 068\'s "now:" line is her own id');
-    { const g = R.contacts(ctx(pending), NIA).groups[0], m = SV.model(SS.collect(ctx(pending), NIA), { audience: 'screen', today: TODAY, name: 'Nia Cole' }).sections.find(x => x.source === 'contacts');
-      eq([g.why, g.sure, m.ask.groups[0].warn], [SAY, false, SV.HELD_WARNING + ' ' + SAY], 'what stands under the old name keeps the general warning: it may be a row typed over'); }
-    const nowOnly = { ...pending, ...pclOf('Nia Cole', { idtom: 'Tom Ek', 'now:idtom': 'Nia Cole' }) }; eq([st(R.contacts(ctx(nowOnly), NIA)), R.contacts(ctx(nowOnly), NIA).groups[0].sure], [HELD, true], 'a contact under the new name while 068 waits: held as before, with the sentence');
-    three({ ...ren(), pcl_idnames_v1: { ids: { idtom: 'Tom Ek' } } }, COUNT, 'the old name in a tool that holds nothing under it is no reason');
-    three({ ...ren(false), pcl_idnames_v1: { ids: { idtom: 'Tom Ek' } } }, HELD, '... but it is when no answer is written down: v1098 moved unasked');
-    three({ ...ren(), ...alcOf([{ id: 'idtom', name: 'Tom Ek' }], ['idtom']) }, HELD, '123 has marks under the old name');
-    eq(warns({ ...ren(), ...alcOf([{ id: 'idtom', name: 'Tom Ek' }], ['idtom']) }, NIA, 'points'), ['Attendance and Lunch Count still has Tom Ek. Load the roster there.'], '... said');
-    const kept = { ...ren(), ...alcOf([{ id: 'k1-idtom', name: 'Tom Ek', kept: E }, { id: 'idtom', name: 'Nia Cole' }], []) }; three(kept, HELD, '123 keeps the two apart: two answers that differ');
-    eq(warns(kept, NIA, 'points'), [SV.HELD_WARNING], '... with the general warning');
-    const lag = ren(); lag[KEY.passes] = put('passes', { P1: ['P1', N1, [['Tom Ek', D]], IDS] })[KEY.passes];
-    eq([warns(lag, NIA, 'points'), warns(lag, NIA, 'passes')], [['The Hall Pass Log still has Tom Ek. Load the roster there.'], [SV.HELD_WARNING + ' The Hall Pass Log still has Tom Ek. Load the roster there.']], 'one of the three still has the old name');
-    ok(!/still has|same:/.test(JSON.stringify(SV.model(SS.collect(ctx(pending, null, { include: { points: { [R.points(ctx(pending), NIA).groups[0].key]: true } } }), NIA), { audience: 'print', today: TODAY, name: 'Nia Cole' }))), 'the sheet never says it');
-    let threw = false; try { load(src.snap).StudentSnapshot.collect(ctx(o(true)), TOM); } catch (e) { threw = true; } ok(threw, 'without name-records.js nothing is shown at all');
+    { const g = R.contacts(ctx(pending), NIA).groups[0]; eq([g.why, g.sure], [SAY, false], 'what stands under the old name keeps the general warning: it may be a row typed over'); }
+    const nowOnly = { ...pending, ...pclOf('Nia Cole', { idtom: 'Tom Ek', 'now:idtom': 'Nia Cole' }) }; eq([st(R.contacts(ctx(nowOnly), NIA)), R.contacts(ctx(nowOnly), NIA).groups[0].sure], [HELD, true], 'a contact under the new name while 068 waits: held as before, with the sentence alone');
+    eq(warns({ ...ren, ...alcOf([{ id: 'idtom', name: 'Tom Ek' }], ['idtom']) }, NIA, 'points'), [G1 + ' Attendance and Lunch Count still has Tom Ek. Load the roster there.'], '123 has the old name');
+    eq(warns({ ...ren, lsct_sections_v1: { L: { roster: N1, rosterName: 'P1', idNames: IDS, contracts: {} } } }, NIA, 'points'), [G1 + ' The Lab Safety Contract Tracker still has Tom Ek. Load the roster there.'], '013 has it');
+    const kept = { ...ren, ...alcOf([{ id: 'k1-idtom', name: 'Tom Ek', kept: E }, { id: 'idtom', name: 'Nia Cole' }], []) }; each(kept, HELD, '123 keeps the two apart'); eq([warns(kept, NIA, 'points'), warns({ ...kept, pcl_idnames_v1: { ids: { idtom: 'Tom Ek' } } }, NIA, 'points')], [[G1], [G1]], '... with the general warning alone, also when 068 has the old name: loading it there would not clear it');
+    const lag = clone(ren); lag[KEY.passes] = put('passes', { P1: ['P1', N1, [['Tom Ek', D]], IDS] })[KEY.passes];
+    eq([warns(lag, NIA, 'points'), warns(lag, NIA, 'passes')], Array(2).fill([G1 + ' The Hall Pass Log still has Tom Ek. Load the roster there.']), 'one of the three still has the old name');
+    ok(!/still has/.test(JSON.stringify(SV.model(SS.collect(ctx(pending, null, { include: { points: { [R.points(ctx(pending), NIA).groups[0].key]: true } } }), NIA), { audience: 'print', today: TODAY, name: 'Nia Cole' }))), 'the sheet never says it');
+    let threw = false; try { load(src.snap).StudentSnapshot.collect(ctx(ren), TOM); } catch (e) { threw = true; } ok(threw, 'without name-records.js nothing is shown at all');
+  }
+  {     // fix pass 2: what clears it. A sentence stands only when every reason has one (followed with the real buttons in smoke-snapshot-cures.mjs)
+    const G1 = SV.HELD_WARNING, four = ['Tom Ek', 'Bea Lund', 'Cy Dee', 'Ed Fay'], map = { P1: four.map((n, i) => rec(['idtom', 'idbea', 'idc', 'ide'][i], n)) }, A1 = awards([['Tom Ek', D]]), all1 = (x, m = map) => warns({ ...mach(m), ...A1, ...x }, TOM, 'awards');
+    const line = ' The list S in the Hall Pass Log is not tied to a class. If it is P1 and this is the same student, open it there, choose P1 and press Load.', S = (cls, names = four, ids = {}) => put('passes', { S: [cls, names, [['Tom Ek', D]], ids] });
+    eq([all1(S('')), all1(S('P0')), all1(S('', four.slice(0, 3).concat('Zoe Lind')))], Array(3).fill([G1 + line]), 'a typed list, a list of a class that is gone, three of four names on the class');
+    eq([all1(S('', ['Tom Ek', 'Bea Lund'])), all1(S('', four.slice(0, 2).concat('Zoe Lind', 'Ivo Marek'))), all1(S('P2'), { ...map, P2: [rec('idz', 'Zoe Lind')] }), all1(S(''), { ...map, P2: four.slice(1).map((n, i) => rec('z' + i, n)) })], Array(4).fill([G1]), 'no sentence: two names, half of the names, a list of another class, a list that may as well be another class');
+    eq([all1(S('', four, { idold: 'Tom Ek' })), all1(S(''), { ...map, P2: [rec('idoth', 'Tom Ek')] }), all1({ ...S(''), ...lab(four, { 'Tom Ek (earlier)': SIGNED }) })], Array(3).fill([G1]), 'no sentence when something else cannot be cleared: an id that is not his, a namesake on another class, one kept apart');
+    const F = 'No class here is called PE, as one in the Fitness and Skill Assessment Tracker is. If it is P1 and this is the same student, type P1 as its name there and press Rename this class.', fit = put('fitness', { PE: ['', four, [['Tom Ek', D]]] });
+    eq([all1(fit), all1({ ...S(''), ...fit }), all1(put('fitness', { PE: ['', four, [['Tom Ek', D]]], P1: ['', four, []] }))], [[G1 + ' ' + F], [G1 + line + ' ' + F], [G1]], '060: rename; with a list, both; not when a class P1 is there already');
+    const typed = r => ({ alc_v1: { sections: { P3: { rosterName: r, students: four.map(n => ({ id: 'n:' + n.toLowerCase(), name: n })), days: { [D]: { a: { 'n:tom ek': 'A' } } } } } } }), back = 'Attendance and Lunch Count still looks for the class P3. If it is this one, rename it back to P3 here, press Update from roster there, then rename it to P1 again.';
+    eq([all1(typed('P3')), R.attendance(ctx({ ...mach(map), ...typed('P3') }), TOM).groups[0].why], [[G1 + ' ' + back], back], '123: a class that is called otherwise here');
+    const w = { alc_v1: { sections: { P1: { rosterName: 'P1', students: map.P1.map(x => ({ id: x.id, name: x.name })).concat({ id: 'n:tom ek', name: 'Tom Ek', kept: E, ask: 'idtom' }, { id: 'n:cyrus dee', name: 'Cyrus Dee', kept: E, ask: 'idc', gap: true }), days: { [D]: { a: { 'n:tom ek': 'A', 'n:cyrus dee': 'A' } } } } } } }, wait = 'Attendance and Lunch Count has not been told yet whether earlier marks are this student’s. Answer there.';
+    const q = (id, name, i = 0) => R[['attendance', 'awards'][i]](ctx({ ...mach(map), ...w, ...awards([['Tom Ek', D], ['Bea Lund', D], ['Cyrus Dee', D]]) }), { id, name, preferred: '', rosterName: 'P1' });
+    eq([st(q('idtom', 'Tom Ek')), q('idtom', 'Tom Ek').groups[0].why, all1(w)], [['id', 0, 1], wait, [G1 + ' ' + wait]], 'AI-506: marks that wait for him are held, and the card says where to answer');
+    eq([st(q('idc', 'Cy Dee')), q('idc', 'Cy Dee').groups[0].why, st(q('idc', 'Cy Dee', 1))], [['id', 0, 1], wait, HELD], '... also under the name from before: tied to him by the question');
+    eq([st(q('idbea', 'Bea Lund')), st(q('idbea', 'Bea Lund', 1))], [['id', 0, 0], NAME], '... and nobody else is in doubt');
+  }
+  {     // fix pass 2: awards under a name that is left in a list of the class
+    const NEW = { id: 'idnew', name: 'Thomas Ekman', preferred: '', rosterName: 'P1' }, now = { P1: [rec('idnew', 'Thomas Ekman'), rec('idbea', 'Bea Lund')] }, note = (x, a = [['Tom Ek', D], ['Thomas Ekman', E]], r = null) => R.awards(ctx({ ...mach(now), ...awards(a), ...x }, r), NEW).leftNote, says = l => 'There are awards for Tom Ek too, who is not on the roster of P1 but still in the list ' + l + '.';
+    eq([note(put('points', { G: ['P1', N1, []] })), note(alcOf([{ id: 'idtom', name: 'Tom Ek' }], [])), note(put('fitness', { P1: ['', N1, []] }))], [says('G in the Behavior and Points Tracker'), says('P1 in Attendance and Lunch Count'), says('P1 in the Fitness and Skill Assessment Tracker')], 'awards: a list of the class still has the name');
+    eq([note({}), note(put('points', { G: ['P2', N1, []] })), note(put('points', { G: ['P1', N1.concat('Thomas Ekman'), []] })), note(put('points', { G: ['P1', N1, []] }), [['Thomas Ekman', D]]), note(put('points', { G: ['P1', N1, []] }), [['Tom Ek', FAR]], D30), note(alcOf([{ id: 'idtom', name: 'Tom Ek', kept: E }], []))], Array(6).fill(''), '... not when nothing has it, for another class, a list he is in, a name with no award, other dates, or a name that was kept apart');
+    ok(!/Tom Ek/.test(JSON.stringify(SV.model(SS.collect(ctx({ ...mach(now), ...awards([['Tom Ek', D], ['Thomas Ekman', E]]), ...put('points', { G: ['P1', N1, []] }) }, null, { include: { awards: { '["his"]': true } } }), NEW), { audience: 'print', today: TODAY }))), '... and never on the sheet');
   }
 
   /* ---------- 2. numbers and dates ---------- */
@@ -190,10 +200,10 @@ function suite(src, opt = {}) {
     sec.points = { 'Tom Ek': 4, 'Bea Lund': 9 }; sec.posCount = { 'Tom Ek': 3 }; sec.negCount = { 'Tom Ek': 1 }; sec.log = [{ name: 'Tom Ek', delta: 4, note: 'PRIVATE', tagLabel: 'Disrespect' }];
     let q = one('points', sec, D30);
     eq(sum(q), { Points: '3', Positive: '2', Negative: '0', 'Points without a date': '4' }, 'points: the days in the dates; what is on the board has no date and is never added');
-    eq(paper(q), ['Points', 'Points without a date'], 'points: positive and negative are for the screen');
+    eq([paper(q), q.boardLeft], [['Points'], true], 'points: positive, negative and what has no date are for the screen');
     eq(q.rows, [[E, '-2', '1', '0'], [D, '5', '1', '0']], 'points: the days, newest first; a day of zeros is no day');
     eq(sum(one('points', sec, null)).Points, '12', 'points: all dates');
-    sec.points['Tom Ek'] = 0; q = one('points', sec, D30); eq([sum(q)['Points without a date'], paper(q)], ['0', ['Points']], 'points: 0 without a date is not for paper'); sec.points['Tom Ek'] = 4; q = one('points', sec, D30);
+    sec.points['Tom Ek'] = 0; q = one('points', sec, D30); eq([sum(q)['Points without a date'], paper(q), q.boardLeft], ['0', ['Points'], false], 'points: 0 without a date is not for paper, and nothing is left to say'); sec.points['Tom Ek'] = 4; q = one('points', sec, D30);
     ok(!/PRIVATE|Disrespect/.test(JSON.stringify(q)), 'points: no note and no reason leaves the reader');
     sec.history.push({ date: 'someday', rows: [{ name: 'Tom Ek', points: 7, pos: 1, neg: 0 }] });
     eq([sum(one('points', sec, D30))['Days with no date, not counted'], sum(one('points', sec, null)).Points], ['1', '19'], 'points: a day with no date is said, and counts for all dates only');
@@ -283,12 +293,14 @@ function suite(src, opt = {}) {
     eq(sheet(two, { passes: Object.fromEntries(g.groups.map(x => [x.key, true])) }).sections[0].summary[0], ['Hall passes', '2'], 'held: both ticked are added up'); eq(screen(two, { passes: { [k]: true } }).fold.printing, 'Ticked to print: Hall passes', 'the closed fold says what is ticked');
     const outNow = clone(two); Object.values(outNow[KEY.passes].sets).forEach(s => { s.history = []; }); outNow[KEY.passes].sets.A.outNow = [{ name: 'Tom Ek', outMs: ms(TODAY) }]; eq(screen(outNow).fold.blocks[0].groups[0].label, '', 'what has nothing for paper has no tick');
     const o = put('points', { P1: ['P1', N1, [['Tom Ek', FAR, 5]], IDS] }); o[KEY.points].sets.P1.points = { 'Tom Ek': 3 };
-    eq(sheet({ ...mach({ P1 }), ...o }, { points: { [HIS]: true } }).sections[0].summary, [['Points without a date', '3']], 'paper: a number with no date is never the number of the last 30 days');
+    eq(sheet({ ...mach({ P1 }), ...o }, { points: { [HIS]: true } }).sections[0].summary, [['Points on the board now', '3']], 'paper: a number with no date is never the number of the last 30 days');
+    o[KEY.points].sets.P1.history = write.points('P1', N1, [['Tom Ek', D, 14]], IDS).history; [3, -2, 0].forEach(n => { o[KEY.points].sets.P1.points = { 'Tom Ek': n }; const x = sheet({ ...mach({ P1 }), ...o }, { points: { [HIS]: true } }).sections[0], f = screen({ ...mach({ P1 }), ...o }).fold.blocks[0].groups[0].summary.map(p => p[0]);
+      eq([x.summary, x.keepNote, f.includes('Points without a date')], [[[n ? 'Points with a date in this range' : 'Points', '14']], n ? 'Points that are not filed under a date yet are not in this number.' : '', n !== 0], 'paper: ' + n + ' without a date: the total says what it covers, and that there is more; the card has both numbers'); });
   }
 
   /* ---------- 4. random worlds ---------- */
   const SO = load(OLD).StudentSnapshot;
-  const N = opt.worlds || 2000, seen = { sheets: 0, counted: 0, held: 0, limit: 0, empty: 0, unlinked: 0, ticks: 0, stricter: 0, same: 0 }; let wrong = 0, silent = 0, unasked = 0, inexact = 0, looser = 0, differ = 0;
+  const N = opt.worlds || 2000, seen = { sheets: 0, counted: 0, held: 0, limit: 0, empty: 0, unlinked: 0, ticks: 0, stricter: 0, same: 0, waits: 0 }; let wrong = 0, silent = 0, unasked = 0, inexact = 0, looser = 0, differ = 0;
   const noWhy = q => (q.groups ? { ...q, groups: q.groups.map(({ why, sure, ...g }) => g) } : q);      // the sentence that names the tool with the old name is new
   const say = (m, seed, x) => { if (!opt.quiet && wrong + silent + unasked + inexact + looser + differ < 6) console.log(`  FAIL ${m} (world ${seed}) ${JSON.stringify(x).slice(0, 700)}`); };
   for (let seed = 1; seed <= N; seed++) {
@@ -303,7 +315,8 @@ function suite(src, opt = {}) {
       const s = w.R.getStudents(n).find(y => norm(y.name) === norm(x.name)); if (!s) continue; seen.sheets++;
       const who = { id: s.id, name: s.name, preferred: s.preferred, rosterName: n }, names = [s.name, s.preferred].filter(Boolean), tied = walk(pairs, s.id, names);
       const c = { read, today: TODAY, range: null, maxRows: { attendance: 200, contacts: 200 } }, res = SS.collect(c, who), was = SO.collect(c, who);
-      const same = JSON.stringify(SS.collect({ ...c, read: without }, who).slice(0, 4).map(noWhy)) === JSON.stringify(SO.collect({ ...c, read: without }, who)); if (!same) { differ++; say('the older four are not the same without these tools', seed, who); }
+      const waits = ['alc_v1', 'mwt_v1'].some(k => JSON.stringify(read(k) || {}).includes(`"ask":"${s.id}"`)); if (waits) seen.waits++;
+      const same = JSON.stringify(SS.collect({ ...c, read: without }, who).slice(0, 4).map(noWhy)) === JSON.stringify(SO.collect({ ...c, read: without }, who)); if (!same && !waits) { differ++; say('the older four are not the same without these tools', seed, who); }
       was.forEach((a, i) => { const b = noWhy(res[i]), old = new Set(a.rows.map(String)), extra = b.rows.filter(q => !old.has(String(q)));
         if (JSON.stringify(a) === JSON.stringify(b)) seen.same++; else seen.stricter++;
         if (extra.length || (a.heldCount || 0) > (b.heldCount || 0) || (a.matchedBy === null && b.matchedBy !== null)) { looser++; say('an older source got looser', seed, [who, a.source, extra]); } });
@@ -323,7 +336,7 @@ function suite(src, opt = {}) {
           else if (his) { if (q.groups.length + q.moreGroups > 0 && (held.includes(t) || q.moreGroups || q.groups.some(g => g.total > g.rows.length))) seen.held++; else if (tied.has(words(nameNow(w, q.source, t)))) { silent++; say('a record tied to the child is not said', seed, [q.source, t, nameNow(w, q.source, t), who]); } else seen.unlinked++; }
         });
         if (seed % 4 === 0) q.groups.forEach(g => { seen.ticks++;
-          const r2 = SS.collect({ ...c, include: { [q.source]: { [g.key]: true } } }, who), pm = SV.model(r2, { audience: 'print', today: TODAY, name: s.name }).sections.filter(y => FIVE.includes(y.source)), want = g.summary.filter(p => p[2] === 'paper').map(p => [p[0], p[1]]), rest = q.groups.length + q.moreGroups > 1;
+          const r2 = SS.collect({ ...c, include: { [q.source]: { [g.key]: true } } }, who), pm = SV.model(r2, { audience: 'print', today: TODAY, name: s.name }).sections.filter(y => FIVE.includes(y.source)), want = g.summary.filter(p => p[2] === 'paper').map(p => [p[3] || p[0], p[1]]), rest = q.groups.length + q.moreGroups > 1;
           if (pm.length !== 1 || pm[0].source !== q.source || JSON.stringify(pm[0].summary) !== JSON.stringify(want) || pm[0].notComplete !== rest || pm[0].rows.length > 5) { inexact++; say('a tick does not print exactly its group', seed, [g, pm]); } });
       });
     }
@@ -388,14 +401,14 @@ console.log(`snapshot-tools: ${base.passed} passed, ${base.failed} failed`);
 let bad = base.failed;
 if (!process.argv.includes('--no-mutants')) {
   const MUT = [
-    ['snap', 'his id beside the name is proof enough', "&& alone(all, w, key, { five: true, list: l }), doubt", "&& (!!(l && l.ids[w.id] === name) || alone(all, w, key, { five: true, list: l })), doubt"],
-    ['snap', 'nobody else is asked for', "&& alone(all, w, key, { five: true, list: l }), doubt", ", doubt"],
-    ['snap', 'moved by the tool is his', "doubt = his && three ? doubtOf(ctx, all, w, l) : null", "doubt = null"],
-    ['snap', 'moved: a kept-apart id does not count', "var apart = saidApart(x, id);", "var apart = false;"],
+    ['snap', 'his id beside the name is proof enough', "&& alone(all, w, key, { five: true, list: l }), old", "&& (!!(l && l.ids[w.id] === name) || alone(all, w, key, { five: true, list: l })), old"],
+    ['snap', 'nobody else is asked for', "&& alone(all, w, key, { five: true, list: l }), old", ", old"],
+    ['snap', 'moved by the tool is his', "old = now && three ? oldNames(all, w) : []", "old = []"],
+    ['snap', 'moved: a kept-apart id does not count', "var apart = saidApart(x, w.id);", "var apart = false;"],
     ['snap', 'moved: 042 too', "three = source !== 'awards' && source", "three = source"],
     ['snap', 'the five lists are no place for a namesake', "out.lists.forEach(function (l) {", "[].forEach(function (l) {"],
     ['snap', 'twice in a list is once', "l.toks[t] > 1 ? 'twice' : 'list'", "'list'"],
-    ['snap', 'the ids beside the names are not read', "if (isId(id)) add(id, l.ids[id],", "if (0) add(id, l.ids[id],"],
+    ['snap', 'the ids beside the names are not read', "add(id, l.ids[id],", "if (0) add(id, l.ids[id],"],
     // fix pass 1
     ['snap', '1: (earlier) is no namesake', "add('', earlierOf(n), '', l.cls, 'earlier', on);", ""],
     ['snap', '1: held in the tool that was answered too', "if (x.at === 'earlier' && l && l.earlier[t]) return false;", ""],
@@ -407,22 +420,29 @@ if (!process.argv.includes('--no-mutants')) {
     ['snap', '2: a day of zeros is a record', "(num(r.points) || num(r.pos) || num(r.neg) || arr(r.notes).length)) holds", "true) holds"],
     ['snap', '2: a list with records casts no doubt', "l.holds[tok(n)] = true;", ""],
     ['snap', '2 (b): a list of no class is the class most of its names are on', "      out.push(l);\n    }\n    function lines", "      var np = readDoc(ctx, 'np_rosters') || {}, ts = Object.keys(l.toks), on = Object.keys(np).map(function (r) { return [r, ts.filter(function (t) { return arr(np[r]).some(function (n) { return tok(n) === t; }); }).length]; }).sort(function (a, b) { return b[1] - a[1]; }); if (!own(np, l.cls) && on[0] && on[0][1] >= 3 && on[0][1] >= ts.length * 0.75 && !(on[1] && on[1][1] >= ts.length / 2)) l.cls = on[0][0];\n      out.push(l);\n    }\n    function lines"],
-    ['snap', '3: the same student stays held', "found[id] = true; }); });", "}); });"],
-    ['snap', '3: two ids beside one name are one child, answer or not', "&& l.ids['same:' + id] === l.ids[id]; }\n", "; }\n"],
-    ['snap', '3: a tool that was not asked does not count', "if (all.lists.some(function (l) { return own(l.ids, id) && (l.holds[tok(l.ids[id])] || root.NameRecords.earlierOf(l.ids[id])) && !said(l, id); })) return;", ""],
-    ['snap', '3: kept apart elsewhere does not count', "return x.id && (saidApart(x, id) ||", "return x.id && (false ||"],
-    ['snap', '3: a child of another class today', "(x.at === 'roster' || ((x.source", "(false || ((x.source"],
-    ['snap', '3: moved unasked is an answer', "if (!said) return { why: '' };", ""],
-    ['snap', '3: a tool with nothing under the old name counts', "&& holdsThere(ctx, r.x)); });", "); });"],
+    // fix pass 2
+    ['snap', '1: two ids beside one name are one child', "      if (x.id && w.id) return x.id !== w.id;\n", "      if (x.id && w.id) return x.id !== w.id && !(x.list && w.names[normName(x.list.ids[w.id])]);\n"],
+    ['snap', '2: the awards under the old name are silent', "      if (source === 'awards') res.leftNote = leftAwards(", "      if (0) res.leftNote = leftAwards("],
+    ['snap', '2: ... said in a list that he is in', "!Object.keys(x[3]).some(function (y) { return L.toks[y]; })", "true"],
+    ['snap', '3: a reason that cannot be cleared is passed over', "if (!t) stuck = true; else if", "if (!t) stuck = false; else if"],
+    ['snap', '3: any typed list is his class', "if (!looksHis(l ? l.toks : names)) return '';", ""],
+    ['snap', '3: 060 has the class already', "return all.lists.some(function (y) { return y.source === 'fitness' && y.cls === cls; }) ? '' :", "return false ? '' :"],
+    ['snap', '3: kept apart can be cleared', "      else stuck = true;\n", ""],
+    ['snap', '3: 013 is not named', "contracts: 'the Lab Safety Contract Tracker' }", "contracts: '' }"],
     ['snap', '3: the tool with the old name is not named', "return t.length ? t.join(' ') +", "return false ? t.join(' ') +"],
-    ['view', '3: the sentence takes the warning away from what stands under the old name', "g.sure || warned ? ''", "g.why || warned ? ''"],
-    ['snap', '4: a 0 without a date on paper', "o.sum[3], o.sum[3] !== 0)", "o.sum[3], true)"],
+    ['snap', '3: marks that wait for him are not his to see', "if (asksFor(x, w)) { L.toks[x.t] = true;", "if (0) { L.toks[x.t] = true;"],
+    ['snap', '3: ... with no word of where to answer', "return asksFor(x, w) ? TOOLS", "return 0 ? TOOLS"],
+    ['view', '3: the sentence takes the warning away', "g.sure ? '' : HELD_WARNING", "g.why ? '' : HELD_WARNING"],
+    ['snap', '4: the total does not say what it covers', "board ? 'Points with a date in this range' : true", "true"],
+    ['snap', '4: the number without a date beside the total', "board && !o.n && !o.undated ?", "board ?"],
+    ['tools', '4: nothing is said of what is left out', "res.boardLeft ? BOARD_LEFT : ''", "''"],
+    ['snap', '4: a 0 without a date is something left out', "out.n > 0 && out.sum[3] !== 0;", "out.n > 0 && out.live;"],
     ['snap', '060 is not a place', "list('fitness', name, {", "(function () {})('fitness', name, {"],
     ['snap', 'names of removed students are not looked at', "l.names[n] = true; if (!l.toks[tok(n)]) l.toks[tok(n)] = 1;", ""],
     ['snap', 'a name left behind is silent', "res.leftNote = old.length ?", "res.leftNote = false ?"],
     ['snap', 'held is silent', "else res.heldCount++;", "else if (g.counted) res.heldCount++;"],
     ['snap', 'the sheet prints what is counted', "if (sheet ? i < MAX_GROUPS && ticked(ctx, source, g.key) : g.counted)", "if (g.counted || (sheet && i < MAX_GROUPS && ticked(ctx, source, g.key)))"],
-    ['snap', 'points: the board is added to the days', "pair('Points', o.sum[0], true)", "pair('Points', o.sum[0] + o.sum[3], true)"],
+    ['snap', 'points: the board is added to the days', "pair('Points', o.sum[0], board", "pair('Points', o.sum[0] + o.sum[3], board"],
     ['snap', 'points: the board is not said', "out.live = true;", ""],
     ['snap', 'points: negative on paper', "pair('Negative', o.sum[2])", "pair('Negative', o.sum[2], true)"],
     ['snap', 'points: the UTC day', "return local && (local === iso || addDays(local, 1) === iso || addDays(iso, 1) === local) ? local : iso;", "return iso;"],
@@ -444,7 +464,7 @@ if (!process.argv.includes('--no-mutants')) {
     ['tools', 'no-date is not said', "[dated(res) ? '' : NO_DATES_PAPER", "[''"],
     ['tools', 'nothing found is not said', "none.push(res.label); return;", "return;"],
     ['tools', 'held asks like counted', "g.counted ? 'Print this too'", "true ? 'Print this too'"],
-    ['view', 'no warning', "g.sure || warned ? '' : HELD_WARNING", "''"],
+    ['view', 'no warning', "g.sure ? '' : HELD_WARNING", "''"],
     ['view', 'the five stand among the four', "return !more || !more.owns(r.source);", "return true;"],
     ['view', 'nothing at all hides what is ticked', "if (more) out.sections = out.sections.concat(", "if (more && !out.nothing) out.sections = out.sections.concat("]
   ];

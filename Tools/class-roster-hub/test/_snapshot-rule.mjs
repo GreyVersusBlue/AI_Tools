@@ -177,7 +177,8 @@ export function tableCases({ SS, ok, eq, src }) {
   eq([r.note, C(o([['Tom Ek', D]], null, { P1, P2: [other] })).note, Aa({}, TOM).note], ['', '', NOTHING], 'words: "nothing was found" never stands beside something held');
   eq(M({ ...mach({ P1 }), ...mwt({ P1: ['P1', [tom('idtom')], []], G: ['P7', [tom('idold')], [[D, 'idold']]] }) }).note, '', 'words: "no assignments were found" never stands beside something held');
   eq([r.noteTeacherOnly, r.ambiguous, A(mach({ P1 })).noteTeacherOnly], [true, true, false], 'words: what is held is the teacher\'s only');
-  ok(!/press|Update from roster|Use this roster|Save roster|Load from/i.test(src.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'words: no sentence of the module sends the teacher to a button that can delete marks');
+  /* AI-503 fix pass 2: 'Update from roster' (123), 'Use this roster' (124) and 'Load' (001, 008, 033) may be named: since AI-499, AI-504 and AI-506 they ask before a record goes or moves */
+  ok(!/Save roster|Load from|Remove|Delete|Clear/.test(src.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'words: no sentence of the module sends the teacher to a button that can take records away unasked');
   const LONG = 'Seventh Grade Integrated Science and Engineering, B day';
   r = Aa({ [LONG]: [LONG, [tom('idtom')], [[D, 'idtom']]] }, { ...TOM, rosterName: LONG }, { [LONG]: P1 });
   eq([r.heldCount, r.groups.length, r.rows.length, r.rows[0][2].length], [0, 0, 1, 41], 'a class name over 40 letters is cut for the page and never compared cut');

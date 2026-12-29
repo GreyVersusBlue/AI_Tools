@@ -304,7 +304,7 @@ const MUTANTS = [
   ['class column always', "sections < 2 && cols.length === 3", "false"],
   ['matched by name hidden', "byName: res.matchedBy === 'name'", "byName: false"],
   ['200 days never said', "return open ? 'Attendance is kept for the last '", "return false ? 'Attendance is kept for the last '"],
-  ['held warning dropped', "g.sure || warned ? '' : HELD_WARNING", "''"],
+  ['held warning dropped', "g.sure ? '' : HELD_WARNING", "''"],
   ['a clean record is claimed', "'Nothing was found under this name for these dates.'", "'No record found.'"],
   ['a clean record is claimed for a child with nothing', "'Nothing was found under this name in attendance, missing", "'Nothing is recorded in attendance, missing"],
 ];

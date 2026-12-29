@@ -530,7 +530,7 @@ export async function runReaders({ SITE, SOURCE }) {
     ['rule: marks under his id without his name in the list', "if (!by[id]) by[id] = [];", ""],
     ['linked: only his own name and id', "L.ids[x.id] = L.toks[x.t] = more = true;", ""],
     ['linked: one step only', "L.ids[x.id] = L.toks[x.t] = more = true;", "L.ids[x.id] = L.toks[x.t] = true;"],
-    ['alone: twice on his class', "if (all.on[w.rosterName] && all.on[w.rosterName][t] > 1) return false;", ""],
+    ['alone: twice on his class', "return !twiceOnClass(all, w, name) && !all.rows", "return !all.rows"],
     ['alone: a preferred name of another child', "if (x.t !== t && x.p !== t) return false;", "if (x.t !== t) return false;"],
     ['alone: his own id on another class is a second child', "if (x.id && w.id) return x.id !== w.id;", "if (x.id && w.id) return x.id !== w.id || x.cls !== w.rosterName;"],
     ['alone: a typed name in a list of another class', "return x.id !== '' || x.cls !== w.rosterName;", "return false;"],
