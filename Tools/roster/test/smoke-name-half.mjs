@@ -153,7 +153,7 @@ await block('not stored yet, and another section is opened', async (X, A) => {
 
 await block('half-written, the child is renamed or leaves elsewhere', async (X, A) => {
   await A.D('record', 'Tom Ek', 'm1a'); const B = await X.tab(); await settle(B.p, 80); await B.p.click('.student-item >> nth=0'); await B.p.fill('#entryBook', 'm9half');
-  await B.p.click('#bulkDetails summary'); await B.p.fill('#bulkTableBody tr[data-student="Tom Ek"] [data-f=pages]', '7'); await B.p.fill('#bulkTableBody tr[data-student="Ada Byron"] [data-f=pages]', '8');
+  await B.p.click('#bulkDetails summary'); /* the toggle event is its own task and redraws the table: type after it */ await settle(B.p, 120); await B.p.fill('#bulkTableBody tr[data-student="Tom Ek"] [data-f=pages]', '7'); await B.p.fill('#bulkTableBody tr[data-student="Ada Byron"] [data-f=pages]', '8');
   await hub(A.p, { P1: [['a1', 'Tomas Ek'], ...P1.slice(1)], P2 }); await A.D('load', 'P1'); await A.D('tick', 0); await A.D('answer', 'keep'); await settle(B.p, 200);
   X.eq((await B.D('park')).map(x => [x.whose, x.text.replace(/,? on .*/, ''), /not on the list any more/.test(x.why)]), [['Not stored: a reading entry for Tom Ek of P1.', '“m9half”', true], ['Not stored: a reading entry for Tom Ek of P1.', '“m1a”, read to page 7', true]], 'renamed: the entry and the row of the class table stay on the screen');
   X.eq(await B.p.inputValue('#bulkTableBody tr[data-student="Ada Byron"] [data-f=pages]'), '8', "another child's row stays in the table");
