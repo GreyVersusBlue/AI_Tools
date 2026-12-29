@@ -26,7 +26,7 @@ to add a to-do to this file, it belongs there instead.
 
 **Limits.** A child put in another one's place with the same name and the same id, or in a class of names only, cannot be seen. While the question about the first ids waits, new roles and pairings go under the same names as the old ones. Two students of one name on one list are told apart by their order only. What a teacher types is her own text: a rating left in the line stays with the line.
 
-**Changed on purpose in older suites.** `smoke-pairing-history` and `smoke-year-memory` expected a leaver's memory to be thrown away. In `smoke-rename-follow` "Smith Aiden" for "Aiden Smith" (not the same words) is now "SMITH, Aiden", and a rename onto a name that has roles keeps both apart instead of handing the student the second.
+**Changed on purpose in older suites.** `smoke-pairing-history` and `smoke-year-memory` expected a leaver's memory to be thrown away. In `smoke-rename-follow` "Smith Aiden" for "Aiden Smith" (not the same words) is now "SMITH, Aiden", and a rename onto a name that has roles keeps both apart instead of handing the student the second. `test:grouping-adopters`: a typed list takes no ids from a roster it was not loaded from, and the old saves in it have the list they were saved with.
 
 **Tests.** `test:group-names-core` (the rule, 300 chains a tool, the twenty years, 28 mutants), `test:group-names` (port 11810: real controls, keyboard and focus, axe, full store, two tabs, 1280 to 360 px, light and dark), `test:group-fuzz` (port 11811; `SEEDS`, `FIRST`, `ONLY`).
 
