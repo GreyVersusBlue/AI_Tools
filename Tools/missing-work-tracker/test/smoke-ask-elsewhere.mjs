@@ -7,7 +7,7 @@
 //
 // B is a page of its own, so another renderer PROCESS, and stores while the question stands: a confirm() that is stubbed, or a store from
 // the same process, hides the fault this is about. The suite also answers real confirm() and prompt() boxes, so that it can be copied into
-// a tree from before AI-509 and show it: 52 of its 124 cases lost B's work there.
+// a tree from before AI-509 and show it: 71 of its 157 cases lost B's work there (v1107).
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
 const PORT = 11850, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '';

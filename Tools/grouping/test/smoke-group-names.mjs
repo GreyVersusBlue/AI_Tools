@@ -122,6 +122,14 @@ await block('a question that stands while another tab stores', async (X, page, D
   await two.close();
 });
 
+await block('the focus after an answer', async (X, page, D) => {
+  const at = () => page.evaluate(() => { const a = document.activeElement; return a.getClientRects().length && a.closest('.gn-box') ? a.textContent : a.tagName; });
+  await X.start(); await hub(page, { P1: NIA, P2 }); await X.load('P1'); await D('answer', 'cancel');
+  await page.focus('.gn-wait button'); await page.keyboard.press('Enter'); await settle(page, 100); await page.keyboard.press('Escape'); await settle(page, 80); X.eq(await at(), 'Is this the same student?', 'Not now: on the button that opened it');
+  await page.keyboard.press('Enter'); await settle(page, 100); await page.focus('#leaveAsk [data-answer="keep"]'); await page.keyboard.press('Enter'); await settle(page, 100); X.eq([await D('waits'), await at()], ['', 'Undo'], 'answered: the button is gone, and the Undo in its place has it');
+  await page.keyboard.press('Enter'); await settle(page, 80); X.eq(await at(), 'Is this the same student?', 'Undo: on the question that is back');
+});
+
 await block('typed, and Make Groups pressed at once', async (X, page, D) => {
   await X.start(); await page.focus(X.T.box); await D('keys', ['Nia Cole', 'Ana Li', 'Kai Oduya', 'Mia Cole']);
   await page.click(X.id === '002' ? '#generate-btn' : X.id === '022' ? '#shuffleBtn' : '#splitBtn'); const q = await X.q();

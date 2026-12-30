@@ -1083,6 +1083,8 @@
     "Tools/missing-work-tracker/test/same-student.test.mjs",
     "Tools/missing-work-tracker/test/smoke-same-student.mjs",
     "Tools/missing-work-tracker/test/smoke-two-tabs.mjs",
+    "Tools/missing-work-tracker/test/smoke-ask-elsewhere.mjs",
+    "Tools/missing-work-tracker/test/smoke-ask-box.mjs",
     "Tools/missing-work-tracker/test/first-ids.test.mjs",
     "Tools/missing-work-tracker/test/smoke-first-ids.mjs",
     "Tools/plot-diagram-builder/test/layouts.test.mjs",
