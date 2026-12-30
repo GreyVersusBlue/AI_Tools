@@ -85,6 +85,7 @@ const SITE_GLOBALS = {
   SimVocab: 'readonly',
   WaveSpectrum: 'readonly',
   GradeBands: 'readonly', // _shared/grade-bands.js (WE09): the Grade menu choices, 6–8 default, bands 9 and 11
+  HubNames: 'readonly', // Tools/class-roster-hub/hub-names.js (AI-508): who is who when 006 saves a class
   GroupNames: 'readonly', // Tools/grouping/group-names.js (AI-507): whose pairs, ratings and memory are whose in 002, 022 and 027
   NameRecords: 'readonly', // _shared/name-records.js (AI-504): whose records are whose in 001, 008, 013 and 033
   NoRepeat: 'readonly', // _shared/no-repeat.js (WE12): the one no-repeat rule behind 055, 132, 133, 135 and 162
