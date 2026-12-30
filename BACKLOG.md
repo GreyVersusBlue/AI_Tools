@@ -9675,6 +9675,7 @@ five tools.
 
 #### Major Features
 
+- Open (AI-509): a double tap on an answer lets its second half fall on what lies below: in 001 it can sign out another child (Undo is offered). At 360 px the bar of `LeaveAsk.tell()` can cover 008's "Clear ticks" for six seconds; a press goes through it.
 - Open (AI-509): 006 (New roster, Rename, Move to a new roster, Clear the flags), 042 (a new or deleted preset, a deleted template) and 060 (Delete the class, scores that
   replace others) still ask with `confirm()` and `prompt()`, so what another window stores while one stands can be written over. The cure is in the ten tools of AI-509:
   `LeaveAsk.sure()` and `askText()` (`Tools/missing-work-tracker/leave-ask.js`), the store read again after the answer, and asked again when what it was about has changed.
