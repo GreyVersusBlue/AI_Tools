@@ -3,7 +3,7 @@
 //      place of the answer, it does nothing now, whatever lies there: a child, a list, a tick, a text. Anywhere else, and later, a tap counts.
 //   2. Two questions in a row whose buttons lie in one place (008: the note, then Apply; 001: over budget, then the note): the second tap
 //      counts when the finger was up for more than 250 ms, and is the second half of a double tap when it was not. Where something
-//      goes, and where the same question is asked again with why, 400 ms.
+//      goes, and where the same question is asked again with why, 400 ms (a mouse: the browser's own double click).
 //   3. Twenty children in a row through one and two questions, 0 to 400 ms between the taps: each child once, and no other.
 //
 //   node Tools/missing-work-tracker/test/smoke-ask-tap.mjs   (npm run test:ask-tap; port 11871)     ONLY=<part of a label>  FULL=1 for every width and pause
@@ -27,7 +27,7 @@ async function open(id, seed, way, w) {
   await p.goto(BASE + '/robots.txt'); await p.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }, seed); await p.goto(BASE + '/Tools/' + FILE[id] + '.html', { waitUntil: 'load' }); await settle(p, 80);
   p.hit = xy => (way === 'touch' ? p.touchscreen.tap(...xy) : p.mouse.click(...xy)); p.mid = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
   /* two taps with ms between them; the answer to the first is not waited for, only then is the pause what it says */
-  p.twice = async (a, b, ms) => { const first = p.hit(a); if (ms) await new Promise(r => setTimeout(r, ms)); else await first; await p.hit(b); await first; };
+  p.twice = async (a, b, ms) => { const first = p.hit(a); if (ms) await new Promise(r => setTimeout(r, ms)); else await first; if (way === 'mouse' && ms < 480) { await p.mouse.move(...b); await p.mouse.down({ clickCount: 2 }); await p.mouse.up({ clickCount: 2 }); } else await p.hit(b); await first; };      // the browser counts it as the second of a double click
   /* ms the finger was up before the last press */
   p.up = () => p.evaluate(() => { const t = window.__t, i = t.map(x => x[0]).lastIndexOf('pointerdown'), j = t.slice(0, i).map(x => x[0]).lastIndexOf('pointerup'); return j === -1 ? Infinity : t[i][1] - t[j][1]; });
   return p;
@@ -81,9 +81,9 @@ for (const way of ['touch', 'mouse']) await run(`001 a double tap on an answer b
 /* ---- 2. two questions in a row, their buttons in one place ---- */
 const PAIR = { 'a question': { title: 'Second one?', yes: 'Yes' }, 'a note': { title: 'A note?', none: 'No note', text: '', note: true }, 'something goes': { title: 'Delete it all?', yes: 'Delete', del: true }, 'asked again': { title: 'Sure?', yes: 'Yes', why: 'Something was changed in another tab meanwhile.' } };
 for (const way of ['touch', 'mouse']) for (const [what, q] of Object.entries(PAIR)) {
-  const label = `two in a row by ${way}, ${what}`, limit = q.del || q.why ? 400 : 250;
+  const label = `two in a row by ${way}, ${what}`, limit = q.del || q.why ? way === 'mouse' ? 490 : 400 : 250;      // for a mouse the browser's own double click, half a second
   await run(label, '001', cls('001', {}), way, 1280, async p => {
-    for (const ms of [0, 90, 170, 290, 340, 450]) for (const turn of [0, 1]) {
+    for (const ms of [0, 90, 170, 290, 340, 450, 560].slice(0, way === 'mouse' && limit > 250 ? 7 : 6)) for (const turn of [0, 1]) {
       await p.evaluate(q => { window.__a = []; window.LeaveAsk.sure({ title: 'First one?', yes: 'Yes' }, () => window.LeaveAsk[q.note ? 'askText' : 'sure'](q, a => window.__a.push(a))); }, q); await settle(p, 40);
       const at = await p.mid(A('keep')); await p.evaluate(([x, y, want]) => { new MutationObserver((_, o) => { const d = document.querySelector('#leaveAsk'); if (!d || !/^First/.test(d.textContent)) { const b = d && d.querySelector(want); if (b) { b.style.cssText = `position:fixed;left:${x - 60}px;top:${y - 15}px;width:120px`; o.disconnect(); } } }).observe(document.body, { childList: true, subtree: true }); }, [...at, `[data-answer="${q.del ? 'remove' : 'keep'}"]`]);
       await p.twice(at, [at[0] + (way === 'touch' ? 9 * turn : turn), at[1]], ms); const up = await p.up(); await settle(p, 60);

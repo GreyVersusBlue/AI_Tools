@@ -78,7 +78,8 @@
  * A DOUBLE TAP ON AN ANSWER (AI-510): its second half would fall on what lies under the box; in 001 it signed out another child. A tap that begins
  * within 400 ms after the answer and at its place does nothing on the page. When the answer leads to a second question, the tap
  * falls on that box: it counts there if the finger was up for more than 250 ms, because then it is a press of its own; the halves of a double tap are
- * closer. Not where something goes, and not in a question that is asked again (`why`): those take a tap 400 ms later, or at another place.
+ * closer. Not where something goes, and not in a question that is asked again (`why`): those take a tap 400 ms later, or at another place
+ * (a mouse: when the browser does not count a double click any more, half a second).
  *   sureOf(read, then, { no, none }?)      sure() about something that is stored: read() -> sure()'s words with `about`, what the answer would touch,
  *                                            or null when there is nothing (more) to ask about. It is run again after the answer: the same, and
  *                                            then() is run; not the same, and it is asked again with why; null, and none(asked) hears of it;

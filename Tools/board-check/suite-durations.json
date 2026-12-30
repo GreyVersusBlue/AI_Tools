@@ -677,6 +677,8 @@
     "Tools/grouping/test/smoke-group-fuzz.mjs": 40,
     "Tools/missing-work-tracker/test/smoke-ask-elsewhere.mjs": 540,
     "Tools/missing-work-tracker/test/smoke-ask-box.mjs": 500,
+    "Tools/missing-work-tracker/test/smoke-ask-tap.mjs": 350,
+    "Tools/class-roster-hub/test/smoke-ask-three.mjs": 310,
     "Tools/bracket-tournament-generator/test/bracket.test.mjs": 1,
     "Tools/bracket-tournament-generator/test/bracket-parity.test.mjs": 1,
     "Tools/bracket-tournament-generator/test/smoke-redecide.mjs": 38,

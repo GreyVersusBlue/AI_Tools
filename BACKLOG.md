@@ -9675,25 +9675,20 @@ five tools.
 
 #### Major Features
 
-- Open (AI-509): 006 (New roster, Rename, Move to a new roster, Clear the flags), 042 (a new or deleted preset, a deleted template) and 060 (Delete the class, scores that
-  replace others) still ask with `confirm()` and `prompt()`, so what another window stores while one stands can be written over. The cure is in the ten tools of AI-509:
-  `LeaveAsk.sure()` and `askText()` (`Tools/missing-work-tracker/leave-ask.js`), the store read again after the answer, and asked again when what it was about has changed.
 - **Fixed (AI-508, v1108):** another name in a row, in the text list, from a file or before Arch, Move and Restore is asked about at the save, and a new
   student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
 - **Open, for Devon (AI-508): should 006's answer spare the other tools theirs?** One mended name in a class used in all of 006, 001, 002, 008, 013, 022, 027,
   033, 068, 123 and 124 costs eleven questions. Each answer counts in its own tool only (AI-503). 006 could store "the same student, by the teacher's
   answer" beside the id, and the others could follow that without asking.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
-  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110). New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-509 above.
+  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110).
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.
 - Open (AI-508): details, flags and archived students that a version before v1109 stranded under a class name with two spaces (`'Period 3  Bio'` in `crh_students_v1` and `crh_archived_students`)
   are kept and not shown. Bring them back with a question. Done without one it went wrong twice: a new class of the same name got the details of another Tom Ek of a deleted one, and a student
   who had been typed over there came back with the id of the new one, whose Restore then erased his details.
-- Open (AI-508, two windows, from the last check): (a) something typed in P1 here, P1 renamed, deleted or archived in the other window, Save: P1 is made again without a word and
-  without its period, course and year (before AI-508 it kept them); (b) the period typed here, another one saved in the other window, Arch or Export here, then Save: the typed one wins
-  without the question; (c) after a reload with "Not now" the page says "changed in another window since you typed them" when it was the Name Picker, before 006 was opened; when every name was
-  changed there, the typing is not put back; (d) two Toms typed over IN their rows are still offered crosswise (nothing ticked).
-- Open (AI-508): Rename and Delete of a class are not all or nothing when the store is full (the keys of a save are; `allOrNothing` in 006): half of the class can be under the old name.
+- Open (AI-508, two windows): two Toms typed over IN their rows are still offered crosswise (nothing ticked).
+- Open (AI-510): a class that was deleted in another window and saved again here has its students, their details and its period, course and year, but not the archived students who were
+  deleted with it. When it was renamed onto a class that was open here already, or somebody saved a copy under two new names, the page cannot name the new one and says "renamed or deleted".
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.

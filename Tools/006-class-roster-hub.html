@@ -2022,7 +2022,7 @@
       return '<option value="' + escapeHtml(n) + '"' + (n === currentName ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
     }).join('');
     /* The open class was renamed or deleted in another window. Its name stays in sight, and every other class can be picked. */
-    if (currentName && !all[currentName]) els.rosterSwitch.insertAdjacentHTML('afterbegin', '<option value="' + escapeHtml(currentName) + '" selected>' + escapeHtml(currentName) + ' (not saved any more)</option>');
+    if (currentName && !all[currentName]) els.rosterSwitch.add(new Option(currentName + ' (not saved any more)', currentName, true, true), 0);
 
     var targets = names.filter(function (n) { return n !== currentName; });
     var targetOpts = targets.length

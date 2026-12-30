@@ -174,6 +174,13 @@ await two('the class renamed there, Archive a student here, a second roster', hu
   await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('[data-arch="1"]'); await settle(p, 100); ok(await box(p), 'asked'); await p.click('#leaveAsk [data-answer="show"]'); await settle(p, 150); const d = await dump(p);
   eq([list(d, 'P 1'), list(d, 'P 1 Bio'), three(cls(d, 'P 1').meta), d.crh_archived_students['P 1']], ['Ana Fox,Cy Orr', 'Ana Fox,Bob Li,Cy Orr', ['1', 'Biology', '2026-27'], ['Bob Li']], 'both there, and the student archived in the second');
 });
+await two('the class deleted there, and a copy of it with the same students was there before', () => { const h = hub(); h.np_rosters['P 1 copy'] = h.np_rosters['P 1']; h.crh_students_v1.rosters['P 1 copy'] = h.crh_students_v1.rosters['P 1']; return h; }, async (p, ok, eq) => {
+  await p.elsewhere(hubMove('P 1')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); eq((await box(p) || {}).title, '"P 1" is not there any more', 'the copy is not taken for its new name');
+});
+await two('the class renamed there, a student moved into itself', hub, async (p, ok, eq) => {
+  await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('.stu-row >> nth=0 >> input.pick'); await p.selectOption('#moveTarget', 'P 1 Bio'); await p.click('#moveBtn'); await settle(p, 100); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 150);
+  const d = await dump(p); eq([list(d, 'P 1 Bio'), d.np_rosters['P 1']], ['Ana Fox,Bob Li,Cy Orr', undefined], 'nobody goes'); ok(/on this roster already/.test(await msg(p)), 'and it is said');
+});
 await two('the class renamed there, and again while the question stands', hub, async (p, ok, eq) => {
   await p.click('#addStudentBtn'); await p.keyboard.type('New Kid'); await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); await p.elsewhere(hubMove('P 1 Bio', 'zzB')); await settle(p, 200); const mid = await dump(p.b); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 100);
   const q = await box(p); ok(q && /called "zzB"/.test(q.title) && /another tab/.test(q.why), 'asked again, with why'); eq(core(await dump(p)), core(mid), 'nothing stored'); await settle(p, 400); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 150); eq(list(await dump(p), 'zzB'), 'Ana Fox,Bob Li,Cy Orr,New Kid', 'saved there');
@@ -213,6 +220,11 @@ if (!ONLY || '060 two windows'.includes(ONLY)) {
   await p.elsewhere(fitDo(`d.classes['P 1'].results['Bob Li|e2'] = '44'; d.classes['P 2'].results['Bob Li|e2'] = '45'; d.current = 'P 2';`)); await settle(p, 200);
   eq(await p.evaluate(() => [document.activeElement.dataset.student, document.activeElement.selectionStart, document.querySelector('#classSelect').value]), ['Ana Fox', 2, 'P 1'], l + 'the box that is typed in keeps its cursor, and the class stays'); await p.keyboard.type('9'); await settle(p, 100);
   const d = (await dump(p)).fsat_tracker_v1.classes; eq([d['P 1'].results['Ana Fox|e2'], d['P 1'].results['Bob Li|e2'], d['P 2'].results['Bob Li|e2']], ['119', '44', '45'], l + 'both scores are there after a key here'); eq(p.errors, [], l + 'no page errors'); await p.context().close();
+}
+
+if (!ONLY || '042 two windows'.includes(ONLY)) {
+  const p = await open('042', certs({ batchNames: 'Zed One\nZed Two\nZed Three' })), l = '042 two windows: '; await p.elsewhere(`const c = J('${P}Mine'); c.reason = 'zzB'; put('${P}Mine', c);`); await p.click('.view-tab[data-view="grid"]'); await settle(p, 200);
+  eq((await dump(p))[P + 'Mine'].reason, 'zzB', l + 'looking at the grid stores nothing'); eq(p.errors, [], l + 'no page errors'); await p.context().close();
 }
 
 /* ---- how the boxes look, and the keyboard ---- */
