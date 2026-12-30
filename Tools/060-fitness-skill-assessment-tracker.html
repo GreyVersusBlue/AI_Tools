@@ -30,6 +30,7 @@
 <script src="../_shared/a11y.js"></script>
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <script src="../_shared/export.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="fitness-skill-assessment-tracker/fsat-core.js"></script>
@@ -264,15 +265,36 @@
   }
   function escapeAttr(s) { return String(s == null ? '' : s).replace(/"/g, '&quot;'); }
 
+  /* `last` is the text this window read or wrote last: when the store holds another one, another window has written since (AI-510).
+     `unsaved`: the last save did not fit, so what is on the screen is only here and is not given up for what is stored. */
+  var last = null, unsaved = false;
+  function stored() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return last; } }
+  function parsed(raw) { var v = null; try { v = JSON.parse(raw || 'null'); } catch (e) { /* ignore */ } return F.migrate(v, uid); }
   function load() {
-    var saved = null;
-    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { /* ignore */ }
-    doc = F.migrate(saved, uid);
+    last = stored();
+    doc = parsed(last);
     state = doc.classes[doc.current];
   }
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(doc)); } catch (e) { /* storage full/blocked */ }
+    var text = JSON.stringify(doc);
+    try { localStorage.setItem(STORE_KEY, text); last = text; unsaved = false; } catch (e) { unsaved = true; /* storage full/blocked */ }
   }
+  /* What another window stored since, with the class that is open here. '' = nothing new, 'new', or 'gone': the class was renamed or deleted
+     there, and the one that is open there is open here now. A list of names that was typed and not saved stays. */
+  function reread() {
+    var raw = stored(), name = doc.current;
+    if (raw === last || raw === null || unsaved) return '';
+    var names = els.rosterInput.value, typed = names !== state.roster.join('\n');
+    last = raw; doc = parsed(raw);
+    var there = !!doc.classes[name];
+    if (there) doc.current = name;
+    state = doc.classes[doc.current];
+    if (!there) { sortBy = null; sortDir = 1; }
+    els.rosterInput.value = typed && there ? names : state.roster.join('\n');
+    refreshAll();
+    return there ? 'new' : 'gone';
+  }
+  function wentAway(name) { return '\u201c' + name + '\u201d was renamed or deleted in another tab, so nothing was done. This is \u201c' + doc.current + '\u201d.'; }
 
   function resultKey(name, eventId) { return F.resultKey(name, eventId); }
   /** The map the grid is entering and showing: the pre-test results or the post-test. */
@@ -318,7 +340,8 @@
     refreshAll();
   }
   function typedClassName() { return els.className.value.replace(/\s+/g, ' ').trim().slice(0, F.MAX_NAME); }
-  els.classSelect.addEventListener('change', function () { setClassNote(''); switchClass(els.classSelect.value); });
+  LeaveAsk.pickClass({ select: els.classSelect, names: function () { reread(); return Object.keys(doc.classes); }, open: function (name) { setClassNote(''); switchClass(name); },
+    now: function () { return doc.current; }, gone: function () {}, refresh: renderClassBar });
   els.addClassBtn.addEventListener('click', function () {
     var name = typedClassName();
     if (!name) { setClassNote('Type a name for the new class first (for example, Period 3).', true); els.className.focus(); return; }
@@ -341,13 +364,16 @@
     setClassNote('Renamed to ' + name + '.');
   });
   els.deleteClassBtn.addEventListener('click', function () {
-    var names = Object.keys(doc.classes);
-    if (names.length < 2) return;
-    if (!window.confirm('Delete the class "' + doc.current + '" with its roster, its events and every result? This cannot be undone.')) return;
-    var gone = doc.current;
-    delete doc.classes[gone];
-    setClassNote('Deleted ' + gone + '.');
-    switchClass(Object.keys(doc.classes)[0]);
+    var name = doc.current;
+    setClassNote('');
+    LeaveAsk.sureOf(function () {
+      if (reread() === 'gone' || doc.current !== name || Object.keys(doc.classes).length < 2) return null;
+      return { title: 'Delete the class "' + name + '" with its roster, its events and every result?', text: 'This cannot be undone.', yes: 'Delete', del: true, about: parsed(JSON.stringify(doc)).classes[name] };
+    }, function () {
+      delete doc.classes[name];
+      setClassNote('Deleted ' + name + '.');
+      switchClass(Object.keys(doc.classes)[0]);
+    }, { none: function () { setClassNote(doc.current !== name ? wentAway(name) : 'This is the only class now, so it was not deleted.', true); } });
   });
 
   /* ---------- the pre / post toggle ---------- */
@@ -1016,19 +1042,42 @@
     renderFromPreview(p);
   });
   els.fromApplyBtn.addEventListener('click', function () {
-    var p = fromPlan();
-    if (!p) { fromNote('That unit is no longer saved. Nothing was written.'); renderFromUnits(); fromClear(); return; }
-    if (!p.writes.length && !p.events.some(function (e) { return e.isNew; })) { fromNote('Nothing to write.'); return; }
-    if (p.replaces && !confirm(p.replaces + ' score' + (p.replaces === 1 ? ' is' : 's are') + ' already entered here and would be replaced by the PE Stations score. Replace ' + (p.replaces === 1 ? 'it' : 'them') + '? Choose Cancel to leave everything unchanged.')) {
-      fromNote('Cancelled. Nothing was written.');
-      return;
+    var name = doc.current, p = null, why = '';
+    /* the plan of now: 021's unit and this class can both have changed in another window */
+    function look() {
+      why = reread() === 'gone' || doc.current !== name ? wentAway(name) : '';
+      p = why ? null : fromPlan();
+      if (!p) { why = why || 'That unit is no longer saved. Nothing was written.'; return false; }
+      if (!p.writes.length && !p.events.some(function (e) { return e.isNew; })) { why = 'Nothing to write.'; return false; }
+      return true;
     }
-    var r = FsatImport.apply(state, p, F, uid);
-    save();
-    refreshAll();
-    fromClear();
-    fromNote('Wrote ' + r.written + ' score' + (r.written === 1 ? '' : 's') + ' to the ' + phaseName().toLowerCase() + ' and added ' + r.eventsAdded + ' event' + (r.eventsAdded === 1 ? '' : 's') + '.');
+    function stop() { renderFromUnits(); fromClear(); fromNote(why); }
+    function write() {
+      var r = FsatImport.apply(state, p, F, uid);
+      save();
+      refreshAll();
+      fromClear();
+      fromNote('Wrote ' + r.written + ' score' + (r.written === 1 ? '' : 's') + ' to the ' + phaseName().toLowerCase() + ' and added ' + r.eventsAdded + ' event' + (r.eventsAdded === 1 ? '' : 's') + '.');
+    }
+    fromNote('');
+    LeaveAsk.sureOf(function () {
+      if (!look() || !p.replaces) return null;
+      renderFromPreview(p);
+      return { title: 'Replace ' + p.replaces + ' score' + (p.replaces === 1 ? ' that is' : 's that are') + ' already entered here?', text: 'The PE Stations score goes in ' + (p.replaces === 1 ? 'its' : 'their') + ' place. Cancel leaves everything unchanged.', yes: 'Replace', del: true, about: p };
+    }, write, { no: function () { fromNote('Cancelled. Nothing was written.'); }, none: function () { if (p) write(); else stop(); } });      // none replaced (any more): there is nothing to ask
   });
+
+  /* Another window saved: this one shows it, so that the next score typed here does not write last hour's sheet over it. The box that is
+     being typed in keeps its cursor. */
+  var hear = LeaveAsk.whenUp(function () {
+    var a = document.activeElement, sel = a && a.closest && a.closest('#eventsWrap, #resultsTable') && a.tagName === 'INPUT' ? Array.prototype.filter.call(a.attributes, function (x) { return x.name.indexOf('data-') === 0; }).map(function (x) { return '[' + x.name + '="' + CSS.escape(x.value) + '"]'; }).join('') : '';
+    var at = sel && a.selectionStart, n = sel ? Array.prototype.indexOf.call(document.querySelectorAll('input' + sel), a) : -1, was = doc.current, how = reread();
+    if (!how) return;
+    if (how === 'gone') { setClassNote('\u201c' + was + '\u201d was renamed or deleted in another tab. This is \u201c' + doc.current + '\u201d.', true); return; }
+    var b = sel && document.querySelectorAll('input' + sel)[n];
+    if (b) { b.focus({ preventScroll: true }); try { b.setSelectionRange(at, at); } catch (e) { /* no cursor in it */ } }
+  });
+  window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) hear(); });
 
   /* ---------- boot ---------- */
   load();

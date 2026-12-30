@@ -39,6 +39,8 @@
     return true;
   }
 
+  /* The text that is stored: another one than this window read or wrote last is another window's. */
+  function rawPreset(name) { return localStorage.getItem(DATA_PREFIX + name); }
   function loadPreset(name) { return safeParse(localStorage.getItem(DATA_PREFIX + name), null); }
 
   function deletePreset(name) {
@@ -69,7 +71,7 @@
   }
 
   global.CertificateStore = {
-    listPresets: listPresets, savePreset: savePreset, loadPreset: loadPreset, updatePreset: updatePreset,
+    listPresets: listPresets, savePreset: savePreset, loadPreset: loadPreset, rawPreset: rawPreset, updatePreset: updatePreset,
     deletePreset: deletePreset, getCurrentName: getCurrentName, setCurrentName: setCurrentName,
     migrateLegacyIfNeeded: migrateLegacyIfNeeded
   };
