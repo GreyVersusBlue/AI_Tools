@@ -16,6 +16,8 @@ const clone = x => JSON.parse(JSON.stringify(x));
 export const blank = (u, name) => ({ u, name, pf: '', sy: '', no: false });
 const own = x => !!(x.pf || x.sy || x.no);
 
+/* 'goes by “g1” there, goes by “g2” here': the answer holds although the student was given another name in the other window meanwhile */
+export const tail = line => (/: (goes by|said) /.test(line) ? line.slice(line.indexOf(': ')) : line);
 /* What has to be stored after a save. store = [thing] of the class now, away = [thing] archived, tab = { opened: [thing], rows: [thing], off: Set of u }.
    ask = null (what lines must there be?) or [{ from, to, yes }] the lines of the question and the answers.
    tab.take = Map(line -> yes) the answers to the question before it, about what both windows changed; .clash = the lines that have no answer yet,
@@ -23,7 +25,7 @@ const own = x => !!(x.pf || x.sy || x.no);
 export function saved(store, away, tab, ask, fresh, now = store) {
   const U = l => new Map(l.map(x => [x.u, x])), S = U(now), O = U(tab.opened), M = U(tab.rows), rows = [], F = ['name', 'pf', 'sy'];
   /* two tabs: what the other one did is there, with what was changed here on top; where both changed the same thing, what was answered, else the other one's */
-  const clash = [], maybe = [], off = new Set(tab.off), stay = new Set(), take = line => { const a = (tab.take || new Map()).get(line); if (a === undefined) clash.push(line); return !!a; };
+  const clash = [], maybe = [], off = new Set(tab.off), stay = new Set(), take = line => { const t = tab.take || new Map(), a = t.get(line) ?? t.get(tail(line)); if (a === undefined) clash.push(line); return !!a; };
   const d = (f, v) => (f === 'sy' ? 'said ' : 'goes by ') + (v ? `“${v}”` : 'nothing'), here = (s, f, m, name) => take(`${s.name}${words(name) === words(s.name) ? '' : ` (${name} here)`}: ${d(f, s[f])} there, ${d(f, m[f])} here`);
   if (!tab.file) for (const o of tab.opened) {
     const s = S.get(o.u), m = M.get(o.u);

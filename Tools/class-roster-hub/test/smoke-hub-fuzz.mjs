@@ -10,7 +10,7 @@
 // at the student the ledger says, once: `lost` and `misfiled` are counted, the no-call flags apart, and a question that did not come.
 import { serve, launch, prepPage } from '../../board-check/harness.mjs';
 import { hands } from './_hub-hands.mjs';
-import { rng, POOL, POINTS, blank, saved, lines, view, has, norm, words } from './_hub-ledger.mjs';
+import { rng, POOL, POINTS, blank, saved, lines, view, tail, has, norm, words } from './_hub-ledger.mjs';
 const PORT = 11831, BASE = `http://127.0.0.1:${PORT}`, SEEDS = +(process.env.SEEDS || 12), FIRST = +(process.env.FIRST || 1), TRACE = !!process.env.TRACE;
 const server = await serve(PORT), browser = await launch(), st = {}, errs = [];
 const n = k => { st[k] = (st[k] || 0) + 1; };
@@ -142,7 +142,7 @@ async function chain(seed) {
         const k = r(), yes = q.pairs.map(() => (k < 0.3 ? false : k < 0.5 ? true : r() < 0.5));
         say('  asked: ' + q.pairs.map((x, i) => (yes[i] ? '[x] ' : '[ ] ') + x).join(' / ')); yes.forEach(y => y && n('ticked'));
         await t.H('answer', yes);
-        if (both) { n('bothChanged'); asked.forEach((x, i) => t.take.set(x, yes[i])); continue; }
+        if (both) { n('bothChanged'); asked.forEach((x, i) => t.take.set(tail(x), yes[i])); continue; }
         const again = await t.H('asked');
         if (again) { if (again.title !== 'Changed in another window too' && !/another tab meanwhile/.test(again.text)) die('asked twice without a reason'); n('askedAgain'); continue; }
         /* the other tab took away what the question was about: it is saved without the answer, and the page says so */
@@ -257,7 +257,7 @@ async function chain(seed) {
     else if (kind === 'rename') {
       const o = tabs.find(y => y !== t), cls = t.cls, typed = pick(['Q  7', ' Q 8 ', 'Period 3   Bio', 'R\u00a0 9']), to = clean(typed); if (W[to] || o.cls === cls && (touched(o) || o.draft)) return;
       say(`rename ${cls} to ${JSON.stringify(typed)}`); n('renames'); await H('rename', typed); if (await H('now') !== to) die('the class is called ' + await H('now'));
-      W[to] = W[cls]; delete W[cls]; t.cls = to; await sync(t); if (o.cls === cls) { await o.H.reload(); await shown(o, await o.H('now')); } await compare('the class is renamed');
+      W[to] = W[cls]; delete W[cls]; t.cls = to; await sync(t); if (o.cls === cls) { await o.H.reload(); await shown(o, await o.H('now')); } await H.page.waitForTimeout(70); await compare('the class is renamed');
     }
     else if (kind === 'class') {
       const o = tabs.find(y => y !== t); if (Object.keys(W).length < 2 || touched(o) || o.draft) return;
