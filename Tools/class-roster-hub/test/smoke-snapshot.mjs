@@ -22,6 +22,7 @@
 //   - 360 px wide: no sideways scroll; text stays in its box at 1280x720, 1024x768 and 360 wide.
 // No console errors. Every name is invented. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, downloadText } from '../../board-check/harness.mjs';
+import { answers, once } from '../../missing-work-tracker/test/_asks.mjs';
 import { seedWorld } from './_snapshot-seed.mjs';
 import { hubReply } from '../../missing-work-tracker/test/_teacher.mjs';
 
@@ -275,7 +276,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   /* the rosters as the Name Picker saves them; 006 opens each and mints the ids */
   const start = async (rosters, mint = true) => {
     const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
-    page.on('dialog', d => d.accept(page.__answer).catch(() => {}));
+    page.on('dialog', d => d.accept().catch(() => {})); await answers(page);
     await page.addInitScript(r => { if (!localStorage.getItem('np_rosters')) localStorage.setItem('np_rosters', JSON.stringify(r)); }, rosters);
     if (mint) { await hub(page); for (const n of Object.keys(rosters)) { await page.selectOption('#rosterSwitch', n); await settle(page, 150); } }
     return page;
@@ -295,7 +296,7 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   };
   const contact = async (page, cls, name) => {
     await page.goto(BASE + '/Tools/068-parent-contact-log.html', { waitUntil: 'domcontentloaded' }); await settle(page, 300);
-    page.__answer = cls; await page.click('#loadNamePickerBtn'); await page.click('#saveRosterBtn'); await settle(page, 150);
+    await once(page, { text: cls }); await page.click('#loadNamePickerBtn'); await page.click('#saveRosterBtn'); await settle(page, 150);
     if (name) { await page.selectOption('#entryStudent', name); await page.fill('#entryOutcome', 'Told ' + name + "'s family"); await page.click('#logEntryBtn'); await settle(page, 150); }
   };
   const all3 = async (page, cls, name) => { await attend(page, cls, name); await missing(page, cls, name); await contact(page, cls, name); await hub(page, cls); };

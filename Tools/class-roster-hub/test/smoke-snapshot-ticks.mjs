@@ -14,6 +14,7 @@
 //      ordinary child, no advice, no two sentences that contradict each other.
 // Every name is invented. Exits 1 on any failure.
 import fs from 'node:fs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import { seedWorld } from './_snapshot-seed.mjs';
 import { hubReply } from '../../missing-work-tracker/test/_teacher.mjs';
@@ -64,7 +65,7 @@ async function tools() {
     async missing(sec, name, title, n) { await w.open124(); await page.selectOption('#sectionSelect', sec); await page.fill('#newTitle', title); await page.fill('#newDue', dayN(n)); await page.click('#addABtn'); await settle(page, 60);
       await page.evaluate(([nm, ti]) => { const tr = [...document.querySelectorAll('tr[data-s]')].find(t => t.textContent.includes(nm)), th = [...document.querySelectorAll('th[data-a]')].find(t => t.textContent.includes(ti)); tr.querySelector(`button[data-aid="${th.dataset.a}"]`).click(); }, [name, title]); await settle(page, 40); },
     async open068() { if (!/068-/.test(page.url())) await go('068-parent-contact-log.html'); },
-    async load068(cls) { await w.open068(); answer = cls; await page.click('#loadNamePickerBtn'); await settle(page, 60); await page.click('#saveRosterBtn'); await settle(page, 60); answer = null; },
+    async load068(cls) { await w.open068(); await once(page, { text: cls }); await page.click('#loadNamePickerBtn'); await settle(page, 60); await page.click('#saveRosterBtn'); await settle(page, 60); },
     async type068(names) { await w.open068(); await page.fill('#rosterInput', names.join('\n')); await page.click('#saveRosterBtn'); await settle(page, 60); },
     async contact(name, n, reason, words) { await w.open068(); await page.selectOption('#entryStudent', name); await page.fill('#entryDate', dayN(n)); await page.selectOption('#entryReason', reason); await page.fill('#entryOutcome', words); await page.click('#logEntryBtn'); await settle(page, 60); },
     async sheet(cls, name, ticks) { await w.hub(cls); await pick(page, name); const screen = await body(page), n = ticks ? await tick(page) : 0, paper = await print(page); await after(page); return { screen, paper: paper || '', n }; },
