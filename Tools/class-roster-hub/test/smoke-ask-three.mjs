@@ -152,7 +152,7 @@ async function two(label, seed, f, o = {}) {
   eq(p.errors, [], label + ': no page errors'); await p.context().close();
 }
 const three = m => m && [m.period, m.subject, m.term], cls = (d, c) => d.crh_students_v1.rosters[c], msg = p => p.evaluate(() => document.querySelector('#msg').textContent), boxesOf = p => p.evaluate(() => ['metaPeriod', 'metaSubject', 'metaTerm'].map(i => document.querySelector('#' + i).value));
-const gone = { deleted: hubMove('P 1'), archived: `const x = J('crh_students_v1').rosters['P 1'], s = { version: 1, rosters: [{ name: 'P 1', names: J('np_rosters')['P 1'], meta: x.meta, students: x.students, archivedStudents: ['Old Kid'], archivedRecords: x.archived, archivedAt: 5 }], years: [] }; put('crh_archive_v1', s); ${hubMove('P 1')}` };
+const gone = { deleted: hubMove('P 1'), archived: `const x = J('crh_students_v1').rosters['P 1'], s = { version: 1, rosters: [{ name: 'P 1', names: J('np_rosters')['P 1'], meta: x.meta, students: x.students, archivedStudents: ['Old Kid'], archivedRecords: x.archived, archivedAt: Date.now() }], years: [] }; put('crh_archive_v1', s); ${hubMove('P 1')}` };
 for (const [how, code] of Object.entries(gone)) for (const typed of ['nothing', 'a name', 'the period']) for (const deaf of [false, true]) await two(`the class ${how} there, typed: ${typed}${deaf ? ', not heard' : ''}`, hub, async (p, ok, eq) => {
   if (typed === 'a name') { await p.click('#addStudentBtn'); await p.keyboard.type('New Kid'); }
   if (typed === 'the period') await p.fill('#metaPeriod', '7');
@@ -176,6 +176,9 @@ await two('the class renamed there, Archive a student here, a second roster', hu
 });
 await two('the class deleted there, and a copy of it with the same students was there before', () => { const h = hub(); h.np_rosters['P 1 copy'] = h.np_rosters['P 1']; h.crh_students_v1.rosters['P 1 copy'] = h.crh_students_v1.rosters['P 1']; return h; }, async (p, ok, eq) => {
   await p.elsewhere(hubMove('P 1')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); eq((await box(p) || {}).title, '"P 1" is not there any more', 'the copy is not taken for its new name');
+});
+await two('the class deleted there, and an older one of that name is in the archive', () => ({ ...hub(), crh_archive_v1: { version: 1, rosters: [{ name: 'P 1', names: ['X Y'], archivedAt: 5 }], years: [] } }), async (p, ok, eq) => {
+  await p.elsewhere(hubMove('P 1')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); eq((await box(p) || {}).title, '"P 1" is not there any more', 'not said to be archived');
 });
 await two('the class renamed there, a student moved into itself', hub, async (p, ok, eq) => {
   await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('.stu-row >> nth=0 >> input.pick'); await p.selectOption('#moveTarget', 'P 1 Bio'); await p.click('#moveBtn'); await settle(p, 100); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 150);

@@ -135,6 +135,7 @@
   .roster-list li b { color: var(--accent); }
   .roster-list li.current b { text-decoration: underline; }
   .roster-list .n { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  @media (max-width: 480px) { .roster-list .n { white-space: normal; text-align: right; } .roster-list li b { min-width: 0; overflow-wrap: anywhere; } }
   .roster-group-title { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .8rem 0 .1rem; }
   .roster-group-title:first-child { margin-top: 0; }
 
@@ -1178,7 +1179,7 @@
   // ── Tabs: row editor vs. bulk textarea ───────────────────────────────────
   var activeTab = 'list';
   /* What was stored when this class was opened or last saved, for two tabs; the students taken off with the row's button since; a question is open. */
-  var opened = [], openedMeta = {}, openedBeside = [], openedFlags = {}, removed = {}, asking = false;
+  var opened = [], openedMeta = {}, openedBeside = [], openedAt = 0, openedFlags = {}, removed = {}, asking = false;
   /** `keepStudents` is for the callers that have just built the student list
       themselves (import, sample data, opening a roster) — without it, coming
       back to the list tab would re-read the stale textarea and undo them. */
@@ -2117,7 +2118,7 @@
   /* What is on the screen is what is stored. */
   function settledAt(m) {
     opened = students.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred || '', say: s.say || '' }; });
-    openedMeta = m || {}; removed = {}; openedFlags = {}; openedBeside = Object.keys(loadAll());
+    openedMeta = m || {}; removed = {}; openedFlags = {}; openedBeside = Object.keys(loadAll()); openedAt = Date.now();
     var doc = loadFlags();
     opened.forEach(function (x) { openedFlags[x.id] = flagsOf(x, doc); });
   }
@@ -2353,7 +2354,7 @@
       asking = false;
       if (a !== 'keep') { later(); hear(); return; }      // what another tab stored meanwhile
       var now = look();
-      if (now.seal !== v.seal) askAbout(look, go, later, MEANWHILE); else go(now, ticks);
+      if (now.seal !== v.seal) askAbout(look, go, later, MEANWHILE); else { go(now, ticks); hear(); }      // the open class may be another one than was asked about
     });
   }
 
@@ -2404,7 +2405,7 @@
     }
     /* The class was renamed, deleted or archived in another window. It used to be made again without a word, and without its period, course and year. */
     function askGone(why) {
-      var to = newNameOf(from), shelf = loadRosterArchive().rosters.some(function (x) { return x && x.name === from; });
+      var to = newNameOf(from), shelf = loadRosterArchive().rosters.some(function (x) { return x && x.name === from && x.archivedAt >= openedAt; });
       if (!to && atRosterLimit(loadAll())) { later(); showMsg('Nothing is saved: "' + from + '" was renamed or deleted in another tab, and there is no room for one more roster. Archive or delete one first.'); return; }
       asking = true;
       clearMsg();
@@ -2428,7 +2429,8 @@
       currentName = o.name;
       if (o.form) els.rosterName.value = o.name;
       show(res.students, m, o.form);
-      done(true, (HubNames.notes([res]) + ' ' + (void_ || '')).trim(), v);
+      v.void_ = void_ || '';
+      done(true, (HubNames.notes([res]) + ' ' + v.void_).trim(), v);
     }
     function later() {
       if (!untouched()) keepDraft();
@@ -2458,7 +2460,7 @@
     renderDependencies();
   }
   /* then() once what is on the screen is stored, after the question if there is one. */
-  function settled(then) { adoptPendingEdits(); commit({ name: currentName }, function (ok) { if (ok) then(); }); }
+  function settled(then) { adoptPendingEdits(); commit({ name: currentName }, function (ok, note, v) { if (!ok) return; then(); if (v.void_) showMsg(els.msg.textContent + ' ' + v.void_, true); }); }
   /* The same, but stores only when there is something to ask: for what goes out or is copied with the names on the screen. */
   function sure(then) {
     if (!currentName) { then(); return; }

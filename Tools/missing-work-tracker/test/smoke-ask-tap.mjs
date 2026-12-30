@@ -11,7 +11,7 @@ import { serve, launch, settle } from '../../board-check/harness.mjs';
 
 const PORT = 11871, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '', FULL = !!process.env.FULL;
 const server = await serve(PORT), browser = await launch();
-let passed = 0, failed = 0, late = 0;
+let passed = 0, failed = 0, late = 0, repeats = 0;
 const ok = (c, label) => { if (c) { passed++; return true; } failed++; console.log('  FAIL ' + label); return false; };
 const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 const KIDS = Array.from({ length: 20 }, (_, i) => 'Kid ' + String.fromCharCode(65 + i)), now = Date.now();
@@ -112,12 +112,21 @@ for (const [name, [id, seed, answers]] of Object.entries(TAPS)) for (const [way,
       await tap(s, async () => !!await box(p)); if (ms) await p.waitForTimeout(ms);
       for (const a of answers) { const q = await box(p); await tap(A(a), async () => await box(p) !== q); if (ms) await p.waitForTimeout(ms); }
     }
+    repeats += again;
     await settle(p, 100); eq([await box(p), (await out(p, id)).sort()], [null, answers.includes('cancel') ? [] : KIDS], label + ': each child once, and no other'); eq(far, 0, label + `: no tap at another place is lost (${again} made again)`);
     if (ms > 250 && answers.length > 1) ok(again <= 3, `${label}: hardly a tap has to be made again: ${again}`);
   });
 }
 
+/* 008: the note for all, then 'Apply?', the finger where it is */
+for (const [way, w] of [['touch', 360], ['mouse', 1280]]) await run(`008 the note, then Apply, by ${way}`, '008', cls('008', {}), way, w, async p => {
+  await p.click('#awardAllBtn'); await settle(p, 550); const at = await p.mid(A('keep')); await p.twice(at, await p.mid(A('keep')), 100); await settle(p, 60); ok(/Apply/.test(await box(p)) && !(await out(p, '008')).length, `008 the note, then Apply, by ${way}: a double tap on the note gives nobody anything`);
+  await settle(p, 550); const to = await p.mid(A('keep')); await p.hit(to); await settle(p, 80); eq([await box(p), (await out(p, '008')).length], [null, 20], `008 the note, then Apply, by ${way}: the next tap gives it to all`);
+  await p.click('#awardAllBtn'); await settle(p, 550); await p.hit(await p.mid(A('keep'))); await p.waitForTimeout(290); await p.hit(await p.mid(A('keep'))); await settle(p, 80); eq([await box(p), (await out(p, '008')).length], [null, 40], `008 the note, then Apply, by ${way}: two quick taps are two answers`);
+});
+
 await browser.close(); server.close();
+console.log(`${repeats} taps of the twenties lay under the last one within 400 ms and were made again`);
 if (late) console.log(`${late} presses came at the limit itself and were not judged`);
 console.log(`ask-tap: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

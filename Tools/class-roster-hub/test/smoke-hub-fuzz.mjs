@@ -263,14 +263,15 @@ async function chain(seed) {
       const no = r() < 0.25; await H('reply', !no); q = await H('stands');
       if (!no && inside(W[to]) !== seen) { if (!q || !q.why || await H('store') !== s) die('that class has changed meanwhile, and it is not asked again'); n('askedAgain'); await H('reply', true); q = await H('stands'); }
       if (q) die('still asked: ' + JSON.stringify(q)); t.naming = false;
-      if (no) { if (await H('store') !== s) die('Cancel stored something'); await H.reload(); await shown(t, await H('now'), true); return; }
+      if (no) { if (await H('store') !== s) die('Cancel stored something'); await H.page.evaluate(c => { document.querySelector('#rosterName').value = c; }, cls); await H.reload(); await shown(t, await H('now'), true); return; }
       W[to] = W[cls]; delete W[cls]; t.cls = to; t.draft = drafted; await H.reload(); await shown(t, await H('now'), true); await o.H.reload(); await shown(o, await o.H('now')); await compare('overwritten');
     }
     else if (kind === 'moveNew' && x && x.name.trim()) {
       const typed = pick(['N 4', ' N 8  b ', ...others].filter(c => clean(c) !== t.cls)), to = clean(typed), name = norm(x.name), was = t.opened.find(y => y.u === x.u), own = !!was && words(was.name) === words(x.name); say(`move ${x.name} to the new roster ${to}`); n('moveNew');
       await H('untick'); await H('tick', i); let stopped = false;
       await commit(t, async () => {
-        await H('movePress', '\u0000none'); if (!(await H('stands') || {}).name) die('Move asks for no name: ' + await H('said'));
+        await H('movePress', '\u0000none'); if (!(await H('stands') || {}).name && own && !W[t.cls].np && !W[t.cls].list.some(y => y.u === x.u || norm(y.name) === name) && /Nothing was moved: the student was taken off/.test(await H('said'))) { stopped = true; n('goneMove'); return false; }      // it knew before it asked
+        if (!(await H('stands') || {}).name) die('Move asks for no name: ' + await H('said'));
         await meanwhile(t);
         const c = W[t.cls], still = c.np || !own || c.list.some(y => y.u === x.u || norm(y.name) === name), s = await H('store'), no = r() < 0.2, there = !!W[to];
         await H('reply', no ? false : typed); let q = await H('stands');
