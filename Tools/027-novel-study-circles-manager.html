@@ -974,7 +974,7 @@
      this moment. */
   function mountKeep() {
     keep = GroupNames.mount({
-      kind: '027', box: document.getElementById('names-kept'), input: els.namesInput, parse: parseNames,
+      kind: '027', box: document.getElementById('names-kept'), input: els.namesInput, pick: els.projectSwitch, parse: parseNames,
       get: function () { return state; },
       raw: function () { var all = state ? loadAll() : {}; return state && all[state.name] ? JSON.stringify(all[state.name]) : null; },
       put: function (s) { var all = loadAll(); all[s.name] = s; return saveAll(all); },
@@ -2486,7 +2486,7 @@
     return out;
   }
 
-  els.projectSwitch.addEventListener('change', function () { loadProjectByName(els.projectSwitch.value); });
+  LeaveAsk.pickClass({ select: els.projectSwitch, names: listProjectNames, open: loadProjectByName, now: function () { return state.name; }, gone: function () { keep.gone(); }, refresh: refreshSwitcher });
 
   els.newProjectBtn.addEventListener('click', function () {
     keep.text({ title: 'Name for the new project:', value: 'New Project' }, function (name) {
@@ -2732,7 +2732,12 @@
   function loadUnitByName(name) {
     var all = loadUnits();
     var loaded = all[name];
-    if (!loaded) return;
+    if (!loaded) {
+      if (unit && !all[unit.name]) unit = null;
+      refreshUnitSwitcher(); applyUnitToForm();
+      LeaveAsk.tell('The unit \u201c' + name + '\u201d was renamed or deleted in another tab.' + (unit ? ' This is still \u201c' + unit.name + '\u201d.' : ''));
+      return;
+    }
     unit = { name: loaded.name, projectNames: Array.isArray(loaded.projectNames) ? loaded.projectNames.slice() : [] };
     try { localStorage.setItem(UNIT_CURRENT_KEY, name); } catch (e) { /* ignore */ }
     refreshUnitSwitcher();

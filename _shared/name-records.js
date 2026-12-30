@@ -324,12 +324,12 @@
    *   raw() the stored text, section(text) -> this section as stored in that text, or null, get() the section on screen,
    *   put(section) -> did it go into the store? (the page's own save, which calls wrote()),  adopt(section, moves) it is the one on screen now (stored; not drawn yet),
    *   replace(section) take it, freshly read, without drawing,  redraw() draw it all again,  gone() this section is not in the store any more,
-   *   key the storage key,
+   *   key the storage key,  pick the list of classes (LeaveAsk.pickClass),
    *   names(section) the list that is stored, setNames(section, list), tidy(list)?,
    *   resume()? there is a section.typing: put it in the box and settle it,  hide()? the class may be watching: no names before a press,
    *   strip: the element for text whose child is another one now }
    * -> load(roster), typed(next, undo, on), opened(), wrote(ok), draw(), off(name), tag(name), say(text), sync(),
-   *    snap(), same(before, name), park({ name, on, what, text, label, run(name) }),
+   *    snap(), same(before, name), park({ name, on, what, text, label, run(name) }), gone(),
    *    ask(q, then), text(q, then): LeaveAsk.sure() and askText(); then(answer, did the names change meanwhile?, away) with the section read again;
    *      away = '' or, when another section is open now because this one was renamed or deleted elsewhere, the words for it: do nothing then,
    *    sure(read, then, { no, none }?): read() -> LeaveAsk.sure's words with `about`, what the answer would touch, or null when there is nothing
@@ -441,6 +441,7 @@
     ['click', 'input', 'change', 'submit'].forEach(function (type) {
       root.addEventListener(type, function (e) {
         if (e.target && e.target.closest && e.target.closest('#leaveAsk')) return;
+        if (t.pick && e.target === t.pick) return;      // another class: nothing of this one is touched, and LeaveAsk.pickClass() looks at the store
         var r = fresh();
         if (!r && stale) r = 'names';
         if (!r) return;
@@ -630,7 +631,7 @@
       snap: snapNow, same: sameNow, park: park, ask: ask, text: text, sure: sure,
       /* for something that is no press on this page (a scanned code): false when the section is not there any more */
       sync: function () { var r = fresh(); if (r === 'gone') { t.gone(); return false; } if (r) redraw(); return true; },
-      wrote: wrote, draw: draw, off: off, say: say,
+      wrote: wrote, draw: draw, off: off, say: say, gone: t.gone,
       /* with no list at all there is nobody to tell from the others */
       tag: function (name) { return off(name) && t.names(t.get()).length ? ' <span class="nr-off">(not on the roster)</span>' : ''; }
     };

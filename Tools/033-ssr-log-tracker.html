@@ -1054,7 +1054,7 @@
     } else els.sectionName.value = oldName;
   });
 
-  els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
+  LeaveAsk.pickClass({ select: els.sectionSwitch, names: listSections, open: loadSection, now: function () { return state.name; }, gone: function () { records.gone(); }, refresh: refreshSectionSwitch });
 
   els.newSectionBtn.addEventListener('click', function () {
     records.text({ title: 'Name for the new class / section:', value: 'New Class' }, function (name) {
@@ -1124,7 +1124,7 @@
     return list.filter(function (n) { var k = '=' + n.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
   }
   var records = NameRecords.keeper({
-    kind: 'reading', key: SECTIONS_KEY, box: els.namesBox, tidy: tidy,
+    kind: 'reading', key: SECTIONS_KEY, box: els.namesBox, pick: els.sectionSwitch, tidy: tidy,
     raw: function () { return localStorage.getItem(SECTIONS_KEY); },
     section: function (raw) {
       try { var all = JSON.parse(raw); return (state && all && Object.prototype.hasOwnProperty.call(all, state.name) && all[state.name]) || null; } catch (e) { return null; }

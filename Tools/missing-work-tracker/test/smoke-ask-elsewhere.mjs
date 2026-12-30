@@ -1,7 +1,7 @@
 // smoke-ask-elsewhere.mjs: a question stands in window A, window B stores something, A's question is answered: B's work is still there and
 // A's press is done, or asked again, or said not to be done (AI-509). Every box of 001, 002, 008, 013, 022, 027, 033, 068, 123 and 124
 // whose answer stores something. And after every answer a Space and an Enter, which may do nothing: the focus is never left on a button
-// that stores, prints or makes.
+// that stores, prints or makes. At the end the list of classes: one that was renamed or deleted elsewhere is picked.
 //
 //   node Tools/missing-work-tracker/test/smoke-ask-elsewhere.mjs   (npm run test:ask-elsewhere; port 11850)
 //   ONLY=<part of a label>
@@ -176,7 +176,7 @@ for (const [id, box, seed, press, what, about, done, o = {}] of CASES) {
       const first = await q(); if (!ok(first, label + ': a question stands')) continue;
       mid = await elsewhere(); await settle(A, 150); await yes();
       /* the note comes first, then the question about all */
-      if (o.text && box.includes('for all') && await q()) await yes();
+      if (o.text && box.includes('for all') && await q()) { await settle(A, 300); await yes(); }      // its button lies where the first one was: at once it would be a double click
     }
     await settle(A, 200);
     const read = async () => Object.assign(await dump(A), { said: await A.evaluate(() => document.body.innerText), box: await A.evaluate(() => (document.querySelector('#rosterInput') || {}).value) });
@@ -242,6 +242,44 @@ for (const [id, box, seed, press, , , , o = {}] of B) for (const way of ['yes, t
   finally { await A.context().close(); }
 }
 if (lost.length) console.log('LOST in ' + lost.length + ' cases:\n  ' + lost.join('\n  '));
+/* ---- the list of classes: a class that is gone or has another name elsewhere is not opened, and never another one without a word ---- */
+const PICK = { '001': ['#setSwitch', s001()], '002': ['#config-select', s002()], '008': ['#setSwitch', s008()], '013': ['#sectionSwitch', s013()], '022': ['#rosterSwitch', s022()], '027': ['#projectSwitch', s027()], '033': ['#sectionSwitch', s033()], '123': ['#sectionSelect', s123()], '124': ['#sectionSelect', s124()] };
+const NAME = { '001': '#setName', '008': '#setName', '013': '#sectionName', '022': '#rosterName', '027': '#projectName', '033': '#sectionName' };      // 002, 123 and 124 have no box for it
+/* B's part: each class of `list` gets another name, or goes */
+function away([id, key, list, rename]) {
+  const J = k => JSON.parse(localStorage.getItem(k)), put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  for (const n of list) {
+    if (id === '002') { const c = J('gtg:data:' + n); localStorage.removeItem('gtg:data:' + n); if (rename) put('gtg:data:zz' + n, { ...c, name: 'zz' + n }); put('gtg:list', J('gtg:list').flatMap(x => (x !== n ? [x] : rename ? ['zz' + n] : []))); continue; }
+    const all = J(key), box = id === '001' || id === '008' ? all.sets : id === '123' || id === '124' ? all.data.sections : all;
+    if (rename) { box['zz' + n] = box[n]; if (box[n].name) box['zz' + n].name = 'zz' + n; } delete box[n]; put(key, all);
+  }
+}
+for (const id of Object.keys(PICK)) for (const [what, list, rename, pick] of [['deleted', ['Other'], false, 'Other'], ['renamed', ['Other'], true, 'Other'], ['both renamed', ['Other', 'Mine'], true, 'Other'], ['the open one renamed, another picked', ['Mine'], true, 'Other']]) for (const deaf of [false, true]) {
+  const label = `${id} the list of classes, ${what}${deaf ? ', not heard' : ''}`; if (ONLY && !label.includes(ONLY)) continue;
+  const A = await prepPage(browser, BASE, { width: 1280, height: 900 }), errors = [], [sel, seed] = PICK[id]; A.setDefaultTimeout(5000); A.on('pageerror', e => errors.push(String(e)));
+  try {
+    await A.goto(BASE + '/robots.txt'); await A.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, seed); const b = await A.context().newPage(); await b.goto(BASE + '/robots.txt');
+    if (deaf) await A.addInitScript(() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true));
+    await A.goto(BASE + '/Tools/' + FILES[id] + '.html', { waitUntil: 'load' }); await settle(A, 80); await A.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await A.focus(sel);
+    await b.evaluate(away, [id, KEYS[id], list, rename]); await settle(A, 150); const mid = classes(await dump(A), id);
+    const has1 = await A.evaluate(([s, n]) => [...document.querySelector(s).options].some(o => o.value === n), [sel, pick]); if (has1) await A.selectOption(sel, pick); await settle(A, 200);
+    const now = await A.evaluate(([s, n]) => ({ list: document.querySelector(s).value, options: [...document.querySelector(s).options].map(o => o.value).filter(Boolean), name: n ? document.querySelector(n).value : null, said: document.body.innerText, bar: (document.querySelector('#leaveTold') || {}).textContent || '' }), [sel, NAME[id]]);
+    const left = Object.keys(mid).map(k => k.replace('gtg:data:', '')).sort(), want = what.startsWith('the open') ? ['Other'] : what === 'both renamed' ? (id === '123' || id === '124' ? [''] : ['zzMine', 'zzOther']) : ['Mine'];
+    ok(want.includes(now.list) && (now.name === null || now.name === now.list), `${label}: the list shows the class that is open (${now.list}, ${now.name})`);
+    if (has1) ok(JSON.stringify(now.options.slice().sort()) === JSON.stringify(left), `${label}: and only the ones there are (${now.options})`);
+    if (has1 && pick === 'Other' && list.includes('Other')) ok(/(was renamed or deleted|was removed) in another tab/.test(now.said) && now.said.includes('Other'), `${label}: it is said`);
+    if (now.bar) ok(now.bar.includes('“Other” was') && now.bar.includes('“' + now.list + '”.'), `${label}: with the name of the open one: ${now.bar}`);
+    ok(JSON.stringify(classes(await dump(A), id)) === JSON.stringify(mid), `${label}: picking stores nothing in any class`); ok(!errors.length, `${label}: no page errors ${errors}`);
+  } catch (e) { failed++; console.log('  FAIL ' + label + ' threw: ' + String(e.stack).split('\n').slice(0, 3).join(' ')); }
+  finally { await A.context().close(); }
+}
+for (const what of ['unit gone', 'unit renamed']) {
+  const label = '027 the list of units, ' + what; if (ONLY && !label.includes(ONLY)) continue;
+  const A = await prepPage(browser, BASE, { width: 1280, height: 900 }), seed = s027(); seed['novel-study-units-current'] = 'Unit2'; await A.goto(BASE + '/robots.txt'); await A.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, seed);
+  const b = await A.context().newPage(); await b.goto(BASE + '/robots.txt'); await A.goto(BASE + '/Tools/' + FILES['027'] + '.html', { waitUntil: 'load' }); await settle(A, 80); await b.evaluate(work, ['027', KEYS['027'], what, '', iso]); await settle(A, 100);
+  await A.selectOption('#unitSwitch', 'Unit'); await settle(A, 200); ok(await A.evaluate(() => document.querySelector('#unitSwitch').value === 'Unit2' && document.querySelector('#unitName').value === 'Unit2' && /“Unit” was renamed or deleted/.test(document.body.innerText)), label + ': it is said, and the list shows the open one'); await A.context().close();
+}
+
 await browser.close(); server.close();
 console.log(`ask-elsewhere: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

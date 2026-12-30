@@ -857,7 +857,7 @@
      list of names that are not on the roster and two tabs of one section are
      _shared/name-records.js's. Opening the page writes nothing. */
   var records = NameRecords.keeper({
-    kind: 'points', key: STORAGE_KEY, box: els.namesBox,
+    kind: 'points', key: STORAGE_KEY, box: els.namesBox, pick: els.setSwitch,
     raw: function () { return localStorage.getItem(STORAGE_KEY); },
     section: function (raw) {
       try { var s = JSON.parse(raw); return (state && s && s.sets && s.sets[state.name]) || null; } catch (e) { return null; }
@@ -1329,7 +1329,7 @@
     if (!names.length) { showMsg('Nobody to award — tick some students first.', 'info'); return; }
     var chip = armedChip();
     if (!chip.delta) return;
-    if (state.noteMode) records.text({ title: 'Note for this ' + what + ' award (optional):', none: 'No note' }, function (note, turned, away) { if (note === null) records.say(away || NOBODY); else if (turned || away) no(note, away); else apply(note); });
+    if (state.noteMode) records.text({ title: 'Note for this ' + what + ' award (optional):', none: 'No note' }, function (note, turned, away) { if (note === null) nobody(away); else if (turned || away) no(note, away); else apply(note); });
     else apply('');
     function apply(note) {
       records.ask({ title: 'Apply "' + chip.label + '" (' + (chip.delta > 0 ? '+' : '') + chip.delta + ') to ' + names.length + ' student' + (names.length === 1 ? '' : 's') + '?', yes: 'Apply' }, function (yes, turned, away) {
@@ -1385,7 +1385,7 @@
     if (!state.noteMode) { show(name, ''); return; }
     var begun = records.snap(), cls = state.name;
     records.text({ title: 'Note for ' + name + ' (optional):', none: 'No note' }, function (note, turned, away) {
-      if (note === null) { records.say(away || NOBODY); return; }      // Escape is the way back
+      if (note === null) { nobody(away); return; }      // Escape is the way back
       if (away) {      // whoever has the name in the class that is open now is another student
         if (note) records.park({ what: 'the note for ' + name + ' of ' + cls, text: note });
         records.say(away); return;
@@ -1394,9 +1394,9 @@
       records.park({ name: name, on: begun, what: (chip.builtin ? '' : chip.label + ' ') + (chip.delta > 0 ? '+' : '') + chip.delta, text: note || '(no note)', label: 'Give it to this student', run: function (to) { show(to, note); return true; } });
     });
   }
-  var NOBODY = 'Nobody was given points.';
+  function nobody(away) { if (away) records.say(away); else LeaveAsk.tell('Nobody was given points.'); }
   function giveOne(name, chip, note) {
-    if (els.namesBox.textContent.indexOf(NOBODY) !== -1) records.say('');
+    LeaveAsk.tell('');
     var delta = chip.delta;
     state.points[name] = (state.points[name] || 0) + delta;
     if (delta > 0) state.posCount[name] = (state.posCount[name] || 0) + 1;
@@ -2451,7 +2451,7 @@
     } else els.setName.value = oldName;
   });
 
-  els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
+  LeaveAsk.pickClass({ select: els.setSwitch, names: listNames, open: loadSetByName, now: function () { return state.name; }, gone: function () { records.gone(); }, refresh: refreshSwitcher });
 
   els.newSetBtn.addEventListener('click', function () {
     records.text({ title: 'Name for the new section:', value: 'New Section' }, function (name) {

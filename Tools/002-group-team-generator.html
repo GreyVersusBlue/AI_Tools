@@ -799,7 +799,7 @@
     return state;
   }
 
-  els.configSelect.addEventListener('change', function () { loadConfigByName(els.configSelect.value); });
+  LeaveAsk.pickClass({ select: els.configSelect, names: listConfigs, open: loadConfigByName, now: function () { return state.name; }, gone: function () { keep.gone(); }, refresh: refreshConfigSwitcher });
 
   els.newConfigBtn.addEventListener('click', function () {
     keep.text({ title: 'Name for the new class:', value: 'New Class' }, function (name) {
@@ -858,7 +858,7 @@
      question is asked where it matters. The ids looked at here are the class's own (state.idNames), never the roster's of this moment. */
   function mountKeep() {
     keep = GroupNames.mount({
-      kind: '002', box: els.namesKept, input: els.namesInput, parse: parseNames, button: 'btn-secondary btn-small',
+      kind: '002', box: els.namesKept, input: els.namesInput, pick: els.configSelect, parse: parseNames, button: 'btn-secondary btn-small',
       get: function () { return state; },
       raw: function () { return state ? localStorage.getItem(DATA_PREFIX + state.name) : null; },
       put: function (s) { return saveConfig(s.name, s); },

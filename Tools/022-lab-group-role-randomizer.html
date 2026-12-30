@@ -718,7 +718,7 @@
      question is asked where it matters. The ids looked at here are this roster's own (state.idNames), never Class Roster Hub's of this moment. */
   function mountKeep() {
     keep = GroupNames.mount({
-      kind: '022', box: document.getElementById('names-kept'), input: els.namesInput, parse: parseNames,
+      kind: '022', box: document.getElementById('names-kept'), input: els.namesInput, pick: els.rosterSwitch, parse: parseNames,
       get: function () { return state; },
       raw: function () { var all = state ? loadAll() : {}; return state && all[state.name] ? JSON.stringify(all[state.name]) : null; },
       put: function (s) { var all = loadAll(); all[s.name] = s; return saveAll(all); },
@@ -2266,7 +2266,7 @@
     clearMsg();
   }
 
-  els.rosterSwitch.addEventListener('change', function () { loadRosterByName(els.rosterSwitch.value); });
+  LeaveAsk.pickClass({ select: els.rosterSwitch, names: listRosterNames, open: loadRosterByName, now: function () { return state.name; }, gone: function () { keep.gone(); }, refresh: refreshSwitcher });
 
   els.newRosterBtn.addEventListener('click', function () {
     keep.text({ title: 'Name for the new roster:', value: 'New Roster' }, function (name) {

@@ -72,8 +72,14 @@
  *                                            yes. choices [name] = a list to pick from instead of a box. none = the words of a button that
  *                                            goes on without a text, before Cancel: done('')
  * Escape is the way back in both: false, null. A question asked while another one stands waits for its turn, as a second confirm() did. A key
- * that is still held down, the second click of a double click and a second tap in the first moment are the end of the press that opened
- * the question and answer nothing; a key that is pressed anew counts at once. After the answer: place(). A box is never printed. */
+ * that is still held down, the second click of a double click and a second tap in the first moment at the PLACE of the tap that opened the
+ * question (again()) are the end of the press that opened it and answer nothing; a tap anywhere else and a key that is pressed anew count at
+ * once. After the answer: place(). A box is never printed.
+ *   tell(text)      a small bar at the edge of the window, where it can be seen wherever the page is scrolled, for a few seconds and read out
+ *                   once; tell('') takes it away. For a press that did nothing. It is never in the way of a press.
+ *   pickClass({ select, names, open, now, gone, refresh })      what the list of classes does: a class that was renamed or deleted in another
+ *                   tab is not opened, the bar says so, and the list shows the class that is really open. names() the stored ones, open(name),
+ *                   now() the name of the open one, gone() what the page does when that one is not stored any more, refresh() draws the list */
 (function (root) {
   'use strict';
 
@@ -375,7 +381,10 @@
     '#leaveAsk button:focus-visible, #leaveAsk input:focus-visible, #leaveAsk select:focus-visible, #leaveAsk .la-scroll:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
     '#leaveAsk .la-scroll:focus-visible { outline-offset: -3px; }' +
     '[data-ask-rest]:focus { outline: none; } [data-ask-rest]:focus-visible { outline: 3px solid var(--accent-2, currentColor); outline-offset: 2px; }' +
-    '@media print { #leaveAsk, #leaveAsk[open] { display: none !important; } }' +
+    '#leaveTold { position: fixed; z-index: 2147483000; box-sizing: border-box; width: max-content; max-width: min(30rem, calc(100vw - 24px)); padding: .55rem 1rem; pointer-events: none;' +
+    ' background: var(--ink, #16222E); color: var(--card, #fff); border: 1px solid var(--card, #fff); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); font-weight: 600; font-size: .95rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }' +
+    '#leaveHeard { position: fixed; left: 0; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }' +
+    '@media print { #leaveAsk, #leaveAsk[open], #leaveTold, #leaveHeard { display: none !important; } }' +
     '@media (max-height: 480px) { #leaveAsk { padding: .7rem .9rem; } #leaveAsk h2 { font-size: 1rem; margin-bottom: .3rem; } #leaveAsk p { margin-bottom: .4rem; } #leaveAsk .la-btns { gap: .35rem; } #leaveAsk .la-btns button { padding: .45rem .7rem; } }';
 
   /* ---- one question at a time ---- */
@@ -440,9 +449,10 @@
   /* The answer is carried out, then the focus finds its place. A key that is still held down from the answer presses nothing there. */
   function finish(back, done) {
     var was = kept;
-    function off() { window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', off, true); }
+    function off() { window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', up, true); }
+    function up(e) { if (e.key === 'Enter' || e.key === ' ') off(); }      // the last letter of a name can come up after Enter went down
     function down(e) { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); } else off(); }
-    window.addEventListener('keydown', down, true); window.addEventListener('keyup', off, true);
+    window.addEventListener('keydown', down, true); window.addEventListener('keyup', up, true);
     kept = back;
     try { done(); } finally { kept = was; }
     back();
@@ -451,12 +461,25 @@
 
   function node(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
 
+  function css() { if (!document.getElementById('leaveAskCss')) { var st = node('style', CSS); st.id = 'leaveAskCss'; document.head.appendChild(st); } }
+
+  /* The second half of a double tap: within 400 ms of the tap that opened the box, and where that one was, about a finger's width. The same
+     finger cannot mean both. By time alone every quick tap on a button was lost. A mouse stays nearly still, and its own count of a double click holds too. */
+  var FINGER = 40, HAND = 8, MOMENT = 400, tapped = null;
+  if (root.document) root.addEventListener('click', function (e) { if (e.isTrusted && e.detail) tapped = { x: e.screenX, y: e.screenY, at: e.timeStamp }; }, true);
+  function again(e, opener) {
+    var mouse = e.pointerType !== 'touch' && e.pointerType !== 'pen';
+    if (mouse && e.detail > 1) return true;
+    return !!opener && !!e.detail && e.timeStamp - opener.at < MOMENT && Math.hypot(e.screenX - opener.x, e.screenY - opener.y) < (mouse ? HAND : FINGER);
+  }
+
   /* The empty dialog: { dlg, title, para(text, cls), show(focus, fit), close() }. closed() is called once, when it goes by
      Escape or by itself. */
   function frame(title, closed) {
     var old = document.getElementById('leaveAsk'), dlg = node('dialog'), h = node('h2', title), told = [], over = false, fit = null;
     if (old) old.remove();
-    if (!document.getElementById('leaveAskCss')) { var st = node('style', CSS); st.id = 'leaveAskCss'; document.head.appendChild(st); }
+    var opener = tapped;
+    css(); ears();
     dlg.id = 'leaveAsk'; h.id = 'leaveAskTitle'; dlg.appendChild(h); dlg.setAttribute('aria-labelledby', h.id);
     function close() {
       if (over) return false;
@@ -468,6 +491,7 @@
     }
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); closed(); });
     dlg.addEventListener('close', function () { closed(); });
+    dlg.addEventListener('click', function (e) { if (again(e, opener)) { e.preventDefault(); e.stopPropagation(); } }, true);
     dlg.addEventListener('keydown', function (e) { e.stopPropagation(); });      // the keys of the page (a stage, an overlay) rest
     return {
       dlg: dlg, title: h, close: close,
@@ -513,9 +537,9 @@
     function answer(a) { if (box.close()) ended(function () { done(a, ticks); }); }
     ['keep', 'show', 'remove', 'cancel'].forEach(function (a) {
       var b = node('button', '', a === q.safe ? '' : 'secondary'); b.type = 'button'; b.setAttribute('data-answer', a); btn[a] = b;
-      b.addEventListener('click', function (e) { if (e.detail > 1) return; answer(a); });
+      b.addEventListener('click', function () { answer(a); });
     });
-    if (q.plain) firstMoment(dlg);
+    if (q.plain) heldKey(dlg);
     (q.safe === 'cancel' ? ['cancel', 'show', 'keep', 'remove'] : ['keep', 'show', 'remove', 'cancel']).forEach(function (a) { row.appendChild(btn[a]); });
     function label() {
       var now = {}; q.read(ticks).buttons.forEach(function (b) { now[b[0]] = b[1]; });
@@ -578,17 +602,15 @@
     }
     sel.addEventListener('change', function () { other = tick.checked = false; draw(); });
     tick.addEventListener('change', function () { other = tick.checked; draw(); });
-    go.addEventListener('click', function (e) { if (e.detail > 1 || !sel.value) return; answer({ to: sel.value, other: other }); });
-    no.addEventListener('click', function (e) { if (e.detail > 1) return; answer(null); });
+    go.addEventListener('click', function () { if (!sel.value) return; answer({ to: sel.value, other: other }); });
+    no.addEventListener('click', function () { answer(null); });
     draw();
     box.show(sel, fit);
   }
 
   /* ---- instead of confirm() and prompt() ---- */
-  function firstMoment(dlg) {
-    var at = Date.now();
+  function heldKey(dlg) {
     dlg.addEventListener('keydown', function (e) { if (e.repeat && (e.key === 'Enter' || e.key === ' ' && e.target.tagName === 'BUTTON')) e.preventDefault(); }, true);
-    dlg.addEventListener('click', function (e) { if (e.pointerType === 'touch' && Date.now() - at < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
   }
   function sure(q, done) {
     turn(function () {
@@ -612,23 +634,61 @@
       go.type = 'submit'; no.type = 'button'; go.setAttribute('data-answer', 'keep'); no.setAttribute('data-answer', q.none ? 'none' : 'cancel');
       function answer(v) { if (box.close()) ended(function () { finish(back, function () { done(v); }); }); }
       form.addEventListener('submit', function (e) { e.preventDefault(); answer(field.value); });
-      go.addEventListener('click', function (e) { if (e.detail > 1) e.preventDefault(); });
-      no.addEventListener('click', function (e) { if (e.detail > 1) return; answer(q.none ? '' : null); });
+      no.addEventListener('click', function () { answer(q.none ? '' : null); });
       row.appendChild(go); row.appendChild(no);
       if (q.none) {      // a touch screen has no Escape: the way back is a button too
         var way = node('button', 'Cancel', 'secondary'); way.type = 'button'; way.setAttribute('data-answer', 'cancel');
-        way.addEventListener('click', function (e) { if (e.detail > 1) return; answer(null); });
+        way.addEventListener('click', function () { answer(null); });
         row.appendChild(way);
       }
       form.appendChild(field); form.appendChild(row); dlg.appendChild(form);
-      dlg.classList.add('la-typed'); dlg.setAttribute('data-ask', 'text'); firstMoment(dlg);
+      dlg.classList.add('la-typed'); dlg.setAttribute('data-ask', 'text'); heldKey(dlg);
       box.show(field, function () {});
       if (field.select) field.select();
     });
   }
 
+  /* ---- a press that did nothing ----
+     The bar is only seen; what a screen reader hears is a line of its own that is there before anything is said in it. */
+  var telling = 0;
+  function ears() {
+    var n = document.getElementById('leaveHeard');
+    if (!n) { n = node('p'); n.id = 'leaveHeard'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+    return n;
+  }
+  function tell(text) {
+    var old = document.getElementById('leaveTold'), heard = ears();
+    clearTimeout(telling); if (old) old.remove(); heard.textContent = '';
+    if (!text) return;
+    css();
+    var bar = node('div', text); bar.id = 'leaveTold'; bar.setAttribute('aria-hidden', 'true');
+    (document.fullscreenElement || document.body).appendChild(bar); edge(bar);
+    telling = setTimeout(function () { heard.textContent = text; telling = setTimeout(function () { tell(''); }, 6000); }, 150);      // after the focus has gone back
+  }
+  /* at the bottom or the top, in the middle or a corner: where the least of any button lies under it. A press goes through it all the same */
+  function edge(bar) {
+    var w = document.documentElement.clientWidth, h = root.innerHeight, r = bar.getBoundingClientRect(), best = null;
+    var under = list('button, a, input, select, textarea, summary, label, [tabindex], [role="button"], .student-card').filter(shown).map(function (n) { return n.getBoundingClientRect(); });
+    [h - r.height - 12, 12].forEach(function (y) {
+      [(w - r.width) / 2, 12, w - r.width - 12].forEach(function (x) {
+        var n = under.reduce(function (t, u) { return t + Math.max(0, Math.min(u.right, x + r.width) - Math.max(u.left, x)) * Math.max(0, Math.min(u.bottom, y + r.height) - Math.max(u.top, y)); }, 0);
+        if (!best || n < best.n) best = { n: n, x: x, y: y };
+      });
+    });
+    bar.style.left = best.x + 'px'; bar.style.top = best.y + 'px';
+  }
+  function pickClass(q) {
+    q.select.addEventListener('change', function () {
+      var name = q.select.value, on = q.now();
+      if (q.names().indexOf(name) !== -1) { q.open(name); return; }
+      if (q.names().indexOf(on) === -1) q.gone();
+      q.refresh();
+      tell('\u201c' + name + '\u201d was renamed or deleted in another tab. ' + (q.now() === on ? 'This is still' : 'This is') + ' \u201c' + q.now() + '\u201d.');
+    });
+  }
+
   root.LeaveAsk = {
-    sure: sure, askText: askText,
+    sure: sure, askText: askText, tell: tell, pickClass: pickClass,
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

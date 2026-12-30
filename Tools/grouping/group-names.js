@@ -468,7 +468,7 @@
   }
 
   /* ---- the page half ----
-   * mount(t): t = { kind, box: element for the lines below, input: the box of names, parse(text), get() the section on screen, raw() its stored text or null,
+   * mount(t): t = { kind, box: element for the lines below, input: the box of names, pick: the list of classes (LeaveAsk.pickClass), parse(text), get() the section on screen, raw() its stored text or null,
    *   put(section) -> did it go into the store? (nothing is drawn),  show(section, { moves, loaded, elsewhere }) it is the one on screen now: draw it. loaded: a step of the page's own Undo made before it would bring another child's memory back,
    *   mine(storage key),  gone() the section is not in the store any more }
    * -> load(roster), typing() before a typed list is saved, settle() -> the typed list is settled (also when a box is left, and before groups are made),
@@ -565,6 +565,7 @@
         var at = e.target;
         if (!at || !at.closest || at.closest('#leaveAsk') || at.closest('a')) return;
         if (!fresh()) { if (type !== 'input' && at !== t.input) { quiet = type === 'click' && !!at.closest(PRESS); settle(); quiet = false; } return; }
+        if (at === t.pick) return;      // another class: nothing of this one is touched, and LeaveAsk.pickClass() looks at the store
         if (t.raw() === null) { e.stopImmediatePropagation(); e.preventDefault(); t.gone(); return; }
         if (type === 'click' && typingNow() && at === document.activeElement) return;
         if (type === 'input' && /^(TEXTAREA|INPUT)$/.test(at.tagName) && at.id && !/^(checkbox|radio)$/.test(at.type)) {
@@ -680,7 +681,7 @@
         return update({ to: roster, next: next.slice(), rosters: rosters(), parse: t.parse }, 'Loaded ' + n(next.length, 'student', 'students') + ' from ' + roster + '.');
       },
       typing: function () { var s = t.get(); if (!own(s, 'settledNames')) s.settledNames = String(s[KINDS[kind].list] || ''); },
-      settle: settle, opened: function () { seen = t.raw(); back = null; unasked = false; say(''); draw(); }, wrote: wrote, draw: draw, off: off, same: sameAs, say: say, sure: sure, text: text,
+      settle: settle, opened: function () { seen = t.raw(); back = null; unasked = false; say(''); draw(); }, wrote: wrote, draw: draw, off: off, same: sameAs, say: say, sure: sure, text: text, gone: t.gone,
       current: function () { return !fresh() || !open && !typingNow() && take(); },
       ids: function (list) { return idsOf(t.get(), list); }
     };

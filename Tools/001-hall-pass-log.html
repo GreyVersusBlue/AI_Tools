@@ -878,7 +878,7 @@
      are not on the roster and two tabs of one section are
      _shared/name-records.js's. Opening the page writes nothing. */
   var records = NameRecords.keeper({
-    kind: 'passes', key: STORAGE_KEY, box: els.namesBox,
+    kind: 'passes', key: STORAGE_KEY, box: els.namesBox, pick: els.setSwitch,
     raw: function () { return localStorage.getItem(STORAGE_KEY); },
     section: function (raw) {
       try { var s = JSON.parse(raw); return (state && s && s.sets && s.sets[state.name]) || null; } catch (e) { return null; }
@@ -1043,7 +1043,7 @@
        another student. */
     function no(away, note) {
       if (away && note) records.park({ what: 'the note for ' + name + ' of ' + cls, text: note });
-      records.say(away || NOBODY);
+      if (away) records.say(away); else LeaveAsk.tell(NOBODY);
     }
     function other(turned) {
       moved = moved || turned;
@@ -1096,7 +1096,7 @@
       note: note,
     };
     state.outNow.unshift(entry);
-    if (els.namesBox.textContent.indexOf(NOBODY) !== -1) records.say('');
+    LeaveAsk.tell('');
     lastAction = { type: 'signout', id: entry.id, name: name };
     renderUndoBar();
     renderStudentGrid();
@@ -2208,7 +2208,7 @@
     } else els.setName.value = oldName;
   });
 
-  els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
+  LeaveAsk.pickClass({ select: els.setSwitch, names: listNames, open: loadSetByName, now: function () { return state.name; }, gone: function () { records.gone(); }, refresh: refreshSwitcher });
 
   els.newSetBtn.addEventListener('click', function () {
     records.text({ title: 'Name for the new section:', value: 'New Section' }, function (name) {
