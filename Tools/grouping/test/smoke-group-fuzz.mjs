@@ -29,7 +29,8 @@ for (const tool of only) {
     answer: async (yes, first) => { answered = page; if (!yes) { if (Math.random() < .5) await D('answer', 'cancel'); else { await page.keyboard.press('Escape'); await page.waitForTimeout(80); } return; } for (const [i, y] of yes.entries()) if (y) await D('tick', i); await D('answer', first && yes.every(Boolean) ? 'show' : 'keep'); },
     meanwhile: TWO ? async on => { if (on) { back = page; page = tabs.find(p => p !== page); await heard(); } else { page = back; back = null; await heard(); } } : null,
     held: TWO ? async on => {
-      if (on) { await next(); await page.evaluate(sel => { window.D.auto = false; document.querySelector(sel).click(); }, TOOLS[tool].del); if (!await page.locator('#leaveAsk[data-ask]').count()) throw new Error('Delete does not ask'); back = page; page = tabs.find(p => p !== page); await heard(); return true; }
+      const ask = () => page.evaluate(sel => { window.D.auto = false; document.querySelector(sel).click(); return !!document.querySelector('#leaveAsk[data-ask]'); }, TOOLS[tool].del);
+      if (on) { await next(); if (!await ask()) { st.refused = (st.refused || 0) + 1; if (!/changed in another tab/.test(await D('said')) || !await ask()) throw new Error('Delete does not ask'); } back = page; page = tabs.find(p => p !== page); await heard(); return true; }
       page = back; back = null; await page.waitForTimeout(80); const ok = await page.evaluate(() => { window.D.reply(); const w = document.querySelector('#leaveAsk[data-ask] .la-why'); return !!w && /changed in another tab/.test(w.textContent); });
       await page.evaluate(() => { window.D.yes = false; window.D.reply(); window.D.yes = true; window.D.auto = true; }); return ok;
     } : null,

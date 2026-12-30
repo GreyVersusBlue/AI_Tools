@@ -18,6 +18,8 @@ to add a to-do to this file, it belongs there instead.
 
 **Also.** 002, 022 and 027: after "Is this the same student?" was opened from its button and answered, the focus was on nothing; it is on Undo, which stands in its place. 002's project day has a case that goes red without its look at the store.
 
+**Numbers.** Two windows, random terms with the older ledgers, something recorded in one while a question stood in the other: 240 terms of 001, 008, 013 and 033 (3,725 steps, 450 such questions) and 180 chains of 002, 022 and 027 (2,696 steps, 256 such questions): 0 lost, 0 on another child.
+
 **Left as they were.** 001's "Unpair" and 013's "Which document should the blank forms be for?" store nothing. `alert()`s too. 006, 042 and 060 have such boxes: BACKLOG.
 
 **Tests.** `test:ask-elsewhere` (port 11850), `test:ask-box` (port 11851: keyboard, focus, double press, finger, fullscreen, 1280 to 360 px, light and dark, axe). `test:name-fuzz` with `TABS=2` and `test:group-fuzz` record something in one window while a question stands in the other. The suites that answered `page.on('dialog')` for these tools use `Tools/missing-work-tracker/test/_asks.mjs`, or the hands in `_names.mjs`, `_group-hands.mjs` and `_teacher.mjs`: the real box, its own button. Changed on purpose: `smoke-name-half` and `smoke-group-names` expected "nothing was done just now" where it asks again now.
