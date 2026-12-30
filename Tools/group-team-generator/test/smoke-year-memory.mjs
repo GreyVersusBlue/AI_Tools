@@ -26,6 +26,7 @@
 //
 // Exits 1 on any failure. Every name here is invented.
 import fs from 'node:fs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -327,10 +328,10 @@ if (want('2')) {
     await roster(p, nameList(8), { mode: 'count', value: 2 });
     await makeFirst(p); await settle(p, 100);
     const n0 = Object.keys((await readState(p)).pairHistory).length;
-    p.once('dialog', d => d.dismiss());
+    await once(p, { yes: false });
     await p.click('#reset-pair-history-btn'); await settle(p, 100);
     eq(Object.keys((await readState(p)).pairHistory).length, n0, 'Reset pairing memory: Cancel keeps it');
-    p.once('dialog', d => d.accept());
+    await once(p);
     await p.click('#reset-pair-history-btn'); await settle(p, 100);
     eq(Object.keys((await readState(p)).pairHistory).length, 0, 'Reset pairing memory: OK clears it');
     ok(!('groupHistory' in (await readState(p))), 'and the engine\'s memory with it (v341)');
@@ -400,10 +401,10 @@ if (want('3')) {
 
   /* Reset role history asks first and leaves the pairing memory alone. */
   const pairsBefore = JSON.stringify((await readState(p)).pairHistory);
-  p.once('dialog', d => d.dismiss());
+  await once(p, { yes: false });
   await p.click('#reset-roles-btn'); await settle(p, 100);
   ok(!!(await readState(p)).roleHistory, 'Reset role history: Cancel keeps it');
-  p.once('dialog', d => d.accept());
+  await once(p);
   await p.click('#reset-roles-btn'); await settle(p, 100);
   const afterReset = await readState(p);
   ok(!('roleHistory' in afterReset), 'Reset role history: OK clears it');

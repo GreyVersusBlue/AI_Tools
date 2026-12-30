@@ -23,6 +23,7 @@
 // Exits 1 on any failure. Every student name here is invented.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8185;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -111,9 +112,9 @@ ok(!(await page.textContent('#printMissingArea')).includes('Contact attempts'),
    'and did not grow contact columns');
 
 /* ── everybody signed: the sheet says so instead of printing blank ─────── */
-// "Mark all as signed" confirms first (P11); Playwright dismisses dialogs by
-// default, which would silently make this check pass for the wrong reason.
-page.once('dialog', d => d.accept());
+// "Mark all as signed" asks first (P11); left open, the question would
+// silently make this check pass for the wrong reason.
+await once(page);
 await page.click('#markAllSignedBtn');
 await settle(page, 400);
 await page.click('#printContactBtn');
@@ -125,7 +126,7 @@ ok(/nobody to contact/.test(await page.textContent('#printContactArea')),
    off tracker that reads them back ("Scan returned forms") ───────────────
    Isolated in a fresh class so the mark-all-signed state above doesn't get
    in the way of testing the checked/duplicate/unmatched paths below. */
-page.once('dialog', d => d.accept('QR Scan Test Class'));
+await once(page, { text: 'QR Scan Test Class' });
 await page.click('#newSectionBtn');
 await settle(page, 300);
 

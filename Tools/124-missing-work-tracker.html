@@ -486,16 +486,22 @@
   els.addSectionBtn.addEventListener('click', addSectionNow);
   els.newSection.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addSectionNow(); } });
   els.removeSectionBtn.addEventListener('click', function () {
-    var gone = doc.current;
-    if (!sec()) return;
-    if (!window.confirm('Remove "' + gone + '" and every mark in it? This cannot be undone.')) return;
-    fresh();
-    if (!doc.sections[gone]) { renderAll(); say(gone + ' was removed in another tab.'); return; }
-    M.removeSection(doc, gone);
-    if (!saved()) { if (doc.sections[gone]) { doc.current = gone; renderAll(); } return; }
-    renderAll();
-    say('Removed ' + gone + '.');
+    if (sec()) askRemoveClass(doc.current);
   });
+  function askRemoveClass(gone, why) {
+    fresh();
+    var was = JSON.stringify(doc.sections[gone]);
+    LeaveAsk.sure({ title: 'Remove "' + gone + '" and every mark in it?', text: 'This cannot be undone.', yes: 'Remove', del: true, why: why }, function (yes) {
+      if (!yes) return;
+      fresh();
+      if (!doc.sections[gone]) { renderAll(); say(gone + ' was removed in another tab.'); return; }
+      if (JSON.stringify(doc.sections[gone]) !== was) { renderAll(); askRemoveClass(gone, CHANGED); return; }
+      M.removeSection(doc, gone);
+      if (!saved()) { if (doc.sections[gone]) { doc.current = gone; renderAll(); } return; }
+      renderAll();
+      say('Removed ' + gone + '.');
+    });
+  }
 
   var picker = Roster.mountRosterPicker(els.rosterSelect, { placeholder: 'Choose a saved roster…', emptyLabel: 'No saved rosters on this device' });
   els.useRosterBtn.addEventListener('click', function () {
@@ -713,13 +719,8 @@
       di.addEventListener('keydown', function (e) { if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key.slice(0, 5) === 'Arrow') dating = di; });
       di.addEventListener('blur', function () { if (dating !== di || document.activeElement === di) return; dating = null; if (late) setTimeout(keepPlace, 0); });
       del.addEventListener('click', function () {
-        if (!window.confirm('Remove "' + a.title + '" and its marks?')) return;
         fresh();
-        if (!still(doc, a.title)) { renderAll(); say(ELSEWHERE); return; }
-        M.removeAssignment(doc.sections[cls], a.id);
-        if (!saved()) return;
-        renderAll();
-        say('Removed ' + a.title + '.');
+        if (still(doc, a.title)) askRemoveAssignment(cls, a.id); else { renderAll(); say(ELSEWHERE); }
       });
       line.appendChild(t); line.appendChild(d); line.appendChild(del);
       els.aList.appendChild(line);
@@ -727,6 +728,21 @@
     if (!s.assignments.length) els.aList.appendChild(node('p', 'empty', 'No assignments yet.'));
     els.capNote.textContent = s.assignments.length >= M.LIMITS.assignments
       ? 'That is as many assignments as one class holds (' + M.LIMITS.assignments + '). Remove one to add another.' : '';
+  }
+  function askRemoveAssignment(cls, id, why) {
+    function now() { var x = doc.sections[cls] && M.findAssignment(doc.sections[cls], id); return x ? { title: x.title, all: JSON.stringify([x, doc.sections[cls].cells[id]]) } : null; }
+    var was = now();
+    LeaveAsk.sure({ title: 'Remove "' + was.title + '" and its marks?', yes: 'Remove', del: true, why: why }, function (yes) {
+      if (!yes) return;
+      fresh();
+      var x = now();
+      if (!x) { renderAll(); say(ELSEWHERE); return; }
+      if (x.all !== was.all) { renderAll(); askRemoveAssignment(cls, id, CHANGED); return; }
+      M.removeAssignment(doc.sections[cls], id);
+      if (!saved()) return;
+      renderAll();
+      say('Removed ' + was.title + '.');
+    });
   }
   function addAssignmentNow() {
     if (!sec()) return;

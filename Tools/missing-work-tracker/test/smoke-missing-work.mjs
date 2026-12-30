@@ -16,6 +16,7 @@
 // 068 at 1920x1080.
 
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import fs from 'node:fs';
@@ -69,7 +70,7 @@ async function open(browser, { width = 1280, height = 900, dark = false, seed = 
     if (seed) localStorage.setItem(key, JSON.stringify(seed));
     Object.keys(extra).forEach(k => localStorage.setItem(k, JSON.stringify(extra[k])));
   }, [dark, seed, extra, KEY]);
-  page.on('dialog', d => d.accept());
+  await answers(page);
   await page.goto(url, { waitUntil: 'load' });
   await settle(page, 300);
   return page;

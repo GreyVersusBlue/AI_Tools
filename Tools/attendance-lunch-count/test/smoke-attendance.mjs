@@ -16,6 +16,7 @@
 //
 // Port 8997. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8997;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -43,7 +44,7 @@ const RECORDS = {
 
 async function open(opts = {}) {
   const page = await prepPage(browser, BASE, { width: opts.width || 1280, height: opts.height || 800 });
-  page.on('dialog', d => d.accept());
+  await answers(page);
   page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
   await page.addInitScript(([dark, seed, today]) => {

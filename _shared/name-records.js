@@ -329,7 +329,10 @@
    *   resume()? there is a section.typing: put it in the box and settle it,  hide()? the class may be watching: no names before a press,
    *   strip: the element for text whose child is another one now }
    * -> load(roster), typed(next, undo, on), opened(), wrote(ok), draw(), off(name), tag(name), say(text), sync(),
-   *    snap(), same(before, name), park({ name, on, what, text, label, run(name) }), after(run, then), sure(text, then)
+   *    snap(), same(before, name), park({ name, on, what, text, label, run(name) }),
+   *    ask(q, then), text(q, then): LeaveAsk.sure() and askText(); then(answer, did the names change meanwhile?) with the section read again,
+   *    sure(read, then, { no, none }?): read() -> LeaveAsk.sure's words with `about`, what the answer would touch, or null when there is nothing
+   *    to ask. then() runs only while read() says the same as when it was asked; else the question comes again, with why (AI-509)
    *
    * All or nothing: an answer is worked out on a copy, and the page takes the copy only when it is stored. It is carried out only while the
    * section, the roster and its ids are what the question was about; else the question is asked again, with why.
@@ -534,15 +537,27 @@
     }
     function later(f) { setTimeout(f, 0); }
 
-    /* A prompt or a confirm stops this tab, and what another tab writes meanwhile arrives only after it. then(answer, did the names change?) */
-    function after(run, then) {
-      var turn = turns, at = Date.now(), v = run();
-      function on() {
+    /* ---- instead of confirm() and prompt() (AI-509): this tab hears the others while it asks, and looks at the store again after it ---- */
+    function put(open, q, then) {
+      var turn = turns;
+      open(q, function (v) {
         var r = fresh();
-        if (r === 'gone') t.gone(); else if (r === 'names') redraw(); else if (r) soon();
+        if (r === 'gone') t.gone(); else if (r === 'names' || stale) redraw(); else if (r) soon();
         then(v, turns !== turn);
-      }
-      if (Date.now() - at < 50) on(); else setTimeout(on, 60);
+      });
+    }
+    function ask(q, then) { put(L().sure, q, then); }
+    function text(q, then) { put(L().askText, q, then); }
+    function sure(read, then, o, why) {
+      var q = read(), on = t.get().name, mark = JSON.stringify(q);
+      if (!q) { if (o && o.none) o.none(); return; }
+      ask(Object.assign({}, q, { why: why }), function (yes, turned) {
+        if (!yes) { if (o && o.no) o.no(); return; }
+        if (t.get().name !== on) { say('\u201c' + on + '\u201d was renamed or deleted in another tab, so nothing was done just now. This is \u201c' + t.get().name + '\u201d.'); return; }
+        var now = read();
+        if (!turned && JSON.stringify(now) === mark) { then(); return; }
+        if (now || o && o.none) sure(read, then, o, CHANGED); else say(ELSEWHERE);
+      });
     }
 
     /* ---- one name that is kept ---- */
@@ -611,8 +626,7 @@
         });
       },
       hidden: function () { return !!t.hide && !!t.hide(); },
-      snap: snapNow, same: sameNow, park: park, after: after,
-      sure: function (text, then) { after(function () { return root.confirm(text); }, function (yes, turned) { if (yes && turned) say(ELSEWHERE); else if (yes) then(); }); },
+      snap: snapNow, same: sameNow, park: park, ask: ask, text: text, sure: sure,
       /* for something that is no press on this page (a scanned code): false when the section is not there any more */
       sync: function () { var r = fresh(); if (r === 'gone') { t.gone(); return false; } if (r) redraw(); return true; },
       wrote: wrote, draw: draw, off: off, say: say,

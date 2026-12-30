@@ -17,6 +17,7 @@
 // Exits 1 on any failure. Every name here is invented.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8564;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -81,7 +82,7 @@ ok(await undoDisabled(), 'and Undo is grey once the stack is empty');
 /* ── 3. another class starts a new stack ────────────────────────────────── */
 await reshuffle(); await reshuffle();
 ok(!(await undoDisabled()), 'two reshuffles leave Undo live');
-page.once('dialog', d => d.accept('Second period'));
+await once(page, { text: 'Second period' });
 await page.click('#new-config-btn');
 await settle(page, 400);
 ok(await undoDisabled(), 'a new class clears the Undo stack');

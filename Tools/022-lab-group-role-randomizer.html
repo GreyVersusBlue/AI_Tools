@@ -946,12 +946,15 @@
     var preset = LabRolePresets.get(els.rolePresetSelect.value);
     els.rolePresetSelect.value = '';
     if (!preset) return;
-    if (!window.confirm('Replace the ' + state.roles.length + ' role' + (state.roles.length === 1 ? '' : 's') +
-        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?') || keep.late()) return;
-    state.roles = preset.roles;
-    renderRoleList();
-    saveCurrent();
-    showMsg('Roles set to the ' + preset.label + ' preset. The next shuffle or rotation hands these out; the groups on screen keep the roles they have.', true);
+    keep.sure(function () {
+      return { title: 'Replace the ' + state.roles.length + ' role' + (state.roles.length === 1 ? '' : 's') +
+        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?', yes: 'Replace', del: true, about: state.roles };
+    }, function () {
+      state.roles = preset.roles;
+      renderRoleList();
+      saveCurrent();
+      showMsg('Roles set to the ' + preset.label + ' preset. The next shuffle or rotation hands these out; the groups on screen keep the roles they have.', true);
+    });
   });
 
   // ── Station / equipment list editor ─────────────────────────────────────
@@ -1084,16 +1087,20 @@
      checkout sheet and the table tents then already know what each bench is
      holding, without the equipment being typed a second time. */
   els.equipToStationsBtn.addEventListener('click', function () {
-    var limit = limitingEquipment();
-    if (!limit) { showMsg('List at least one item and how many you have first.', false); return; }
-    var groups = groupCountFor(studentNames().length || limit.count);
-    if ((state.stations || []).length && !window.confirm('Replace the ' + state.stations.length + ' station row(s) below with ' + groups + ' built from this equipment list?') || keep.late()) return;
+    function groupsNow() { var limit = limitingEquipment(); return limit ? groupCountFor(studentNames().length || limit.count) : 0; }
+    if (!groupsNow()) { showMsg('List at least one item and how many you have first.', false); return; }
+    keep.sure(function () {
+      return (state.stations || []).length ? { title: 'Replace the ' + state.stations.length + ' station row(s) below with ' + groupsNow() + ' built from this equipment list?', yes: 'Replace', del: true, about: state.stations } : null;
+    }, function () { buildStations(groupsNow()); }, function () { buildStations(groupsNow()); });
+  });
+  function buildStations(groups) {
+    if (!groups) { showMsg('List at least one item and how many you have first.', false); return; }
     var gear = equipmentRows().filter(function (e) { return e.item && e.count > 0; }).map(function (e) { return e.item; }).join(', ');
     state.stations = [];
     for (var i = 0; i < groups; i++) state.stations.push({ name: 'Station ' + (i + 1), equipment: gear });
     saveCurrent(); renderStationList();
     showMsg('Built ' + groups + ' station' + (groups === 1 ? '' : 's') + ' from the equipment list.', true);
-  });
+  }
   document.querySelectorAll('input[name="split-mode"]').forEach(function (r) {
     r.addEventListener('change', function () {
       syncSplitLabel();
@@ -1613,11 +1620,14 @@
   });
 
   els.resetHistoryBtn.addEventListener('click', function () {
-    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.') || keep.late()) return;
-    setRoleMemory(Grouping.history.empty());
-    saveCurrent();
-    renderHistoryHint();
-    showMsg('Role history reset for this roster.', true);
+    keep.sure(function () {
+      return { title: 'Clear role history for "' + state.name + '"?', text: 'Everyone will look brand-new to the fairness algorithm.', yes: 'Clear', del: true, about: state.history };
+    }, function () {
+      setRoleMemory(Grouping.history.empty());
+      saveCurrent();
+      renderHistoryHint();
+      showMsg('Role history reset for this roster.', true);
+    });
   });
 
   function renderHistoryHint() {
@@ -2259,24 +2269,25 @@
   els.rosterSwitch.addEventListener('change', function () { loadRosterByName(els.rosterSwitch.value); });
 
   els.newRosterBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new roster:', 'New Roster');
-    if (!name) return;
-    name = name.trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listRosterNames(), name);
-    if (there) { loadRosterByName(there); showMsg('There is a roster named “' + there + '” already, so it was opened.', true); return; }
-    newRoster(name);
+    keep.text({ title: 'Name for the new roster:', value: 'New Roster' }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listRosterNames(), name);
+      if (there) { loadRosterByName(there); showMsg('There is a roster named “' + there + '” already, so it was opened.', true); return; }
+      newRoster(name);
+    });
   });
 
   els.deleteRosterBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely, including its role history? This can’t be undone.')) return;
-    var all = loadAll();
-    delete all[state.name];
-    saveAll(all);
-    var remaining = Object.keys(all);
-    if (remaining.length) loadRosterByName(remaining[0]);
-    else newRoster('New Roster');
+    keep.sure(function () { return { title: 'Delete "' + state.name + '" completely, including its role history?', text: 'This can’t be undone.', yes: 'Delete', del: true, about: state }; }, function () {
+      var all = loadAll();
+      delete all[state.name];
+      saveAll(all);
+      var remaining = Object.keys(all);
+      if (remaining.length) loadRosterByName(remaining[0]);
+      else newRoster('New Roster');
+    });
   });
 
   els.rosterName.addEventListener('change', function () {

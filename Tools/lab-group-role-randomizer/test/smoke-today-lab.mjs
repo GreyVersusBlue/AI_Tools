@@ -21,6 +21,7 @@
 // Every name is invented. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8952;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -62,11 +63,11 @@ console.log('Lab Group & Role Randomizer — Today\'s lab, presets, rotation');
   ok(!/"day"/.test(before), '1: a roster that never rotated has no day field');
   const opts = await page.$$eval('#rolePresetSelect option', os => os.map(o => o.value));
   eq(opts, ['', 'chemistry', 'biology', 'physics', 'earth', 'engineering'], '1: the preset menu lists the five labs');
-  page.once('dialog', d => d.dismiss());
+  await once(page, { yes: false });
   await page.selectOption('#rolePresetSelect', 'physics'); await settle(page, 200);
   ok((await stored(page)) === before, '1: Cancel on the preset keeps the role list and the record');
   eq(await page.$eval('#rolePresetSelect', s => s.value), '', '1: the menu goes back to its prompt');
-  page.once('dialog', d => d.accept());
+  await once(page);
   await page.selectOption('#rolePresetSelect', 'chemistry'); await settle(page, 200);
   const roles = await page.$$eval('#roleList input[data-role-field="name"]', is => is.map(i => i.value));
   eq(roles, ['Safety Officer', 'Materials Manager', 'Measurer', 'Recorder and Reporter'], '1: the chemistry preset replaces the roles');
@@ -120,7 +121,7 @@ console.log('Lab Group & Role Randomizer — Today\'s lab, presets, rotation');
   await page.dispatchEvent('#namesInput', 'input');
   await page.fill('#splitValue', '2'); await page.dispatchEvent('#splitValue', 'input');
   for (let i = 0; i < 2; i++) await page.click('#addStationBtn');
-  page.once('dialog', d => d.accept());
+  await once(page);
   await page.selectOption('#rolePresetSelect', 'biology'); await settle(page, 150);
   await page.click('#shuffleBtn'); await settle(page, 250);
   const day1 = await shown(page);

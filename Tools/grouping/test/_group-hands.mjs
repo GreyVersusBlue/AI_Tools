@@ -11,7 +11,12 @@ export const TOOLS = {
 
 function inPage(T) {
   const $ = s => document.querySelector(s), D = window.D = { say: '', yes: true };
-  D.dialogs = []; window.prompt = (q, d) => (D.say === '' ? d : D.say); window.confirm = t => { D.dialogs.push(t); return D.yes; }; window.alert = t => { D.dialogs.push(t); }; window.print = () => {};
+  /* the questions that stood in confirm() and prompt(): really opened, and answered with their own buttons before the press returns.
+     D.auto = false leaves them open */
+  D.auto = true;
+  D.reply = () => { const d = $('#leaveAsk[data-ask]'), b = $('#leaveAskText'); if (!d || !d.open) return false; if (!b) D.dialogs.push([...d.querySelectorAll('h2, p:not(.la-more)')].map(x => x.textContent).join(' ')); if (b && D.say !== '') b.value = D.say; (b || D.yes ? d.querySelector('[data-answer="remove"]:not([hidden])') || d.querySelector('[data-answer="keep"]') : d.querySelector('[data-answer="cancel"]')).click(); return true; };
+  ['sure', 'askText'].forEach(k => { const open = window.LeaveAsk[k]; window.LeaveAsk[k] = (q, f) => { open(q, f); if (D.auto) D.reply(); }; });
+  D.dialogs = []; window.alert = t => { D.dialogs.push(t); }; window.print = () => {};
   const fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true, cancelable: true })), set = (e, v, ...ev) => { e.value = v; ev.forEach(t => fire(e, t)); };
   D.all = () => (T.key ? JSON.parse(localStorage.getItem(T.key) || '{}') : Object.fromEntries(JSON.parse(localStorage.getItem('gtg:list') || '[]').map(n => [n, JSON.parse(localStorage.getItem('gtg:data:' + n))])));
   D.now = () => $(T.sw).value;

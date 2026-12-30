@@ -18,6 +18,7 @@
 // Exits 1 on any failure. Every name here is invented.
 
 import fs from 'node:fs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 import path from 'node:path';
 import { serve, launch, prepPage } from '../../board-check/harness.mjs';
 
@@ -167,7 +168,7 @@ for (const [seed, kind] of [[FOUR, '4 teams'], [EIGHT, '8 teams']]) {
   const page = await open(FOUR, 1280, 720);
   await page.click('#projectTeamsBtn');
   await page.waitForSelector('#teamBoard.is-fullscreen');
-  page.on('dialog', d => d.accept());
+  await answers(page);
   await page.evaluate(() => {
     ['tm4', 'tm3', 'tm2'].forEach(id => document.querySelector(`[data-remove-team="${id}"]`).click());
   });

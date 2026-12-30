@@ -25,6 +25,7 @@
 // Exits 1 on any failure. Every name here is invented.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8168;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -197,7 +198,7 @@ console.log('Group / Team Generator — retained pairing history, grid, and cove
   const before = await readState(page);
   ok(Object.keys(before.pairHistory).length > 0, 'history exists before reset');
 
-  page.once('dialog', d => d.accept());
+  await once(page);
   await page.click('#reset-pair-history-btn');
   await settle(page, 250);
 

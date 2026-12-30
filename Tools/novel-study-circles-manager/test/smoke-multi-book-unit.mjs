@@ -37,6 +37,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8213;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -70,13 +71,13 @@ async function renameCurrentProject(name) {
 }
 
 async function promptDialog(value, action) {
-  page.once('dialog', d => d.accept(value));
+  await once(page, { text: value });
   await action();
   await settle(page);
 }
 
 async function confirmDialog(accept, action) {
-  page.once('dialog', d => (accept ? d.accept() : d.dismiss()));
+  await once(page, { yes: accept });
   await action();
   await settle(page);
 }

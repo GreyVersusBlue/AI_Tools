@@ -10,11 +10,15 @@ export const TOOLS = {
   '013': { file: '013-lab-safety-contract-tracker.html', key: 'lsct_sections_v1', kind: 'contracts', sw: '#sectionSwitch', add: '#newSectionBtn', del: '#deleteSectionBtn', name: '#sectionName', pick: '#rosterHubSelect', load: '#rosterHubLoadBtn', box: '#rosterInput', save: '#saveRosterBtn' },
 };
 
-/* In the page. The prompts and confirms answer from D.say / D.yes; everything else is .click() and the events a person makes. */
+/* In the page. The questions of LeaveAsk.sure() and askText() are answered from D.say / D.yes; everything else is .click() and the events a person makes. */
 function inPage(T) {
   const $ = s => document.querySelector(s), D = window.D = { say: '', yes: true };
-  D.real = { prompt: window.prompt, confirm: window.confirm };
-  window.prompt = (q, d) => (D.say === '' ? d : D.say); window.confirm = () => D.yes; window.alert = t => { D.alerted = t; };
+  /* the questions that stood in confirm() and prompt(): really opened, and answered with their own buttons before the press returns.
+     D.auto = false leaves them open */
+  D.auto = true;
+  D.reply = () => { const d = $('#leaveAsk[data-ask]'), b = $('#leaveAskText'); if (!d || !d.open) return false; if (b && D.say !== '') b.value = D.say; (b || D.yes ? d.querySelector('[data-answer="remove"]:not([hidden])') || d.querySelector('[data-answer="keep"]') : d.querySelector('[data-answer="cancel"]')).click(); return true; };
+  ['sure', 'askText'].forEach(k => { const open = window.LeaveAsk[k]; window.LeaveAsk[k] = (q, f) => { open(q, f); if (D.auto) D.reply(); }; });
+  window.alert = t => { D.alerted = t; };
   window.print = () => {};
   const fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true, cancelable: true }));
   const set = (e, v, ...ev) => { e.value = v; ev.forEach(t => fire(e, t)); };

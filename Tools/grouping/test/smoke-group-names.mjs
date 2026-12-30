@@ -113,10 +113,13 @@ await block('an answer after another tab has stored something', async (X, page, 
   await two.close();
 });
 
-await block('a confirm that is open while another tab stores', async (X, page, D) => {
-  await X.start(); const raw = () => page.evaluate(k => localStorage.getItem(k || 'gtg:data:' + localStorage.getItem('gtg:current')), X.T.key);
-  await page.evaluate(k => { window.confirm = () => { const n = k || 'gtg:data:' + localStorage.getItem('gtg:current'); localStorage.setItem(n, localStorage.getItem(n).replaceAll('Mia Cole', 'Mia Coll')); return true; }; }, X.T.key);
-  await page.evaluate(s => document.querySelector(s).click(), X.id === '002' ? '#reset-pair-history-btn' : '#resetHistoryBtn'); X.ok(/Mia Coll/.test(await raw()) && await X.roles('Kai Oduya') === 1 && /changed in another tab/.test(await D('said')), 'nothing is written over it');
+await block('a question that stands while another tab stores', async (X, page, D) => {
+  await X.start(); const two = await page.context().newPage(); await two.goto(BASE + '/robots.txt'); const raw = () => page.evaluate(k => localStorage.getItem(k || 'gtg:data:' + localStorage.getItem('gtg:current')), X.T.key);
+  await page.evaluate(() => { window.D.auto = false; }); await page.click(X.id === '002' ? '#reset-pair-history-btn' : '#resetHistoryBtn');
+  await two.evaluate(k => { const n = k || 'gtg:data:' + localStorage.getItem('gtg:current'); localStorage.setItem(n, localStorage.getItem(n).replaceAll('Mia Cole', 'Mia Coll')); }, X.T.key); await settle(page, 80);
+  await page.click('#leaveAsk [data-answer="remove"]'); await settle(page, 80); X.ok(/Mia Coll/.test(await raw()) && await X.roles('Kai Oduya') === 1, 'nothing is written over it'); X.ok(/changed in another tab/.test((await D('asked') || {}).text), '... and it asks again, with why');
+  await page.click('#leaveAsk [data-answer="remove"]'); await settle(page, 80); const s = await D('section'); X.eq([!Object.keys(X.id === '002' ? s.pairHistory : s.history).length, /Mia Coll/.test(await raw())], [true, true], 'a second yes does what was asked, and only that');
+  await two.close();
 });
 
 await block('typed, and Make Groups pressed at once', async (X, page, D) => {

@@ -19,6 +19,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { answers, asked as questions } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 9791;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -57,10 +58,10 @@ const asked = [];
 async function open(store, search = '', size = { width: 1400, height: 1000 }) {
   const page = await prepPage(browser, BASE, size);
   page.on('pageerror', e => errors.push(e.message));
-  page.on('dialog', async d => { asked.push(d.type() + ':' + d.message()); if (d.type() === 'confirm' && !answer) await d.dismiss(); else await d.accept(); });
+  await answers(page, { yes: answer });
   if (store) await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v)); }, [KEY, store]);
   await page.goto(URL_PAGE + search);
-  await settle(page, 500);
+  await settle(page, 500); asked.push(...await questions(page));
   return page;
 }
 const link = (page, payload) => page.evaluate(v => '?teams=' + window.StateLink.encodeState(v), payload);
@@ -161,9 +162,10 @@ try {
     eq(r.points, { 'Ada Quill': 4, 'Bram Sorrel': -1 }, 'students\' points still untouched');
     await repl.context().close();
     /* a point given in another tab while the question stands is not written over */
-    const one = await open(seed(WITH_TEAMS)), two = await one.context().newPage(); let seen = 0;
-    two.on('dialog', async d => { seen++; await one.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.sets[s.current].points['Ada Quill'] = 9; localStorage.setItem(k, JSON.stringify(s)); }, KEY); await settle(one, 80); await d.accept(); });
-    await two.goto(URL_PAGE + l); await settle(two, 600); const b = await sec(two);
+    const one = await open(seed(WITH_TEAMS)), two = await one.context().newPage();
+    await two.goto(URL_PAGE + l); await two.waitForSelector('#leaveAsk[data-ask]'); const seen = await two.locator('#leaveAsk').count();
+    await one.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.sets[s.current].points['Ada Quill'] = 9; localStorage.setItem(k, JSON.stringify(s)); }, KEY); await settle(one, 80);
+    await two.click('#leaveAsk [data-answer="remove"]'); await settle(two, 600); const b = await sec(two);
     eq([seen, b.points['Ada Quill'], b.teams.map(t => t.name)], [1, 9, ['Falcons', 'Team 2', 'Otters', 'Wrens']], 'the teams are replaced, and what the other tab stored meanwhile stays');
     await one.context().close();
   }

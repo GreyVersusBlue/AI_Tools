@@ -14,6 +14,7 @@
 // Every name and word is made up. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8613;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -29,7 +30,7 @@ const eq = (a, b, label) => ok(JSON.stringify(a) === JSON.stringify(b), `${label
 const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1400, height: 1000 });
-page.on('dialog', d => d.accept());
+await answers(page);
 // window.open is the hand-off to 040; the test opens 040 itself in the same context
 await page.addInitScript(() => { window.open = () => null; });
 // a list 040 saved before the hub, under the name the first export would take

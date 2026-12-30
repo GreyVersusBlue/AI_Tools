@@ -982,8 +982,11 @@
     }
     var btn = e.target.closest('[data-remove-doc]');
     if (!btn || state.documents.length <= 1) return;
-    records.sure('Remove this required document? Existing signed/unsigned records for it are kept but hidden.', function () {
-      state.documents = state.documents.filter(function (d) { return d.id !== btn.dataset.removeDoc; });
+    var gone = btn.dataset.removeDoc;
+    records.sure(function () {
+      return docById(gone) && state.documents.length > 1 ? { title: 'Remove this required document?', text: 'Existing signed/unsigned records for it are kept but hidden.', yes: 'Remove', del: true, about: docById(gone) } : null;
+    }, function () {
+      state.documents = state.documents.filter(function (d) { return d.id !== gone; });
       renderDocsEditor();
       saveCurrentState();
       renderAll();
@@ -1002,8 +1005,9 @@
      so a teacher's edits never touch lsct-rules.js or another document. */
   els.addRulesDocBtn.addEventListener('click', function () {
     if (!state || !window.LabRules) return;
-    var have = state.documents.some(function (d) { return Array.isArray(d.rules); });
-    if (have) records.sure('This class already has a document with a rules list. Add another copy of the lab rules?', addRules); else addRules();
+    records.sure(function () {
+      return state.documents.some(function (d) { return Array.isArray(d.rules); }) ? { title: 'Add another copy of the lab rules?', text: 'This class already has a document with a rules list.', yes: 'Add another' } : null;
+    }, addRules, { none: addRules });
   });
   function addRules() {
     state.documents.push({ id: nextDocId(), label: LabRules.DOC_LABEL, fee: '', body: LabRules.DOC_BODY, rules: LabRules.copy() });
@@ -1043,7 +1047,7 @@
   els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
 
   els.newSectionBtn.addEventListener('click', function () {
-    records.after(function () { return prompt('Name for the new class / section:', 'New Class'); }, function (name) {
+    records.text({ title: 'Name for the new class / section:', value: 'New Class' }, function (name) {
       if (!name) return;
       name = name.trim();
       if (!name) return;
@@ -1059,7 +1063,9 @@
 
   els.deleteSectionBtn.addEventListener('click', function () {
     if (!state) return;
-    records.sure('Delete "' + state.name + '" completely, including its roster and all contract records? This can’t be undone.', function () {
+    records.sure(function () {
+      return { title: 'Delete "' + state.name + '" completely, including its roster and all contract records?', text: 'This can’t be undone.', yes: 'Delete', del: true, about: state };
+    }, function () {
       deleteSectionData(state.name);
       var remaining = listSections();
       if (remaining.length) loadSection(remaining[0]);
@@ -1197,11 +1203,14 @@
 
   els.markAllSignedBtn.addEventListener('click', function () {
     if (!state || !state.roster.length) return;
-    var toMark = state.roster.filter(function (name) { return !isFullySigned(name); });
+    function unsigned() { return state.roster.filter(function (name) { return !isFullySigned(name); }); }
+    var toMark = unsigned();
     if (!toMark.length) return;
-    var confirmMsg = 'Mark all ' + toMark.length + ' remaining student' + (toMark.length === 1 ? '' : 's') +
-      ' as signed for every required document, today?';
-    records.sure(confirmMsg, function () {
+    records.sure(function () {
+      toMark = unsigned();
+      return toMark.length ? { title: 'Mark all ' + toMark.length + ' remaining student' + (toMark.length === 1 ? '' : 's') + ' as signed for every required document, today?', yes: 'Mark as signed',
+        about: [toMark, state.documents.map(function (d) { return d.id; })] } : null;
+    }, function () {
       toMark.forEach(function (name) {
         state.documents.forEach(function (docDef) {
           if (!getDoc(name, docDef.id).signed) setDocSigned(name, docDef.id, true);

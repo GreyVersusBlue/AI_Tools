@@ -26,6 +26,7 @@
 // Exits 1 on any failure. Every name here is invented.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8411;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -410,9 +411,8 @@ for (const T of ROLE_TOOLS) {
       }));
     },
   });
-  /* 068 asks which roster through a prompt(), not a dropdown — the one tool the
-     picker rollout left on that. Answer it, then press the button. */
-  page.once('dialog', d => d.accept(ROSTER));
+  /* 068 asks which roster in a box of its own when there is more than one. */
+  await once(page, { text: ROSTER });
   await page.click('#loadNamePickerBtn');
   await settle(page, 300);
   const roster = await page.evaluate(() => JSON.parse(localStorage.getItem('pcl_roster_v1')));

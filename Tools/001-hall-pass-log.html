@@ -1035,24 +1035,42 @@
     }
     var dest = armedDest();
     if (!dest) { showMsg('Pick a destination first.', 'error'); return; }
-    var weeklyCount = studentWeeklyCount(name), begun = records.snap();
-    records.after(function () {
-      if (state.weeklyBudget > 0 && weeklyCount >= state.weeklyBudget) {
-        if (!confirm(name + ' has already used ' + weeklyCount + ' of ' + state.weeklyBudget + ' hall passes budgeted this week. Sign out anyway?')) return null;
-      }
-      if (state.approvalNames.indexOf(name) !== -1) {
-        if (!confirm(name + ' is flagged as needing teacher approval for a hall pass. Approve this trip?')) return null;
-      }
-      return dest.requiresNote ? (prompt('Note for this ' + dest.label + ' trip (optional):', '') || '').trim() : '';
-    }, function (note, turned) {
-      if (note === null) return;
-      if (!turned || records.same(begun, name)) { giveOut(name, dest, note); return; }
+    /* Up to three questions, one after the other. Each looks at the store again; as soon as another tab has given the name to another
+       student nothing more is asked, and the pass waits on the screen. */
+    var begun = records.snap(), moved = false;
+    function other(turned) {
+      moved = moved || turned;
+      if (!moved || records.same(begun, name)) return false;
+      wait('');
+      return true;
+    }
+    function wait(note) {
       records.park({ name: name, on: begun, what: 'a pass to ' + dest.label, text: note || '(no note)', label: 'Sign this student out', run: function (to) {
         if (outEntryFor(to)) { showMsg(to + ' is already out.', 'error'); return false; }
         giveOut(to, dest, note);
         return true;
       } });
-    });
+    }
+    function budget() {
+      var weeklyCount = studentWeeklyCount(name);
+      if (!(state.weeklyBudget > 0 && weeklyCount >= state.weeklyBudget)) { approval(); return; }
+      records.ask({ title: name + ' has already used ' + weeklyCount + ' of ' + state.weeklyBudget + ' hall passes budgeted this week. Sign out anyway?', yes: 'Sign out' },
+        function (yes, turned) { if (yes && !other(turned)) approval(); });
+    }
+    function approval() {
+      if (state.approvalNames.indexOf(name) === -1) { asked(); return; }
+      records.ask({ title: name + ' is flagged as needing teacher approval for a hall pass. Approve this trip?', yes: 'Approve' },
+        function (yes, turned) { if (yes && !other(turned)) asked(); });
+    }
+    function asked() {
+      if (!dest.requiresNote) { giveOut(name, dest, ''); return; }
+      /* the note is optional: without one the student goes all the same */
+      records.text({ title: 'Note for this ' + dest.label + ' trip (optional):', no: 'No note' }, function (note, turned) {
+        note = (note || '').trim(); moved = moved || turned;
+        if (!moved || records.same(begun, name)) giveOut(name, dest, note); else wait(note);
+      });
+    }
+    budget();
   }
   function giveOut(name, dest, note) {
     if (outEntryFor(name) || (state.oneOutAtATime && state.outNow.length)) {      // another tab was quicker
@@ -1396,7 +1414,10 @@
   els.archiveBtn.addEventListener('click', function () {
     if (!readyToArchive()) return;
     if (state.history.length >= HISTORY_LIMIT) { openTrimDialog(); return; }
-    records.sure('Archive today\u2019s log to history and start a fresh day?', function () { if (state.log.length) archiveDay(false); });
+    records.sure(function () { return state.log.length ? { title: 'Archive today\u2019s log to history and start a fresh day?', yes: 'Archive' } : null; }, function () {
+      if (!readyToArchive()) return;      // somebody was signed out in another tab while the question stood
+      if (state.history.length >= HISTORY_LIMIT) openTrimDialog(); else archiveDay(false);
+    });
   });
 
   // The history is full: name the day that would go, and offer it as a CSV first.
@@ -2181,7 +2202,7 @@
   els.setSwitch.addEventListener('change', function () { loadSetByName(els.setSwitch.value); });
 
   els.newSetBtn.addEventListener('click', function () {
-    records.after(function () { return prompt('Name for the new section:', 'New Section'); }, function (name) {
+    records.text({ title: 'Name for the new section:', value: 'New Section' }, function (name) {
       name = (name || '').trim();
       if (!name) return;
       var there = NameRecords.sectionNamed(listNames(), name);
@@ -2194,7 +2215,9 @@
 
   els.deleteSetBtn.addEventListener('click', function () {
     if (!state) return;
-    records.sure('Delete "' + state.name + '" completely? This can\u2019t be undone.', function () {
+    records.sure(function () {
+      return { title: 'Delete "' + state.name + '" completely?', text: 'This can\u2019t be undone.', yes: 'Delete', del: true, about: state };
+    }, function () {
       var store = loadStore();
       delete store.sets[state.name];
       var remaining = Object.keys(store.sets);

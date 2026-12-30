@@ -1454,12 +1454,15 @@
   }
 
   els.resetHistoryBtn.addEventListener('click', function () {
-    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.') || keep.late()) return;
-    armUndo('history-reset', 'reset role history');
-    setRoleMemory(Grouping.history.empty());
-    saveCurrent();
-    renderHistoryHint();
-    showMsg('Role history reset for this project.', true);
+    keep.sure(function () {
+      return { title: 'Clear role history for "' + state.name + '"?', text: 'Everyone will look brand-new to the fairness algorithm.', yes: 'Clear', del: true, about: state.history };
+    }, function () {
+      armUndo('history-reset', 'reset role history');
+      setRoleMemory(Grouping.history.empty());
+      saveCurrent();
+      renderHistoryHint();
+      showMsg('Role history reset for this project.', true);
+    });
   });
 
   // ── Logging a meeting ────────────────────────────────────────────────────
@@ -1716,14 +1719,18 @@
   els.meetingHistory.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-del-meeting]');
     if (!btn) return;
-    if (!confirm('Delete this meeting from the log? This does not undo its effect on role fairness history.') || keep.late()) return;
-    armUndo('meeting-delete', 'delete meeting');
     var id = btn.dataset.delMeeting;
-    state.meetings = (state.meetings || []).filter(function (m) { return m.id !== id; });
-    saveCurrent();
-    renderResults();
-    renderMeetingHistory();
-    renderVocabLog();
+    keep.sure(function () {
+      var meeting = (state.meetings || []).filter(function (m) { return m.id === id; })[0];
+      return meeting ? { title: 'Delete this meeting from the log?', text: 'This does not undo its effect on role fairness history.', yes: 'Delete', del: true, about: meeting } : null;
+    }, function () {
+      armUndo('meeting-delete', 'delete meeting');
+      state.meetings = (state.meetings || []).filter(function (m) { return m.id !== id; });
+      saveCurrent();
+      renderResults();
+      renderMeetingHistory();
+      renderVocabLog();
+    });
   });
 
   // ── Print ────────────────────────────────────────────────────────────────
@@ -2482,27 +2489,28 @@
   els.projectSwitch.addEventListener('change', function () { loadProjectByName(els.projectSwitch.value); });
 
   els.newProjectBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new project:', 'New Project');
-    if (!name) return;
-    name = name.trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listProjectNames(), name);
-    if (there) { loadProjectByName(there); showMsg('There is a project named “' + there + '” already, so it was opened.', true); return; }
-    newProject(name);
+    keep.text({ title: 'Name for the new project:', value: 'New Project' }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listProjectNames(), name);
+      if (there) { loadProjectByName(there); showMsg('There is a project named “' + there + '” already, so it was opened.', true); return; }
+      newProject(name);
+    });
   });
 
   els.deleteProjectBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely, including its groups, role history, and meeting log? This can’t be undone.')) return;
-    var all = loadAll();
-    delete all[state.name];
-    saveAll(all);
-    removeProjectFromAllUnits(state.name);
-    var remaining = Object.keys(all);
-    if (remaining.length) loadProjectByName(remaining[0]);
-    else newProject('New Project');
-    renderUnitProjectList();
-    renderCombinedView();
+    keep.sure(function () { return { title: 'Delete "' + state.name + '" completely, including its groups, role history, and meeting log?', text: 'This can’t be undone.', yes: 'Delete', del: true, about: state }; }, function () {
+      var all = loadAll();
+      delete all[state.name];
+      saveAll(all);
+      removeProjectFromAllUnits(state.name);
+      var remaining = Object.keys(all);
+      if (remaining.length) loadProjectByName(remaining[0]);
+      else newProject('New Project');
+      renderUnitProjectList();
+      renderCombinedView();
+    });
   });
 
   // ── Export / Import whole project (groups, meetings, checkpoints, role history) ──
@@ -2837,24 +2845,33 @@
   });
 
   els.newUnitBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new multi-book unit:', 'New Unit');
-    if (!name) return;
-    name = name.trim();
-    if (!name) return;
-    newUnit(name);
+    var before = loadUnits();
+    LeaveAsk.askText({ title: 'Name for the new multi-book unit:', value: 'New Unit' }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      /* a unit of that name made in another tab while the question stood is opened, not written over */
+      if (loadUnits()[name] && !before[name]) loadUnitByName(name); else newUnit(name);
+    });
   });
 
   els.deleteUnitBtn.addEventListener('click', function () {
     if (!unit) return;
-    if (!confirm('Delete the unit "' + unit.name + '"? This only removes the grouping — none of its book-circle projects are affected.')) return;
-    var all = loadUnits();
-    delete all[unit.name];
-    saveUnits(all);
-    unit = null;
-    try { localStorage.removeItem(UNIT_CURRENT_KEY); } catch (e) { /* ignore */ }
-    refreshUnitSwitcher();
-    applyUnitToForm();
+    askDeleteUnit(unit.name);
   });
+  function askDeleteUnit(name, why) {
+    var was = JSON.stringify(loadUnits()[name]);
+    LeaveAsk.sure({ title: 'Delete the unit "' + name + '"?', text: 'This only removes the grouping — none of its book-circle projects are affected.', yes: 'Delete', del: true, why: why }, function (yes) {
+      if (!yes) return;
+      var all = loadUnits();
+      if (all[name] && JSON.stringify(all[name]) !== was) { loadUnitByName(name); askDeleteUnit(name, 'This unit was changed in another tab meanwhile, so nothing was done yet. Please look again.'); return; }
+      delete all[name];
+      saveUnits(all);
+      unit = null;
+      try { localStorage.removeItem(UNIT_CURRENT_KEY); } catch (e) { /* ignore */ }
+      refreshUnitSwitcher();
+      applyUnitToForm();
+    });
+  }
 
   els.unitName.addEventListener('change', function () {
     if (!unit) return;

@@ -61,7 +61,17 @@
  * FOR TOOLS THAT KEEP RECORDS UNDER A NAME (AI-504: 001, 008, 013, 033, through _shared/name-records.js): `held` may be { say: '14 points
  * entries' }, the words themselves; askList(q, done) is the dialog alone, for a question with lines of its own:
  *   q = { why, safe: 'keep' | 'cancel', ids: [pair id], read(ticks) -> { title, text, head, pairs, left, lines, buttons } };  done(button, ticks)
- *   a button is 'keep', 'show' (AI-505: the names, while the class may be watching), 'remove' or 'cancel' */
+ *   a button is 'keep', 'show' (AI-505: the names, while the class may be watching), 'remove' or 'cancel'
+ *
+ * INSTEAD OF confirm() AND prompt() (AI-509): while one of those stands this tab stands still, and right after it the browser still
+ * gives the OLD copy of what another window has stored meanwhile, so the answer wrote over that window's work. With a question in the
+ * page the storage events go on, and the store is read fresh when the answer comes. The caller does that, and asks again (`why`) when
+ * what it asked about is not the same any more: NameRecords.keeper().sure, GroupNames.mount().sure, or by hand in 068, 123 and 124.
+ *   sure({ title, text, yes, del, why }, done)          done(true | false).  del: something goes, so Cancel is first and has the focus
+ *   askText({ title, text, value, choices, yes, no, why }, done)      done(the text) or done(null).  The old value is selected, Enter is
+ *                                            yes. choices [name] = a list to pick from instead of a box
+ * Escape is No in both. A question asked while another one stands waits for its turn, as a second confirm() did. An Enter that is held
+ * down, and an Enter or a tap in the first moment, is the end of the press that opened the question and answers nothing. */
 (function (root) {
   'use strict';
 
@@ -329,7 +339,7 @@
   }
 
   /* ---- the drawing ---- */
-  var CSS = '#leaveAsk { width: min(34rem, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box;' +
+  var CSS = '#leaveAsk { margin: auto; width: min(34rem, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; box-sizing: border-box;' +
     ' background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; padding: 1rem 1.1rem; }' +
     '#leaveAsk[open] { display: flex; flex-direction: column; }' +
     '#leaveAsk [hidden] { display: none !important; }' +
@@ -349,14 +359,44 @@
     '#leaveAsk .la-all { border-bottom: 1px solid var(--line); font-weight: 600; }' +
     '#leaveAsk .la-pick { display: block; margin: 0 0 .7rem; padding: 0; font-weight: 600; cursor: default; }' +
     '#leaveAsk select { display: block; width: 100%; max-width: 100%; margin: .3rem 0 0; padding: .5rem; font: inherit; font-weight: 400; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; text-overflow: ellipsis; }' +
+    '#leaveAsk .la-form { margin: 0; padding: 0; }' +
+    '#leaveAsk input[type="text"] { display: block; box-sizing: border-box; width: 100%; margin: 0 0 .9rem; padding: .55rem .6rem; font: inherit; font-size: 1rem; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; }' +
+    '#leaveAsk .la-form select { margin: 0 0 .9rem; font-size: 1rem; }' +
+    /* above the keyboard of a phone */
+    '@media (max-width: 700px), (max-height: 520px) { #leaveAsk.la-typed { margin-top: 12px; } }' +
     '#leaveAsk .la-hint { font-size: .9rem; color: var(--muted); }' +
     '#leaveAsk .la-btns button:disabled { opacity: .55; cursor: default; }' +
     '#leaveAsk .la-btns { display: grid; gap: .5rem; flex: none; }' +
-    '#leaveAsk .la-btns button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: .95rem; padding: .6rem .8rem; }' +
+    '#leaveAsk .la-btns button { width: 100%; margin: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: .95rem; padding: .6rem .8rem; }' +
     '#leaveAsk .la-btns button[data-answer="remove"] { background: var(--card); color: var(--err); border-color: var(--err); }' +
     '#leaveAsk .la-btns button[data-answer="remove"]:hover { background: var(--err); color: var(--status-ink); }' +
     '#leaveAsk button:focus-visible, #leaveAsk input:focus-visible, #leaveAsk select:focus-visible, #leaveAsk .la-scroll:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
     '#leaveAsk .la-scroll:focus-visible { outline-offset: -3px; }';
+
+  /* ---- one question at a time ---- */
+  var next = [];
+  function turn(run) { var d = document.getElementById('leaveAsk'); if (d && d.open) next.push(run); else run(); }
+  function ended(done) { try { done(); } finally { if (next.length) { var run = next.shift(); turn(run); } } }
+
+  /* Where the focus was when a question opened, for the time after the answer: the page may have drawn that button again, or taken it away
+     with what was removed. Then the same button, else the nearest one on the page. */
+  function shown(n) { return !!n && n.isConnected && n.getClientRects().length > 0; }
+  function place() {
+    var a = document.activeElement, all = Array.prototype.slice.call(document.querySelectorAll('button, summary, select, a[href]')), n = all.indexOf(a);
+    if (!a || a === document.body || !a.closest || a.closest('#leaveAsk')) return function () {};
+    var marks = Array.prototype.filter.call(a.attributes, function (x) { return x.name.indexOf('data-') === 0; }).map(function (x) { return '[' + x.name + '="' + quoted(x.value) + '"]'; }).join('');
+    function can(x) { return shown(x) && !x.disabled; }
+    function back() {
+      var now = document.activeElement;
+      if (now && now !== document.body && shown(now)) return;
+      var to = can(a) ? a : a.id && can(document.getElementById(a.id)) ? document.getElementById(a.id) : null;
+      if (!to && marks) to = Array.prototype.filter.call(document.querySelectorAll(a.tagName + marks), can)[0];
+      for (var i = 1; !to && n !== -1 && i < all.length; i++) to = [all[n - i], all[n + i]].filter(can)[0];
+      if (to) to.focus({ preventScroll: true });
+    }
+    return function () { back(); setTimeout(back, 120); };
+  }
+  function quoted(v) { return String(v).replace(/["\\]/g, '\\$&').replace(/\n/g, '\\a '); }
 
   function node(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
 
@@ -377,6 +417,7 @@
     }
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); closed(); });
     dlg.addEventListener('close', function () { closed(); });
+    dlg.addEventListener('keydown', function (e) { e.stopPropagation(); });      // the keys of the page (a stage, an overlay) rest
     return {
       dlg: dlg, title: h, close: close,
       para: function (t, cls) { var p = node('p', t, cls); p.id = 'leaveAskP' + told.length; told.push(p.id); dlg.appendChild(p); },
@@ -390,7 +431,8 @@
   }
 
   /* read(ticks) -> { title, text, head, pairs, left, lines, buttons }; done(answer, ticks) */
-  function open(q, done) {
+  function open(q, done) { turn(function () { openNow(q, done); }); }
+  function openNow(q, done) {
     var ticks = {}, w = q.read(ticks), boxes = [], all = null, box = frame(w.title, function () { answer('cancel'); }), dlg = box.dlg, h = box.title;
     if (q.why) box.para(q.why, 'la-why');
     if (w.text) box.para(w.text);
@@ -417,11 +459,12 @@
       more = node('p', n + ' names, scroll to see all', 'la-more'); more.hidden = true; dlg.appendChild(more);
     }
     var row = node('div', '', 'la-btns'), btn = {};
-    function answer(a) { if (box.close()) done(a, ticks); }
+    function answer(a) { if (box.close()) ended(function () { done(a, ticks); }); }
     ['keep', 'show', 'remove', 'cancel'].forEach(function (a) {
       var b = node('button', '', a === q.safe ? '' : 'secondary'); b.type = 'button'; b.setAttribute('data-answer', a); btn[a] = b;
       b.addEventListener('click', function (e) { if (e.detail > 1) return; answer(a); });
     });
+    if (q.plain) firstMoment(dlg);
     (q.safe === 'cancel' ? ['cancel', 'show', 'keep', 'remove'] : ['keep', 'show', 'remove', 'cancel']).forEach(function (a) { row.appendChild(btn[a]); });
     function label() {
       var now = {}; q.read(ticks).buttons.forEach(function (b) { now[b[0]] = b[1]; });
@@ -442,7 +485,8 @@
   }
 
   /* people = pick() with { id, label } in it;  read(id, other) -> joinWords() */
-  function openSame(q, done) {
+  function openSame(q, done) { turn(function () { openSameNow(q, done); }); }
+  function openSameNow(q, done) {
     var box = frame('Which student is ' + q.name + '?', function () { answer(null); }), dlg = box.dlg, other = false;
     if (q.why) box.para(q.why, 'la-why');
     box.para(q.name + ' is not on the roster and has ' + what(q.held) + '.');
@@ -462,7 +506,7 @@
     var row = node('div', '', 'la-btns'), go = node('button'), no = node('button', 'Cancel', 'secondary');
     go.type = no.type = 'button'; go.setAttribute('data-answer', 'move'); no.setAttribute('data-answer', 'cancel');
     [said, scroll, more, tl, row].forEach(function (n) { dlg.appendChild(n); }); row.appendChild(go); row.appendChild(no);
-    function answer(a) { if (box.close()) done(a); }
+    function answer(a) { if (box.close()) ended(function () { done(a); }); }
     function draw() {
       var w = sel.value ? q.read(sel.value, other) : null;
       text.hidden = !w; text.textContent = w ? w.text : '';
@@ -489,7 +533,45 @@
     box.show(sel, fit);
   }
 
+  /* ---- instead of confirm() and prompt() ---- */
+  function firstMoment(dlg) {
+    var at = Date.now();
+    dlg.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ' && e.target.tagName === 'BUTTON') && (e.repeat || Date.now() - at < 300)) e.preventDefault(); }, true);
+    dlg.addEventListener('click', function (e) { if (e.pointerType === 'touch' && Date.now() - at < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+  function sure(q, done) {
+    turn(function () {
+      var back = place();
+      openNow({ why: q.why, plain: true, safe: q.del ? 'cancel' : 'keep', ids: [], read: function () {
+        return { title: q.title, text: q.text || '', buttons: q.del ? [['cancel', 'Cancel'], ['remove', q.yes]] : [['keep', q.yes], ['cancel', 'Cancel']] };
+      } }, function (a) { done(a !== 'cancel'); back(); });
+      document.getElementById('leaveAsk').setAttribute('data-ask', 'sure');
+    });
+  }
+  function askText(q, done) {
+    turn(function () {
+      var back = place(), box = frame(q.title, function () { answer(null); }), dlg = box.dlg, form = node('form', '', 'la-form'), row = node('div', '', 'la-btns');
+      var field = node(q.choices ? 'select' : 'input'), go = node('button', q.yes || 'OK'), no = node('button', q.no || 'Cancel', 'secondary');
+      if (q.why) box.para(q.why, 'la-why');
+      if (q.text) box.para(q.text);
+      if (q.choices) q.choices.forEach(function (c) { var o = node('option', c); o.value = c; field.appendChild(o); });
+      else { field.type = 'text'; field.setAttribute('enterkeyhint', 'done'); }
+      if (q.value) field.value = q.value;
+      field.id = 'leaveAskText'; field.autocomplete = 'off'; field.setAttribute('aria-labelledby', box.title.id);
+      go.type = 'submit'; no.type = 'button'; go.setAttribute('data-answer', 'keep'); no.setAttribute('data-answer', 'cancel');
+      function answer(v) { if (box.close()) ended(function () { done(v); back(); }); }
+      form.addEventListener('submit', function (e) { e.preventDefault(); answer(field.value); });
+      go.addEventListener('click', function (e) { if (e.detail > 1) e.preventDefault(); });
+      no.addEventListener('click', function (e) { if (e.detail > 1) return; answer(null); });
+      row.appendChild(go); row.appendChild(no); form.appendChild(field); form.appendChild(row); dlg.appendChild(form);
+      dlg.classList.add('la-typed'); dlg.setAttribute('data-ask', 'text'); firstMoment(dlg);
+      box.show(field, function () {});
+      if (field.select) field.select();
+    });
+  }
+
   root.LeaveAsk = {
+    sure: sure, askText: askText,
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

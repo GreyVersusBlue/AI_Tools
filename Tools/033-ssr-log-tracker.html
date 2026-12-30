@@ -1057,7 +1057,7 @@
   els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
 
   els.newSectionBtn.addEventListener('click', function () {
-    records.after(function () { return prompt('Name for the new class / section:', 'New Class'); }, function (name) {
+    records.text({ title: 'Name for the new class / section:', value: 'New Class' }, function (name) {
       if (!name) return;
       name = name.trim();
       if (!name) return;
@@ -1073,7 +1073,9 @@
 
   els.deleteSectionBtn.addEventListener('click', function () {
     if (!state) return;
-    records.sure('Delete "' + state.name + '" completely, including its roster and all logs?', function () {
+    records.sure(function () {
+      return { title: 'Delete "' + state.name + '" completely, including its roster and all logs?', yes: 'Delete', del: true, about: state };
+    }, function () {
       var deletedName = state.name;
       put(state);
       var deletedData = loadSectionData(deletedName);      // the whole of it: the genre tags and the roster it follows too
@@ -1574,7 +1576,10 @@
     if (editBtn) startEdit(editBtn.dataset.edit);
     if (delBtn) {
       var entryId = delBtn.dataset.del;
-      records.sure('Delete this log entry?', function () { deleteEntry(entryId); });
+      records.sure(function () {
+        var entry = activeStudent ? studentEntries(activeStudent).filter(function (e) { return e.id === entryId; })[0] : null;
+        return entry ? { title: 'Delete this log entry?', yes: 'Delete', del: true, about: [activeStudent, entry] } : null;
+      }, function () { deleteEntry(entryId); });
     }
   });
   function deleteEntry(id) {
