@@ -552,7 +552,7 @@
           <input type="checkbox" id="noteMode"> Ask for a note on each tap
         </label>
       </div>
-      <p class="hint" id="pickHint" style="margin-top:-.4rem;">Shift-click (or long-press) a student to tick them without giving a point.</p>
+      <p class="hint" id="pickHint" style="margin-top:-.4rem;">Shift-click (or long-press) a student to tick them without giving a point. Where a note is asked for, &ldquo;No note&rdquo; gives the points without one; Escape gives none.</p>
 
       <div id="studentGrid" class="student-grid"><p class="empty-hint">Add a roster on the left to get started.</p></div>
 
@@ -1329,17 +1329,17 @@
     if (!names.length) { showMsg('Nobody to award — tick some students first.', 'info'); return; }
     var chip = armedChip();
     if (!chip.delta) return;
-    if (state.noteMode) records.text({ title: 'Note for this ' + what + ' award (optional):', no: 'No note' }, function (note, turned) { if (turned) no(note || ''); else apply(note || ''); });
+    if (state.noteMode) records.text({ title: 'Note for this ' + what + ' award (optional):', none: 'No note' }, function (note, turned, away) { if (note === null) records.say(away || NOBODY); else if (turned || away) no(note, away); else apply(note); });
     else apply('');
     function apply(note) {
-      records.ask({ title: 'Apply "' + chip.label + '" (' + (chip.delta > 0 ? '+' : '') + chip.delta + ') to ' + names.length + ' student' + (names.length === 1 ? '' : 's') + '?', yes: 'Apply' }, function (yes, turned) {
+      records.ask({ title: 'Apply "' + chip.label + '" (' + (chip.delta > 0 ? '+' : '') + chip.delta + ') to ' + names.length + ' student' + (names.length === 1 ? '' : 's') + '?', yes: 'Apply' }, function (yes, turned, away) {
         if (!yes) return;
-        if (turned) no(note); else giveMany(names, chip, note);
+        if (turned || away) no(note, away); else giveMany(names, chip, note);
       });
     }
-    function no(note) {
+    function no(note, away) {
       if (note) records.park({ what: 'the note for ' + names.length + ' student' + (names.length === 1 ? '' : 's'), text: note });
-      records.say('This class was changed in another tab, so nobody was given points just now. Please look again.');
+      records.say(away || 'This class was changed in another tab, so nobody was given points just now. Please look again.');
     }
   }
   function giveMany(names, chip, note) {
@@ -1383,14 +1383,20 @@
        conference, and the note is the only part of this tool that carries
        context. Optional, and off unless the teacher asks for it. */
     if (!state.noteMode) { show(name, ''); return; }
-    var begun = records.snap();
-    records.text({ title: 'Note for ' + name + ' (optional):', no: 'No note' }, function (note, turned) {
-      note = note || '';
+    var begun = records.snap(), cls = state.name;
+    records.text({ title: 'Note for ' + name + ' (optional):', none: 'No note' }, function (note, turned, away) {
+      if (note === null) { records.say(away || NOBODY); return; }      // Escape is the way back
+      if (away) {      // whoever has the name in the class that is open now is another student
+        if (note) records.park({ what: 'the note for ' + name + ' of ' + cls, text: note });
+        records.say(away); return;
+      }
       if (!turned || records.same(begun, name)) { show(name, note); return; }
       records.park({ name: name, on: begun, what: (chip.builtin ? '' : chip.label + ' ') + (chip.delta > 0 ? '+' : '') + chip.delta, text: note || '(no note)', label: 'Give it to this student', run: function (to) { show(to, note); return true; } });
     });
   }
+  var NOBODY = 'Nobody was given points.';
   function giveOne(name, chip, note) {
+    if (els.namesBox.textContent.indexOf(NOBODY) !== -1) records.say('');
     var delta = chip.delta;
     state.points[name] = (state.points[name] || 0) + delta;
     if (delta > 0) state.posCount[name] = (state.posCount[name] || 0) + 1;

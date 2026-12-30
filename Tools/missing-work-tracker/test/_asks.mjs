@@ -3,7 +3,8 @@
 // before the click that asked it returns.
 //
 //   await answers(page, { yes, text })      every question from now on, also after a reload: yes (default) or no; text goes into the box
-//                                           (default: what stands in it). Before the first page.goto() too.
+//                                           (default: what stands in it). Before the first page.goto() too. no = Cancel, or Escape
+//                                           where there is no such button (the optional notes of 001 and 008)
 //   await once(page, { yes, text })         the next question only; any other stays open unless answers() was called
 //   await asked(page)                       'confirm:<words>' or 'prompt:<words>' of each question answered since the page was loaded
 // 'Is this the same student?' and its like are not answered here.
@@ -18,7 +19,7 @@ function inPage(o) {
     done.add(d);
     const box = d.querySelector('#leaveAskText');
     A.log.push((d.dataset.ask === 'text' ? 'prompt:' : 'confirm:') + [...d.querySelectorAll('h2, p:not(.la-more)')].map(x => x.textContent).join(' '));
-    if (a.yes === false) { d.querySelector('[data-answer="cancel"]').click(); return; }
+    if (a.yes === false) { const no = d.querySelector('[data-answer="cancel"]'); if (no) no.click(); else d.dispatchEvent(new Event('cancel', { cancelable: true })); return; }
     if (box && typeof a.text === 'string') box.value = a.text;
     (d.querySelector('[data-answer="remove"]:not([hidden])') || d.querySelector('[data-answer="keep"]')).click();
   };

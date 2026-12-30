@@ -1,13 +1,14 @@
 // smoke-ask-elsewhere.mjs: a question stands in window A, window B stores something, A's question is answered: B's work is still there and
 // A's press is done, or asked again, or said not to be done (AI-509). Every box of 001, 002, 008, 013, 022, 027, 033, 068, 123 and 124
-// whose answer stores something.
+// whose answer stores something. And after every answer a Space and an Enter, which may do nothing: the focus is never left on a button
+// that stores, prints or makes.
 //
 //   node Tools/missing-work-tracker/test/smoke-ask-elsewhere.mjs   (npm run test:ask-elsewhere; port 11850)
 //   ONLY=<part of a label>
 //
 // B is a page of its own, so another renderer PROCESS, and stores while the question stands: a confirm() that is stubbed, or a store from
 // the same process, hides the fault this is about. The suite also answers real confirm() and prompt() boxes, so that it can be copied into
-// a tree from before AI-509 and show it: 90 of its 187 cases lost B's work there (v1107).
+// a tree from before AI-509 and show it: 90 of its cases (187 then) lost B's work there (v1107).
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
 const PORT = 11850, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '';
@@ -26,8 +27,8 @@ const s008 = x => sets('behavior-points-tracker-sections', n => ({ name: n, name
 const docs = [{ id: 'D1', label: 'Safety Contract', body: 'b', fee: '' }, { id: 'D2', label: 'Goggles', body: '', fee: '' }];
 const s013 = (x = {}) => ({ lsct_current_v1: 'Mine', lsct_sections_v1: Object.fromEntries(['Mine', 'Other'].map(n => [n, { roster: NM, documents: x.documents || docs, contracts: { 'Ana Fox': { docs: { D1: { signed: true, date: iso } }, note: '' } }, dueDate: '', rosterName: '', idNames: {} }])) });
 const s033 = () => ({ sslt_current_v1: 'Mine', sslt_sections_v1: Object.fromEntries(['Mine', 'Other'].map(n => [n, { roster: NM, logs: { 'Ana Fox': [{ id: 'E1', date: iso, book: 'Holes', pagesTo: 12, minutes: 5 }, { id: 'E2', date: iso, book: 'Hatchet', pagesTo: 3, minutes: 5 }] }, finished: {} }])) });
-const cfg = n => ({ name: n, names: text, mode: 'count', splitValue: 2, strategy: 'random', oddMode: 'extra', namingMode: 'number', customNames: '', keepApart: [], keepTogether: [], absentNames: [], pairHistory: { 'Ana Fox␟Bob Li': { gen: 1, count: 1 } }, pairGen: 1, rosterName: '', idNames: {},
-  roleHistory: { 'Ana Fox': { counts: { Reader: 2 }, last: 'Reader' } }, rolesText: 'Reader\nWriter', projectTeams: { v: 1, since: iso, counted: iso, days: 1, teams: [{ name: 'Team 1', members: ['Ana Fox', 'Bob Li'], tasks: 'old task' }, { name: 'Team 2', members: ['Cy Orr', 'Di Ray'], tasks: '' }] } });
+const cfg = n => ({ name: n, names: text, mode: 'count', splitValue: '2', strategy: 'random', oddMode: 'extra', namingMode: 'number', customNames: '', keepApart: [], keepTogether: [], absentNames: [], pairHistory: { 'Ana Fox␟Bob Li': { gen: 1, count: 1 } }, pairGen: 1, rosterName: '', idNames: {},
+  roleHistory: { 'Ana Fox': { counts: { Reader: 2 }, last: {} } }, rolesText: 'Reader\nWriter', projectTeams: { v: 1, since: iso, counted: iso, days: 1, teams: [{ name: 'Team 1', members: ['Ana Fox', 'Bob Li'], tasks: 'old task' }, { name: 'Team 2', members: ['Cy Orr', 'Di Ray'], tasks: '' }] } });
 const s002 = () => ({ 'gtg:list': ['Mine', 'Other'], 'gtg:current': 'Mine', 'gtg:data:Mine': cfg('Mine'), 'gtg:data:Other': cfg('Other') });
 const s022 = () => ({ lgrr_current: 'Mine', lgrr_rosters: Object.fromEntries(['Mine', 'Other'].map(n => [n, { name: n, students: text, roles: [{ name: 'Reader', duty: '' }, { name: 'Writer', duty: '' }], stations: [{ name: 'S1', equipment: 'x' }], mode: 'count', splitValue: 2, equipment: [{ item: 'Scale', count: 3 }], history: { 'Ana Fox': ['Reader'] }, keepApart: [], absent: [] }])) });
 const mt = id => ({ id, date: iso, together: true, wholeClassCheckpoint: 'Ch 1', groups: [{ label: 'Group 1', assignment: NM.map(n => ({ name: n, role: 'Reader' })) }], vocab: [] });
@@ -53,6 +54,8 @@ function work([id, key, what, about, iso]) {
     c.keepApart.push(['Cy Orr', 'zzB']); put(k, c); return;
   }
   if (what === 'unit') { const u = J('novel-study-units'); u.Unit.projectNames.push('zzB'); put('novel-study-units', u); return; }
+  if (what === 'unit gone') { const u = J('novel-study-units'); delete u.Unit; put('novel-study-units', u); localStorage.setItem('novel-study-units-current', 'Unit2'); return; }
+  if (what === 'unit renamed') { const u = J('novel-study-units'); u.zzB = { ...u.Unit, name: 'zzB' }; delete u.Unit; put('novel-study-units', u); localStorage.setItem('novel-study-units-current', 'zzB'); return; }
   if (what === 'unit made') { const u = J('novel-study-units'); u['New Unit'] = { name: 'New Unit', projectNames: ['zzB'] }; put('novel-study-units', u); return; }
   if (what === 'unit other') { const u = J('novel-study-units'); u.Unit2.projectNames.push('zzB'); put('novel-study-units', u); return; }
   const all = J(key), box = id === '001' || id === '008' ? all.sets : id === '123' || id === '124' ? all.data.sections : all;
@@ -97,23 +100,27 @@ const has = (v, id) => (id === '123' ? JSON.stringify(v || {}).includes('2026-01
 const pressIn = async (p, sel) => { await p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await p.click(sel); };
 const card = n => p => p.click('.student-card[data-name="' + n + '"]');
 const CLASS = ['other', 'about', 'gone', 'renamed'], NEW = ['other', 'mine', 'made'];
+/* 008: opened from 002 with teams in the link */
+const link = async p => { const l = await p.evaluate(() => '?teams=' + window.StateLink.encodeState({ v: 1, name: 'x', groups: [{ label: 'Falcons', members: ['Ana Fox', 'Cy Orr'] }, { label: 'Owls', members: ['Bob Li'] }] })); await p.goto(p.url() + l, { waitUntil: 'commit' }); await p.waitForTimeout(500); };
+const HERE = ['other', 'mine', 'gone', 'renamed'];
 const made = id => d => !!classes(d, id)[id === '002' ? 'gtg:data:Fresh' : 'Fresh'];
 const gone = id => d => !mine(d, id);
 const B = [
-  ['001', 'sign out over the budget', s001({ weeklyBudget: 1 }), card('Ana Fox'), ['other', 'mine', 'gone'], '', d => mine(d, '001').outNow.length === 1],
-  ['001', 'sign out with approval', s001({ approvalNames: ['Bob Li'] }), card('Bob Li'), ['other', 'mine', 'gone'], '', d => mine(d, '001').outNow.length === 1],
-  ['001', 'the note of a pass', s001({ armedDestId: 'd2' }), card('Bob Li'), ['other', 'mine', 'gone'], '', d => mine(d, '001').outNow.length === 1 && mine(d, '001').outNow[0].note === 'Fresh', { text: 1 }],
+  ['001', 'sign out over the budget', s001({ weeklyBudget: 1 }), card('Ana Fox'), HERE, '', d => mine(d, '001').outNow.length === 1],
+  ['001', 'sign out with approval', s001({ approvalNames: ['Bob Li'] }), card('Bob Li'), HERE, '', d => mine(d, '001').outNow.length === 1],
+  ['001', 'the note of a pass', s001({ armedDestId: 'd2' }), card('Bob Li'), HERE, '', d => mine(d, '001').outNow.length === 1 && mine(d, '001').outNow[0].note === 'Fresh', { text: 1 }],
   ['001', 'archive', s001(), p => p.click('#archiveBtn'), ['other', 'mine', 'gone'], '', d => mine(d, '001').history.length === 1],
   ['001', 'new section', s001(), p => p.click('#newSetBtn'), NEW, '', made('001'), { text: 1 }],
   ['001', 'delete', s001(), p => p.click('#deleteSetBtn'), CLASS, '', gone('001')],
-  ['008', 'award all', s008(), p => p.click('#awardAllBtn'), ['other', 'mine', 'gone'], '', d => mine(d, '008').points['Di Ray'] === 1],
-  ['008', 'the note of an award for all', s008({ noteMode: true }), p => p.click('#awardAllBtn'), ['other', 'mine', 'gone'], '', d => mine(d, '008').log.filter(e => e.note === 'Fresh').length === 4, { text: 1 }],
-  ['008', 'the note of a point', s008({ noteMode: true }), card('Di Ray'), ['other', 'mine', 'gone'], '', d => mine(d, '008').log[0].note === 'Fresh', { text: 1 }],
+  ['008', 'award all', s008(), p => p.click('#awardAllBtn'), HERE, '', d => mine(d, '008').points['Di Ray'] === 1],
+  ['008', 'the note of an award for all', s008({ noteMode: true }), p => p.click('#awardAllBtn'), HERE, '', d => mine(d, '008').log.filter(e => e.note === 'Fresh').length === 4, { text: 1 }],
+  ['008', 'the note of a point', s008({ noteMode: true }), card('Di Ray'), HERE, '', d => mine(d, '008').log[0].note === 'Fresh', { text: 1 }],
   ['008', 'archive', s008(), p => p.click('#archiveBtn'), ['other', 'mine', 'gone'], '', d => mine(d, '008').history.length === 1],
   ['008', 'undo the day', s008(), p => p.click('#clearDayBtn'), CLASS, '', d => !mine(d, '008').log.length],
   ['008', 'remove a team', s008(teams), p => p.click('[data-remove-team="t1"]'), ['other', 'mine', 'about', 'gone'], 'team', d => mine(d, '008').teams.length === 1],
   ['008', 'deal again', s008(teams), p => p.click('#dealTeamsBtn'), ['other', 'mine', 'gone'], '', d => Object.keys(mine(d, '008').teamOf).length === 4],
   ['008', 'reset the totals', s008(teams), p => p.click('#resetTeamsBtn'), ['other', 'mine', 'about', 'gone'], 'total', d => !Object.values(mine(d, '008').teamBank || {}).some(Boolean)],
+  ['008', 'replace the teams from the link', s008(teams), link, ['other', 'mine', 'about', 'gone', 'renamed'], 'total', d => mine(d, '008').teams.some(t => t.name === 'Falcons')],
   ['008', 'new section', s008(), p => p.click('#newSetBtn'), NEW, '', made('008'), { text: 1 }],
   ['008', 'delete', s008(), p => p.click('#deleteSetBtn'), CLASS, '', gone('008')],
   ['013', 'remove a document', s013(), p => p.click('[data-remove-doc="D2"]'), ['other', 'mine', 'about', 'gone'], 'doc', d => mine(d, '013').documents.length === 1],
@@ -141,7 +148,7 @@ const B = [
   ['027', 'delete', s027(), p => p.click('#deleteProjectBtn'), CLASS, '', gone('027')],
   ['027', 'new unit', s027(), p => p.click('#newUnitBtn'), ['unit other'], '', d => !!units(d).Fresh, { text: 1 }],
   ['027', 'new unit of the same name', s027(), p => p.click('#newUnitBtn'), ['unit made'], '', d => units(d)['New Unit'].projectNames.length === 1, { text: 1, name: 'New Unit' }],
-  ['027', 'delete a unit', s027(), p => p.click('#deleteUnitBtn'), ['unit', 'unit other'], '', d => !units(d).Unit],
+  ['027', 'delete a unit', s027(), p => p.click('#deleteUnitBtn'), ['unit', 'unit other', 'unit gone', 'unit renamed'], '', d => !units(d).Unit],
   ['068', 'delete a contact', s068(), p => p.click('[data-delete="c1"]'), ['other', 'about', 'gone'], '', d => !JSON.parse(d.pcl_entries_v1).some(x => x.id === 'c1')],
   ['068', 'load a roster', s068(), p => p.click('#loadNamePickerBtn'), ['other'], '', d => d.box === 'Eva Orr', { text: 1, name: 'P2' }],
   ['123', 'remove a class', s123(), p => p.click('#removeSectionBtn'), CLASS, '', gone('123')],
@@ -175,10 +182,13 @@ for (const [id, box, seed, press, what, about, done, o = {}] of CASES) {
     const read = async () => Object.assign(await dump(A), { said: await A.evaluate(() => document.body.innerText), box: await A.evaluate(() => (document.querySelector('#rosterInput') || {}).value) });
     const after = await read(), again = await q(), same = (x, y) => JSON.stringify(classes(x, id)) === JSON.stringify(classes(y, id)) && JSON.stringify(units(x)) === JSON.stringify(units(y));
     const all = d => (id === '068' ? JSON.parse(d.pcl_entries_v1) : what.startsWith('unit') ? units(d) : classes(d, id));
-    if (what === 'gone') {      // deleted there: it does not come back
+    if (what === 'unit gone' || what === 'unit renamed') { ok(!again && same(after, mid) && /renamed or deleted in another tab/.test(after.said), label + ': nothing is done, and it is said'); if (what === 'unit renamed') ok(has(units(after), id) && after['novel-study-units-current'] === 'zzB', label + ': the unit is there under its new name'); }
+    else if (what === 'gone') {      // deleted there: it does not come back
       const back = id === '068' ? JSON.parse(after.pcl_entries_v1).length !== 1 : !!mine(after, id);
       if (!ok(!back, label + ': what was deleted there stays deleted')) lost.push(label);
       ok(!again && /another tab|deleted|removed/.test(after.said) || id === '068', label + ': and it is said');
+      if (process.env.DIFF && !same(after, mid)) console.log(JSON.stringify(classes(mid, id)) + '\n' + JSON.stringify(classes(after, id)));
+      ok(native || same(after, mid), label + ': and nothing is done in the class that is open now');
     } else {
       if (!ok(has(all(after), id), label + ': the other window’s work is there')) lost.push(label);
       if (what === 'renamed') ok(!again, label + ': not asked about whichever class is open now');
@@ -190,6 +200,42 @@ for (const [id, box, seed, press, what, about, done, o = {}] of CASES) {
       } else if (!did) { ok(/another tab/.test(after.said), label + ': not done, and it is said'); ok(same(after, mid), label + ': nothing else changed'); if (process.env.LIST) console.log('  said   ' + label); }
       else ok(!(what === 'about' && !native) , label + ': not done on an old picture');
       if (what === 'other' || what === 'unit other' || what === 'made') ok(did && !again, label + ': another class changed, so it is done at once');
+    }
+    ok(!errors.length, label + ': no page errors ' + errors);
+  } catch (e) { failed++; console.log('  FAIL ' + label + ' threw: ' + String(e.stack).split('\n').slice(0, 3).join(' ')); }
+  finally { await A.context().close(); }
+}
+/* ---- the next Space or Enter after an answer presses nothing ---- */
+/* where the focus is when the button that asked went with what it removed: the same button of the next one, or the heading of the part */
+const AFTER = { '008 remove a team': '[data-remove-team="t2"]', '027 delete a meeting': '[data-del-meeting="M2"]', '033 delete an entry': '[data-del="E2"]', '068 delete a contact': '[data-delete="c2"]', '124 remove an assignment': '[data-f="del|a2"]',
+  '013 remove a document': '.card-title[data-ask-rest]', '002 dissolve the project teams': '.card-title[data-ask-rest]', '027 delete a unit': '.card-title[data-ask-rest]' };
+for (const [id, box, seed, press, , , , o = {}] of B) for (const way of ['yes, then Space', 'yes with Enter held, then Enter', 'no and Escape']) {
+  const label = id + ' ' + box + ', ' + way; if (ONLY && !label.includes(ONLY)) continue;
+  const A = await prepPage(browser, BASE, { width: 1280, height: 900 }), errors = []; A.setDefaultTimeout(5000); A.on('pageerror', e => errors.push(String(e)));
+  try {
+    await A.addInitScript(() => { window.print = () => { window.__printed = true; }; });
+    await A.goto(BASE + '/robots.txt'); await A.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, seed);
+    await A.goto(BASE + '/Tools/' + FILES[id] + '.html', { waitUntil: 'load' }); await settle(A, 80);
+    const stands = () => A.evaluate(() => !!document.querySelector('#leaveAsk[open]')), Q = '#leaveAsk ', shut = async () => { if (await stands()) { await A.keyboard.press('Escape'); await settle(A, 200); } };
+    const still = async what => { const was = await dump(A); await A.keyboard.press(what); await settle(A, 200); const now = await dump(A), odd = Object.keys({ ...was, ...now }).filter(k => was[k] !== now[k]); ok(!odd.length && !await A.evaluate(() => window.__printed || !!document.fullscreenElement), label + ': ' + what + ' after it does nothing ' + odd); };
+    /* a button that asked: the focus is on it, or on something that can be seen, not lost (013 shows the new copy of the rules, above its button) */
+    const seen = async asker => { if (!asker) return; const f = await A.evaluate(() => { const a = document.activeElement, r = a.getBoundingClientRect(); return { tag: a.tagName, in: a === window.__asker || r.width > 0 && r.bottom > 0 && r.top < innerHeight, ring: a.matches(':focus-visible') ? getComputedStyle(a).outlineStyle : 'none' }; }); ok(f.tag !== 'BODY' && f.in, label + ': the focus is somewhere on the screen ' + JSON.stringify(f)); if (way.includes('held')) ok(f.ring !== 'none', label + ': ... with a ring for who uses the keyboard ' + JSON.stringify(f)); if (process.env.LIST) console.log('  focus  ' + label + ': ' + await A.evaluate(() => { const a = document.activeElement; return a.outerHTML.slice(0, 90).replace(/\s+/g, ' '); })); };
+    await A.evaluate(() => document.addEventListener('click', e => { if (e.isTrusted && !e.target.closest('#leaveAsk')) window.__asker = e.target.closest('button'); }, true));
+    await press(A); await settle(A, 100); if (!ok(await stands(), label + ': a question stands')) continue;
+    const asker = await A.evaluate(() => !!window.__asker);
+    if (way.startsWith('yes')) {
+      for (let n = 0; n < 3 && await stands(); n++) {
+        if (await A.locator('#leaveAskText').count()) { if (await A.evaluate(() => document.querySelector('#leaveAskText').tagName) === 'SELECT') await A.selectOption('#leaveAskText', o.name); else await A.fill('#leaveAskText', o.name || 'Fresh'); }
+        const y = Q + '[data-answer="' + (await A.locator(Q + '[data-answer="remove"]:not([hidden])').count() ? 'remove' : 'keep') + '"]';
+        if (way.includes('held')) { await A.focus(y); await A.keyboard.down('Enter'); await settle(A, 200); const was = JSON.stringify(await dump(A)), up = await stands(); for (let i = 0; i < 6; i++) { await A.keyboard.down('Enter'); await A.waitForTimeout(30); } await A.keyboard.up('Enter'); await settle(A, 60); ok(up === await stands() && was === JSON.stringify(await dump(A)), label + ': the key that is still down presses nothing'); }
+        else { await A.click(y); await settle(A, 200); }
+      }
+      const to = AFTER[id + ' ' + box]; if (to) ok(await A.evaluate(s => document.activeElement.matches(s), to), label + ': the focus is on ' + to);
+      await seen(asker); await still(way.endsWith('Space') ? 'Space' : 'Enter');
+    } else {
+      let was = JSON.stringify(await dump(A)); const no = Q + '[data-answer="cancel"]:not([hidden])';
+      if (await A.locator(no).count()) { await A.click(no); await settle(A, 200); ok(was === JSON.stringify(await dump(A)), label + ': No changes nothing'); await seen(asker); await still('Space'); await shut(); await press(A); await settle(A, 100); was = JSON.stringify(await dump(A)); }
+      await A.keyboard.press('Escape'); await settle(A, 200); ok(!await stands() && was === JSON.stringify(await dump(A)), label + ': Escape changes nothing'); await seen(asker); await still('Enter');
     }
     ok(!errors.length, label + ': no page errors ' + errors);
   } catch (e) { failed++; console.log('  FAIL ' + label + ' threw: ' + String(e.stack).split('\n').slice(0, 3).join(' ')); }

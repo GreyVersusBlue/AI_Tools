@@ -330,7 +330,8 @@
    *   strip: the element for text whose child is another one now }
    * -> load(roster), typed(next, undo, on), opened(), wrote(ok), draw(), off(name), tag(name), say(text), sync(),
    *    snap(), same(before, name), park({ name, on, what, text, label, run(name) }),
-   *    ask(q, then), text(q, then): LeaveAsk.sure() and askText(); then(answer, did the names change meanwhile?) with the section read again,
+   *    ask(q, then), text(q, then): LeaveAsk.sure() and askText(); then(answer, did the names change meanwhile?, away) with the section read again;
+   *      away = '' or, when another section is open now because this one was renamed or deleted elsewhere, the words for it: do nothing then,
    *    sure(read, then, { no, none }?): read() -> LeaveAsk.sure's words with `about`, what the answer would touch, or null when there is nothing
    *    to ask. then() runs only while read() says the same as when it was asked; else the question comes again, with why (AI-509)
    *
@@ -539,21 +540,21 @@
 
     /* ---- instead of confirm() and prompt() (AI-509): this tab hears the others while it asks, and looks at the store again after it ---- */
     function put(open, q, then) {
-      var turn = turns;
+      var turn = turns, on = t.get().name;
       open(q, function (v) {
         var r = fresh();
         if (r === 'gone') t.gone(); else if (r === 'names' || stale) redraw(); else if (r) soon();
-        then(v, turns !== turn);
+        then(v, turns !== turn, t.get().name === on ? '' : '\u201c' + on + '\u201d was renamed or deleted in another tab, so nothing was done just now. This is \u201c' + t.get().name + '\u201d.');
       });
     }
     function ask(q, then) { put(L().sure, q, then); }
     function text(q, then) { put(L().askText, q, then); }
     function sure(read, then, o, why) {
-      var q = read(), on = t.get().name, mark = JSON.stringify(q);
+      var q = read(), mark = JSON.stringify(q);
       if (!q) { if (o && o.none) o.none(); return; }
-      ask(Object.assign({}, q, { why: why }), function (yes, turned) {
+      ask(Object.assign({}, q, { why: why }), function (yes, turned, away) {
         if (!yes) { if (o && o.no) o.no(); return; }
-        if (t.get().name !== on) { say('\u201c' + on + '\u201d was renamed or deleted in another tab, so nothing was done just now. This is \u201c' + t.get().name + '\u201d.'); return; }
+        if (away) { say(away); return; }
         var now = read();
         if (!turned && JSON.stringify(now) === mark) { then(); return; }
         if (now || o && o.none) sure(read, then, o, CHANGED); else say(ELSEWHERE);

@@ -376,7 +376,7 @@
       <div class="card">
         <div class="card-title"><span>Destinations</span><button class="link-btn" id="addDestBtn" type="button">+ Add destination</button></div>
         <div id="destsEditor"></div>
-        <div class="hint">Renaming a destination here only affects sign-outs from now on &mdash; it doesn&rsquo;t rewrite trips already logged today. &ldquo;Over after&rdquo; sets how many minutes out flags that destination as overdue on the live board. &ldquo;Note at sign-out&rdquo; asks for a quick free-text note when a student heads there &mdash; on by default for anything that sounds like Nurse, Office, or Counselor.</div>
+        <div class="hint">Renaming a destination here only affects sign-outs from now on &mdash; it doesn&rsquo;t rewrite trips already logged today. &ldquo;Over after&rdquo; sets how many minutes out flags that destination as overdue on the live board. &ldquo;Note at sign-out&rdquo; asks for a quick free-text note when a student heads there &mdash; on by default for anything that sounds like Nurse, Office, or Counselor. &ldquo;No note&rdquo; signs the student out without one; Escape signs nobody out.</div>
       </div>
 
       <div class="card">
@@ -1026,6 +1026,7 @@
     signOutStudent(name);
   });
 
+  var NOBODY = 'Nobody was signed out.';
   function signOutStudent(name) {
     if (!state.destinations.length) { showMsg('Add at least one destination before signing students out.', 'error'); return; }
     if (outEntryFor(name)) { signInStudent(outEntryFor(name).id); return; }
@@ -1037,7 +1038,13 @@
     if (!dest) { showMsg('Pick a destination first.', 'error'); return; }
     /* Up to three questions, one after the other. Each looks at the store again; as soon as another tab has given the name to another
        student nothing more is asked, and the pass waits on the screen. */
-    var begun = records.snap(), moved = false;
+    var begun = records.snap(), moved = false, cls = state.name;
+    /* No, or Escape: the way back. And a class that was renamed or deleted elsewhere: whoever has the name in the one that is open now is
+       another student. */
+    function no(away, note) {
+      if (away && note) records.park({ what: 'the note for ' + name + ' of ' + cls, text: note });
+      records.say(away || NOBODY);
+    }
     function other(turned) {
       moved = moved || turned;
       if (!moved || records.same(begun, name)) return false;
@@ -1055,18 +1062,19 @@
       var weeklyCount = studentWeeklyCount(name);
       if (!(state.weeklyBudget > 0 && weeklyCount >= state.weeklyBudget)) { approval(); return; }
       records.ask({ title: name + ' has already used ' + weeklyCount + ' of ' + state.weeklyBudget + ' hall passes budgeted this week. Sign out anyway?', yes: 'Sign out' },
-        function (yes, turned) { if (yes && !other(turned)) approval(); });
+        function (yes, turned, away) { if (!yes || away) no(away); else if (!other(turned)) approval(); });
     }
     function approval() {
       if (state.approvalNames.indexOf(name) === -1) { asked(); return; }
       records.ask({ title: name + ' is flagged as needing teacher approval for a hall pass. Approve this trip?', yes: 'Approve' },
-        function (yes, turned) { if (yes && !other(turned)) asked(); });
+        function (yes, turned, away) { if (!yes || away) no(away); else if (!other(turned)) asked(); });
     }
     function asked() {
       if (!dest.requiresNote) { giveOut(name, dest, ''); return; }
-      /* the note is optional: without one the student goes all the same */
-      records.text({ title: 'Note for this ' + dest.label + ' trip (optional):', no: 'No note' }, function (note, turned) {
-        note = (note || '').trim(); moved = moved || turned;
+      /* the note is optional: with 'No note' the student goes all the same. Escape is the way back */
+      records.text({ title: 'Note for this ' + dest.label + ' trip (optional):', none: 'No note' }, function (note, turned, away) {
+        if (note === null || away) { no(away, (note || '').trim()); return; }
+        note = note.trim(); moved = moved || turned;
         if (!moved || records.same(begun, name)) giveOut(name, dest, note); else wait(note);
       });
     }
@@ -1088,6 +1096,7 @@
       note: note,
     };
     state.outNow.unshift(entry);
+    if (els.namesBox.textContent.indexOf(NOBODY) !== -1) records.say('');
     lastAction = { type: 'signout', id: entry.id, name: name };
     renderUndoBar();
     renderStudentGrid();

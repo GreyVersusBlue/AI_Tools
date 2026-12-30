@@ -1,5 +1,5 @@
 // smoke-ask-box.mjs: the question in the page that stands where confirm() and prompt() stood (LeaveAsk.sure and askText, AI-509), in the
-// ten tools that keep children's records: keyboard, focus, a double press, a second question, a finger, fullscreen, a phone, dark, axe.
+// ten tools that keep children's records: keyboard, twenty notes in a row, print, focus, a double press, a second question, a finger, fullscreen, a phone, dark, axe.
 // What another window stores meanwhile is smoke-ask-elsewhere.mjs's.
 //
 //   node Tools/missing-work-tracker/test/smoke-ask-box.mjs   (npm run test:ask-box; port 11851)
@@ -36,7 +36,7 @@ const open = async (id, o = {}) => {
 const box = p => p.evaluate(() => { const d = document.querySelector('#leaveAsk'); if (!d || !d.open) return null; const a = document.activeElement; return { title: d.querySelector('h2').textContent, focus: a.id || a.dataset.answer || a.tagName, value: (d.querySelector('#leaveAskText') || {}).value, all: a.selectionStart === undefined ? null : [a.selectionStart, a.selectionEnd], buttons: [...d.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.dataset.answer + ': ' + b.textContent) }; });
 const store = p => p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
 const at = p => p.evaluate(() => document.activeElement.id || document.activeElement.getAttribute('data-delete') || document.activeElement.tagName);
-const press = async (p, sel) => { await p.focus(sel); await p.keyboard.press('Enter'); await settle(p, 350); };      // past the first moment
+const press = async (p, sel) => { await p.focus(sel); await p.keyboard.press('Enter'); await settle(p, 350); };
 /* all of it inside the window and inside itself, and its middle not covered */
 const fits = p => p.evaluate(() => {
   const d = document.querySelector('#leaveAsk'), b = d.getBoundingClientRect(), out = [];
@@ -82,6 +82,36 @@ await block('a press that is not an answer', async (p, id, [, , del, , add], ok,
   /* a second question waits for the first */
   await p.evaluate(() => { const { LeaveAsk } = window; window.told = []; LeaveAsk.sure({ title: 'one?', yes: 'Yes' }, a => window.told.push('one ' + a)); LeaveAsk.askText({ title: 'two?', value: 'x' }, a => window.told.push('two ' + a)); LeaveAsk.sure({ title: 'three?', yes: 'Yes', del: true }, a => window.told.push('three ' + a)); });
   const seen = []; for (const a of ['keep', 'keep', 'remove']) { seen.push((await box(p)).title); await settle(p, 20); await p.click(`#leaveAsk [data-answer="${a}"]`); } eq([seen, await p.evaluate(() => window.told), await box(p)], [['one?', 'two?', 'three?'], ['one true', 'two x', 'three true'], null], 'three questions at once: one after the other');
+});
+
+/* the notes of 001 and 008, and the two questions before a pass (AI-509 fix pass 1) */
+const KIDS = Array.from({ length: 20 }, (_, i) => 'Kid ' + String.fromCharCode(65 + i)), DESK = { destinations: [{ id: 'd2', label: 'Nurse', overtimeMin: 10, requiresNote: true }], armedDestId: 'd2' };
+const board = async (id, x) => { const p = await open(id); await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), id === '001' ? ['hall-pass-log-sections', sets('', { log: [], outNow: [], history: [], ...DESK, ...x })('P')['']] : ['behavior-points-tracker-sections', sets('', { noteMode: true, ...x })('P')['']]); await p.reload({ waitUntil: 'load' }); await settle(p, 80); return p; };
+const done = (p, id) => p.evaluate(id => { const s = JSON.parse(localStorage.getItem(id === '001' ? 'hall-pass-log-sections' : 'behavior-points-tracker-sections')).sets.P; return (id === '001' ? s.outNow : s.log || []).map(e => [e.name, e.note || '']); }, id);
+const kid = (p, n) => p.click(`.student-card[data-name="${n}"]`), said = p => p.textContent('.nr-said');
+for (const id of ['001', '008']) {
+  const label = id + ' the note'; if (ONLY && !label.includes(ONLY)) continue;
+  for (const pause of [100, 200, 300]) for (const note of ['', 'ok']) {
+    const p = await board(id, { namesText: KIDS.join('\n') });
+    for (const n of KIDS) { await kid(p, n).catch(() => {}); await p.waitForTimeout(pause); if (note) await p.keyboard.type(note, { delay: 20 }); await p.keyboard.press('Enter'); await p.waitForTimeout(pause); }
+    eq((await done(p, id)).sort(), KIDS.map(n => [n, note]), `${label}: twenty in a row, ${pause} ms between, note "${note}": each once`); await p.context().close();
+  }
+  const p = await board(id), none = id === '001' ? 'Nobody was signed out.' : 'Nobody was given points.', was = await store(p);
+  await kid(p, 'Ana Fox'); await p.keyboard.type('half'); await p.keyboard.press('Escape'); await settle(p, 60); eq([await box(p), await store(p) === was, await said(p)], [null, true, none], label + ': Escape is the way back, and it is said');
+  await kid(p, 'Ana Fox'); eq((await box(p)).buttons, ['keep: OK', 'none: No note'], label + ': its buttons'); await p.click('#leaveAsk [data-answer="none"]'); await settle(p, 60); eq([await done(p, id), await said(p)], [[['Ana Fox', '']], ''], label + ': No note goes on, and the line is empty again');
+  if (id === '008') { const now = await store(p); await p.click('#awardAllBtn'); await p.keyboard.press('Escape'); await settle(p, 60); eq([await box(p), await store(p) === now, await said(p)], [null, true, none], label + ' for all: Escape is the way back'); }
+  await p.context().close();
+  if (id === '001') for (const [what, x] of [['over the budget', { weeklyBudget: 1, armedDestId: 'd1', destinations: [{ id: 'd1', label: 'Restroom', overtimeMin: 8, requiresNote: false }], log: [{ id: 'e1', name: 'Ana Fox', destId: 'd1', destLabel: 'Restroom', outMs: Date.now() - 6e5, outStr: '8:00', outHour: 8, inMs: Date.now() - 3e5, inStr: '8:05', durationMin: 5, note: '' }] }], ['approval', { approvalNames: ['Ana Fox'], armedDestId: 'd1', destinations: [{ id: 'd1', label: 'Restroom', overtimeMin: 8, requiresNote: false }] }]]) {
+    const q = await board(id, x), before = await store(q);
+    for (const no of ['Escape', 'Cancel']) { await kid(q, 'Ana Fox'); ok(!!await box(q), `001 ${what}: asked`); if (no === 'Escape') await q.keyboard.press('Escape'); else await q.click('#leaveAsk [data-answer="cancel"]'); await settle(q, 60); eq([await box(q), await store(q) === before, await said(q)], [null, true, none], `001 ${what}: ${no}: nothing is done, and it is said`); }
+    await kid(q, 'Ana Fox'); await q.keyboard.press('Enter'); await settle(q, 60); eq((await done(q, id)).length, 1, `001 ${what}: a fresh Enter at once is Yes`); await q.context().close();
+  }
+}
+
+await block('is not printed', async (p, id, [, , del], ok, eq) => {
+  await p.click(del); await p.emulateMedia({ media: 'print' }); await settle(p, 60);
+  eq(await p.evaluate(() => [getComputedStyle(document.querySelector('#leaveAsk')).display, !!document.body.getClientRects().length]), ['none', true], 'the box is not on the paper'); await p.emulateMedia({ media: null });
+  ok(!!await box(p), '... and still stands');
 });
 
 await block('while the class is changed elsewhere', async (p, id, [, seed, del], ok, eq) => {

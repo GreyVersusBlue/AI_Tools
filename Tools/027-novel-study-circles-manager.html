@@ -430,7 +430,7 @@
     <input type="file" id="importProjectFile" accept="application/json,.json" style="display:none;">
   </div>
 
-  <div id="msg"></div>
+  <div id="msg" role="status"></div>
   <div class="btn-row" id="undoRow" style="margin-bottom:.8rem;">
     <button type="button" class="secondary" id="undoBtn" disabled>Undo</button>
   </div>
@@ -2864,6 +2864,10 @@
       if (!yes) return;
       var all = loadUnits();
       if (all[name] && JSON.stringify(all[name]) !== was) { loadUnitByName(name); askDeleteUnit(name, 'This unit was changed in another tab meanwhile, so nothing was done yet. Please look again.'); return; }
+      if (!all[name]) {
+        unit = null; refreshUnitSwitcher(); applyUnitToForm();
+        showMsg('The unit \u201c' + name + '\u201d was renamed or deleted in another tab, so nothing was done just now.'); return;
+      }
       delete all[name];
       saveUnits(all);
       unit = null;
