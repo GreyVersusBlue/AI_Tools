@@ -24,7 +24,7 @@ to add a to-do to this file, it belongs there instead.
 - An Enter in the first 300 ms was ignored without a word, so of twenty quick sign-outs ten were made. Twenty of twenty now, at 100, 200 and 300 ms.
 - 001 and 008: the class was renamed or deleted elsewhere while a question stood, and the pass or the point went to the child of the same name in the class that opened instead (before AI-509 too). Nothing is done, it is said, and a note that was typed stays on the screen.
 - 027: Delete unit said nothing when the unit had been renamed or deleted elsewhere.
-- "Replace this section's teams with those from the link?" (008) has its cases.
+- "Replace this section's teams with those from the link?" (008) has its cases. The note box has three buttons (the Operator): OK, "No note" and "Cancel", because a phone or a touch board has no Escape key.
 
 `test:ask-elsewhere` presses a Space and an Enter after every answer to all 47 boxes. The checker's chains of two windows in the ten tools, half as many, with a key after every answer: 0 lost, nothing done that was not asked for.
 

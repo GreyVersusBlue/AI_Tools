@@ -376,7 +376,7 @@
       <div class="card">
         <div class="card-title"><span>Destinations</span><button class="link-btn" id="addDestBtn" type="button">+ Add destination</button></div>
         <div id="destsEditor"></div>
-        <div class="hint">Renaming a destination here only affects sign-outs from now on &mdash; it doesn&rsquo;t rewrite trips already logged today. &ldquo;Over after&rdquo; sets how many minutes out flags that destination as overdue on the live board. &ldquo;Note at sign-out&rdquo; asks for a quick free-text note when a student heads there &mdash; on by default for anything that sounds like Nurse, Office, or Counselor. &ldquo;No note&rdquo; signs the student out without one; Escape signs nobody out.</div>
+        <div class="hint">Renaming a destination here only affects sign-outs from now on &mdash; it doesn&rsquo;t rewrite trips already logged today. &ldquo;Over after&rdquo; sets how many minutes out flags that destination as overdue on the live board. &ldquo;Note at sign-out&rdquo; asks for a quick free-text note when a student heads there &mdash; on by default for anything that sounds like Nurse, Office, or Counselor. &ldquo;No note&rdquo; signs the student out without one; Cancel (or Escape) signs nobody out.</div>
       </div>
 
       <div class="card">
@@ -1071,7 +1071,7 @@
     }
     function asked() {
       if (!dest.requiresNote) { giveOut(name, dest, ''); return; }
-      /* the note is optional: with 'No note' the student goes all the same. Escape is the way back */
+      /* the note is optional: with 'No note' the student goes all the same. Cancel and Escape are the way back */
       records.text({ title: 'Note for this ' + dest.label + ' trip (optional):', none: 'No note' }, function (note, turned, away) {
         if (note === null || away) { no(away, (note || '').trim()); return; }
         note = note.trim(); moved = moved || turned;

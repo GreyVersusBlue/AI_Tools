@@ -70,7 +70,7 @@
  *   sure({ title, text, yes, del, why }, done)          done(true | false).  del: something goes, so Cancel is first and has the focus
  *   askText({ title, text, value, choices, yes, none, why }, done)    done(the text) or done(null).  The old value is selected, Enter is
  *                                            yes. choices [name] = a list to pick from instead of a box. none = the words of a button that
- *                                            goes on without a text, in the place of Cancel: done('')
+ *                                            goes on without a text, before Cancel: done('')
  * Escape is the way back in both: false, null. A question asked while another one stands waits for its turn, as a second confirm() did. A key
  * that is still held down, the second click of a double click and a second tap in the first moment are the end of the press that opened
  * the question and answer nothing; a key that is pressed anew counts at once. After the answer: place(). A box is never printed. */
@@ -614,7 +614,13 @@
       form.addEventListener('submit', function (e) { e.preventDefault(); answer(field.value); });
       go.addEventListener('click', function (e) { if (e.detail > 1) e.preventDefault(); });
       no.addEventListener('click', function (e) { if (e.detail > 1) return; answer(q.none ? '' : null); });
-      row.appendChild(go); row.appendChild(no); form.appendChild(field); form.appendChild(row); dlg.appendChild(form);
+      row.appendChild(go); row.appendChild(no);
+      if (q.none) {      // a touch screen has no Escape: the way back is a button too
+        var way = node('button', 'Cancel', 'secondary'); way.type = 'button'; way.setAttribute('data-answer', 'cancel');
+        way.addEventListener('click', function (e) { if (e.detail > 1) return; answer(null); });
+        row.appendChild(way);
+      }
+      form.appendChild(field); form.appendChild(row); dlg.appendChild(form);
       dlg.classList.add('la-typed'); dlg.setAttribute('data-ask', 'text'); firstMoment(dlg);
       box.show(field, function () {});
       if (field.select) field.select();
