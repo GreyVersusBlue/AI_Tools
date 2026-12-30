@@ -9675,6 +9675,7 @@ five tools.
 
 #### Major Features
 
+- Open (AI-509): at 360 px the bar of `LeaveAsk.tell()` can cover 008's "Clear ticks" for six seconds; a press goes through it.
 - **Fixed (AI-508, v1108):** another name in a row, in the text list, from a file or before Arch, Move and Restore is asked about at the save, and a new
   student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
 - **Open, for Devon (AI-508): should 006's answer spare the other tools theirs?** One mended name in a class used in all of 006, 001, 002, 008, 013, 022, 027,
@@ -12464,6 +12465,8 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
+- Open (AI-510): the same preset open in two windows: each saves the whole preset with every key, so what was typed in the other window since goes. The questions of the page look at the store
+  first, and a press that changes nothing stores nothing; the typing itself does not look.
 - Open (AI-504): "Fill from a threshold" also offers names that are not on the section's list any more (008's archived days, 033's logs), as before. 008 and 033 say "not on the roster" beside them; here nothing does.
 - **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
   files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
