@@ -21,6 +21,7 @@
 // Every name is invented. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, downloadText, a11yScan } from '../../board-check/harness.mjs';
+import { once, asked } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 10360;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -146,13 +147,12 @@ const V1 = {
   eq(await page.inputValue(`input[data-student="Sable Whitfield"][data-event="${ids5[1]}"]`), '31', 'and its result');
 
   /* delete asks first */
-  let asked = '';
-  page.once('dialog', d => { asked = d.message(); d.dismiss(); });
+  await once(page, { yes: false });
   await page.click('#deleteClassBtn');
   await settle(page, 150);
-  ok(/Period 6/.test(asked), 'delete asks, naming the class');
+  ok(/Period 6/.test((await asked(page)).join()), 'delete asks, naming the class');
   eq((await stored(page)).classes['Period 6'] !== undefined, true, 'saying no keeps it');
-  page.once('dialog', d => d.accept());
+  await once(page);
   await page.click('#deleteClassBtn');
   await settle(page, 200);
   same(Object.keys((await stored(page)).classes), ['My class'], 'saying yes deletes only that class');

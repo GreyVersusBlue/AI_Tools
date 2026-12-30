@@ -47,13 +47,13 @@ const block = async (label, f) => {
 /* ── 1. the last check's cases, through the real buttons ──────────────── */
 async function tools() {
   const page = await prepPage(browser, BASE, { width: 1280, height: 900 }); page.setDefaultTimeout(5000); page.on('pageerror', e => errors.push(e.message));
-  let answer = null, dialogs = 0;
-  page.on('dialog', d => { if (d.type() === 'prompt') d.accept(answer === null ? d.defaultValue() : answer); else { dialogs++; d.accept(); } });
+  let dialogs = 0;
+  page.on('dialog', d => { dialogs++; d.accept(); });
   const go = async f => { await page.goto(BASE + '/Tools/' + f, { waitUntil: 'domcontentloaded' }); await settle(page, 250); };
   const open = () => page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
   const w = { page, dialogs: () => dialogs,
     async hub(cls) { if (!/006-/.test(page.url())) { await go('006-class-roster-hub.html'); await stub(page); } if (cls && await page.inputValue('#rosterSwitch').catch(() => '') !== cls) { await page.selectOption('#rosterSwitch', cls); await settle(page, 80); } },
-    async newClass(n, names) { await w.hub(); if (await page.isVisible('#newRosterBtn')) { answer = n; await page.click('#newRosterBtn'); answer = null; } else await page.fill('#rosterName', n); await settle(page, 80); await page.click('#tabText'); await page.fill('#namesInput', names.join('\n')); await page.click('#saveBtn'); await settle(page, 80); await page.click('#tabList'); },
+    async newClass(n, names) { await w.hub(); if (await page.isVisible('#newRosterBtn')) { await once(page, { text: n }); await page.click('#newRosterBtn'); } else await page.fill('#rosterName', n); await settle(page, 80); await page.click('#tabText'); await page.fill('#namesInput', names.join('\n')); await page.click('#saveBtn'); await settle(page, 80); await page.click('#tabList'); },
     row: n => page.evaluate(x => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === x), n),
     async rename(cls, a, b) { await w.hub(cls); await page.locator('.stu-row input.nm').nth(await w.row(a)).fill(b); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, true); },
     async textRename(cls, a, b) { await w.hub(cls); await page.click('#tabText'); await page.fill('#namesInput', (await page.inputValue('#namesInput')).split('\n').map(x => (x === a ? b : x)).join('\n')); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, false); await page.click('#tabList'); },

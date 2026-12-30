@@ -6,8 +6,14 @@ export const FILE = '/Tools/006-class-roster-hub.html';
 
 /* In the page: window.H. */
 function inPage() {
-  const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], H = window.H = { say: null, yes: true };
-  window.prompt = (q, d) => (H.say === null ? d : H.say); window.confirm = () => H.yes; window.alert = () => {}; window.print = () => {};
+  const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], H = window.H = {};
+  window.alert = () => {}; window.print = () => {};
+  /* the question that stands where confirm() and prompt() stood (LeaveAsk.sure, askText) or in 006's own box for Delete and Archive: { title, why, name } or null */
+  H.stands = () => { const d = $('#leaveAsk[data-ask]'); if (d && d.open) return { title: d.querySelector('h2').textContent, why: (d.querySelector('.la-why') || {}).textContent || '', name: !!d.querySelector('#leaveAskText') }; const o = $('#confirmOverlay'); return o.hidden ? null : { title: $('#confirmTitle').textContent, why: /another tab/.test($('#confirmBody').textContent) ? $('#confirmBody').textContent : '', own: true }; };
+  /* its answer: a name, true or false */
+  H.reply = a => { const s = H.stands(); if (s.own) { $(a === false ? '#confirmCancelBtn' : '#confirmOkBtn').click(); return; } const d = $('#leaveAsk'); if (a === false) { d.querySelector('[data-answer="cancel"]').click(); return; } if (s.name) $('#leaveAskText').value = a; (d.querySelector('[data-answer="remove"]:not([hidden])') || d.querySelector('[data-answer="keep"]')).click(); };
+  /* the button is pressed, the name typed, and yes to whatever comes then */
+  const say = n => { if (H.stands() && H.stands().name) H.reply(n); if (H.stands()) H.reply(true); };
   const fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true, cancelable: true }));
   const set = (e, v, ...ev) => { e.value = v; ev.forEach(t => fire(e, t)); };
   H.names = () => all('.stu-row input.nm').map(i => i.value);
@@ -27,11 +33,20 @@ function inPage() {
   H.save = () => $('#saveBtn').click();
   H.archived = () => all('#archivedStudentList li').map(li => li.firstChild.firstChild.textContent.trim());
   H.restore = i => all('#archivedStudentList button')[i].click();
-  H.move = to => { const o = [...$('#moveTarget').options].map(x => x.value); if (o.includes(to)) $('#moveTarget').value = to; else { $('#moveTarget').value = ''; H.say = to; } $('#moveBtn').click(); H.say = null; };
+  H.movePress = to => { const o = [...$('#moveTarget').options].map(x => x.value); $('#moveTarget').value = o.includes(to) ? to : ''; $('#moveBtn').click(); };
+  H.move = to => { H.movePress(to); say(to); };
   H.untick = () => all('.stu-row input.pick:checked').forEach(b => b.click());
   H.merge = from => { $('#mergeSource').value = from; $('#mergeBtn').click(); };
-  H.rename = n => { set($('#rosterName'), n, 'input', 'change'); $('#renameBtn').click(); };
-  H.newClass = n => { H.say = n; if ($('#newRosterBtn').offsetParent) $('#newRosterBtn').click(); else set($('#rosterName'), n, 'input'); H.say = null; };
+  H.rename = n => { set($('#rosterName'), n, 'input', 'change'); $('#renameBtn').click(); say(); };
+  H.renamePress = n => { set($('#rosterName'), n, 'input', 'change'); $('#renameBtn').click(); };
+  H.newPress = () => $('#newRosterBtn').click();
+  H.newClass = n => { if ($('#newRosterBtn').offsetParent) { H.newPress(); say(n); } else set($('#rosterName'), n, 'input'); };
+  H.clearFlags = () => $('#clearFlagsBtn').click();
+  H.deleteClass = () => $('#deleteRosterBtn').click();
+  /* the question when the open class went away in another window: 'keep' (under its new name), 'show' (made again), 'cancel' */
+  H.where = a => $('#leaveAsk [data-answer="' + a + '"]').click();
+  H.boxes = () => ['#metaPeriod', '#metaSubject', '#metaTerm'].map(s => $(s).value);
+  H.period = (i, v) => set($(['#metaPeriod', '#metaSubject', '#metaTerm'][i]), v, 'input', 'change');
   H.duplicate = () => $('#duplicateRosterBtn').click();
   H.archiveClass = () => { $('#archiveRosterBtn').click(); };
   H.ok = () => $('#confirmOkBtn').click();
@@ -57,7 +72,7 @@ function inPage() {
     const J = k => JSON.parse(localStorage.getItem(k) || 'null') || {}, np = J('np_rosters'), cr = J('crh_students_v1').rosters || {}, gone = J('crh_archived_students'), fl = J('crh_flags_v1').flags || {}, out = {};
     const thing = r => ({ name: r.name, pf: r.preferred || '', sy: r.say || '', no: !!(fl[r.id] && fl[r.id].noCall) });
     Object.keys(np).forEach(c => {
-      const e = cr[c] || {}, o = out[c] = { list: {}, away: [], ids: {}, order: np[c].slice(), waiting: [] }, recs = e.students || [], used = new Set();
+      const e = cr[c] || {}, o = out[c] = { list: {}, away: [], ids: {}, order: np[c].slice(), waiting: [], meta: ['period', 'subject', 'term'].map(k => (e.meta || {})[k] || '') }, recs = e.students || [], used = new Set();
       np[c].forEach(n => { const r = recs.find(x => x.name === n); o.list[n] = r ? thing(r) : { name: n, pf: '', sy: '', no: false }; if (r) { o.ids[n] = r.id; used.add(r); } });
       o.waiting = recs.filter(r => !used.has(r)).map(thing);
       const names = (gone[c] || []).slice();

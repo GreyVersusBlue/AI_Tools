@@ -2281,7 +2281,7 @@
     if (remaining.length) loadRosterByName(remaining[0]); else clearEditor();
   }
   /* Everything that is stored of a class, for a question about all of it; null when there is no such class any more. */
-  function classNow(name) { var c = storedClass(name); return c.is ? [c.view, c.archived, c.left, c.meta, archivedFor(name)] : null; }
+  function classNow(name) { var c = storedClass(name); return c.is ? [c.view, c.archived, c.left, [c.meta.period || '', c.meta.subject || '', c.meta.term || ''], archivedFor(name)] : null; }
   /* The open class was renamed, deleted or archived in another window. Nothing is done, and what is on the screen stays. */
   function classWent(name) {
     refreshSwitcher();
@@ -2417,7 +2417,7 @@
         if (a === 'cancel') { later(); hear(); return; }
         if (!gone()) { ask(); return; }      // it is there again
         if (newNameOf(from) !== to) { askGone(MEANWHILE); return; }
-        if (a === 'keep') { from = currentName = to; o = Object.assign({}, o, { name: to }); if (els.rosterName.value === name0) els.rosterName.value = to; } else anew = true;
+        if (a === 'keep') { from = currentName = to; o = Object.assign({}, o, { name: to }); if (els.rosterName.value === name0) els.rosterName.value = to; if (draftOn) keepDraft(); } else anew = true;
         ask();
       });
     }
@@ -2583,10 +2583,10 @@
       return;
     }
     if (atRosterLimit(loadAll())) return;
-    /* Who is taken off the list in another window while the box stands is not moved. A new row is not stored yet, so it is not missed there. */
+    /* Who is taken off the list in another window while the box stands is not moved. A new row, or one whose name was typed over, is not stored yet, so it is not missed there. */
     function still() {
       var now = storedClass(currentName);
-      return !now.is ? picked : picked.filter(function (s) { return !was[s.id] || now.view.some(function (v) { return v.id === s.id || HubNames.norm(v.name) === HubNames.norm(s.name); }); });
+      return !now.is ? picked : picked.filter(function (s) { return !was[s.id] || !LeaveAsk.sameWords(was[s.id], s.name) || now.view.some(function (v) { return v.id === s.id || HubNames.norm(v.name) === HubNames.norm(s.name); }); });
     }
     function askName(value, why) {
       var go = still();

@@ -7,7 +7,9 @@
 // its name with odd spaces; whole lists with middle initials; the question answered line by line at random, left, overtaken by the other tab, or the
 // page reloaded or the tab closed under it: what was typed and not saved has to come back after a reload, until it is saved or discarded, and nothing of it in
 // another tab or on another day. Where both windows changed the same thing the page has to ask, and a line that is not ticked leaves what is stored. After every save each word a student was given must be
-// at the student the ledger says, once: `lost` and `misfiled` are counted, the no-call flags apart, and a question that did not come.
+// at the student the ledger says, once, and its period, course and year at the class: `lost` and `misfiled` are counted, the no-call flags apart, and a question that did not come.
+// The boxes of New roster, Rename onto another class, Move to a new roster, Clear the flags and Delete are answered, refused, and left standing while the
+// other tab saves something (AI-510); and the class that is open in one tab is renamed or deleted in the other, with something typed in the first.
 import { serve, launch, prepPage } from '../../board-check/harness.mjs';
 import { hands } from './_hub-hands.mjs';
 import { rng, POOL, POINTS, blank, saved, lines, view, tail, has, norm, words } from './_hub-ledger.mjs';
@@ -34,9 +36,14 @@ async function chain(seed) {
     const c = W[cls], v = view(c.np || c.list.map(x => x.name), c.list, fresh);
     const waits = v.left.some(has) || v.rows.some((x, i) => !v.of[i] && c.away.some(a => words(a.name) === words(x.name) && has(a)));
     if (!waits) { c.list = v.rows; c.np = null; }
-    t.cls = cls; t.opened = clone(v.rows); t.rows = clone(v.rows); t.off = new Set();
+    t.cls = cls; t.opened = clone(v.rows); t.rows = clone(v.rows); t.off = new Set(); t.meta = c.meta.slice(); t.om = c.meta.slice();
   }
-  const touched = t => JSON.stringify(t.rows.map(x => [x.u, x.name, x.pf, x.sy])) !== JSON.stringify(t.opened.map(x => [x.u, x.name, x.pf, x.sy]));
+  /* the boxes for period, course and year: t.meta what stands in them, t.om what stood there before the typing, c.meta what is stored */
+  const BOX = ['Period', 'Course', 'School year'], metaLine = l => /^(Period|Course|School year): “/.test(l), typedMeta = t => t.meta.some((v, i) => v !== t.om[i]);
+  const metaClash = t => BOX.map((b, i) => { const there = W[t.cls].meta[i], v = t.meta[i]; return v !== t.om[i] && there && there !== t.om[i] && there !== v ? `${b}: “${there}” there, ${v ? `“${v}”` : 'nothing'} here` : null; });
+  /* a save of the list alone leaves what was typed there, and what stood there before it */
+  function keepMeta(t, was) { was.meta.forEach((v, i) => { if (v !== was.om[i]) { t.meta[i] = v; if (v !== W[t.cls].meta[i]) t.om[i] = was.om[i]; } }); }
+  const touched = t => !!t.naming || typedMeta(t) || JSON.stringify(t.rows.map(x => [x.u, x.name, x.pf, x.sy])) !== JSON.stringify(t.opened.map(x => [x.u, x.name, x.pf, x.sy]));
   /* a tab in which nothing was changed draws what the other one stored */
   function heard(by, classes) { tabs.forEach(t => { if (t !== by && classes.includes(t.cls) && W[t.cls] && !touched(t)) load(t, t.cls); }); }
 
@@ -66,8 +73,9 @@ async function chain(seed) {
   async function compare(why) {
     const now = await T[0]('world'), at = {}, place = (cls, where, x) => ['pf', 'sy'].forEach(k => { if (x[k]) at[x[k]] = (at[x[k]] || []).concat(cls + '|' + where + '|' + norm(x.name)); });
     const want = {}, wantNo = [], isNo = [];
+    if (Object.keys(now).filter(c => c[0] !== '#').sort().join() !== Object.keys(W).sort().join()) die(`${why} (${await T[0]('said')} / ${await T[1]('said')}): the classes are ${Object.keys(now).join()}; should be ${Object.keys(W).join()}`);
     for (const cls of Object.keys(W)) {
-      if (!now[cls]) die(why + ': the class ' + cls + ' is gone');
+      if (now[cls].meta.join('|') !== W[cls].meta.join('|')) { n('metaLost'); die(`${why}: period, course and year of ${cls} are ${now[cls].meta.join(', ')}; should be ${W[cls].meta.join(', ')}`); }
       Object.values(now[cls].list).forEach(x => { place(cls, 'list', x); if (x.no) isNo.push(cls + '|list|' + norm(x.name)); });
       now[cls].away.forEach(x => { place(cls, 'away', x); if (x.no) isNo.push(cls + '|away|' + norm(x.name)); if (x.unlisted) die(why + ': ' + x.name + ' has a record in the archive and no name there'); });
       if (W[cls].np) { now[cls].waiting.forEach(x => { place(cls, 'list', x); if (x.no) isNo.push(cls + '|list|' + norm(x.name)); }); }
@@ -92,16 +100,17 @@ async function chain(seed) {
   }
 
   /* A press that saves. jobs() = [{ cls, tab }] the classes it saves; then(ok) what else it does in the ledger. */
-  async function commit(t, press, jobs, then, busy) {
-    const before = await t.H('store'); let q, asks = 0; t.take = new Map();
-    await press();
+  async function commit(t, press, jobs, then, busy, form) {
+    let before = await t.H('store'), q, asks = 0, overtaken = false; t.take = new Map(); const mtake = new Map();
+    const at = await press(); if (at === false) return false; if (typeof at === 'string') before = at;      // stored by the other tab while a box stood
     for (;;) {
       q = await t.H('asked');
       const js = jobs(), several = js.length > 1;
       const run = ls => js.map(j => { const c = W[j.cls] || { list: [], away: [] }, v = c.np ? view(c.np, c.list, fresh) : null; if (v) v.rows.forEach((x, i) => { if (!v.of[i]) { const o = j.tab.opened.find(y => norm(y.name) === norm(x.name)); if (o) x.u = o.u; } }); return saved(c.list, c.away, j.tab, ls && ls(j.cls), fresh, v ? v.rows : c.list); });
       const first = run(null), clash = first.flatMap(x => x.clash), maybe = first.flatMap(x => x.maybe), both = !!q && q.title === 'Changed in another window too';
-      const lineOf = x => x.replace(/: changed there \(.*\), taken off the list here$/, ': taken off here'), asked = both ? q.pairs.map(lineOf) : [];
-      if (clash.some(x => !asked.includes(x)) || asked.some(x => !clash.includes(x) && !maybe.includes(x))) { n('unasked'); die(`changed in both windows: ${clash.join(' / ')} (perhaps ${maybe.join(' / ')}); asked: ${asked.join(' / ')}; the page says: ${await t.H('said')}`); }
+      const lineOf = x => x.replace(/: changed there \(.*\), taken off the list here$/, ': taken off here'), asked = both ? q.pairs.filter(l => !metaLine(l)).map(lineOf) : [], mline = both ? q.pairs.filter(metaLine) : [], mdue = form ? metaClash(t).filter(l => l && !mtake.has(l)) : [];
+      if (mline.join('/') !== mdue.join('/')) { n('unasked'); die(`boxes changed in both windows: ${mdue.join(' / ')}; asked: ${mline.join(' / ')}; the page says: ${await t.H('said')}`); }
+      if (clash.some(x => !asked.includes(x)) || asked.some(x => !clash.includes(x) && !maybe.includes(x) && !(overtaken && t.take.has(x)))) { n('unasked'); die(`changed in both windows: ${clash.join(' / ')} (perhaps ${maybe.join(' / ')}); asked: ${asked.join(' / ')}; the page says: ${await t.H('said')}`); }
       const must = both ? [] : first.flatMap((x, i) => x.must.map(m => [...m, js[i].cls]));
       if (must.length && !q) { n('unasked'); die('no question about ' + JSON.stringify(must) + '; the page says: ' + await t.H('said')); }
       if (q) {
@@ -115,17 +124,18 @@ async function chain(seed) {
         /* the other tab saves something while the question is open */
         const o = tabs.find(x => x !== t);
         if (!busy && r() < 0.12 && !(await o.H('asked')) && o.cls && W[o.cls]) {
-          say('  meanwhile, in the other tab:'); busy = true; n('meanwhile');
+          say('  meanwhile, in the other tab:'); busy = overtaken = true; n('meanwhile');
           await step(o, pick(['over', 'add', 'detail', 'del'])); await save(o, true);
         }
+        const leave = () => { if (W[t.cls] && W[t.cls].unborn) delete W[t.cls]; };      // made again only when it is saved
         if (r() < 0.1) {
-          n('left'); const again = r() < 0.6, kept = async () => (await t.H('store')).split('\u0001').filter((x, i) => i !== 3).join('\n'), s = await kept(), file = await t.H('importing'), np = Object.values(W).some(c => c.np);
+          leave(); n('left'); const again = r() < 0.6, kept = async () => (await t.H('store')).split('\u0001').filter((x, i) => i !== 3).join('\n'), s = await kept(), file = await t.H('importing'), np = Object.values(W).some(c => c.np);
           if (again && !file) { t.draft = true; say('  reload while the question stands'); await t.H.reload(); await shown(t, await t.H('now'), true); } else await closed(t);
           if (await kept() !== s && !np) die('stored by closing the tab');
           return false;
         }
         if (r() < 0.15) {
-          n('left'); say('  not now');
+          leave(); n('left'); say('  not now');
           const s = await t.H('store');
           if (r() < 0.5) await t.H('answer', null); else await t.H.page.keyboard.press('Escape');
           await t.H.page.waitForTimeout(8);
@@ -142,25 +152,27 @@ async function chain(seed) {
         const k = r(), yes = q.pairs.map(() => (k < 0.3 ? false : k < 0.5 ? true : r() < 0.5));
         say('  asked: ' + q.pairs.map((x, i) => (yes[i] ? '[x] ' : '[ ] ') + x).join(' / ')); yes.forEach(y => y && n('ticked'));
         await t.H('answer', yes);
-        if (both) { n('bothChanged'); asked.forEach((x, i) => t.take.set(tail(x), yes[i])); continue; }
+        if (both) { n('bothChanged'); q.pairs.forEach((x, i) => { if (metaLine(x)) { mtake.set(x, yes[i]); n('bothBoxes'); } else t.take.set(tail(lineOf(x)), yes[i]); }); continue; }
         const again = await t.H('asked');
         if (again) { if (again.title !== 'Changed in another window too' && !/another tab meanwhile/.test(again.text)) die('asked twice without a reason'); n('askedAgain'); continue; }
         /* the other tab took away what the question was about: it is saved without the answer, and the page says so */
         const void_ = /your answer was not needed any more/.test(await t.H('said')); if (void_) n('voided');
         const got = run(cls => (void_ ? [] : lines(q, yes, cls, several)));
-        js.forEach((j, i) => { W[j.cls] = { list: got[i].store, away: got[i].away, np: null }; });
-      } else { const got = run(() => []); js.forEach((j, i) => { W[j.cls] = { list: got[i].store, away: got[i].away, np: null }; }); }
+        js.forEach((j, i) => { W[j.cls] = { list: got[i].store, away: got[i].away, np: null, meta: (W[j.cls] || { meta: ['', '', ''] }).meta }; });
+      } else { const got = run(() => []); js.forEach((j, i) => { W[j.cls] = { list: got[i].store, away: got[i].away, np: null, meta: (W[j.cls] || { meta: ['', '', ''] }).meta }; }); }
       break;
     }
     n('saves'); if (!jobs()[0].tab.file) t.draft = false;
+    const boxesWere = { meta: t.meta.slice(), om: t.om.slice() }, file = jobs()[0].tab.file;
+    if (form) { const c = metaClash(t); W[t.cls].meta = t.meta.map((v, i) => (v === t.om[i] || (c[i] && !mtake.get(c[i])) ? W[t.cls].meta[i] : v)); }
     const extra = (then && await then()) || [];
-    if (W[t.cls] && !(jobs()[0].tab.file && !jobs().some(j => j.cls === t.cls))) { if (jobs()[0].tab.file) await shown(t, t.cls); else load(t, t.cls); }      // a file for other classes leaves this one as it is on the screen
+    if (W[t.cls] && !(jobs()[0].tab.file && !jobs().some(j => j.cls === t.cls))) { if (jobs()[0].tab.file) await shown(t, t.cls); else { load(t, t.cls); if (!form && !file) keepMeta(t, boxesWere); } }      // a file for other classes leaves this one as it is on the screen
     heard(t, jobs().map(j => j.cls).concat(extra));
     await t.H.page.waitForTimeout(70);                              // the other tab hears of it
     await compare(log.at(-1));
     return true;
   }
-  const save = (t, busy) => { say('save ' + t.cls); return commit(t, () => t.H('save'), () => [{ cls: t.cls, tab: t }], null, busy); };
+  const save = (t, busy) => { say('save ' + t.cls); return commit(t, () => t.H('save'), () => [{ cls: t.cls, tab: t }], null, busy, true); };
 
   /* the names of a text or a file on the screen: whoever is there keeps the row, then whoever is in the stored class */
   function adopt(t, names) {
@@ -172,6 +184,7 @@ async function chain(seed) {
 
   /* the ledger does not say in which order the list stands: that is read off the page, and who stands there is not */
   async function sameOrder(t) {
+    const b = await t.H('boxes'); if (b.join('|') !== t.meta.join('|')) die(`the boxes of ${t.cls} show ${b.join(', ')}; typed or stored: ${t.meta.join(', ')}`);
     const l = await t.H('names'), left = t.rows.slice(), out = l.map(x => { const i = left.findIndex(y => norm(y.name) === norm(x)); return i === -1 ? null : left.splice(i, 1)[0]; });
     if (left.length || out.includes(null)) die(`the page shows ${l.join(' | ')}; the ledger has ${t.rows.map(x => x.name).join(' | ')}`);
     if (!touched(t)) t.opened = clone(out);          // the page drew it in this order, nobody moved a row
@@ -226,21 +239,91 @@ async function chain(seed) {
       await commit(t, () => H('restore', k), saveOf, () => { const c = W[t.cls], a = c.away.findIndex(y => norm(y.name) === name); if (a !== -1 && !c.list.some(y => norm(y.name) === name)) c.list.push(c.away.splice(a, 1)[0]); });
     } else if (kind === 'move' && x && x.name.trim()) {
       const typed = pick(['P1', 'P2', 'P3', 'N  4', ' N 5  b '].filter(c => clean(c) !== t.cls)), to = clean(typed), name = norm(x.name); say(`move ${x.name} to ${to}`); n('moves');
-      await H('tick', i);
-      await commit(t, () => H('move', Object.keys(W).includes(to) ? to : typed), saveOf, () => {
-        const c = W[t.cls], k = c.list.findIndex(y => norm(y.name) === name), d = W[to] || (W[to] = { list: [], away: [] }); if (k === -1) return [];
-        const y = c.list[k], twin = (d.np || d.list.map(z => z.name)).some(z => norm(z) === name);
-        if (twin && !d.list.some(z => z.u === y.u)) return []; c.list.splice(k, 1); if (!twin) { d.list.push(y); if (d.np) d.np.push(y.name); } return [to];
-      });
+      await H('untick'); await H('tick', i);
+      await commit(t, () => H('move', Object.keys(W).includes(to) ? to : typed), saveOf, moved(t, to, t.opened.some(y => y.u === x.u && words(y.name) === words(x.name)) ? x : null, name));
       await t.H('untick');
-    } else if (kind === 'elsewhere') {                                  // the Name Picker changes the list, and knows nothing of ids
+    } else if (kind === 'meta') { const k = Math.floor(r() * 3), v = r() < 0.15 ? '' : word('m'); say(`${BOX[k]} ${v}`); await H('period', k, v); t.meta[k] = v; n('boxes'); }
+    else if (kind === 'metaBoth') {                                     // typed here, another one saved there, a press that saves the list alone, and then the Save
+      const o = tabs.find(y => y !== t); if (touched(o) || o.draft || o.cls !== t.cls || W[t.cls].np) return;
+      const k = Math.floor(r() * 3), a = word('m'), b = word('m'); say(`${BOX[k]} ${a}, and in the other tab ${b}`); await H('period', k, a); t.meta[k] = a; await o.H('period', k, b); o.meta[k] = b; n('metaBoth');
+      if (!await save(o, true)) return; if (W[t.cls]) { await step(t, pick(['archive', 'restore', 'move', 'archive'])); if (W[t.cls]) await save(t); }
+    }
+    else if (kind === 'new') {
+      const name = pick(['N  6', 'N 7', ...Object.keys(W)]), to = clean(name), no = r() < 0.2; say(`new roster ${to}${no ? ', refused' : ''}`); await H('newPress'); await meanwhile(t); n('newRosters');
+      if (no) { const s = await H('store'); await H('reply', false); if (await H('store') !== s) die('Cancel of New roster stored something'); return; }
+      const there = !!W[to]; await H('reply', name); const q = await H('stands');
+      if (there !== !!(q && /already exists/.test(q.title))) die('New roster, the name is ' + (there ? '' : 'not ') + 'there: ' + JSON.stringify(q));
+      if (there) { if (r() < 0.3) { await H('reply', false); return; } await H('reply', true); } else W[to] = { list: [], away: [], meta: ['', '', ''] };
+      if (await H('now') !== to) die('New roster opened ' + await H('now')); await shown(t, to); await H.page.waitForTimeout(70); await compare('a new roster');
+    }
+    else if (kind === 'over2') {                                        // renamed onto another class, whose students go
+      const o = tabs.find(y => y !== t), to = pick(others), cls = t.cls; if (!to || touched(o) || o.draft || W[cls].np || W[to].np) return;
+      say(`rename ${cls} onto ${to}`); n('overwrites'); const drafted = t.draft; await H('renamePress', to); t.naming = true; let q = await H('stands'); if (!q || !/will be overwritten/.test(q.title)) die('not asked before a class is overwritten');
+      const seen = inside(W[to]); await meanwhile(t, to); const s = await H('store'); if (!W[to] || !W[cls]) { t.naming = false; await H('reply', false); await H.reload(); await shown(t, await H('now'), true); return; }
+      const no = r() < 0.25; await H('reply', !no); q = await H('stands');
+      if (!no && inside(W[to]) !== seen) { if (!q || !q.why || await H('store') !== s) die('that class has changed meanwhile, and it is not asked again'); n('askedAgain'); await H('reply', true); q = await H('stands'); }
+      if (q) die('still asked: ' + JSON.stringify(q)); t.naming = false;
+      if (no) { if (await H('store') !== s) die('Cancel stored something'); await H.reload(); await shown(t, await H('now'), true); return; }
+      W[to] = W[cls]; delete W[cls]; t.cls = to; t.draft = drafted; await H.reload(); await shown(t, await H('now'), true); await o.H.reload(); await shown(o, await o.H('now')); await compare('overwritten');
+    }
+    else if (kind === 'moveNew' && x && x.name.trim()) {
+      const typed = pick(['N 4', ' N 8  b ', ...others].filter(c => clean(c) !== t.cls)), to = clean(typed), name = norm(x.name), was = t.opened.find(y => y.u === x.u), own = !!was && words(was.name) === words(x.name); say(`move ${x.name} to the new roster ${to}`); n('moveNew');
+      await H('untick'); await H('tick', i); let stopped = false;
+      await commit(t, async () => {
+        await H('movePress', '\u0000none'); if (!(await H('stands') || {}).name) die('Move asks for no name: ' + await H('said'));
+        await meanwhile(t);
+        const c = W[t.cls], still = c.np || !own || c.list.some(y => y.u === x.u || norm(y.name) === name), s = await H('store'), no = r() < 0.2, there = !!W[to];
+        await H('reply', no ? false : typed); let q = await H('stands');
+        if (no) { stopped = true; if (await H('store') !== s) die('Cancel of Move stored something'); await H.page.waitForTimeout(70); heard(null, [t.cls]); return false; }
+        if (!still) { stopped = true; if (q || await H('store') !== s || !/Nothing was moved/.test(await H('said'))) die('the student was taken off there, and is moved all the same: ' + await H('said')); n('goneMove'); await H.page.waitForTimeout(70); heard(null, [t.cls]); return false; }
+        if (there) { if (!q || !/already exists/.test(q.title)) die('moved into a class that was there, without a word'); await H('reply', true); q = await H('stands'); }
+        if (q) die('still asked: ' + JSON.stringify(q)); return s;
+      }, saveOf, moved(t, to, own ? x : null, name));
+      if (!stopped && W[t.cls]) await t.H('untick'); else if (stopped && await H('names').then(l => l.length)) await H('untick');
+    }
+    else if (kind === 'clearFlags') {
+      const off = () => { const all = l => l.forEach(y => { y.no = false; }); [...Object.values(W), ...shelf.map(y => y.c)].forEach(c => { all(c.list); all(c.away); }); tabs.forEach(y => ['rows', 'opened'].forEach(l => y[l] && all(y[l]))); };
+      if (!(await H('store')).split('\u0001')[3].includes('true')) return; say('clear the flags'); n('cleared'); await H('clearFlags'); if (!await H('stands')) die('Clear the flags does not ask');
+      const f = async () => (await H('store')).split('\u0001')[3], was = await f(), o = tabs.find(y => y !== t); if (r() < 0.4 && o.rows.length && W[o.cls] && !(await o.H('asked'))) { await act(o, 'flag'); }
+      const s = await f(); if (r() < 0.25) { await H('reply', false); if (await f() !== s) die('Cancel cleared the flags'); return; }
+      await H('reply', true); let q = await H('stands'); const none = !s.includes('true');
+      if (none ? !!q : (s !== was) !== !!q) die('the flags have ' + (s !== was ? '' : 'not ') + 'changed meanwhile, and the page asks ' + JSON.stringify(q)); if (q) { if (!q.why || await f() !== s) die('not asked again with why'); n('askedAgain'); await H('reply', true); }
+      off(); await H.page.waitForTimeout(70); await compare('the flags are cleared');
+    }
+    else if (kind === 'delete') {
+      const o = tabs.find(y => y !== t), cls = t.cls; if (others.length < 2 || touched(o) || o.draft || W[cls].np) return; say('delete ' + cls); n('deletes'); await H('deleteClass'); const seen = inside(W[cls]); await meanwhile(t, cls); if (!W[cls]) { await H('reply', false); return; }
+      const s = await H('store'); await H('reply', true); const q = await H('stands'); if (inside(W[cls]) !== seen) { if (!q || !q.why || await H('store') !== s) die('the class has changed meanwhile, and it is not asked again'); n('askedAgain'); await H('reply', true); } else if (q) die('asked again without a reason');
+      delete W[cls]; t.draft = false; await shown(t, await H('now')); await o.H.reload(); await shown(o, await o.H('now')); await compare('deleted');
+    }
+    else if (kind === 'gone') {                                         // the class that is open here is renamed or deleted there, and saved here
+      const o = tabs.find(y => y !== t), cls = t.cls, how = pick(['rename', 'delete']); if (touched(o) || o.draft || W[cls].np || (how === 'delete' && others.length < 2)) return;
+      const ids = l => l.map(y => y.u).sort().join(); if (!t.opened.length || ids(t.opened) !== ids(W[cls].list)) return;
+      await act(t, pick(['detail', 'meta', 'over', 'add'])); await sameOrder(t); if (o.cls !== cls) await open(o, cls);
+      if (o.cls !== cls || touched(o)) return;
+      const to = pick(['G 1', 'G 2', 'G 3', 'G 4'].filter(c => !W[c])), old = W[cls], flagged = new Map(old.list.concat(old.away).map(y => [y.u, y.no])); if (how === 'rename' && !to) return;
+      say(`in the other tab: ${how} ${cls}${how === 'rename' ? ' to ' + to : ''}`); n('goneThere');
+      if (how === 'rename') { await o.H('rename', to); W[to] = old; o.cls = to; } else { await o.H('deleteClass'); await o.H('reply', true); }
+      delete W[cls]; if (how === 'delete') await shown(o, await o.H('now')); await H.page.waitForTimeout(90); await compare(how + ' there');
+      say('save ' + cls);
+      const back = async () => { await H('discard'); if (!/was renamed or deleted in another tab/.test(await H('said'))) die('Discard does not say it: ' + await H('said')); t.draft = false; await shown(t, await H('now')); };
+      
+      const done = await commit(t, async () => {
+        const s = await H('store'); await H('save'); const q = await H('asked'); if (!q || !q.title.startsWith(`"${cls}" is `)) die('the class is gone, and the Save does not say so: ' + JSON.stringify(q) + ' ' + await H('said')); if (await H('store') !== s) die('stored before the answer');
+        const named = q.title.includes(' is called '); if (named && q.title !== `"${cls}" is called "${to}" now` || named && how === 'delete') die('a wrong name: ' + q.title);
+        if (r() < 0.25 || (how === 'rename' && !named)) { await H('where', 'cancel'); if (await H('store') !== s) die('Cancel stored something'); if (!/Nothing is saved yet/.test(await H('said'))) die('Cancel does not say that nothing is saved'); await back(); return false; }
+        if (how === 'rename') { await H('where', 'keep'); t.cls = to; n('savedInTheNew'); } else { await H('where', 'show'); W[cls] = { list: clone(t.opened).map(y => ({ ...y, no: !!flagged.get(y.u) })), away: [], np: null, meta: t.om.slice(), unborn: true }; n('madeAgain'); }
+        return true;
+      }, saveOf, null, true, true);
+      if (done && how === 'delete') n('madeAgainSaved');
+    }
+    else if (kind === 'elsewhere') {                                  // the Name Picker changes the list, and knows nothing of ids
       const c = W[t.cls], l = (c.np || c.list.map(y => y.name)).slice(), k = Math.floor(r() * l.length); if (!l.length) return;
       if (r() < 0.6) l[k] = r() < 0.5 ? l[k] + 'a' : free(); else l.splice(k, 1);
       say(`another tool: ${t.cls} is ${l.join(' | ')}`); n('elsewhere');
       await tabs.find(y => y !== t).H.page.evaluate(([c, l]) => { const a = JSON.parse(localStorage.getItem('np_rosters')); a[c] = l; localStorage.setItem('np_rosters', JSON.stringify(a)); }, [t.cls, l]);
       c.np = l; tabs.forEach(y => { if (y.cls === t.cls) y.stale = true; }); for (const y of tabs) await open(y, y.cls);
     } else if (kind === 'reload') { say('reload'); n('reloads'); const back = await H('said'); await H.reload(); const s = await H('said'); if (t.draft && !/are back on the screen|is not put back/.test(s)) die('the page does not say what became of the text: ' + s + ' / ' + back); await shown(t, await H('now'), true); await compare('reload'); }
-    else if (kind === 'discard') { if (!t.draft) return; say('discard'); n('discarded'); await H('discard'); await shown(t, t.cls); await compare('discard'); }
+    else if (kind === 'discard') { if (!t.draft) return; say('discard'); n('discarded'); await H('discard'); await shown(t, W[t.cls] ? t.cls : await H('now')); await compare('discard'); }
     else if (kind === 'close') await closed(t);
     else if (kind === 'both' && x && x.name.trim()) {                   // typed here, and the same student changed and saved in the other tab before this one saves
       const o = tabs.find(y => y !== t); if (touched(o) || o.draft || W[t.cls].np) return;
@@ -263,13 +346,28 @@ async function chain(seed) {
       const o = tabs.find(y => y !== t); if (Object.keys(W).length < 2 || touched(o) || o.draft) return;
       say('archive the class ' + t.cls); n('classes');
       const cls = t.cls;
-      if (!await commit(t, () => H('archiveClass'), saveOf, async () => { await H('ok'); shelf.unshift({ name: cls, c: W[cls] }); delete W[cls]; return [cls]; })) return;
+      if (!await commit(t, () => H('archiveClass'), saveOf, async () => { await H('ok'); shelf.unshift({ name: cls, c: W[cls] }); delete W[cls]; return [cls]; }, null, true)) return;
       t.cls = await H('now'); await shown(t, t.cls); await o.H.reload(); await shown(o, await o.H('now')); await compare('the class is archived');
       if (r() < 0.8) { const s = shelf.shift(); say('restore the class'); await H('restoreClass', 0); W[s.name] = s.c; await shown(t, s.name); await o.H.reload(); await shown(o, await o.H('now')); await compare('the class is back'); }
     }
   }
+  /* after the save: the student goes. By u, as long as the name of the row was not typed over: the other tab may have mended the name */
+  function moved(t, to, x, name) {
+    return () => {
+      const c = W[t.cls]; let k = x ? c.list.findIndex(y => y.u === x.u) : -1; if (k === -1) k = c.list.findIndex(y => norm(y.name) === name); if (k === -1) return [];
+      const d = W[to] || (W[to] = { list: [], away: [], meta: ['', '', ''] }), y = c.list[k], twin = (d.np || d.list.map(z => z.name)).some(z => norm(z) === norm(y.name));
+      if (twin && !d.list.some(z => z.u === y.u)) return []; c.list.splice(k, 1); if (!twin) { d.list.push(y); if (d.np) d.np.push(y.name); } return [to];
+    };
+  }
+  /* while a box stands in t, the other tab saves something: anything, or something in `cls` */
+  async function meanwhile(t, cls) {
+    const o = tabs.find(y => y !== t); if (r() < 0.5 || !W[o.cls] || await o.H('asked') || await o.H('stands')) return;
+    if (cls && o.cls !== cls && r() < 0.7) { if (touched(o) || o.draft || W[cls].np) return; await open(o, cls); }
+    say('  meanwhile, in the other tab:'); n('meanwhileBox'); await step(o, pick(['over', 'add', 'detail', 'del', 'meta', 'mend'])); await save(o, true); await t.H.page.waitForTimeout(50);      // its keys arrive one after the other
+  }
   function flip(y) { const p = y.split(','); return p.length > 1 ? (p.slice(1).join(',').trim() + ' ' + p[0].trim()).trim() : y; }
   async function open(t, cls) { await t.H.page.waitForTimeout(70); if (await t.H('now') === cls) { await t.H('open', cls); } else await t.H('open', cls); await shown(t, cls); }
+  const inside = c => JSON.stringify([c.list.map(y => [y.u, y.name, y.pf, y.sy]), c.away.map(y => [y.u, y.name, y.pf, y.sy]), c.meta]);
   function clean(y) { return y.replace(/\s+/g, ' ').trim(); }
 
   /* ---- the chain ---- */
@@ -278,13 +376,14 @@ async function chain(seed) {
   await T[0].go();
   for (const cls of ['P1', 'P2']) {
     const l = []; while (l.length < 4) { const x = pick(POOL); if (!l.includes(x)) l.push(x); }
-    W[cls] = { list: [], away: [] }; await T[0]('newClass', cls); await T[0]('text', l); await T[0]('save'); await T[0]('tab', 'list'); W[cls].list = l.map(x => blank(fresh(), x));
+    W[cls] = { list: [], away: [], meta: ['', '', ''] }; await T[0]('newClass', cls); await T[0]('text', l); await T[0]('save'); await T[0]('tab', 'list'); W[cls].list = l.map(x => blank(fresh(), x));
     load(tabs[0], cls);
     for (let i = 0; i < l.length; i++) { for (const k of ['pf', 'sy']) if (r() < 0.45) { const v = word(k === 'pf' ? 'g' : 's'); await T[0]('detail', i, k, v); tabs[0].rows[i][k] = v; } if (r() < 0.3) { await T[0]('flag', i); W[cls].list[i].no = true; } }
+    tabs[0].meta = [cls.slice(1), 'Bio ' + cls, '2026']; for (let i = 0; i < 3; i++) await T[0]('period', i, tabs[0].meta[i]);
     await save(tabs[0]);
   }
   await T[1].go(); load(tabs[1], await T[1]('now'));
-  const KINDS = 'over over over mend respell order clear swap add del up detail detail flag flag text text file files merge archive restore restore move elsewhere reload class rename close text file discard both both both'.split(' ');
+  const KINDS = 'over over over mend respell order clear swap add del up detail detail flag flag text text file files merge archive restore restore move elsewhere reload class rename close text file discard both both both meta meta metaBoth new new over2 over2 moveNew moveNew clearFlags delete gone gone gone'.split(' ');
   for (let k = 0; k < 16; k++) {
     const t = r() < 0.65 ? tabs[0] : tabs[1];
     if (!W[t.cls]) { await t.H.reload(); await shown(t, await t.H('now')); }
@@ -304,6 +403,6 @@ for (let s = FIRST; s < FIRST + SEEDS; s++) {
   if (errs.length) { failed++; console.log('  FAIL page error: ' + errs.splice(0).join(' | ')); }
 }
 console.log(Object.entries(st).map(x => x.join(' ')).join(', '));
-console.log(`lost ${st.lost || 0}, misfiled ${st.misfiled || 0}, flags lost ${st.flagLost || 0}, flags misfiled ${st.flagMisfiled || 0}, typing lost ${st.draftLost || 0}, not asked ${st.unasked || 0}`);
+console.log(`lost ${st.lost || 0}, misfiled ${st.misfiled || 0}, flags lost ${st.flagLost || 0}, flags misfiled ${st.flagMisfiled || 0}, typing lost ${st.draftLost || 0}, period, course or year lost ${st.metaLost || 0}, not asked ${st.unasked || 0}`);
 await browser.close(); await server.close();
 console.log(failed ? `FAIL ${failed}` : `PASS ${st.chains} chains`); process.exit(failed ? 1 : 0);

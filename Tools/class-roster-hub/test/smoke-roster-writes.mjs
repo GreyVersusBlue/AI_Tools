@@ -18,6 +18,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8407;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -105,7 +106,7 @@ console.log('Class Roster Hub — the roster write paths');
 /* ── 3. New and Duplicate each add exactly one roster ──────────────────── */
 {
   const page = await openWith({ 'Period 3': ['Ada Lovelace', 'Grace Hopper'] }, 'Period 3');
-  page.on('dialog', d => d.accept('Period 9'));
+  await once(page, { text: 'Period 9' });
   await page.click('#newRosterBtn');
   await settle(page, 300);
   eq(Object.keys(await rostersOnDisk(page)).sort(), ['Period 3', 'Period 9'],

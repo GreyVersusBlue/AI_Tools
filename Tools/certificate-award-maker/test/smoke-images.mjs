@@ -31,6 +31,7 @@
 // No console errors, ever. Exits 1 on any failure. Every name is invented.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { answers, once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8447;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -70,8 +71,7 @@ const SEED = {
 const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1300, height: 1000 });
-let promptAnswer = 'Second Preset';
-page.on('dialog', d => d.type() === 'prompt' ? d.accept(promptAnswer) : d.accept());
+await answers(page);
 
 const raw = (p, name) => p.evaluate(k => localStorage.getItem(k), DATA + name);
 const stored = async (p, name) => JSON.parse(await raw(p, name) || 'null');
@@ -194,7 +194,7 @@ eq((await records(page)).length, 2, 'and nothing was stored twice');
 /* ── 3. an upload is downscaled to 200 px PNG, transparency kept ───────── */
 const crest = await makePng(page, 800, 640, 'crest');
 const signature = await makePng(page, 900, 240, 'signature');
-promptAnswer = 'Spelling Bee';
+await once(page, { text: 'Spelling Bee' });
 await page.click('#newPresetBtn');
 await settle(page, 200);
 eq(await current(page), 'Spelling Bee', 'a new preset is open');
@@ -229,7 +229,7 @@ ok(crestRec && crestRec.size < 20000, `a crest is small (${crestRec && crestRec.
 ok(!(await everyKey(page)).includes('data:image'), 'and the keys still carry no image bytes');
 
 /* ── 4. the same file in a second preset is the same record ────────────── */
-promptAnswer = 'Spelling Bee, second period';
+await once(page, { text: 'Spelling Bee, second period' });
 await page.click('#newPresetBtn');
 await settle(page, 200);
 await page.setInputFiles('#logoFile', { name: 'crest-again.png', mimeType: 'image/png', buffer: crest });
@@ -335,7 +335,7 @@ ok(!(await page.isVisible('#logoPreview')), 'and the preview goes away');
 
 /* ── 9. with no IndexedDB, an image is kept the old way ────────────────── */
 const noIdb = await prepPage(browser, BASE, { width: 1300, height: 1000 });
-noIdb.on('dialog', d => d.accept());
+await answers(noIdb);
 await noIdb.context().addInitScript(() => {
   Object.defineProperty(window, 'indexedDB', { configurable: true, get() { return undefined; } });
 });
