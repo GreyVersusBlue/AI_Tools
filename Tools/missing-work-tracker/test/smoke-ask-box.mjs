@@ -166,7 +166,9 @@ for (const [id, way, sel, b] of [['001', 'touch', '.student-card', 'none'], ['00
 /* one tap that opened the box, and later taps: the place is that of the opening tap only */
 { const label = '001 the place of the tap'; if (!ONLY || label.includes(ONLY)) {
   const p = await hands('001', 'touch', 360, classOf('001', KIDS)); await p.evaluate(() => { document.querySelector('.student-card').style.cssText = 'position: fixed; z-index: 9; left: 10px; bottom: 10px; width: 90px; height: 60px;'; }); await p.hit(await p.mid('.student-card')); const at = await p.mid('#leaveAsk [data-answer="none"]'), h = await p.mid('#leaveAsk h2');
-  await p.hit(h); await p.hit(at); await settle(p, 60); eq((await done(p, '001')).length, 1, label + ': a tap on the words first, and the button counts at once'); await p.context().close();
+  await p.hit(h); await p.hit(at); await settle(p, 60); eq((await done(p, '001')).length, 1, label + ': a tap on the words first, and the button counts at once');
+  /* and a box that no tap opened has no double tap, whatever was tapped before */
+  await settle(p, 500); await kid(p, 'Kid B'); const no = await p.mid('#leaveAsk [data-answer="none"]'); await settle(p, 500); await p.hit(no); await p.evaluate(() => document.querySelector('.student-card[data-name="Kid C"]').click()); await p.hit(no); await settle(p, 60); eq((await done(p, '001')).length, 3, label + ': the box after the answer was opened without a tap: its button counts at once'); await p.context().close();
 } }
 
 /* ---- 'Nobody was signed out.' where it can be seen ---- */

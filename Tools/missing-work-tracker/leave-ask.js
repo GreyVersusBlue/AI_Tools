@@ -466,7 +466,10 @@
   /* The second half of a double tap: within 400 ms of the tap that opened the box, and where that one was, about a finger's width. The same
      finger cannot mean both. By time alone every quick tap on a button was lost. A mouse stays nearly still, and its own count of a double click holds too. */
   var FINGER = 40, HAND = 8, MOMENT = 400, tapped = null;
-  if (root.document) root.addEventListener('click', function (e) { if (e.isTrusted && e.detail) tapped = { x: e.screenX, y: e.screenY, at: e.timeStamp }; }, true);
+  if (root.document) {
+    root.addEventListener('click', function (e) { if (!e.isTrusted) tapped = null; else if (e.detail) tapped = { x: e.screenX, y: e.screenY, at: e.timeStamp }; }, true);
+    root.addEventListener('keydown', function () { tapped = null; }, true);      // a box that a key opens was opened by no tap
+  }
   function again(e, opener) {
     var mouse = e.pointerType !== 'touch' && e.pointerType !== 'pen';
     if (mouse && e.detail > 1) return true;
