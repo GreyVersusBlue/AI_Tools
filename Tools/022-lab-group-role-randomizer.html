@@ -35,6 +35,9 @@
 <script src="../_shared/store.js"></script>
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
+<script src="../_shared/name-records.js"></script>
+<script src="grouping/group-names.js"></script>
 <script src="../_shared/student-flags.js"></script>
 <script src="../_shared/undo.js"></script>
 <!-- Path 6 P4's roster chain: share.js receives 002's groups (?labgroups=),
@@ -393,6 +396,7 @@
         <label for="namesInput">Students — one name per line</label>
         <textarea id="namesInput" placeholder="Aiden Smith&#10;Brooklyn Jones&#10;Charlie Patel&#10;..." spellcheck="false"></textarea>
         <div id="name-count">0 names</div>
+        <div id="names-kept"></div>
         <p class="hub-flag-note" id="hub-flag-note" role="status" hidden></p>
       </div>
 
@@ -603,17 +607,20 @@
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); }
     catch (e) { return {}; }
   }
+  /* false when the browser refuses it: its storage is full or blocked */
   function saveAll(all) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(all)); }
-    catch (e) { /* private browsing / storage full — silently skip */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(all)); return true; }
+    catch (e) { return false; }
   }
   function listRosterNames() { return Object.keys(loadAll()); }
+  var keep = null;      // whose role history, groups and pairs are whose: grouping/group-names.js (AI-507)
   function saveCurrent() {
     if (!state) return;
     var all = loadAll();
     all[state.name] = state;
-    saveAll(all);
+    var stored = saveAll(all);
     try { localStorage.setItem(CURRENT_KEY, state.name); } catch (e) { /* ignore */ }
+    if (keep) keep.wrote(stored);
   }
   function getCurrentName() {
     try { return localStorage.getItem(CURRENT_KEY); } catch (e) { return null; }
@@ -641,15 +648,27 @@
   function populatePairSelects() {
     var opts = '<option value="">Select a name&hellip;</option>' +
       studentNames().map(function (n) { return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join('');
-    els.pairA.innerHTML = opts;
-    els.pairB.innerHTML = opts;
+    [els.pairA, els.pairB].forEach(function (sel) {
+      var was = sel.value;
+      sel.innerHTML = opts;
+      if (was && studentNames().indexOf(was) !== -1) sel.value = was;
+    });
+  }
+
+  /* A pair with somebody who is not on the list rests, and says so. It is never dropped without a word. */
+  function offList(name) { var on = studentNames(); return on.length > 0 && on.indexOf(name) === -1; }
+  function pairNoteHtml(pair) {
+    var off = pair.filter(offList);
+    if (!off.length) return '';
+    return '<span class="gn-off">' + off.map(escapeHtml).join(' and ') + (off.length === 1 ? ' is' : ' are') + ' not on the list now, so this pair rests.</span>' +
+      off.map(function (n) { return GroupNames.sameButtonHtml(n, off.length === 1, 'secondary small'); }).join('');
   }
 
   function renderPairList() {
     var pairs = state.keepApart || [];
     if (!pairs.length) { els.pairList.innerHTML = ''; return; }
     els.pairList.innerHTML = pairs.map(function (p, i) {
-      return '<div class="pair-item"><span>' + escapeHtml(p[0]) + ' &amp; ' + escapeHtml(p[1]) + '</span>' +
+      return '<div class="pair-item"><span>' + escapeHtml(p[0]) + ' &amp; ' + escapeHtml(p[1]) + pairNoteHtml(p) + '</span>' +
         '<button type="button" class="x" data-remove-pair="' + i + '" title="Remove">&#10005;</button></div>';
     }).join('');
   }
@@ -688,55 +707,40 @@
   els.rosterHubLoadBtn.addEventListener('click', function () {
     var list = rosterPicker ? rosterPicker.getNames() : [];
     if (!list.length) return;
-    state.rosterName = rosterPicker.getSelected() || '';
-    els.namesInput.value = list.join('\n');
-    var moved = followRenames();
-    onNamesChanged(true);
-    if (moved) {
-      showMsg(moved + ' student' + (moved === 1 ? '' : 's') +
-        ' renamed in Class Roster Hub — their role history came with them.', true);
-    }
+    clearMsg();
+    keep.load(rosterPicker.getSelected());
   });
 
-  /* ── Following a rename (Path 3 P4) ──────────────────────────────────────
-     The role-fairness memory — who has already been Recorder — is keyed by the
-     student's NAME, so editing a roster name in Class Roster Hub used to reset
-     that student to "has done nothing", which is exactly the student the
-     randomiser then hands the same role to again. _shared/roster.js's
-     trackRenames() does the id bookkeeping; what a rename means to THIS tool's
-     records is below. Best-effort: no Class Roster Hub, no ids, nothing
-     moves. */
-  function followRenames() {
-    if (!state) return 0;
-    var tracked = Roster.trackRenames(state.rosterName, studentNames(), state.idNames);
-    state.idNames = tracked.idNames;
-    var moved = 0;
-    tracked.renames.forEach(function (r) { if (renameStudentData(r.from, r.to)) moved++; });
-    return moved;
-  }
-
-  /** Moves one student's role history, absence mark and place in the last
-      shuffle from `from` to `to`. Refuses the history when `to` already has one
-      — a rename onto a name already in use — because merging two students'
-      role records would quietly make both look over-served. */
-  function renameStudentData(from, to) {
-    var moved = false;
-    if (renameInMemory(from, to)) moved = true;
-    ['absent', 'lastExcludedForSafety'].forEach(function (bag) {
-      var i = state[bag].indexOf(from);
-      if (i === -1) return;
-      if (state[bag].indexOf(to) === -1) state[bag][i] = to;
-      else state[bag].splice(i, 1);
-      moved = true;
+  /* ── Whose is it, when the list changes (AI-507) ─────────────────────────
+     The role history, the last groups and the keep-apart pairs are kept under a NAME, and the role memory under a roster id too. Until
+     AI-507 all of it followed the id, so a child typed over another one's row in Class Roster Hub took over the roles that one had held and
+     the pairs. grouping/group-names.js decides now: a new list is there at once, whoever may be another child starts empty, and one
+     question is asked where it matters. The ids looked at here are this roster's own (state.idNames), never Class Roster Hub's of this moment. */
+  function mountKeep() {
+    keep = GroupNames.mount({
+      kind: '022', box: document.getElementById('names-kept'), input: els.namesInput, parse: parseNames,
+      get: function () { return state; },
+      raw: function () { var all = state ? loadAll() : {}; return state && all[state.name] ? JSON.stringify(all[state.name]) : null; },
+      put: function (s) { var all = loadAll(); all[s.name] = s; return saveAll(all); },
+      mine: function (key) { return key === STORE_KEY; },
+      show: function (next, how) {
+        state = normalizeRosterData(next, next.name);
+        if (how.elsewhere) { applyStateToForm(); return; }
+        if (els.namesInput.value !== state.students) els.namesInput.value = state.students;
+        onNamesChanged(false);
+        renderPairList();
+        renderHistoryHint();
+        if (!how.loaded && !how.moves.length) return;
+        undoStack.clear();
+        els.warnArea.textContent = '';
+        renderResults(state.lastGroups);
+      },
+      gone: function () {
+        var left = listRosterNames();
+        if (left.length) loadRosterByName(left[0]); else newRoster('New Roster');
+        keep.say('The roster that was open here was deleted or renamed in another tab.');
+      }
     });
-    (state.lastGroups || []).forEach(function (g) {
-      (g.members || []).forEach(function (m) { if (m.name === from) { m.name = to; moved = true; } });
-    });
-    (state.keepApart || []).forEach(function (pair) {
-      if (!Array.isArray(pair)) return;
-      for (var i = 0; i < pair.length; i++) if (pair[i] === from) { pair[i] = to; moved = true; }
-    });
-    return moved;
   }
 
   // ── Safety contract gate (read-only reuse of 013-lab-safety-contract-tracker) ─
@@ -943,7 +947,7 @@
     els.rolePresetSelect.value = '';
     if (!preset) return;
     if (!window.confirm('Replace the ' + state.roles.length + ' role' + (state.roles.length === 1 ? '' : 's') +
-        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?')) return;
+        ' in the list with the ' + preset.label + ' roles (' + preset.roles.map(function (r) { return r.name; }).join(', ') + ')?') || keep.late()) return;
     state.roles = preset.roles;
     renderRoleList();
     saveCurrent();
@@ -1083,7 +1087,7 @@
     var limit = limitingEquipment();
     if (!limit) { showMsg('List at least one item and how many you have first.', false); return; }
     var groups = groupCountFor(studentNames().length || limit.count);
-    if ((state.stations || []).length && !window.confirm('Replace the ' + state.stations.length + ' station row(s) below with ' + groups + ' built from this equipment list?')) return;
+    if ((state.stations || []).length && !window.confirm('Replace the ' + state.stations.length + ' station row(s) below with ' + groups + ' built from this equipment list?') || keep.late()) return;
     var gear = equipmentRows().filter(function (e) { return e.item && e.count > 0; }).map(function (e) { return e.item; }).join(', ');
     state.stations = [];
     for (var i = 0; i < groups; i++) state.stations.push({ name: 'Station ' + (i + 1), equipment: gear });
@@ -1177,8 +1181,8 @@
   // a copy wrote. Keys come from Grouping.history.identify(), one per name as
   // the map had one entry per name: since v345 a student's roster id where
   // Class Roster Hub has one ('i:<id>'), so the memory follows a rename it
-  // sees by itself. followRenames() still moves a rename trackRenames()
-  // reports (renameInMemory()), under the rules it always had, and the id map
+  // sees by itself (AI-507: only when the teacher says it is the same student, or
+  // the words are the same; grouping/group-names.js), and the id map
   // keys a memory saved by name before then (roleMemoryOf()).
   function setRoleMemory(h) {
     state.groupHistory = h;
@@ -1220,39 +1224,7 @@
     return dealt.assignment;
   }
 
-  function idsForRoster(names) { return Roster.idsFor(names, state.rosterName || ''); }
-
-  /** A rename for the memory: the roles move when `to` has none, and the
-      entry goes to the end of the map, where the old move put it. A student
-      keyed by id keeps the key. When `to` has roles the move is refused, as it
-      always was, and a student keyed by id is unbound from it, so identify()
-      does not merge the two later: the roles stay under the old name and the
-      student reads the ones `to` has, which is what the refusal always did. */
-  function renameInMemory(from, to) {
-    if (state.history[from] === undefined) return false;
-    var H = Grouping.history, h = H.normalize(state.groupHistory);
-    var i = h.names.indexOf(from);
-    if (i === -1) return false;
-    function nameKey(n) {
-      var k = 'n:' + n, c = 1;
-      while (h.keys.indexOf(k) !== -1) { c++; k = 'n:' + n + '#' + c; }
-      return k;
-    }
-    if (state.history[to] !== undefined) {
-      if (h.keys[i].indexOf('i:') === 0) setRoleMemory(H.rekey(h, h.keys[i], nameKey(from)));
-      return false;
-    }
-    var key = h.keys[i];
-    if (key.indexOf('i:') !== 0) {
-      key = nameKey(to);
-      h = H.rekey(h, h.keys[i], key);
-    }
-    i = h.keys.indexOf(key);
-    h.names[i] = to;
-    var idx = h.keys.map(function (k, j) { return j; }).filter(function (j) { return j !== i; });
-    setRoleMemory(pickMembers(h, idx.concat([i])));
-    return true;
-  }
+  function idsForRoster(names) { return GroupNames.idsOf(state, names); }
 
   // Assigns a station to each group. Shuffles the station order and cycles
   // through it so every station gets used as evenly as possible; if there
@@ -1319,6 +1291,7 @@
   }
 
   function shuffleAll() {
+    keep.settle();
     var names = studentNames();
     if (names.length < 1) { showMsg('Add at least one student name first.'); return; }
     refreshHubFlags();
@@ -1423,6 +1396,9 @@
         violations.map(function (p) { return escapeHtml(p[0]) + ' &amp; ' + escapeHtml(p[1]); }).join(', ') +
         '. Try more groups, or fewer keep-apart constraints.');
     }
+    /* as in 002: only how many, for the class may be watching; the names stand at the pairs */
+    var resting = (state.keepApart || []).filter(function (p) { return p.some(offList); }).length;
+    if (resting) warnings.push('🛈 ' + resting + ' keep-apart pair' + (resting === 1 ? ' rested, because one of its students was' : 's rested, because a student of each was') + ' not on the list (see Keep Apart).');
     if (held.kept.length) {
       warnings.push('🛈 Kept ' + held.kept.length + ' group' + (held.kept.length === 1 ? '' : 's') + ' as ' + (held.kept.length === 1 ? 'it was' : 'they were') +
         ' (members, roles and station) and regrouped ' + pool.length + ' other student' + (pool.length === 1 ? '' : 's') + '.');
@@ -1467,6 +1443,14 @@
      roster and N, so the rotation schedule printed today is the rotation the
      button then gives on each day, as long as nothing else changes the memory
      in between (a shuffle, a reset, a single group's "new roles"). */
+  /* The groups as they are for the next day: who is not on the list any more has left them, and gets no role. */
+  function groupsNow() {
+    keep.settle();
+    if (!(state.lastGroups || []).some(function (g) { return g.members.some(function (m) { return !offList(m.name); }); })) return state.lastGroups;
+    return state.lastGroups.map(function (g) {
+      return Object.assign({}, g, { members: g.members.filter(function (m) { return !offList(m.name); }) });
+    });
+  }
   function roleNamesNow() {
     return (state.roles || []).map(function (r) { return (r.name || '').trim(); }).filter(Boolean);
   }
@@ -1477,9 +1461,10 @@
     if (!state.lastGroups || !state.lastGroups.length) { showMsg('Shuffle groups first; then the groups can stay together while the roles rotate.'); return; }
     var roles = roleNamesNow();
     if (!roles.length) { showMsg('Add at least one role first.'); return; }
+    var now = groupsNow();
     pushUndo();
     var day = currentDay() + 1;
-    var r = LabRotation.nextDay(state.lastGroups, roles, state.groupHistory, { idsFor: idsForRoster, seed: daySeed(day) });
+    var r = LabRotation.nextDay(now, roles, state.groupHistory, { idsFor: idsForRoster, seed: daySeed(day) });
     state.lastGroups = r.groups;
     setRoleMemory(r.memory);
     state.checkoutLog = r.groups.map(function () { return { outAt: null, inAt: null }; }); // a new day's checkout
@@ -1493,7 +1478,7 @@
   });
 
   function rotateOneGroup(i) {
-    var g = (state.lastGroups || [])[i];
+    var g = state.lastGroups && groupsNow()[i];
     var roles = roleNamesNow();
     if (!g || !roles.length) return;
     pushUndo();
@@ -1532,7 +1517,8 @@
     if (!roles.length) { showMsg('Add at least one role first.'); return; }
     clearMsg();
     var n = scheduleDays();
-    var plan = LabRotation.schedule(state.lastGroups, roles, state.groupHistory, {
+    var now = groupsNow();
+    var plan = LabRotation.schedule(now, roles, state.groupHistory, {
       days: n, firstDay: currentDay(), idsFor: idsForRoster, seedFor: daySeed
     });
     /* Columns are numbered 1 to N: a schedule started on Day 2 reads Day 2 ... Day N, Day 1, not Day 2 ... Day N+1. */
@@ -1549,7 +1535,7 @@
     els.resultsArea.appendChild(el('p', 'sched-note',
       'Same groups and stations every day; the roles rotate so nobody repeats one while there is one they have not had. ' +
       'Press "Keep these groups, rotate roles (next day)" at the start of each day to put the next column on screen.'));
-    state.lastGroups.forEach(function (g, gi) {
+    now.forEach(function (g, gi) {
       var box = el('div', 'sched-group');
       box.appendChild(el('h3', '', 'Group ' + (gi + 1) + (g.station && g.station.name ? ' \u2014 ' + g.station.name : '')));
       var table = el('table', 'history-table');
@@ -1627,7 +1613,7 @@
   });
 
   els.resetHistoryBtn.addEventListener('click', function () {
-    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.')) return;
+    if (!confirm('Clear role history for "' + state.name + '"? Everyone will look brand-new to the fairness algorithm.') || keep.late()) return;
     setRoleMemory(Grouping.history.empty());
     saveCurrent();
     renderHistoryHint();
@@ -2153,6 +2139,7 @@
     renderResults(state.lastGroups);
     renderHistoryHint();
     undoStack.clear();
+    if (keep) keep.opened();
   }
 
   /** Roles used to be a plain array of strings; normalize either shape into
@@ -2240,6 +2227,11 @@
     /* S27: which day of a multi-day lab the groups are on. Only on a roster
        that has rotated, and only while it has groups, so every other record
        saves exactly as it did. */
+    /* AI-507: only while there is something in them (grouping/group-names.js) */
+    if (Array.isArray(loaded.nameAsk) && loaded.nameAsk.length) out.nameAsk = loaded.nameAsk;
+    if (Array.isArray(loaded.laterAsk) && loaded.laterAsk.length) out.laterAsk = loaded.laterAsk;
+    if (typeof loaded.settledNames === 'string') out.settledNames = loaded.settledNames;
+    if (loaded.rosterRolls && typeof loaded.rosterRolls === 'object') out.rosterRolls = loaded.rosterRolls;
     if (lastGroups && typeof loaded.day === 'number' && loaded.day >= 2 && loaded.day <= 999 && Math.floor(loaded.day) === loaded.day) out.day = loaded.day;
     return out;
   }
@@ -2271,6 +2263,8 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
+    var there = NameRecords.sectionNamed(listRosterNames(), name);
+    if (there) { loadRosterByName(there); showMsg('There is a roster named “' + there + '” already, so it was opened.', true); return; }
     newRoster(name);
   });
 
@@ -2290,9 +2284,11 @@
     var oldName = state.name;
     var newName = els.rosterName.value.trim() || oldName;
     if (newName !== oldName) {
-      var all = loadAll();
+      var all = loadAll(), there = NameRecords.sectionNamed(Object.keys(all).filter(function (n) { return n !== oldName; }), newName);
+      if (there) { els.rosterName.value = oldName; showMsg('There is a roster named “' + there + '” already, so this one keeps its name.'); return; }
       delete all[oldName];
       state.name = newName;
+      all[newName] = state;
       saveAll(all);
       saveCurrent();
       refreshSwitcher();
@@ -2315,7 +2311,7 @@
       saveCurrent();
     }
   }
-  els.namesInput.addEventListener('input', function () { onNamesChanged(true); });
+  els.namesInput.addEventListener('input', function () { keep.typing(); onNamesChanged(true); renderPairList(); });
   /* A flag pressed in Class Roster Hub in another tab reaches the note and
      the groups on the page without a reload. */
   window.addEventListener('storage', function (e) {
@@ -2410,10 +2406,9 @@
   }
   els.toolbar.style.display = '';
   populateRosterHubSelect();
-  /* Seeds state.idNames on first sight of each student, which is what makes the
-     NEXT rename visible — and follows one already made if the names in the box
-     have moved on since this roster last saw them. */
-  if (state) { followRenames(); saveCurrent(); }
+  mountKeep();
+  saveCurrent();
+  keep.opened();
   if (arrived) showMsg(arrived.text, arrived.ok);
 
 })();

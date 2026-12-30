@@ -75,7 +75,7 @@
 // accepted (or is the first one, with no page to disrupt), it should control
 // the page immediately.
 
-const CACHE_VERSION = 'v1103';
+const CACHE_VERSION = 'v1110';
 const PRECACHE = `aplp-precache-${CACHE_VERSION}`;
 const RUNTIME = `aplp-runtime-${CACHE_VERSION}`;
 const WIKI_CACHE = 'aplp-wiki';   // stable across versions — see CACHE NAMES above
@@ -121,6 +121,7 @@ const SHELL_URLS = [
   "Tools/missing-work-tracker/leave-ask.js",
   "_shared/name-records.js",
   "Tools/006-class-roster-hub.html",
+  "Tools/class-roster-hub/hub-names.js",
   "Tools/class-roster-hub/snapshot-view.js",
   "Tools/classroom-timer/ct-app.js",
   "Tools/classroom-timer/ct-engine.js",
@@ -134,6 +135,7 @@ const SHELL_URLS = [
   "Tools/command-center/cc-remote.js",
   "Tools/command-center/remote.html",
   "Tools/002-group-team-generator.html",
+  "Tools/grouping/group-names.js",
   "Tools/group-team-generator/gtg-memory.js",
   "Tools/group-team-generator/gtg-seating.js",
   "Tools/group-team-generator/gtg-teams.js",
@@ -228,6 +230,7 @@ const SHELL_URLS = [
   "_shared/sim-kit.css",
   "_shared/sim-kit.js",
   "_shared/sim-vocab.js",
+  "_shared/snapshot-tools.js",
   "_shared/state-link.js",
   "_shared/stations-bank.js",
   "_shared/stations-debrief.css",
@@ -386,6 +389,7 @@ const PRECACHE_URLS = [
   "Tools/graph-paper-generator/gpg-render.js",
   "Tools/graph-paper-generator/gpg-store.js",
   "Tools/002-group-team-generator.html",
+  "Tools/grouping/group-names.js",
   "Tools/group-team-generator/gtg-memory.js",
   "Tools/group-team-generator/gtg-seating.js",
   "Tools/group-team-generator/gtg-teams.js",
@@ -509,6 +513,7 @@ const PRECACHE_URLS = [
   "Tools/119-lesson-plan-week-grid.html",
   "Tools/124-missing-work-tracker.html",
   "Tools/missing-work-tracker/first-ids.js",
+  "Tools/class-roster-hub/hub-names.js",
   "Tools/class-roster-hub/snapshot-view.js",
   "Tools/missing-work-tracker/mw-core.js",
   "Tools/missing-work-tracker/leave-ask.js",
@@ -787,6 +792,7 @@ const PRECACHE_URLS = [
   "_shared/sim-kit.css",
   "_shared/sim-kit.js",
   "_shared/sim-vocab.js",
+  "_shared/snapshot-tools.js",
   "_shared/state-link.js",
   "_shared/stations-bank.js",
   "_shared/stations-debrief.css",

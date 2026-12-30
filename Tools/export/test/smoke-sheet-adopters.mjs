@@ -177,7 +177,7 @@ for (const t of TOOLS) {
   if (t.tool === '030') {
     const c = await open(t, {});
     await c.page.setInputFiles('#importFile', sheetFile(saved.xlsx));
-    await c.page.waitForFunction(() => document.getElementById('importStatus').textContent.trim() !== '', null, { timeout: 8000 }).catch(() => {});
+    await c.page.waitForFunction(() => document.getElementById('importStatus').textContent.trim().replace(/^Reading.*/, '') !== '', null, { timeout: 8000 }).catch(() => {});
     await settle(c.page, 300);
     eq(await c.page.evaluate(() => [document.getElementById('importStatus').className, document.getElementById('importStatus').textContent]), t.files[0].roundTrip.status, '030 xlsx: its own template imports');
     eq(c.errors, [], '030 xlsx: no page error on import');

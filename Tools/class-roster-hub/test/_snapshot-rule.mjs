@@ -177,7 +177,8 @@ export function tableCases({ SS, ok, eq, src }) {
   eq([r.note, C(o([['Tom Ek', D]], null, { P1, P2: [other] })).note, Aa({}, TOM).note], ['', '', NOTHING], 'words: "nothing was found" never stands beside something held');
   eq(M({ ...mach({ P1 }), ...mwt({ P1: ['P1', [tom('idtom')], []], G: ['P7', [tom('idold')], [[D, 'idold']]] }) }).note, '', 'words: "no assignments were found" never stands beside something held');
   eq([r.noteTeacherOnly, r.ambiguous, A(mach({ P1 })).noteTeacherOnly], [true, true, false], 'words: what is held is the teacher\'s only');
-  ok(!/press|Update from roster|Use this roster|Save roster|Load from/i.test(src.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'words: no sentence of the module sends the teacher to a button that can delete marks');
+  /* AI-503 fix pass 2: 'Update from roster' (123), 'Use this roster' (124) and 'Load' (001, 008, 033) may be named: since AI-499, AI-504 and AI-506 they ask before a record goes or moves */
+  ok(!/Save roster|Load from|Remove|Delete|Clear/.test(src.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'words: no sentence of the module sends the teacher to a button that can take records away unasked');
   const LONG = 'Seventh Grade Integrated Science and Engineering, B day';
   r = Aa({ [LONG]: [LONG, [tom('idtom')], [[D, 'idtom']]] }, { ...TOM, rosterName: LONG }, { [LONG]: P1 });
   eq([r.heldCount, r.groups.length, r.rows.length, r.rows[0][2].length], [0, 0, 1, 41], 'a class name over 40 letters is cut for the page and never compared cut');
@@ -212,7 +213,7 @@ function machine(SITE) {
 const POOL = ['Tom Ek', 'Ana Ruiz', 'José Díaz', 'Mia Chen', 'Bo Tran', 'Ada Byron', 'Omar Haddad', 'Priya Nair'];
 
 /* One world: 006's operations and the tools' in a random order. Every mark, item and entry carries a tag; `truth` says whose it is. */
-export function makeWorld(seed, SITE) {
+export function makeWorld(seed, SITE, extend) {      // extend: more operations (snapshot-tools.test.mjs: the five tools of part c)
   const r = rngOf(seed), pick = a => a[Math.floor(r() * a.length)], w = machine(SITE), { R, A, M } = w;
   const cls = {}, truth = {}, log = [], rows = {};        // rows['123|sec'] = { id: kid }: whom a line of a list stands for
   let kid = 0, tag = 0, nn = 0;
@@ -268,7 +269,8 @@ export function makeWorld(seed, SITE) {
     renameClass(n) { const q = n + 'r'; if (cls[q]) return; R.renameRoster(n, q); recs(rs => { if (rs[n]) { rs[q] = rs[n]; delete rs[n]; } }); cls[q] = cls[n]; delete cls[n]; }
   };
   const TOOL = ['add123', 'add123', 'sync123', 'load124', 'load124', 'type124', 'mark', 'mark', 'mark', 'mark', 'miss', 'miss', 'miss', 'load068', 'load068', 'log068', 'log068', 'log068', 'feed', 'edit068'], HUB = Object.keys(OPS).filter(k => TOOL.indexOf(k) < 0);
-  const steps = 14 + Math.floor(r() * 22), used = {};
+  if (extend) extend({ OPS, TOOL, r, pick, w, R, cls, truth, day });
+  const steps = (extend ? 24 : 14) + Math.floor(r() * 22), used = {};
   for (let i = 0; i < steps; i++) { const op = r() < 0.72 ? pick(TOOL) : pick(HUB), n = pick(Object.keys(cls)); log.push(op + ' ' + n); used[op] = 1; OPS[op](n); }
   return { ...w, cls, truth, log, used, save };
 }
@@ -305,7 +307,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
       Object.values(alc).forEach(q => Object.keys(q.days).forEach(t => Object.keys(q.days[t].a).forEach(i => all.attendance.push({ tag: t, id: i, name: (q.students.find(y => y.id === i) || {}).name, cls: q.rosterName, q }))));
       Object.values(mwt).forEach(q => q.assignments.forEach(a => Object.keys(q.cells[a.id] || {}).forEach(i => all.missing.push({ tag: a.title, id: i, name: (q.students.find(y => y.id === i) || {}).name, cls: q.rosterName, q }))));
       w.get('pcl_entries_v1', []).forEach(e => all.contacts.push({ tag: e.reason, id: /^mwt-/.test(e.id) ? e.id.slice(e.id.lastIndexOf('-') + 1) : '', name: e.student }));
-      res.slice(1).forEach(q => {
+      res.slice(1, 4).forEach(q => {
         const got = q.rows.map(y => (q.source === 'missing' ? y[0] : q.source === 'contacts' ? y[2] : y[0])), typed = i => !i || /^n:/.test(i) || /^s\d{1,6}$/.test(i), mine = [norm(s.name), norm(s.preferred)];
         all[q.source].forEach(a => {
           const his = w.truth[a.tag] === x.k, shown = got.includes(a.tag);
@@ -329,7 +331,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
       const bare = paper({}), tags = (q, rows) => rows.map(y => (q.source === 'missing' ? (y[2] === 'Turned in late' ? null : y[0]) : q.source === 'contacts' ? y[2] : SV.formatDate(y[0], TODAY))).filter(Boolean);
       if (bare.contacts.rows.length) { unasked++; say('(d) a contact prints unasked:', seed, n, x, 'contacts', JSON.stringify(bare.contacts), w); }
       const everything = {};
-      res.slice(1).forEach(q => {
+      res.slice(1, 4).forEach(q => {
         const own = q.source === 'contacts' ? [] : tags(q, q.rows), there = q.groups.length > 0;
         if (bare[q.source].line !== there || String(bare[q.source].rows) !== String(own.sort()) || (there && bare[q.source].none)) { unsaid++; say('(d) with no tick, what is left out is not said:', seed, n, x, q.source, JSON.stringify(bare[q.source]), w); }
         everything[q.source] = Object.fromEntries(q.groups.map(g => [g.key, true])); count.more += q.moreGroups;
@@ -341,7 +343,7 @@ export function worldsProperty({ SS, SV, ok, SITE, from, to }) {
         });
       });
       const full = paper(everything);
-      res.slice(1).forEach(q => { const want = (q.source === 'contacts' ? [] : tags(q, q.rows)).concat(...q.groups.map(g => tags(q, g.rows))).sort(); if (String(full[q.source].rows) !== String(want) || full[q.source].line !== q.moreGroups > 0) { inexact++; say('(d) all ticked is not all printed:', seed, n, x, q.source, JSON.stringify([full[q.source], want]), w); } });
+      res.slice(1, 4).forEach(q => { const want = (q.source === 'contacts' ? [] : tags(q, q.rows)).concat(...q.groups.map(g => tags(q, g.rows))).sort(); if (String(full[q.source].rows) !== String(want) || full[q.source].line !== q.moreGroups > 0) { inexact++; say('(d) all ticked is not all printed:', seed, n, x, q.source, JSON.stringify([full[q.source], want]), w); } });
       const m = SV.model(SS.collect({ read: k => w.get(k, null), today: TODAY, range: null, include: {} }, who), { audience: 'print', today: TODAY, rangeKind: 'all' }), text = JSON.stringify([m.nothingText, m.sections.map(y => [y.none, y.summary, y.keepNote])]);
       if (CLAIM.test(text)) { claims++; console.log(`  FAIL (c) world #${seed}: the paper claims a clean record: ${text.slice(0, 200)}`); }
       if (!/may|only what was found/.test(m.foot)) vague++;

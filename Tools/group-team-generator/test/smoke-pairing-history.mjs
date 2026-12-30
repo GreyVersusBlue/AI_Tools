@@ -9,12 +9,10 @@
 //
 //   1. RETENTION POLICY — pairHistory used to be actively deleted once it
 //      fell outside PAIR_MEMORY_WINDOW (2) generations. That pruning is
-//      gone; what replaced it is roster-membership pruning (bounded by
-//      C(current roster size, 2), not by age) plus an explicit reset. A
-//      pairing from generation 1 must still be visible many generations
-//      later, and a student removed from the roster entirely must have
-//      their history actually garbage-collected (not literal unbounded
-//      growth either).
+//      gone. A pairing from generation 1 must still be visible many
+//      generations later, and since AI-507 a student who is off the list
+//      keeps theirs, out of the grid and of every count (whose it is when
+//      a name comes back: grouping/test/smoke-group-names.mjs).
 //   2. THE GRID — a printable who-has-worked-with-whom matrix built from
 //      that retained history, and never part of the share-a-grouping link
 //      or QR (that payload is asserted empty of pairing data in
@@ -109,7 +107,7 @@ console.log('Group / Team Generator — retained pairing history, grid, and cove
   await page.close();
 }
 
-/* ── 2. roster-membership pruning: removing a student GCs their history ─── */
+/* ── 2. a student who leaves the list: kept, and counted nowhere (AI-507) ─── */
 {
   const page = await prepPage(browser, BASE, { width: 1400, height: 1000 });
   await setUpRoster(page, NAMES, 'random');
@@ -122,12 +120,16 @@ console.log('Group / Team Generator — retained pairing history, grid, and cove
   await page.fill('#names-input', remaining.join('\n'));
   await page.dispatchEvent('#names-input', 'input');
   await settle(page, 250);
-  await page.click('#regenerate-btn'); // a deliberate generation — this is what runs prunePairHistoryToRoster
+  await page.click('#regenerate-btn'); // a deliberate generation
   await settle(page, 250);
 
   const after = await readState(page);
   const stillMentionsDropped = Object.keys(after.pairHistory).some(k => k.includes('Cesar Chavez'));
-  ok(!stillMentionsDropped, 'after the student is removed from the roster and a fresh shuffle runs, no retained entry mentions them any more');
+  ok(stillMentionsDropped, 'after the student is removed from the roster and a fresh shuffle runs, what is remembered of them is kept (AI-507: it was thrown away)');
+  await page.click('#view-pairing-grid-btn'); await settle(page, 150);
+  ok(!/Cesar Chavez/.test(await page.textContent('#grid-content')), '... and the grid shows only who is on the list');
+  const counted = Object.keys(after.pairHistory).filter(k => !k.includes('Cesar Chavez')).length;
+  ok((await page.textContent('#pair-history-hint')).startsWith('Retaining ' + counted + ' pairing'), '... which is what the count under the buttons counts');
   const stillHasOthers = Object.keys(after.pairHistory).some(k => k.includes('Ada Lovelace'));
   ok(stillHasOthers, 'history for students still on the roster survived the same pass');
 

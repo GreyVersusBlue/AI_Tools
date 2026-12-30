@@ -23,6 +23,7 @@
 // No console errors. Every name is invented. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, downloadText } from '../../board-check/harness.mjs';
 import { seedWorld } from './_snapshot-seed.mjs';
+import { hubReply } from '../../missing-work-tracker/test/_teacher.mjs';
 
 const PORT = 11610;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -299,8 +300,8 @@ const closePreview = async page => { await page.click('.pk-preview-close'); awai
   };
   const all3 = async (page, cls, name) => { await attend(page, cls, name); await missing(page, cls, name); await contact(page, cls, name); await hub(page, cls); };
   const row = (page, name) => page.evaluate(n => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === n), name);
-  const typeOver = async (page, from, to) => { await page.locator('.stu-row input.nm').nth(await row(page, from)).fill(to); await page.click('#saveBtn'); await settle(page, 200); };
-  const textList = async (page, f) => { await page.click('#tabText'); await page.fill('#namesInput', f(await page.inputValue('#namesInput'))); await page.click('#saveBtn'); await settle(page, 200); await page.click('#tabList'); };
+  const typeOver = async (page, from, to) => { await page.locator('.stu-row input.nm').nth(await row(page, from)).fill(to); await page.click('#saveBtn'); await settle(page, 200); await hubReply(page, true); };
+  const textList = async (page, f) => { await page.click('#tabText'); await page.fill('#namesInput', f(await page.inputValue('#namesInput'))); await page.click('#saveBtn'); await settle(page, 200); await hubReply(page, false); await page.click('#tabList'); };
   const see = async (page, name, src) => {      // src: whose groups are ticked first ('contacts'; '' = all)
     await pick(page, name); if (src !== undefined) await tick(page, src); await page.click('#snapPrintBtn'); await settle(page, 150);
     const out = { sheet: await sheetText(page), screen: await body(page) };
@@ -609,7 +610,7 @@ try {   // fix pass 2 item 5: long unbroken text breaks inside its cell
     localStorage.setItem('pcl_entries_v1', JSON.stringify(es));`;
   const { page } = await open({ extra });
   watch(page); await stubPrint(page);
-  await page.fill('.stu-row:nth-child(1) input.nm', 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo'); await page.click('#saveBtn'); await settle(page, 300);
+  await page.fill('.stu-row:nth-child(1) input.nm', 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo'); await page.click('#saveBtn'); await settle(page, 300); await hubReply(page, true);
   await page.evaluate(() => ['alc_v1', 'mwt_v1', 'pcl_entries_v1'].forEach(k => localStorage.setItem(k, localStorage.getItem(k).split('"Marco Polo"').join('"Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo"'))));   // the other tools have the new name too
   await pick(page, 'Marcooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo Polo');
   for (const notes of [false, true]) {

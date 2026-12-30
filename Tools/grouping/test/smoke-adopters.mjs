@@ -255,7 +255,8 @@ const ADOPTERS = [
     // and stay off here (smoke-year-memory.mjs holds them). No repeated name:
     // that is the named exception (the old page counted one pair for both).
     // A case ending in true has the class in Class Roster Hub, so since v344
-    // every student is keyed by roster id: keys never move a draw.
+    // a roster knows every name: a typed list takes no ids from it (AI-507), and
+    // is dealt the same. Keys never move a draw.
     tool: '002',
     url: '/Tools/002-group-team-generator.html',
     async load(page) { await page.evaluate(() => localStorage.clear()); },
@@ -327,7 +328,7 @@ const ADOPTERS = [
         });
         const sameMemory = got.saved.pairGen === 3 && J(got.mirror) === J({ pairHistory: got.saved.pairHistory, pairGen: got.saved.pairGen });
         const keys = got.saved.groupHistory ? got.saved.groupHistory.keys : [];
-        const keyed = keys.length === CLASS.length && keys.every(k => k.indexOf(ids ? 'i:' : 'n:') === 0);
+        const keyed = keys.length === CLASS.length && keys.every(k => k.indexOf('n:') === 0);
         const apartBroken = apart.some(([a, b]) => got.presses.some(x => x.groups.some(g => g.includes(CLASS[a]) && g.includes(CLASS[b]))));
         return [shapeOk && sameMemory && keyed && !apartBroken,
           `new size rule: shape ${shapeOk}, memory ${sameMemory}, keys ${keyed}, apart broken ${apartBroken}; ${J(gotShape)}`];
@@ -347,7 +348,7 @@ const ADOPTERS = [
       const sameMemory = got.saved.pairGen === 3 && (keeps || sorted(got.saved.pairHistory) === sorted(state.pairHistory)) &&
         J(got.mirror) === J({ pairHistory: got.saved.pairHistory, pairGen: got.saved.pairGen });
       const keys = got.saved.groupHistory ? got.saved.groupHistory.keys : [];
-      const keyed = keys.length === CLASS.length && keys.every(k => k.indexOf(ids ? 'i:' : 'n:') === 0);
+      const keyed = keys.length === CLASS.length && keys.every(k => k.indexOf('n:') === 0);
       return [sameGroups && sameMemory && keyed, `groups ${sameGroups}, memory ${sameMemory}, keys ${keyed} ${J(keys.slice(0, 2))}; ${J(gotShape)} vs ${J(want)}`];
     },
     cases: [
@@ -411,13 +412,15 @@ try {
   const STALE = { v: 1, gen: 4, keys: ['n:Ada Lovelace', 'n:Rosa Parks', 'n:Marco Polo'],
     names: ['Ada Lovelace', 'Rosa Parks', 'Marco Polo'], seen: [4, 4, 3], pairs: {},
     roles: { 0: ['Recorder'], 1: ['Recorder', 'Recorder'], 2: ['Materials Manager'] } };
+  /* the list as it was saved: a name that comes back to an empty list may be another child (AI-507) */
+  const listOf = tool => ADOPTERS.find(x => x.tool === tool).names.join('\n');
   const stores = {
-    '022': (rec) => ({ lgrr_rosters: { 'Period 2': Object.assign({ name: 'Period 2', students: '', mode: 'count', splitValue: 3 }, rec) }, lgrr_current: 'Period 2' }),
-    '027': (rec) => ({ 'novel-study-circles': { 'Hatchet': Object.assign({ name: 'Hatchet', students: '', groups: [], roles: [], meetings: [] }, rec) }, 'novel-study-circles-current': 'Hatchet' })
+    '022': (rec) => ({ lgrr_rosters: { 'Period 2': Object.assign({ name: 'Period 2', students: listOf('022'), mode: 'count', splitValue: 3 }, rec) }, lgrr_current: 'Period 2' }),
+    '027': (rec) => ({ 'novel-study-circles': { 'Hatchet': Object.assign({ name: 'Hatchet', students: listOf('027'), groups: [], roles: [], meetings: [] }, rec) }, 'novel-study-circles-current': 'Hatchet' })
   };
   const fileOf = {
-    '022': { input: '#importRosterFile', rec: (h) => ({ name: 'Old file', students: '', mode: 'count', splitValue: 3, history: h }) },
-    '027': { input: '#importProjectFile', rec: (h) => ({ name: 'Old file', students: '', groups: [], roles: [], meetings: [], history: h }) }
+    '022': { input: '#importRosterFile', rec: (h) => ({ name: 'Old file', students: listOf('022'), mode: 'count', splitValue: 3, history: h }) },
+    '027': { input: '#importProjectFile', rec: (h) => ({ name: 'Old file', students: listOf('027'), groups: [], roles: [], meetings: [], history: h }) }
   };
   const exportOf = { '022': '#exportRosterBtn', '027': '#exportProjectBtn' };
   for (const a of ADOPTERS.filter(x => stores[x.tool])) {

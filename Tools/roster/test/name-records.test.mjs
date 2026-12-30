@@ -105,6 +105,7 @@ function run(src) {
     if (want.ids) got.ids = r.ids;
     same(got, want, label);
   }
+  same(['Tom Ek (earlier)', 'Tom Ek (earlier 12)', 'Tom Ek', 'Tom (earlier) Ek', 'Tom Ek (earlier )', null].map(N.earlierOf), ['Tom Ek', 'Tom Ek', '', '', '', ''], 'earlierOf (AI-503)');
   for (const [label, [a, b, want]] of Object.entries(SAME)) same(N.same(a, b, 'Tom Ek'), want, 'same child: ' + label);
   for (const [kind, [before, after]] of Object.entries(BOTH)) {
     const s = plain(before); N.shift(kind, s, [['A', 'B']]); same(s, after, kind + ': put together');

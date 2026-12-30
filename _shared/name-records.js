@@ -35,6 +35,7 @@
  *   shift(kind, section, moves)      all moves at once, so two names can change places
  *   snap(kind, section, list) -> who is behind each name now;  same(before, now, name) -> is it the same child, by the ids, the
  *       '(earlier)' names and whole(list before, list now). A child without records or an id cannot be told from a namesake.
+ *   earlierOf(name) -> 'Tom Ek' for 'Tom Ek (earlier)' or 'Tom Ek (earlier 2)', '' for any other name (AI-503: 006's Student snapshot)
  *   offRoster [name] is the section's own too: the names it has kept. One that is on the list all the same was put there without an answer
  *       (by a page older than this rule): asked about at opening.
  *
@@ -62,6 +63,7 @@
 
   /* ---- who is behind a name ---- */
   function isEarlier(n) { return / \(earlier( \d+)?\)$/.test(n); }
+  function earlierOf(n) { return typeof n === 'string' && isEarlier(n) ? n.slice(0, n.lastIndexOf(' (')) : ''; }
   function snap(kind, s, list) { return { list: list.slice(), roster: s.rosterName || '', ids: clone(isObj(s.idNames) ? s.idNames : {}), earlier: KINDS[kind].names(s).filter(isEarlier).sort() }; }
   function same(a, b, name) {
     if (arr(a.list).indexOf(name) === -1 || b.list.indexOf(name) === -1) return false;
@@ -314,7 +316,7 @@
     moves.forEach(function (m, i) { K.move(s, '\u0000' + i, m[1]); });
   }
 
-  root.NameRecords = { plan: plan, settle: settle, words: words, KINDS: KINDS, held: heldAll, shift: shift, whole: whole, snap: snap, same: same };
+  root.NameRecords = { plan: plan, settle: settle, words: words, earlierOf: earlierOf, KINDS: KINDS, held: heldAll, shift: shift, whole: whole, snap: snap, same: same };
 
   /* ---- the page half ----
    * keeper(t): t = {

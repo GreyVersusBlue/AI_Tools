@@ -105,12 +105,19 @@
   .config-toolbar label { margin: 0; font-weight: 600; color: var(--text); }
   .config-toolbar select { width: auto; flex: 0 1 220px; }
   .config-toolbar button { width: auto; }
+  /* the question about names (missing-work-tracker/leave-ask.js), whose buttons know .secondary */
+  #leaveAsk button { background: var(--accent); color: var(--accent-ink); }
+  #leaveAsk button.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
 
   .pair-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
   .pair-row select { flex: 1; }
   .pair-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
   .pair-item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.65rem; font-size: 0.82rem; }
   .pair-item .x { flex-shrink: 0; background: transparent; border: 1px solid var(--border); color: var(--text-dim); width: 1.6rem; height: 1.6rem; border-radius: 4px; font-size: 0.8rem; padding: 0; }
+  #ratings-kept details { margin-top: 0.5rem; font-size: 0.82rem; }
+  #ratings-kept summary { cursor: pointer; padding: 0.2rem 0; }
+  #ratings-kept .pair-item { margin-top: 0.35rem; }
+  #ratings-kept .pair-item span { min-width: 0; overflow-wrap: anywhere; }
   .pair-item .x:hover { background: var(--danger); color: var(--status-ink); border-color: var(--danger); }
 
   .empty-hint { font-size: 0.82rem; color: var(--text-dim); text-align: center; padding: 2rem 1rem; }
@@ -285,6 +292,9 @@
 <script src="../_shared/undo.js"></script>
 <script src="../_shared/seating-read.js"></script>
 <script src="group-team-generator/gtg-memory.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
+<script src="../_shared/name-records.js"></script>
+<script src="grouping/group-names.js"></script>
 <script src="group-team-generator/gtg-seating.js"></script>
 <script src="group-team-generator/gtg-teams.js"></script>
 </head>
@@ -317,6 +327,8 @@
         <label for="names-input">One name per line — add ", 1-5" for a skill rating to enable balancing (optional)</label>
         <textarea id="names-input" placeholder="Aiden Smith&#10;Brooklyn Jones, 4&#10;Charlie Patel, 2&#10;..." spellcheck="false"></textarea>
         <div id="name-count">0 names</div>
+        <div id="names-kept"></div>
+        <div id="ratings-kept"></div>
       </div>
       <div class="control-group" id="absent-wrap" style="display:none;">
         <label>Mark absent today <span style="font-weight:400;">(excluded from grouping only — stays on the roster)</span></label>
@@ -510,6 +522,7 @@
     loadRosterBtn: document.getElementById('load-roster-btn'),
     namesInput: document.getElementById('names-input'),
     nameCount: document.getElementById('name-count'),
+    namesKept: document.getElementById('names-kept'),
     absentWrap: document.getElementById('absent-wrap'),
     absentList: document.getElementById('absent-list'),
     hubFlagNote: document.getElementById('hub-flag-note'),
@@ -589,14 +602,18 @@
     try { var v = JSON.parse(json); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
   function listConfigs() { return safeParse(localStorage.getItem(LIST_KEY), []); }
+  /* false when the browser refuses it: its storage is full or blocked */
   function saveConfig(name, data) {
-    var names = listConfigs();
-    if (names.indexOf(name) === -1) {
-      names.push(name);
-      localStorage.setItem(LIST_KEY, JSON.stringify(names));
-    }
-    localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data));
-    localStorage.setItem(CURRENT_KEY, name);
+    try {
+      var names = listConfigs();
+      localStorage.setItem(DATA_PREFIX + name, JSON.stringify(data));
+      if (names.indexOf(name) === -1) {
+        names.push(name);
+        localStorage.setItem(LIST_KEY, JSON.stringify(names));
+      }
+      localStorage.setItem(CURRENT_KEY, name);
+      return true;
+    } catch (e) { return false; }
   }
   function loadConfigData(name) { return safeParse(localStorage.getItem(DATA_PREFIX + name), null); }
   function deleteConfigData(name) {
@@ -663,8 +680,12 @@
     els.configToolbar.style.display = names.length ? '' : 'none';
   }
 
+  /* Whose memory, ratings and pairs are whose: grouping/group-names.js (AI-507). `drawing`: the class is being put on the page again,
+     which stores nothing. */
+  var keep = null, drawing = false;
+
   function saveCurrentConfig() {
-    if (!state) return;
+    if (!state || drawing) return;
     state.names = els.namesInput.value;
     state.mode = document.getElementById('mode-size').checked ? 'size' : 'count';
     state.splitValue = els.splitValue.value;
@@ -684,7 +705,8 @@
       if (els.ptContract.value.trim() && els.ptContract.value !== GtgTeams.DEFAULT_CONTRACT) state.projectContract = els.ptContract.value; else delete state.projectContract;
     }
     if (!Array.isArray(state.absentNames)) state.absentNames = [];
-    saveConfig(state.name, state);
+    var stored = saveConfig(state.name, state);
+    if (keep) keep.wrote(stored);
   }
 
   function applyStateToForm() {
@@ -722,12 +744,23 @@
     saveConfig(name, state);
     refreshConfigSwitcher();
     applyStateToForm();
+    if (keep) keep.opened();
   }
 
   function loadConfigByName(name) {
     var loaded = loadConfigData(name);
     if (!loaded) return;
-    state = loaded;
+    state = readyConfig(loaded);
+    try { localStorage.setItem(CURRENT_KEY, name); } catch (e) { /* storage full or blocked */ }
+    refreshConfigSwitcher();
+    applyStateToForm();
+    if (keep) keep.opened();
+    if (booted) countProjectDay();
+  }
+
+  /** A stored class with everything a reader below may take for granted. */
+  function readyConfig(loaded) {
+    var state = loaded;
     if (!Array.isArray(state.keepApart)) state.keepApart = [];
     if (!Array.isArray(state.keepTogether)) state.keepTogether = [];
     if (!Array.isArray(state.absentNames)) state.absentNames = [];
@@ -744,7 +777,7 @@
        page wrote to pairHistory since, and writes pairHistory from it again.
        One without it is left alone until its next shuffle. */
     if ('groupHistory' in state) {
-      setPairMemory(Grouping.history.absorbLegacy(state.groupHistory, { pairHistory: state.pairHistory, pairGen: state.pairGen, idNames: state.idNames }));
+      setPairMemory(Grouping.history.absorbLegacy(state.groupHistory, { pairHistory: state.pairHistory, pairGen: state.pairGen, idNames: state.idNames }), state);
     }
     if (!state.strategy) state.strategy = state.balance ? 'balanced' : 'random';
     if (!state.oddMode) state.oddMode = 'extra';
@@ -763,10 +796,7 @@
       var pt = GtgTeams.normalize(state.projectTeams);
       if (pt) state.projectTeams = pt; else delete state.projectTeams;
     }
-    localStorage.setItem(CURRENT_KEY, name);
-    refreshConfigSwitcher();
-    applyStateToForm();
-    if (booted) countProjectDay();
+    return state;
   }
 
   els.configSelect.addEventListener('change', function () { loadConfigByName(els.configSelect.value); });
@@ -776,7 +806,8 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
-    if (listConfigs().indexOf(name) !== -1) { loadConfigByName(name); return; }
+    var there = NameRecords.sectionNamed(listConfigs(), name);
+    if (there) { loadConfigByName(there); showMsg('There is a class named “' + there + '” already, so it was opened.'); return; }
     newConfig(name);
   });
 
@@ -815,80 +846,55 @@
   els.loadRosterBtn.addEventListener('click', function () {
     var list = rosterPicker ? rosterPicker.getNames() : [];
     if (!list.length) return;
-    state.rosterName = rosterPicker.getSelected() || '';
-    els.namesInput.value = list.join('\n');
-    /* Before onNamesChanged, which drops an absent mark for a name no longer on
-       the roster — under the old spelling, a renamed student is exactly that. */
-    var moved = followRenames();
-    onNamesChanged();
-    if (moved) {
-      renderPairList();
-      renderTogetherList();
-      showMsg(moved + ' student' + (moved === 1 ? '' : 's') +
-        ' renamed in Class Roster Hub — their pairing history came with them.');
-    }
+    clearMsg();
+    keep.load(rosterPicker.getSelected());
   });
 
-  /* ── Following a rename (Path 3 P4) ──────────────────────────────────────
-     The retained pairing memory is keyed by a sorted pair of NAMES, so editing
-     a roster name in Class Roster Hub used to strand a whole year of "who has
-     already worked with whom" under a spelling nobody has — and the coverage
-     strategy would then cheerfully pair that student with the same three
-     people again. _shared/roster.js's trackRenames() does the id bookkeeping;
-     re-keying the pair table is the part only this tool can do. Best-effort:
-     no Class Roster Hub, no ids, nothing moves.
-     Since Path 13 P2 (v344) the memory is keyed by roster id where there is
-     one ('i:<id>', identifyStudents()) and follows a rename by itself; the
-     id map is what keys a memory saved before that (absorbLegacy, fromLegacy),
-     so the memory is read before trackRenames() moves the map on. The map and
-     trackRenames() still move everything else, which is kept by name: the
-     absence marks, the keep-apart and keep-together pairs and the roles. */
-  function followRenames() {
-    if (!state) return 0;
-    var names = parseNames(els.namesInput.value).map(function (s) { return s.name; });
-    var known = 'groupHistory' in state || Object.keys(state.pairHistory).length > 0;
-    var ided = known ? identifyStudents(names) : null;
-    var tracked = Roster.trackRenames(state.rosterName, names, state.idNames);
-    state.idNames = tracked.idNames;
-    /* A class with no memory field gets one only when something moved: one
-       never shuffled, or saved before v341, is otherwise left as it is. */
-    if (ided && ('groupHistory' in state || ided.moved.length)) setPairMemory(ided.history);
-    var moved = 0;
-    tracked.renames.forEach(function (r) {
-      var withPairs = ided && hasPairs(ided.history, 'i:' + r.id);
-      if (renameStudentData(r.from, r.to) || withPairs) moved++;
+  /* ── Whose is it, when the list changes (AI-507) ─────────────────────────
+     Pairings, roles, ratings, pairs and team places are kept under a NAME, and the pair memory under a roster id too. Until AI-507 all of it
+     followed the id, so a child typed over another one's row in Class Roster Hub took over who that one had worked with, the rating and the
+     keep-apart pairs. grouping/group-names.js decides now: a new list is there at once, whoever may be another child starts empty, and one
+     question is asked where it matters. The ids looked at here are the class's own (state.idNames), never the roster's of this moment. */
+  function mountKeep() {
+    keep = GroupNames.mount({
+      kind: '002', box: els.namesKept, input: els.namesInput, parse: parseNames, button: 'btn-secondary btn-small',
+      get: function () { return state; },
+      raw: function () { return state ? localStorage.getItem(DATA_PREFIX + state.name) : null; },
+      put: function (s) { return saveConfig(s.name, s); },
+      mine: function (key) { return !!state && key === DATA_PREFIX + state.name; },
+      show: showConfig,
+      gone: function () {
+        var left = listConfigs();
+        if (left.length) loadConfigByName(left[0]); else newConfig('My Class');
+        keep.say('The class that was open here was deleted in another tab.');
+      }
     });
-    /* Saved even when nothing moved, and that is not belt-and-braces: the map
-       IS the record of what each id was called last time, so a boot that seeds
-       it and does not write it leaves the next rename invisible. */
-    saveCurrentConfig();
-    return moved;
   }
 
-  /** Moves the role history, the absent mark and the keep-apart /
-      keep-together pairs from `from` to `to`. The pairings are not here
-      since Path 13 P2 (v344): the memory follows the student's id. */
-  function renameStudentData(from, to) {
-    var moved = false;
-    if (state.roleHistory && Object.prototype.hasOwnProperty.call(state.roleHistory, from)) {
-      state.roleHistory = GtgMemory.renameRoles(state.roleHistory, from, to);
-      moved = true;
-    }
-
-    var ai = state.absentNames.indexOf(from);
-    if (ai !== -1) {
-      if (state.absentNames.indexOf(to) === -1) state.absentNames[ai] = to;
-      else state.absentNames.splice(ai, 1);
-      moved = true;
-    }
-    if (state.projectTeams && GtgTeams.rename(state.projectTeams, from, to)) moved = true;
-    ['keepApart', 'keepTogether'].forEach(function (bag) {
-      (state[bag] || []).forEach(function (pair) {
-        if (!Array.isArray(pair)) return;
-        for (var i = 0; i < pair.length; i++) if (pair[i] === from) { pair[i] = to; moved = true; }
-      });
-    });
-    return moved;
+  /** The class as an answer, a new list or another tab left it. The groups on screen stay, under the names their students have now. */
+  function showConfig(next, how) {
+    var groups = lastGroups, locks = lockedFlags, moved = {};
+    how.moves.forEach(function (m) { moved['#' + m[0]] = m[1]; });
+    state = readyConfig(next);
+    drawing = true;
+    if (els.namesInput.value !== state.names) els.namesInput.value = state.names;
+    keepApart = state.keepApart; keepTogether = state.keepTogether;
+    onNamesChanged();
+    renderPairList();
+    renderTogetherList();
+    if (how.elsewhere || how.loaded || how.moves.length) {
+      applyStateToForm();
+      if (groups) {
+        [].concat.apply([], groups.groups.concat([groups.floaters || []])).forEach(function (s) { if (moved['#' + s.name]) s.name = moved['#' + s.name]; });
+        ['violations', 'togetherViolations', 'repeatViolations'].forEach(function (k) {
+          groups[k] = (groups[k] || []).map(function (p) { return p.map(function (n) { return moved['#' + n] || n; }); });
+        });
+        lockedFlags = locks;
+        renderResults(groups);
+      }
+    } else renderProjectTeams();
+    renderPairHistoryHint();
+    drawing = false;
   }
 
   // ── Parsing the roster textarea ─────────────────────────────────────────
@@ -931,7 +937,10 @@
     if (state && Array.isArray(state.absentNames)) {
       var currentNames = {};
       students.forEach(function (s) { currentNames[s.name] = true; });
-      state.absentNames = state.absentNames.filter(function (n) { return currentNames[n]; });
+      /* while a name is being typed, or a question about it waits, its mark stays */
+      if (!('settledNames' in state)) state.absentNames = state.absentNames.filter(function (n) {
+        return currentNames[n] || (state.nameAsk || []).some(function (a) { return a.from === n; });
+      });
     }
     refreshHubFlags();
     renderNameCount();
@@ -940,10 +949,31 @@
     els.generateBtn.disabled = getActiveStudents().length < 2;
     populatePairSelects();
     renderSeatNearHint();
+    renderRatingsKept();
     saveCurrentConfig();
   }
 
-  els.namesInput.addEventListener('input', onNamesChanged);
+  /* The rating of somebody who is not on the list rests, and is in sight here, as a resting pair is (AI-507). */
+  function renderRatingsKept() {
+    var box = document.getElementById('ratings-kept'), away = (state && state.awayRatings) || {}, names = Object.keys(away).filter(offList), was = box.querySelector('details');
+    if (!names.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<details' + ((was ? was.open : names.length < 4) ? ' open' : '') + '><summary>' + (names.length === 1 ? '1 rating rests: its student is' : names.length + ' ratings rest: their students are') + ' not on the list now</summary>' +
+      names.map(function (n) {
+        return '<div class="pair-item"><span>' + escapeHtml(n) + ': ' + escapeHtml(String(away[n])) + '<br>' + GroupNames.sameButtonHtml(n, true, 'btn-secondary btn-small') + '</span>' +
+          '<button type="button" class="x" data-remove-rating="' + escapeAttr(n) + '" title="Remove" aria-label="Remove the rating of ' + escapeAttr(n) + '">&#10005;</button></div>';
+      }).join('') + '</details>';
+  }
+  document.getElementById('ratings-kept').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-remove-rating]');
+    if (!btn || !state.awayRatings) return;
+    delete state.awayRatings[btn.getAttribute('data-remove-rating')];
+    if (!Object.keys(state.awayRatings).length) delete state.awayRatings;
+    saveCurrentConfig();
+    renderRatingsKept();
+    (document.querySelector('#ratings-kept .x') || els.namesInput).focus({ preventScroll: true });
+  });
+
+  els.namesInput.addEventListener('input', function () { keep.typing(); onNamesChanged(); });
   /* A flag pressed in Class Roster Hub in another tab (or a roster's ids
      changing there) reaches the absent list without a reload. Groups already
      on the page stay as they are; the next Generate leaves the student out. */
@@ -1084,10 +1114,25 @@
   function populatePairSelects() {
     var opts = '<option value="">Select a name&hellip;</option>' +
       students.map(function (s) { return '<option value="' + escapeAttr(s.name) + '">' + escapeHtml(s.name) + '</option>'; }).join('');
-    els.pairA.innerHTML = opts;
-    els.pairB.innerHTML = opts;
-    els.togetherA.innerHTML = opts;
-    els.togetherB.innerHTML = opts;
+    [els.pairA, els.pairB, els.togetherA, els.togetherB].forEach(function (sel) {
+      var was = sel.value;
+      sel.innerHTML = opts;
+      if (was && students.some(function (s) { return s.name === was; })) sel.value = was;
+    });
+  }
+
+  /* A pair with somebody who is not on the list rests, and says so. It is never dropped without a word. */
+  function offList(name) { return students.length > 0 && !students.some(function (s) { return s.name === name; }); }
+  function activePairs(list) { return list.filter(function (p) { return !offList(p[0]) && !offList(p[1]); }); }
+  function pairsNow() {
+    var a = activePairs(keepApart).length, t = activePairs(keepTogether).length;
+    return { apart: a, together: t, resting: keepApart.length + keepTogether.length - a - t };
+  }
+  function pairNoteHtml(pair) {
+    var off = pair.filter(offList);
+    if (!off.length) return '';
+    return '<span class="gn-off">' + off.map(escapeHtml).join(' and ') + (off.length === 1 ? ' is' : ' are') + ' not on the list now, so this pair rests.</span>' +
+      off.map(function (n) { return GroupNames.sameButtonHtml(n, off.length === 1, 'btn-secondary btn-small'); }).join('');
   }
 
   function renderPairList() {
@@ -1096,7 +1141,7 @@
       return;
     }
     els.pairList.innerHTML = keepApart.map(function (pair, i) {
-      return '<div class="pair-item"><span>' + escapeHtml(pair[0]) + ' &amp; ' + escapeHtml(pair[1]) + '</span>' +
+      return '<div class="pair-item"><span>' + escapeHtml(pair[0]) + ' &amp; ' + escapeHtml(pair[1]) + pairNoteHtml(pair) + '</span>' +
         '<button class="x" data-remove="' + i + '" title="Remove">&#10005;</button></div>';
     }).join('');
   }
@@ -1107,7 +1152,7 @@
       return;
     }
     els.togetherList.innerHTML = keepTogether.map(function (pair, i) {
-      return '<div class="pair-item"><span>' + escapeHtml(pair[0]) + ' &amp; ' + escapeHtml(pair[1]) + '</span>' +
+      return '<div class="pair-item"><span>' + escapeHtml(pair[0]) + ' &amp; ' + escapeHtml(pair[1]) + pairNoteHtml(pair) + '</span>' +
         '<button class="x" data-remove-together="' + i + '" title="Remove">&#10005;</button></div>';
     }).join('');
   }
@@ -1230,15 +1275,14 @@
   }
   function makeGroups(opts) {
     opts = opts || {};
+    keep.settle();
+    /* a link's arrangement was on the screen: its names are not this class's, so they are neither dealt nor remembered */
+    if (sharedOnScreen) { students = parseNames(els.namesInput.value); lastGroups = null; opts = {}; }
+    sharedOnScreen = false;
     var keyed = keyStudents(students), members = keyed.members;
-    // Roster-membership GC for the retained pairing memory — see the
-    // retention-policy note above pairKey. Run once per deliberate
-    // generation, not per keystroke.
-    var history = Grouping.history.prune(keyed.history, members.map(function (m) { return m.key; }), { departed: 'drop' });
+    // Who is off the list keeps what is remembered, and counts for nothing here: see the retention-policy note above pairKey.
+    var history = keyed.history;
     setPairMemory(history);
-    if (state && state.roleHistory) {
-      state.roleHistory = GtgMemory.pruneRoles(state.roleHistory, students.map(function (x) { return x.name; }));
-    }
     var activeStudents = getActiveStudents();
     var oddMode = els.oddModeSelect.value;
     var isSize = document.getElementById('mode-size').checked;
@@ -1350,7 +1394,7 @@
       recorded: { date: GtgTeams.localDate(new Date()), sig: groupsSig(groups) },
       roles: roleResult ? roleResult.byGroup : null,
       meta: {
-        longMemory: longMemory, longMemorySkipped: state && state.longMemory === true && !longMemory, busiestPairing: busiest,
+        pairs: pairsNow(), longMemory: longMemory, longMemorySkipped: state && state.longMemory === true && !longMemory, busiestPairing: busiest,
         seat: seat ? { found: seat.found, reason: seat.reason, section: seat.section, seated: seat.seated, total: seat.total, unseated: seat.unseated, near: seat.found ? nearStats(groups, seat.cost, keyOfObj) : null } : null,
         rolesFresh: roleResult ? roleResult.fresh : 0, rolesTotal: roleResult ? roleResult.total : 0,
         strategy: res.stats.strategy, keptStrategy: KEEP_STRATEGIES.indexOf(res.stats.strategy) !== -1, oddMode: oddMode, lockedCount: lockedCount, reshuffledCount: reshuffledCount,
@@ -1460,16 +1504,14 @@
   // moment it fell outside PAIR_MEMORY_WINDOW (2) generations — the recency
   // bias only needs the last shuffle or two, so everything older was thrown
   // away, which made a year-long "who has worked with whom" view impossible
-  // by construction. That pruning is gone. What replaces it is NOT unbounded
-  // accumulation: makeGroups's prune (departed: 'drop'), run once per generation
-  // (not on every keystroke, so an in-progress roster edit can't destroy a
-  // student's history mid-rename), deletes any entry naming someone no
-  // longer on the roster at all. Storage is therefore bounded to at most
-  // C(current roster size, 2) entries, indefinitely — the same shape it was
-  // always going to have — while genuinely never discarding a pairing just
-  // because it's old. A currently-enrolled pair's very first shuffle in
-  // September is still visible in June. The explicit, deliberate way to
-  // discard everything remains the existing "Reset pairing memory" button.
+  // by construction. That pruning is gone: a pair's very first shuffle in
+  // September is still visible in June. Until AI-507 a student who was not on
+  // the list at the next shuffle lost everything; now it is kept, because who
+  // left the list may come back to it, or be the same student under another
+  // name. It counts for nothing meanwhile: the engine, the grid and the hint
+  // read only pairs of students on the list. An entry is some 80 bytes and
+  // only pairs that have met have one. The way to discard everything remains
+  // "Reset pairing memory".
   function pairKey(a, b) {
     return a < b ? a + '␟' + b : b + '␟' + a;
   }
@@ -1480,25 +1522,17 @@
     return state.groupHistory || Grouping.history.fromLegacy({ pairHistory: state.pairHistory, pairGen: state.pairGen, idNames: state.idNames });
   }
   /** The memory with every name in `names` given its key: identify() with
-   *  the ids Class Roster Hub has for them (none without it). */
+   *  the ids this class has for them (AI-507: not the roster's of now). */
   function identifyStudents(names) {
-    return Grouping.history.identify(pairMemory(), names, Roster.idsFor(names, state.rosterName));
+    return Grouping.history.identify(pairMemory(), names, GroupNames.idsOf(state, names));
   }
-  /** Whether the member `key` has met anyone in memory `h`. */
-  function hasPairs(h, key) {
-    var i = h.keys.indexOf(key);
-    if (i === -1) return false;
-    return Object.keys(h.pairs).some(function (pk) {
-      var ab = pk.split('.');
-      return +ab[0] === i || +ab[1] === i;
-    });
-  }
-  /** Stores a new memory and writes pairHistory and pairGen from it. */
-  function setPairMemory(h) {
+  /** Stores a new memory (in `into`, or the class on screen) and writes pairHistory and pairGen from it. */
+  function setPairMemory(h, into) {
+    var to = into || state;
     var legacy = Grouping.history.toLegacyPairs(h);
-    state.groupHistory = h;
-    state.pairHistory = legacy.pairHistory;
-    state.pairGen = legacy.pairGen;
+    to.groupHistory = h;
+    to.pairHistory = legacy.pairHistory;
+    to.pairGen = legacy.pairGen;
   }
 
   // Tolerates a not-yet-migrated legacy entry (a bare generation number)
@@ -1574,15 +1608,20 @@
         ' locked and left unchanged — only ' + result.meta.reshuffledCount + ' student' +
         (result.meta.reshuffledCount === 1 ? '' : 's') + ' reshuffled.');
     }
-    if (keepApart.length) {
+    /* as it was when these groups were made, not as the list is now */
+    var pairs = result.meta.pairs || pairsNow();
+    if (pairs.apart) {
       lines.push(result.violations.length
         ? 'Breaks ' + result.violations.length + ' keep-apart constraint' + (result.violations.length === 1 ? '' : 's') + ': ' + pairsText(result.violations) + '.'
-        : 'All ' + keepApart.length + ' keep-apart constraint' + (keepApart.length === 1 ? '' : 's') + ' honored.');
+        : 'All ' + pairs.apart + ' keep-apart constraint' + (pairs.apart === 1 ? '' : 's') + ' honored.');
     }
-    if (keepTogether.length) {
+    if (pairs.together) {
       lines.push(result.togetherViolations.length
         ? 'Could not keep ' + result.togetherViolations.length + ' pair' + (result.togetherViolations.length === 1 ? '' : 's') + ' together: ' + pairsText(result.togetherViolations) + '.'
-        : 'All ' + keepTogether.length + ' keep-together constraint' + (keepTogether.length === 1 ? '' : 's') + ' honored.');
+        : 'All ' + pairs.together + ' keep-together constraint' + (pairs.together === 1 ? '' : 's') + ' honored.');
+    }
+    if (pairs.resting) {
+      lines.push(pairs.resting + ' pair' + (pairs.resting === 1 ? ' rested, because one of its students was' : 's rested, because a student of each was') + ' not on the list (see Keep Apart and Keep Together).');
     }
     if (result.meta.togetherTooBig) {
       lines.push(result.meta.togetherTooBig === 1 ? 'The students you linked with keep-together pairs are more than a group holds, so they cannot all be kept together.'
@@ -1704,7 +1743,8 @@
   });
 
   function renderPairHistoryHint() {
-    var count = state && state.pairHistory ? Object.keys(state.pairHistory).length : 0;
+    var on = rosterNameSet();
+    var count = state && state.pairHistory ? Object.keys(state.pairHistory).filter(function (k) { var ab = k.split('␟'); return !students.length || (on[ab[0]] && on[ab[1]]); }).length : 0;
     els.pairHistoryHint.textContent = count
       ? 'Retaining ' + count + ' pairing' + (count === 1 ? '' : 's') + ' for this class, going back to the last reset — reshuffles bias away from repeating the most recent one or two, and the pairing grid uses the full history.' +
         (state.longMemory === true ? ' Long memory is on, so reshuffles also steer toward pairs who have worked together least.' : '')
@@ -1713,7 +1753,7 @@
 
   els.resetPairHistoryBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Clear ALL retained pairing history for "' + state.name + '"? This also blanks the pairing grid and can\'t be undone — the next shuffle won\'t try to avoid repeating any pairing, and "everyone pairs with everyone" starts over from scratch.')) return;
+    if (!confirm('Clear ALL retained pairing history for "' + state.name + '"? This also blanks the pairing grid and can\'t be undone — the next shuffle won\'t try to avoid repeating any pairing, and "everyone pairs with everyone" starts over from scratch.') || keep.late()) return;
     state.pairHistory = {};
     state.pairGen = 0;
     delete state.groupHistory;
@@ -1735,7 +1775,7 @@
   els.rolesInput.addEventListener('input', function () { if (state) saveCurrentConfig(); });
   els.resetRolesBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Clear ALL role history for "' + state.name + '"? Everyone starts again as if nobody had held a role, and this can\'t be undone. The pairing memory is not touched.')) return;
+    if (!confirm('Clear ALL role history for "' + state.name + '"? Everyone starts again as if nobody had held a role, and this can\'t be undone. The pairing memory is not touched.') || keep.late()) return;
     delete state.roleHistory;
     saveCurrentConfig();
     showMsg('Role history reset for this class.');
@@ -1852,7 +1892,7 @@
       With opts.alreadyRecorded (Start, on groups a shuffle put in the memory today) the day is marked counted and
       nothing is recorded a second time. */
   function countProjectDay(opts) {
-    if (!state || !state.projectTeams) return false;
+    if (!state || !state.projectTeams || (keep && !keep.current()) || !state.projectTeams) return false;      // another tab may have counted it
     var pt = GtgTeams.normalize(state.projectTeams);
     if (!pt) return false;
     var today = GtgTeams.localDate(new Date());
@@ -1959,7 +1999,7 @@
     var old = state.projectTeams;
     var rec = lastGroups.recorded;
     var alreadyRecorded = !!(rec && rec.date === GtgTeams.localDate(new Date()) && rec.sig === groupsSig(lastGroups.groups));
-    if (old && !confirm('Replace the ' + old.teams.length + ' project team' + (old.teams.length === 1 ? '' : 's') + ' you have with the groups on screen? Students who are absent today are left out of the new teams, and the pairing memory is not changed.')) return;
+    if (old && !confirm('Replace the ' + old.teams.length + ' project team' + (old.teams.length === 1 ? '' : 's') + ' you have with the groups on screen? Students who are absent today are left out of the new teams, and the pairing memory is not changed.') || keep.late()) return;
     var tasksOf = {};
     if (old) old.teams.forEach(function (t) { tasksOf[t.name] = t.tasks; });
     var pt = GtgTeams.fromGroups(lastGroups.groups.map(function (g, i) {
@@ -2016,7 +2056,7 @@
   });
   els.ptDissolveBtn.addEventListener('click', function () {
     if (!state || !state.projectTeams) return;
-    if (!confirm('Dissolve the project teams for "' + state.name + '"? The teams and their task lists are deleted, so this can’t be undone. The pairing memory keeps what they earned, and your contract wording is kept for the next project.')) return;
+    if (!confirm('Dissolve the project teams for "' + state.name + '"? The teams and their task lists are deleted, so this can’t be undone. The pairing memory keeps what they earned, and your contract wording is kept for the next project.') || keep.late()) return;
     delete state.projectTeams;
     saveCurrentConfig();
     renderProjectTeams();
@@ -2290,7 +2330,9 @@
 
   /** Renders a shared arrangement read-only, over whatever config happened to
       load. Nothing is saved: closing the tab leaves this browser as it was. */
+  var sharedOnScreen = false;
   function applySharedGrouping(payload) {
+    sharedOnScreen = true;
     students = [];
     payload.groups.forEach(function (g) {
       g.members.forEach(function (n) { students.push({ name: String(n), skill: null }); });
@@ -2341,10 +2383,8 @@
   } else {
     newConfig('My Class');
   }
-  /* Seeds state.idNames on first sight of each student, which is what makes the
-     NEXT rename visible — and follows one already made if the names in the box
-     have moved on since this class last saw them. */
-  followRenames();
+  mountKeep();
+  keep.opened();
   booted = true;
   countProjectDay();
 

@@ -6,7 +6,7 @@
     "sinks (--list <page>) before blessing a new or higher number here."
   ],
   "pages": {
-    "Tools/002-group-team-generator.html": 20,
+    "Tools/002-group-team-generator.html": 18,
     "Tools/003-rubric-builder.html": 8,
     "Tools/005-Seating Chart Generator.html": 16,
     "Tools/006-class-roster-hub.html": 20,
@@ -18,7 +18,7 @@
     "Tools/018-qr-scavenger-hunt-builder.html": 7,
     "Tools/019-escape-room-builder.html": 11,
     "Tools/020-bracket-tournament-generator.html": 2,
-    "Tools/022-lab-group-role-randomizer.html": 25,
+    "Tools/022-lab-group-role-randomizer.html": 24,
     "Tools/023-exit-ticket-generator.html": 16,
     "Tools/025-writing-prompt-generator.html": 22,
     "Tools/026-math-drill-generator.html": 3,
