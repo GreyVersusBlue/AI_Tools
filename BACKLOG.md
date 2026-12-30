@@ -9691,6 +9691,10 @@ five tools.
 - Open (AI-508): details, flags and archived students that a version before v1109 stranded under a class name with two spaces (`'Period 3  Bio'` in `crh_students_v1` and `crh_archived_students`)
   are kept and not shown. Bring them back with a question. Done without one it went wrong twice: a new class of the same name got the details of another Tom Ek of a deleted one, and a student
   who had been typed over there came back with the id of the new one, whose Restore then erased his details.
+- Open (AI-508, two windows, from the last check): (a) something typed in P1 here, P1 renamed, deleted or archived in the other window, Save: P1 is made again without a word and
+  without its period, course and year (before AI-508 it kept them); (b) the period typed here, another one saved in the other window, Arch or Export here, then Save: the typed one wins
+  without the question; (c) after a reload with "Not now" the page says "changed in another window since you typed them" when it was the Name Picker, before 006 was opened; when every name was
+  changed there, the typing is not put back; (d) two Toms typed over IN their rows are still offered crosswise (nothing ticked).
 - Open (AI-508): Rename and Delete of a class are not all or nothing when the store is full (the keys of a save are; `allOrNothing` in 006): half of the class can be under the old name.
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
