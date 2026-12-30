@@ -74,8 +74,9 @@ await block('a name, by keyboard', async (p, id, [, , , , add, words, value], ok
 
 await block('a press that is not an answer', async (p, id, [, , del, , add], ok, eq) => {
   const was = await store(p);
-  await p.dblclick(del); await settle(p, 60); ok(!!await box(p) && await store(p) === was, 'a double click only asks'); await p.keyboard.press('Escape'); await settle(p, 60);
-  if (add) { await p.focus(add); for (let i = 0; i < 4; i++) await p.keyboard.down('Enter'); await settle(p, 400); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await settle(p, 60); ok(!!await box(p) && await store(p) === was, 'Enter held down only asks'); await p.keyboard.press('Escape'); await settle(p, 60); }
+  await p.dblclick(del); await settle(p, 60); ok(!!await box(p) && await store(p) === was, 'a double click only asks');
+  await p.evaluate(() => document.querySelector('#leaveAsk [data-answer="remove"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }))); ok(!!await box(p) && await store(p) === was, '... also where a button of the box lies under the pointer'); await p.keyboard.press('Escape'); await settle(p, 60);
+  if (add) { await p.focus(add); for (let i = 0; i < 4; i++) await p.keyboard.down('Enter'); await settle(p, 400); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await settle(p, 60); ok(!!await box(p) && await store(p) === was, 'Enter held down only asks'); await p.evaluate(() => document.querySelector('#leaveAsk [data-answer="keep"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }))); ok(!!await box(p) && await store(p) === was, 'nor is the second click an OK'); await p.keyboard.press('Escape'); await settle(p, 60); }
   /* behind the box nothing can be pressed */
   await p.click(del); const b = await p.locator(del).boundingBox(); await p.mouse.click(5, 5); if (b) await p.mouse.click(Math.max(2, b.x + 2), Math.max(2, b.y + 2)); await settle(p, 60); ok(!!await box(p) && await store(p) === was, 'a click behind it does nothing'); await p.keyboard.press('Escape'); await settle(p, 60);
   /* a second question waits for the first */

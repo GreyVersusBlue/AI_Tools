@@ -7,7 +7,7 @@
 //
 // B is a page of its own, so another renderer PROCESS, and stores while the question stands: a confirm() that is stubbed, or a store from
 // the same process, hides the fault this is about. The suite also answers real confirm() and prompt() boxes, so that it can be copied into
-// a tree from before AI-509 and show it: 71 of its 157 cases lost B's work there (v1107).
+// a tree from before AI-509 and show it: 90 of its 187 cases lost B's work there (v1107).
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 
 const PORT = 11850, BASE = `http://127.0.0.1:${PORT}`, ONLY = process.env.ONLY || '';
@@ -148,14 +148,16 @@ const B = [
   ['124', 'remove a class', s124(), p => pressIn(p, '#removeSectionBtn'), CLASS, '', gone('124')],
   ['124', 'remove an assignment', s124(), p => pressIn(p, '[data-f="del|a1"]'), ['other', 'mine', 'about', 'gone'], 'essay', d => !mine(d, '124').assignments.some(a => a.id === 'a1')],
 ];
-if (process.env.LIST) console.log(B.reduce((n, b) => n + b[4].length, 0) + ' cases');
-
-for (const [id, box, seed, press, works, about, done, o = {}] of B) for (const what of works) {
-  const label = id + ' ' + box + ', B: ' + what; if (ONLY && !label.includes(ONLY)) continue;
+/* and one box of each tool in a window that was told nothing of the store (a storage event can be late): the look after the answer is enough */
+const DEAF = ['001 delete', '002 reset the pairings', '008 undo the day', '013 delete', '022 reset the roles held', '027 delete a meeting', '033 delete an entry', '068 delete a contact', '123 remove a class', '124 remove an assignment'];
+const CASES = B.flatMap(b => b[4].map(what => [...b.slice(0, 4), what, b[5], b[6], b[7]])).concat(B.filter(b => DEAF.includes(b[0] + ' ' + b[1])).flatMap(b => ['other', 'about', 'gone'].map(what => [...b.slice(0, 4), what, b[5], b[6], { ...b[7], deaf: true }])));
+for (const [id, box, seed, press, what, about, done, o = {}] of CASES) {
+  const label = id + ' ' + box + ', B: ' + what + (o.deaf ? ', not heard' : ''); if (ONLY && !label.includes(ONLY)) continue;
   const A = await prepPage(browser, BASE, { width: 1280, height: 900 }), errors = []; A.setDefaultTimeout(5000); A.on('pageerror', e => errors.push(String(e)));
   try {
     await A.goto(BASE + '/robots.txt'); await A.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, seed);
     const b = await A.context().newPage(); await b.goto(BASE + '/robots.txt');
+    if (o.deaf) await A.addInitScript(() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true));
     await A.goto(BASE + '/Tools/' + FILES[id] + '.html', { waitUntil: 'load' }); await settle(A, 80);
     const elsewhere = async () => { await b.evaluate(work, [id, KEYS[id], what, about, iso]); return dump(b); }, name = o.name || 'Fresh';
     let mid = null, native = false; const over = new Promise(r => { A.once('dialog', async d => { native = true; mid = await elsewhere(); await b.waitForTimeout(150); await d.accept(o.text ? name : undefined); r(); A.on('dialog', x => x.accept(o.text ? name : undefined)); }); });
@@ -179,6 +181,7 @@ for (const [id, box, seed, press, works, about, done, o = {}] of B) for (const w
       ok(!again && /another tab|deleted|removed/.test(after.said) || id === '068', label + ': and it is said');
     } else {
       if (!ok(has(all(after), id), label + ': the other window’s work is there')) lost.push(label);
+      if (what === 'renamed') ok(!again, label + ': not asked about whichever class is open now');
       let did = false; try { did = !!done(after); } catch (e) { did = false; }
       if (again) {
         ok(/another tab|while this was open/.test(again.why), label + ': asked again, with why'); ok(same(after, mid), label + ': nothing done yet');

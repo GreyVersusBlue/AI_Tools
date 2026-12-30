@@ -371,7 +371,8 @@
     '#leaveAsk .la-btns button[data-answer="remove"] { background: var(--card); color: var(--err); border-color: var(--err); }' +
     '#leaveAsk .la-btns button[data-answer="remove"]:hover { background: var(--err); color: var(--status-ink); }' +
     '#leaveAsk button:focus-visible, #leaveAsk input:focus-visible, #leaveAsk select:focus-visible, #leaveAsk .la-scroll:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }' +
-    '#leaveAsk .la-scroll:focus-visible { outline-offset: -3px; }';
+    '#leaveAsk .la-scroll:focus-visible { outline-offset: -3px; }' +
+    '@media (max-height: 480px) { #leaveAsk { padding: .7rem .9rem; } #leaveAsk h2 { font-size: 1rem; margin-bottom: .3rem; } #leaveAsk p { margin-bottom: .4rem; } #leaveAsk .la-btns { gap: .35rem; } #leaveAsk .la-btns button { padding: .45rem .7rem; } }';
 
   /* ---- one question at a time ---- */
   var next = [];
