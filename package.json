@@ -140,6 +140,7 @@
     "test:moon-remote": "node Tools/moon-phases/test/smoke-remote.mjs",
     "test:wave-remote": "node Tools/wave-explorer/test/smoke-remote.mjs",
     "test:density-remote": "node Tools/density-buoyancy/test/smoke-remote.mjs",
+    "test:angles-remote": "node Tools/angle-relationships/test/smoke-remote.mjs",
     "test:trig-remote": "node Tools/trig-explorer/test/smoke-remote.mjs",
     "test:balancer-remote": "node Tools/equation-balancer/test/smoke-remote.mjs",
     "test:punnett-remote": "node Tools/punnett/test/smoke-remote.mjs",
