@@ -1286,6 +1286,62 @@ function check(mutate) {
       R.onCommand('reveal'); gR.close();
     }
 
+    /* 12b. WS02 part (c) (AI-512): a sim with no loop of the kit's, its own commands, other selects, no Step -------- */
+    {
+      const lp = S.loop({ step() {}, now: () => 0, raf: () => 1, caf: () => {} });
+      const gC = S.predict(doc.createElement('div'), {
+        prompts: [{ id: 'q1', question: 'Which?', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a', explain: 'because' }], loop: lp
+      });
+      const opt = (v, t) => { const o = doc.createElement('option'); o.value = v; o.textContent = t; o.getAttribute = () => null; return o; };
+      const mkSel = (opts) => { const s2 = doc.createElement('select'); s2.value = ''; s2.dispatchEvent = (ev) => s2.fire(ev.type || 'change'); opts.forEach(o => s2.appendChild(o)); return s2; };
+      const web = mkSel([opt('ocean', 'Ocean'), opt('pond', 'Pond'), opt('pond', 'Pond'), opt('', 'Empty')]);
+      const grp = (label, items) => { const g = doc.createElement('optgroup'); g.getAttribute = () => label; items.forEach(o => g.appendChild(o)); return g; };
+      const show = doc.createElement('select'); show.value = '';
+      show.dispatchEvent = (ev) => show.fire(ev.type || 'change');
+      show.appendChild(grp('Science', [opt('s1', 'Water'), opt('s2', 'Carbon')])); show.appendChild(opt('all', 'Show all'));
+      const seen = []; web.addEventListener('change', () => seen.push(web.value));
+      let dropped = 0, kind = 'cork';
+      const R = S.remoteSpec({
+        title: 'T', gate: gC, step: false,
+        extra: [{ id: 'drop', label: 'Drop', group: 'Run', first: true, run: () => { dropped += 1; return true; } },
+          { id: 'next', label: 'Next object', group: 'Run', first: true, run: () => { kind = 'wax'; return true; } }],
+        words: ['drop the object', 'go to the next object'],
+        selects: [{ id: 'web', label: 'Web', el: web }, { id: 'show', label: 'Show', el: show, group: 'Start from' }],
+        stepExtra: () => kind, askLabel: 'Next card', askWords: 'show the next card',
+        readouts: [{ label: 'Mass', get: () => '12 g' }]
+      });
+      ok(R.commands.map(c => c.id).join() === 'drop,next,select-web,select-show,ask,reveal', 'remote (c): no loop and no Step: the page\'s own commands first, then its selects, then the question; got ' + R.commands.map(c => c.id).join());
+      ok(R.stateView.map(v => v.key).join() === 'ask,r0,says', 'remote (c): no loop, no Running / Paused row');
+      ok(R.state().run === undefined && R.state().r0 === '12 g', 'remote (c): the state has no run');
+      ok(R.commands.find(c => c.id === 'select-web').arg.choices.join() === 'Ocean,Pond', 'remote (c): a select is a choice of its own labels, the empty one and a repeat left out');
+      ok(R.commands.find(c => c.id === 'select-show').arg.choices.join() === 'Water,Carbon,Show all' && R.commands.find(c => c.id === 'select-show').group === 'Start from', 'remote (c): a select with an optgroup is one flat list in the order it shows');
+      ok(R.commands.find(c => c.id === 'ask').label === 'Next card', 'remote (c): the question command has the page\'s words');
+      ok(R.note().includes('drop the object, go to the next object') && R.note().includes('choose the web') && R.note().includes('show the next card') && !R.note().includes('step'), 'remote (c): the note speaks of the pad that is there');
+      const k0 = R.stepKey();
+      ok(R.onCommand('next') === true && kind === 'wax' && R.stepKey() !== k0, 'remote (c): stepExtra is in the step key');
+      ok(R.onCommand('drop') === true && dropped === 1, 'remote (c): an extra command runs its own function');
+      const k1 = R.stepKey();
+      ok(R.onCommand('select-web', 'Pond') === true && seen.join() === 'pond' && R.stepKey() !== k1, 'remote (c): a select is set, its change event fires once, and it moves the step key');
+      ok(R.onCommand('select-web', 'Nowhere') === false && seen.length === 1, 'remote (c): a label that is not in the list does nothing');
+      ok(R.onCommand('step') === false, 'remote (c): step: false, no Step command');
+      ok(R.onCommand('ask') === true && gC.open === 'q1', 'remote (c): Ask opens a question (the gate\'s own next, with no button given)');
+      const open = R.state();
+      ok(open.r0 === 'Hidden on the board until it is revealed' && !JSON.stringify(open).includes('12 g'), 'remote (c): with a question open the readout is hidden');
+      const kq = R.stepKey();
+      ['drop', 'next'].forEach(id => ok(R.onCommand(id) === false, 'remote (c): ' + id + ' is refused while a question is open'));
+      ok(R.onCommand('select-web', 'Ocean') === false && seen.length === 1 && dropped === 1 && R.stepKey() === kq, 'remote (c): and a select; nothing moved');
+      ok(R.onCommand('reveal') === true, 'remote (c): Reveal is still the gate\'s own');
+      gC.close();
+      // the five sims' own pads are as they were: the options this part adds change nothing for a call without them
+      const R5 = S.remoteSpec({ loop: lp, gate: gC });
+      ok(R5.commands.map(c => c.id).join() === 'play,step,reset,ask,reveal' && R5.stateView.map(v => v.key).join() === 'run,ask,says' && /Ask the next question|ask and reveal a question/.test(R5.commands.find(c => c.id === 'ask').label + R5.note()), 'remote (c): a call with none of the new options builds the pad it always built');
+      const k5 = R5.stepKey();
+      ok(JSON.parse(k5).length === 3, 'remote (c): and the same three-part step key');
+      // playRefused: the words when Play did nothing
+      const R6 = S.remoteSpec({ loop: lp, buttons: { play: Object.assign(doc.createElement('button'), { click() {} }) }, playRefused: 'Take a species out first.' });
+      ok(R6.onCommand('play') === false && R6.state().says === 'Take a species out first.', 'remote (c): playRefused is what the phone is told when Play did nothing');
+    }
+
     /* 13. WS02 fix pass 1: the updates follow the tab and the connection, not the card -------- */
     {
       const e2 = load(mutate);

@@ -3382,6 +3382,17 @@
     return s.length > 190 ? s.slice(0, 189) + '…' : s;
   }
 
+  /* Every <option> of a select in the order it shows them, optgroups opened up. */
+  function flatOptions(sel) {
+    if (sel && sel.options && sel.options.length !== undefined) return Array.prototype.slice.call(sel.options);
+    var out = [], kids = (sel && sel.children) || [];
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.children && k.children.length && !k.value && String(k.tagName || '').toUpperCase() !== 'OPTION') { for (var j = 0; j < k.children.length; j++) out.push(k.children[j]); } else out.push(k);
+    }
+    return out;
+  }
+
   /* The choices a select offers: its option labels (the empty "A setup…" left out), in groups when it has them. */
   function remoteChoices(sel) {
     var groups = [], loose = { label: '', items: [] };
@@ -3426,7 +3437,7 @@
     var selMap = {};
     (o.selects || []).forEach(function (sx) {
       if (!sx || !sx.el || typeof sx.id !== 'string') return;
-      var items = [], os = sx.el.options || [];                  // one flat list, in the order the select shows them (optgroups are not split)
+      var items = [], os = flatOptions(sx.el);                // one flat list, in the order the select shows them (optgroups are not split)
       for (var oi = 0; oi < os.length && items.length < 40; oi++) {
         var ol = remoteText(os[oi].textContent).slice(0, 60), dup = false;
         if (os[oi].value === '' || !ol) continue;
