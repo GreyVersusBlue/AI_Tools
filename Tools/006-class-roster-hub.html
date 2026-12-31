@@ -2142,12 +2142,15 @@
   /* The class that is stored under the name of the open one is ANOTHER one: that was renamed or deleted in another window, and its name given to
      other students. A class is known by its STUDENTS: another one has fewer than half of them. `created` proves nothing when it is the same,
      because one import makes several classes in the same millisecond. When it is not the same, 'sure', unless it is gone and everybody is there (a
-     backup without it). A class that was only emptied (a new year) is the same one: its students are in no other class. */
+     backup without it). A class that was only emptied (a new year) is the same one, and so is one with a new list (a file in its place): its
+     students are in no other class now, and those it has were in no other class when it was opened. */
   function another(now) {
     if (!now.is) return '';
     var was = openedMeta.created, is = now.meta.created, other = was && is && was !== is ? 'sure' : '', n = stillIn(now);
     if (!openedRecs.length) return other || (!was && is && is < openedAt ? 'sure' : '');      // opened empty and never saved, and what is there now was made before that
-    if (!now.view.length && !now.base.length && !now.archived.length && !elsewhere(currentName).length) return other || (was && !is ? 'maybe' : '');
+    var here = now.base.concat(now.archived), alone = !elsewhere(currentName).length;
+    if (alone && !now.view.length && !here.length) return other || (was && !is ? 'maybe' : '');
+    if (alone && was && was === is && !here.some(function (x) { return openedBeside[x.id]; })) return '';
     return other || (n * 2 < openedRecs.length || (was && !is && n < openedRecs.length) ? 'maybe' : '');
   }
   function openClass(name) { var now = storedClass(name || ''); return another(now) ? storedClass('') : now; }
@@ -2648,8 +2651,9 @@
     }
     if (atRosterLimit(loadAll())) return;
     /* Who is taken off the list in another window while the box stands is not moved. A new row, or one whose name was typed over, is not stored yet, so it is not missed there. */
+    var knew = openClass(currentName).is;      // taken off while the box stands: they are looked for under the name, whatever else happened to the class
     function still() {
-      var now = openClass(currentName);
+      var now = knew ? storedClass(currentName) : openClass(currentName);
       return !now.is ? picked : picked.filter(function (s) { return !was[s.id] || !LeaveAsk.sameWords(was[s.id], s.name) || now.view.some(function (v) { return v.id === s.id || HubNames.norm(v.name) === HubNames.norm(s.name); }); });
     }
     function askName(value, why) {
