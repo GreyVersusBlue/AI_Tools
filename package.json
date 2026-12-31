@@ -140,6 +140,7 @@
     "test:moon-remote": "node Tools/moon-phases/test/smoke-remote.mjs",
     "test:wave-remote": "node Tools/wave-explorer/test/smoke-remote.mjs",
     "test:density-remote": "node Tools/density-buoyancy/test/smoke-remote.mjs",
+    "test:solar-remote": "node Tools/solar-system-scale/test/smoke-remote.mjs",
     "test:plate-remote": "node Tools/plate-boundaries/test/smoke-remote.mjs",
     "test:sims-fit": "node Tools/sim-kit/test/smoke-sims-fit.mjs",
     "test:sims-dark-stage": "node Tools/sim-kit/test/smoke-sims-dark-stage.mjs",

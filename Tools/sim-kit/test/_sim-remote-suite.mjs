@@ -296,8 +296,8 @@ export async function runRemoteSuite(cfg) {
       const nHidden = Object.keys(phoneNow).filter(k => /^r\d/.test(k) && phoneNow[k] === hiddenWords).length;
       const veiledBoard = veilState.filter(r => r[1]);
       ok(veiledBoard.length === 0 || nHidden >= 1, 'a readout the board hides is sent as "hidden" (' + nHidden + ' of the phone\'s readouts)');
-      // no value the board is hiding reaches the phone (compare with what the board holds now, under the veil)
-      const leaks = veilState.filter(r => r[1] && r[2].length > 2 && Object.values(phoneNow).some(v => String(v).includes(r[2]))).map(r => r[0]);
+      // no value the board is hiding reaches the phone's readouts or its reason line (compare with what the board holds now, under the veil; the question's own words are on the board in clear)
+      const leaks = veilState.filter(r => r[1] && r[2].length > 2 && Object.keys(phoneNow).some(k => /^(r\d|says)/.test(k) && String(phoneNow[k]).includes(r[2]))).map(r => r[0]);
       eq(leaks, [], 'no value that the board\'s veil hides is on the phone');
       ok(!/Answer:|\bExplain/.test(everything), 'no answer on the phone while the question is open');
       // every other command is refused and the board stays veiled
