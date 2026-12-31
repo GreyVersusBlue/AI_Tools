@@ -9688,6 +9688,9 @@ five tools.
   are kept and not shown. Bring them back with a question. Done without one it went wrong twice: a new class of the same name got the details of another Tom Ek of a deleted one, and a student
   who had been typed over there came back with the id of the new one, whose Restore then erased his details.
 - Open (AI-508, two windows): two Toms typed over IN their rows are still offered crosswise (nothing ticked).
+- Open (AI-510, 006 in two windows, from the last check): (a) the Move box stands on "P 2", the other window renames P 2 and calls another class "P 2": the answer moves into the new one without asking
+  again; (b) something typed here, then the Name Picker adds more than half of the list: every Save asks whether it is still this class; the ways out are Discard, or 'Save it as "P 1 (2)"' and Move;
+  (c) that box counts students the Name Picker has taken off ('25 of its 47 students' when 25 stand there).
 - Open (AI-510): a class that was deleted in another window and saved again here has its students, their details and its period, course and year, but not the archived students who were
   deleted with it. The page says where its students are now, and never saves into another class: when it was only renamed, both classes have the same students until one is deleted.
 - Open (AI-510): a class without a `created` of its own (never saved in 006, or made by one split import, which gives all its classes the same one) cannot be told from another class that was given its name in another window when that one has half of its students or more and no more than half of its list is new to this page (2 of 4 moved to a class of 2, which then took the name): what is typed here goes into that one. Rename asks only by the first of the two; Delete says how many students go that are not on this page.
