@@ -36,9 +36,11 @@ to add a to-do to this file, it belongs there instead.
 - *"Yes, this one"* is off while somebody is chosen in the list beside it.
 - Proof: 30 evenings of random presses in the slot rows and Keep, Clear and Use in the list, with a slot or a family chosen (new part `ONLY=presses`): 1,756 presses, 0 where a slot's student, time, guardian, language, note or what waits differed from the ledger; 40 whole evenings (seeds 3000 to 3039) and 2,351 presses in them. 48 broken copies, all noticed. `test:csch-core` 210.
 
-**Not verified. Nothing was printed on paper; the pages are Chromium's PDF, looked at in three fonts.
+**Not verified.** Nothing was printed on paper; the pages are Chromium's PDF, looked at in three fonts.
 
 ---
+
+**Last check: pass with notes.** 4,660 presses in the slot rows and lists (0 wrong), 42 evenings (1,409 pages, 2,027 slips: 0 of another child, 0 guardian of another child). What it noted is in BACKLOG.
 
 ## AI-510 (selector line code, in-process): questions in the page in 006, 042 and 060 too; 006 in two windows; a double tap on an answer (`CACHE_VERSION` v1115, fix pass 1 v1116, fix pass 2 v1117, fix pass 3 v1118, above main's v1113; no decision numbers)
 

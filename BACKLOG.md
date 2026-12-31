@@ -15897,6 +15897,8 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
 - Built: AI-452 (the evening, the import, the prints, the night view) and AI-511 (v1119 to v1121: Student snapshots for the booked slots, the Spanish slip); all of
   wishlist WG26. Suites: `npm run test:csch-core`, `npm run test:conference-scheduler`, `npm run test:booked-snapshots` (`EVENINGS=300 ONLY=fuzz` for a long run).
+- Open (AI-511): a student archived THIS year and replaced by a namesake: a booking made for the first one is imported to the new one without a question, with a line that is nearly the harmless one of
+  last year's class ("This roster had another student of this name"). The archive knows when somebody left: ask when that is within this school year.
 - Open (AI-511): two students of the same name in two classes cannot both have a slot in one evening by the roster: the second is missing from "Not yet booked" and an
   import says that the family already has a slot (`isBooked` and `unbooked` go by the name as well as the id, so that a typed name is not booked twice). Until then: type the
   second one with a middle initial, and say who it is in the list of the snapshots.
