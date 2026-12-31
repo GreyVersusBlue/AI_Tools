@@ -203,6 +203,7 @@
       </div>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -214,6 +215,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="seasons-and-tilt/st-model.js"></script>
@@ -874,6 +879,13 @@
     announcer: announcer,
     words: function () { return SIM_WORDS; },
     onMessage: say
+  });
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ── */
+  window.phone = SimKit.remote({
+    title: 'Seasons and Tilt', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    outs: outs, show: ['date', 'season', 'hours', 'noon', 'share', 'dist']
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

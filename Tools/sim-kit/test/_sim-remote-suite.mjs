@@ -162,9 +162,11 @@ export async function runRemoteSuite(cfg) {
     eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), (noRun ? [] : ['Sim']).concat(cfg.hasGate ? ['Question'] : [], cfg.labels, ['Board says']), 'the phone lists what it shows');
     if (!noRun) eq(await stateOf(join, 'run'), 'Paused', 'at rest the phone says Paused');
     // the presets the phone offers are the select's own labels, in its order, without the empty one
+    if (!cfg.noList) {
     const labels = await host.$$eval(LIST.sel + ' option', os => os.filter(o => o.value !== '').map(o => o.textContent.trim().slice(0, 60)));
     const offered = await join.$$eval(PSEL + ' option', os => os.map(o => o.textContent));
     eq(offered, labels.slice(0, 40), 'the phone offers the select\'s own labels (the empty "setup" left out; 40 at most)');
+    }
     eq(await host.evaluate(() => document.getElementById('simApp').querySelector('[data-projector-remote]')), null, 'nothing was added inside the sim');
     await shot(host, cfg.tag + '-remote-open-paired-1920x1080.png');
 
@@ -209,12 +211,14 @@ export async function runRemoteSuite(cfg) {
       await waitState(join, 'run', t => t === 'Paused');
     }
 
+    if (!cfg.noList) {
+    let optValues = [], other = null;
     /* ── a preset chosen on the phone is the board's own change ─────── */
     await host.evaluate((sel) => {
       window.__changes = [];
       document.addEventListener('change', e => { if ('#' + e.target.id === sel) window.__changes.push(e.target.value); }, true);
     }, LIST.sel);
-    const optValues = await host.$$eval(LIST.sel + ' option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
+    optValues = await host.$$eval(LIST.sel + ' option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
     const pick = optValues[Math.min(1, optValues.length - 1)];
     await settle(join, 450);
     await join.selectOption(PSEL, pick[1]);
@@ -223,6 +227,7 @@ export async function runRemoteSuite(cfg) {
     eq(await host.evaluate(() => window.__changes), [pick[0]], 'a preset from the phone is one change event on the board\'s select, with the option\'s own value');
     if (LIST.resets) eq(await host.evaluate((sel) => document.querySelector(sel).value, LIST.sel), '', 'and the page resets its select as for a press of its own');
     if (cfg.afterPreset) await cfg.afterPreset(host, pick);
+    }
 
     /* ── another select of the page (a "Boundary", a "View"): a choice of its own labels, its own change event ── */
     for (const sx of cfg.selects || []) {
@@ -275,9 +280,10 @@ export async function runRemoteSuite(cfg) {
     await stopRun(host);
     await waitState(join, 'run', t => t === 'Paused');
     }
+    if (!cfg.noList) {
     // a preset chosen at the same moment at the board
     await settle(join, 700);
-    const other = optValues[optValues.length - 1];
+    other = optValues[optValues.length - 1];
     await host.evaluate(() => { window.__hold = true; });
     await host.selectOption(LIST.sel, optValues[0][0]);
     const stepsMid = (await sim(host)).steps;
@@ -290,6 +296,7 @@ export async function runRemoteSuite(cfg) {
     await host.evaluate(() => window.__release());
     await join.waitForFunction(() => [...document.querySelectorAll('#pad button')].every(e => !e.disabled), null, { timeout: 8000 });
 
+    }
     /* ── nothing is given away ──────────────────────────────────────── */
     if (cfg.hasGate) {
       await host.evaluate(() => { window.loop.reset(); });
@@ -318,8 +325,9 @@ export async function runRemoteSuite(cfg) {
       for (const c of cfg.refuseCmds || (cfg.noReset ? ['step'] : ['step', 'reset'])) { await refused(join, c); }
       await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
       ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
-      await join.selectOption(PSEL, other[1]); await join.click(`button[data-cmd="${LIST.cmd}"]`);
-      await join.waitForFunction((l) => new RegExp('did not do: ' + l).test(document.getElementById('cmdStatus').textContent), LIST.label, { timeout: 8000 });
+      if (!cfg.noList) { await join.selectOption(PSEL, other[1]); await join.click(`button[data-cmd="${LIST.cmd}"]`);
+      await join.waitForFunction((l) => new RegExp('did not do: ' + l).test(document.getElementById('cmdStatus').textContent), LIST.label, { timeout: 8000 }); }
+
       for (const sx of cfg.selects || []) {
         const SEL = `#pad .cmd:has(button[data-cmd="select-${sx.id}"]) select`, v0 = await host.$eval(sx.sel, e => e.value);
         const o0 = await host.$$eval(sx.sel + ' option', os => os.map(o => o.value).filter(Boolean));
