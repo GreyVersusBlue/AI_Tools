@@ -218,8 +218,8 @@ export async function runRemoteSuite(cfg) {
       await waitState(join, 'run', t => t === 'Paused');
     }
 
-    if (!cfg.noList) {
     let optValues = [], other = null;
+    if (!cfg.noList) {
     /* ── a preset chosen on the phone is the board's own change ─────── */
     await host.evaluate((sel) => {
       window.__changes = [];
@@ -424,7 +424,7 @@ export async function runRemoteSuite(cfg) {
       const asking = msgs.filter(x => x.open !== null && !x.revealed);
       const clear = asking.filter(x => Object.keys(x.m.state).some(k => /^r\d/.test(k) && x.m.state[k] !== hiddenWords));
       const stale = asking.filter(x => x.m.state.ask !== 'Open on the board: ' + String(x.q).replace(/\s+/g, ' ').trim().slice(0, 190));
-      ok(asking.length >= 20, `200 questions asked: ${msgs.length} states sent, ${asking.length} while a question was open`);
+      ok(asking.length >= (cfg.noLoop ? 10 : 20), `200 questions asked: ${msgs.length} states sent, ${asking.length} while a question was open`);
       eq(clear.length, 0, 'no state sent with a question open has a readout in clear');
       eq(stale.length, 0, 'and none carries the previous question\'s words (or none)');
       await closeGate(host);

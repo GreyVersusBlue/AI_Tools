@@ -830,6 +830,7 @@
     "Tools/moon-phases/test/smoke-remote.mjs",
     "Tools/wave-explorer/test/smoke-remote.mjs",
     "Tools/density-buoyancy/test/smoke-remote.mjs",
+    "Tools/light-and-mirrors/test/smoke-remote.mjs",
     "Tools/supply-demand-simulator/test/smoke-remote.mjs",
     "Tools/seasons-and-tilt/test/smoke-remote.mjs",
     "Tools/food-web/test/smoke-remote.mjs",

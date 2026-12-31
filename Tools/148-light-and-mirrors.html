@@ -172,6 +172,7 @@
       <p class="rb-note" id="weakNote" hidden>Where light crosses into or out of glass, acrylic or water, a little of it also reflects (about 4% at glass when the light arrives along the normal). The dotted lines show these weak reflections, fainter when they carry less light.</p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -181,6 +182,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="ray-box/rb-model.js"></script>
 <script>
@@ -1359,6 +1364,19 @@
     say('Not while a prediction is open: reveal the answer or close the question first.', true);
   }, true);
   link.mountShare(shareBtn);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop here: the pad is Reset, Start from, Ask and Reveal (the page's own buttons). While a question is open the phone is
+     refused all but Reveal and every readout is "hidden" until the board reveals it. */
+  window.phone = SimKit.remote({
+    title: 'Light and Mirrors', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('ask') },
+    preset: $('preset'),
+    extra: [{ id: 'reset', label: 'Reset', group: 'Run', first: true, run: function () { $('reset').click(); return true; } }],
+    words: ['reset'],
+    stepExtra: function () { return S; },
+    outs: outs, show: ['incidence', 'reflection', 'refraction', 'n1', 'n2', 'critical']
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,
