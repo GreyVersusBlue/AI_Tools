@@ -84,6 +84,10 @@ await two('060 the class deleted there, nobody in a field', fit(), async (a, b, 
 await two('060 the class renamed there while a score is typed', fit(), async (a, b, ok, eq) => {
   await a.click(ANA); await a.keyboard.press('End'); await a.keyboard.type('9'); const on = await focus(a); await rename(b, 'P One'); await settle(a, 250); eq(await focus(a), on, 'the cursor stays'); await a.keyboard.type('5'); await settle(a, 60); const d = await store(a); eq([Object.keys(d), d['P One'].results['Ana Fox|e2'], await a.inputValue('#classSelect')], [['P One', 'P 2'], '1195', 'P One'], 'the score goes into the class under its new name'); ok(/is called “P One” now/.test(await note(a)), 'and it is said');
 });
+await two('060 a change there within a second of one here, back to what it was', fit(), async (a, b, ok, eq) => {
+  await a.click(BOB); await a.keyboard.type('7'); await settle(a, 60); await b.fill(BOB, ''); await settle(a, 300); eq((await store(a))['P 1'].results['Bob Li|e2'], '', 'a score taken out there stays out'); await a.fill('#className', 'P 9'); await a.click('#addClassBtn'); await settle(a, 60); await b.selectOption('#classSelect', 'P 9'); await remove(b); await settle(a, 300); eq(Object.keys(await store(a)), ['P 1', 'P 2'], 'and a class deleted there stays deleted');
+});
+await two('060 alone: the document as it always was', fit(), async (a, b, ok, eq) => { await b.goto(BASE + '/robots.txt'); await a.reload(); await settle(a, 100); await a.fill(ANA, '12'); eq(Object.keys((await dump(a)).fsat_tracker_v1), ['v', 'current', 'classes'], 'nothing beside the classes'); });
 await two('060 the last event deleted', fit(), async (a, b, ok, eq) => { for (const i of [1, 2, 3]) await a.click(`[data-del-event="e${i}"]`); eq((await store(a))['P 1'].events, [], 'none is left'); await a.click('#addEventBtn'); eq((await store(a))['P 1'].events.length, 1, 'one more is one'); });
 await two('060 the store is full, then not', fit(), async (a, b, ok, eq) => {
   await a.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }); await a.click(ANA); await a.keyboard.press('Control+a'); await a.keyboard.type('30'); await b.fill(BOB, '44'); await settle(a, 200); eq([await a.inputValue(ANA), await a.inputValue(BOB)], ['30', '44'], 'both are on the screen');
@@ -171,8 +175,7 @@ for (const touch of [true, false]) for (const btn of ['#confirmOkBtn', '#confirm
 }, { bare: true, touch });
 
 /* ---- 5. 042 ---- */
-const C = 'gvb-certificate-maker:', T = C + 'templates', preset = (name, theme) => ({ name, theme, border: 'double-line', logo: '', mode: 'single', studentName: 'Ana Fox', batchNames: '', awardTitle: 'Certificate of Achievement', awardTitleCustom: '', reason: 'r', certDate: '2026-12-01', signature: '' });
-const tpl = key => ({ key, label: 'Red', font: 'georgia', color: '#112233', bg: '#ffffff', title: { color: '#112233' }, kicker: { color: '#112233' } });
+const C = 'gvb-certificate-maker:', preset = (name, theme) => ({ name, theme, border: 'double-line', logo: '', mode: 'single', studentName: 'Ana Fox', batchNames: '', awardTitle: 'Certificate of Achievement', awardTitleCustom: '', reason: 'r', certDate: '2026-12-01', signature: '' });
 const certs = { [C + 'list']: ['Mine', 'Other'], [C + 'current']: 'Mine', [C + 'data:Mine']: preset('Mine', 'elegant'), [C + 'data:Other']: preset('Other', 'elegant') };
 const drawn = p => p.evaluate(() => { const c = document.querySelector('.cert'); return [c.className.match(/theme-[a-z-]+/)[0], c.style.getPropertyValue('--t-ink')]; });
 for (const known of [true, false]) await two(`042 the preset has a template ${known ? 'made in the other window' : 'that is not there'}`, certs, async (a, b, ok, eq) => {

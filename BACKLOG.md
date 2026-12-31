@@ -9689,7 +9689,9 @@ five tools.
   who had been typed over there came back with the id of the new one, whose Restore then erased his details.
 - Open (AI-508, two windows): two Toms typed over IN their rows are still offered crosswise (nothing ticked).
 - Open (AI-510): a class that was deleted in another window and saved again here has its students, their details and its period, course and year, but not the archived students who were
-  deleted with it. When it was renamed onto a class that was open here already, or somebody saved a copy under two new names, the page cannot name the new one and says "renamed or deleted".
+  deleted with it. When it was renamed onto a class that was open here already, or split into two new classes, the page does not name the new one and says where the students are.
+- Open (AI-510): a class that was never saved in 006 (no `created`) and has no period, course or year cannot be told from a new class of its name that has some of its own students (moved out there, then given the old name): what is typed here goes into that one.
+- Open (AI-510): a quick tap on a child's card that lies under the answer just given (less than 40 px, 0 to 300 ms) is taken for the second half of a double tap: 9 of 2,880 in 001 and 008. The child has to be tapped again.
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
@@ -13706,6 +13708,7 @@ scientific-method workflow.
 ### 060 — Fitness & Skill Assessment Tracker
 
 *`Tools/060-fitness-skill-assessment-tracker.html`.*
+- Open (AI-510): the four bands of one event are stored as one thing, so when both windows set bands of the same event at once the later one stands. The same for a score typed in both.
 
 #### Quick Wins
 

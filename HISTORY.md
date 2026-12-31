@@ -8,7 +8,7 @@ reasons: `CLAUDE.md` cites past decisions and they need somewhere to be true, an
 to add a to-do to this file, it belongs there instead.
 
 
-## AI-510 (selector line code, in-process): questions in the page in 006, 042 and 060 too; 006 in two windows; a double tap on an answer (`CACHE_VERSION` v1115, above main's v1113; no decision numbers)
+## AI-510 (selector line code, in-process): questions in the page in 006, 042 and 060 too; 006 in two windows; a double tap on an answer (`CACHE_VERSION` v1115, fix pass 1 v1116, above main's v1113; no decision numbers)
 
 **The fault.** 006, 042 and 060 were the last tools with children's records that asked with `confirm()` and `prompt()`, after which the browser gives the store as it was before (see AI-509). A new suite stores from a second renderer process while the question stands, 96 cases over 14 boxes, 37 of them in a window that heard nothing: on v1110 what the other window had stored was lost, or what it had taken away came back, in 67. 060 was the worst: it writes its whole document from memory, so "Delete the class" and "Fill from PE Stations" took every score that was typed anywhere else since the page was opened.
 
@@ -32,6 +32,25 @@ to add a to-do to this file, it belongs there instead.
 **Tests.** `test:ask-three` (port 11870: the boxes and two windows, a store that refuses the n-th write, keyboard, focus, axe, 360 to 1920 px, light and dark), `test:ask-tap` (port 11871: real touches and a real mouse; `FULL=1` for every width and pause), `test:hub-fuzz`. 32 mutants, 31 red; the one that is not (a place kept after an answer by key) lives 400 ms at most. The older suites answer the real boxes with `_asks.mjs` in place of `page.on('dialog')`.
 
 **Left as they were.** `alert()`s. 042 with the same preset open in two windows: BACKLOG.
+
+**Fix pass 1 (v1116).** An independent check found that the fresh drawing of 060 took things from whoever was typing, and that 006 could name a wrong class.
+
+*060, two windows.*
+- **Nothing is drawn again under somebody who types.** What the other window stored goes into the cells that differ, one by one, never the one that has the focus or holds something not stored. Before, the selection was lost (11 selected, 30 typed: "3011"), half a band was wiped, the focus left buttons, lists and headings. A table or form with more or fewer rows waits until nobody is in it, and until no mouse button is down.
+- **A key stores its own score, into what stands in the store now** (`LeaveAsk.keeper()`), not the page's whole document. The browser needs some milliseconds to show one window what another stored, and in that time a window put the old text back: in the first measurement of this fix 8 of 660 scores and 13 of 414 of the other window's were lost that way. So, while 060 is open in more than one window, the document says which changes its writer knew of (`seen`), and a window whose change was not known does it again. 9,360 scores typed by Tab, Enter and arrow key, at a normal and a fast speed, 7,363 stored in the other window meanwhile, ten runs: 0 wrong, 0 lost on either side. The version before: 567 of 660 wrong, 149 of 405 lost.
+- **The class deleted there while somebody types here:** it is said, and it stays on the screen as "P 1 (not saved any more)" with what was typed. "Save roster" asks whether to save it again. Renamed there: the page follows it, because every event has an id that no other class has; when that is not sure it is treated as deleted.
+- Names typed and not saved: a student whom the other window added or took off meanwhile is added or taken off here too at "Save roster", and it is said.
+- **The post-test (on main too):** when a Growth column appeared, Tab went into the wrong boxes and the next scores to other children. The column is now put between the others and no box is drawn again.
+- **New:** Enter and the arrow down go to the next child in the same event, Shift+Enter and the arrow up to the one before.
+
+*006.*
+- **"P 1" is called "Z" now** could be false: P 1 renamed there, then three of its students moved to a new class Z. A class is named only when it is the ONLY new class with students of P 1, has more than half of them, and has what only a rename takes along (the day the class was made; without that, its period, course and year, or every student). Else the box says what is known ("Of its 5 students, 2 are in "P 1 Bio" and 3 are in "Z" now") and offers 'Save "P 1" again', with Cancel in focus. 120 chains of renames, splits, moves, deletes and new classes: 84 times the class was gone, 15 times named, never a wrong one.
+- **Another class has the name now (on main too):** P 1 was renamed or deleted there and a new P 1 made with other children; what was typed here was saved into it without a word. It asks now ('Save it as "P 1 (2)"'); Rename, Delete and Archive do nothing to the other class.
+- 006's own box (Delete, Archive) has the guard against the second half of a double tap: `LeaveAsk.guard()`.
+
+*042 (on main too).* A preset whose template was made in the other window was set to Elegant by opening it, and stored that way. The templates are read fresh; a template that is not there is said, shown as Elegant, and the preset keeps its key until another one is picked. Opening a preset stores nothing at all.
+
+**Tests.** `test:two-windows` (port 11872): on the version before 148 of its first 364 checks failed. 21 mutants, all red. 006's fuzz: 80 chains, 1,280 steps, 0 lost, 0 on another child.
 
 ## AI-509 (selector line code, in-process): a question in the page instead of confirm() and prompt() in the ten tools with children's records (`CACHE_VERSION` v1113 after fix pass 2, above main's v1110; no decision numbers)
 

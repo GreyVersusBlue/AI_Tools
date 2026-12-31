@@ -283,7 +283,7 @@
   }
   var file = LeaveAsk.keeper({
     read: function () { last = stored(); return parsed(last); },
-    write: function (d) { d.seen[me] = [made + 1, Date.now()]; var text = JSON.stringify(d); try { localStorage.setItem(STORE_KEY, text); last = text; made++; return true; } catch (e) { return false; /* storage full/blocked */ } },
+    write: function (d) { if (company) d.seen[me] = [made + 1, Date.now()]; var text = JSON.stringify(company ? d : { v: d.v, current: d.current, classes: d.classes }); try { localStorage.setItem(STORE_KEY, text); last = text; made++; return true; } catch (e) { return false; /* storage full/blocked */ } },
     lost: function (list) { setClassNote(LeaveAsk.notKept(list), true); }
   });
   /* TWO WINDOWS IN THE SAME MOMENT. The browser needs some milliseconds to show one window what the other has stored, and the whole document is one
@@ -291,6 +291,13 @@
      { window: [number of its last change, time] }, kept for a minute; FsatCore leaves it out for everybody who reads the key. What was changed
      here is remembered for ten seconds, and is done again when another window's document did not know of it and has the value from before. */
   var mine = [], MOMENT = 10000, me = uid(), made = 0;
+  /* Only while 060 is open in more than one window: alone, the document is what it always was. A window that opens calls, and the others answer. */
+  var company = false, line = null;
+  try { line = new BroadcastChannel('fsat-windows'); } catch (e) { /* no such thing: those milliseconds are not covered */ }
+  if (line) {
+    line.onmessage = function (e) { if (!company) { company = true; mine = []; } if (e.data === 'open') line.postMessage('here'); };
+    line.postMessage('open');
+  }
   function seenOf(v) {
     var o = {}, s = v && v.seen;
     if (s && typeof s === 'object') Object.keys(s).forEach(function (k) { if (Array.isArray(s[k]) && Math.abs(Date.now() - s[k][1]) < 60000) o[k] = [Number(s[k][0]) || 0, s[k][1]]; });
@@ -298,7 +305,7 @@
   }
   function remember(c, was, now) {
     var key = Object.keys(now || {})[0];
-    if (!key || !was) return;
+    if (!company || !key || !was) return;
     var e = mine.filter(function (x) { return x.key === key; })[0];
     if (!e) mine.push(e = { key: key, had: [] });
     e.had.push(JSON.stringify(was)); e.c = c; e.now = JSON.stringify(now); e.at = Date.now(); e.n = 0; e.no = made + 1;

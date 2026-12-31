@@ -80,6 +80,7 @@
  * falls on that box: it counts there if the finger was up for more than 250 ms, because then it is a press of its own; the halves of a double tap are
  * closer. Not where something goes, and not in a question that is asked again (`why`): those take a tap 400 ms later, or at another place
  * (a mouse: when the browser does not count a double click any more, half a second).
+ *   guard()                                for a page with a box of its own (006), called in the press that opens or closes it: the same for that box
  *   sureOf(read, then, { no, none }?)      sure() about something that is stored: read() -> sure()'s words with `about`, what the answer would touch,
  *                                            or null when there is nothing (more) to ask about. It is run again after the answer: the same, and
  *                                            then() is run; not the same, and it is asked again with why; null, and none(asked) hears of it;

@@ -11,6 +11,9 @@
          post:    { 'Name|eventId': '15' }     // the post-test
        } } }
 
+   Beside them 060 keeps, while it is open in two windows, `seen: { window: [number, time] }`, which of its windows' changes the writer knew
+   of (AI-510); `migrate` leaves it out.
+
    A v1 save was `{ roster, events, results }`; `migrate` turns it into one class,
    "My class", with `results` as its pre-test and nothing else changed.
 
