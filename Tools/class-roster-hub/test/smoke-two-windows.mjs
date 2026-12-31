@@ -3,7 +3,8 @@
 //      saved, stays; what B stored is there; a table or a form that A is in is drawn again only when A has left it.
 //   2. 060: thirty children, one score after the other over old ones, by Tab, Enter and the arrow key, at a normal and at a fast speed, while B stores
 //      every 0.2 to 0.5 s; and the post-test, where a Growth column appears on the way: every score with its child, none of B's lost.
-//   3. 006: the open class renamed, split, moved out of, deleted, its name given to another one, in chains: a class is offered only when it is that class.
+//   3. 006: the open class renamed, split, moved out of, deleted, its name given to another one, in chains, also of classes that one import made in the
+//      same millisecond: nothing is saved, archived, renamed or deleted in another class than the one on the screen, and an ordinary day has no question.
 //   4. 006's own box for Delete and Archive: the second half of a double tap does nothing on the page.
 //   5. 042: a preset is not changed by opening it, whatever template it names.
 //
@@ -93,6 +94,23 @@ await two('060 the store is full, then not', fit(), async (a, b, ok, eq) => {
   await a.evaluate(() => { Storage.prototype.setItem = window.__set; }); await a.keyboard.press('Tab'); await a.keyboard.type('6'); await settle(a, 80); const r = (await store(a))['P 1'].results; eq([r['Ana Fox|e2'], r['Bob Li|e2'], r['Ana Fox|e3']], ['30', '44', '6'], 'and stored with the next one');
 });
 
+/* a backup is restored, by a page that is not 060: `c` */
+const third = async (a, f) => { const c = await a.context().newPage(); await c.goto(BASE + '/robots.txt'); const x = await f(c); await c.close(); return x; }, KEY = 'fsat_tracker_v1', raw = p => p.evaluate(k => localStorage.getItem(k), KEY), restore = (a, text) => third(a, c => c.evaluate(([k, t]) => localStorage.setItem(k, t), [KEY, text]));
+for (const [what, go, has] of [['a score', async a => { await a.fill(ANA, '12'); }, d => d['P 1'].results['Ana Fox|e2']], ['the class deleted', async a => { await remove(a); }, d => Object.keys(d).join()]]) for (const seen of [true, false]) for (const ms of [100, 3000])
+  await two(`060 a backup restored ${ms} ms after ${what}${seen ? '' : ', from before the second window'}`, fit(), async (a, b, ok, eq) => {
+    if (seen) { await b.fill(BOB, '44'); await settle(b, 100); } const old = await raw(a); eq(!!JSON.parse(old).seen, seen, 'the backup names the windows'); const want = has(JSON.parse(old).classes);
+    await go(a); await settle(a, ms); ok(has(await store(a)) !== want, 'it is stored'); await restore(a, old); await settle(a, 400); eq(has(await store(a)), want, 'the backup stands'); await b.selectOption('#classSelect', 'P 2'); await b.fill(cell('Bob Li', 'f3'), '9'); await settle(b, 400);
+    const d = await store(a); eq([has(d), d['P 2'].results['Bob Li|f3']], [want, '9'], 'also after the next score');
+  });
+await two('060 a score that another window overwrote is stored again, with nobody typing', fit(), async (a, b, ok, eq) => {
+  await b.fill(BOB, '44'); await settle(b, 100); const old = JSON.parse(await raw(a)), id = Object.keys(old.seen)[0]; await a.fill(ANA, '12'); await settle(a, 80); old.seen[id] = [old.seen[id][0] + 1, Date.now()]; old.classes['P 1'].results['Bob Li|e2'] = '45';
+  await restore(a, JSON.stringify(old)); await settle(a, 300); const r = (await store(b))['P 1'].results; eq([r['Ana Fox|e2'], r['Bob Li|e2']], ['12', '45'], 'both are in the store'); eq(await b.inputValue(ANA), '12', 'and in the other window');
+});
+for (const [what, there, want, said] of [['with another score', '44', '44', true], ['as it was', '11', '30', false], ['with the same score', '30', '30', false]]) await two(`060 the class deleted there while a score is typed, then restored ${what}`, fit(), async (a, b, ok, eq) => {
+  const old = JSON.parse(await raw(a)); await a.click(ANA); await a.keyboard.press('Control+a'); await remove(b); await settle(a, 200); await a.keyboard.type('30'); await a.keyboard.press('Tab'); await a.keyboard.type('6'); await settle(a, 80); old.classes['P 1'].results['Ana Fox|e2'] = there; await restore(a, JSON.stringify(old)); await settle(a, 400);
+  const r = (await store(a))['P 1'].results; eq([r['Ana Fox|e2'], r['Ana Fox|e3'], await a.inputValue(ANA)], [want, '6', want], 'the store and the screen'); eq(/is there again. What is stored there stays: Ana Fox, Push-ups: 44 there, 30 typed here/.test(await note(a)), said, 'said when it was not kept: ' + await note(a)); eq(await a.inputValue('#classSelect'), 'P 1', 'the class is open');
+});
+
 /* ---- 2. thirty children ---- */
 const R = Array.from({ length: 30 }, (_, i) => 'Kid ' + String.fromCharCode(65 + i % 26) + ' N' + i), old = () => { const s = fit(), c = cls('e', '', R); R.forEach((n, i) => { ['e1', 'e2', 'e3'].forEach(e => { c.results[n + '|' + e] = e === 'e1' ? '9:' + (10 + i) : '1' + i % 10; }); }); s.fsat_tracker_v1.classes['P 1'] = c; return s; };
 let wrong = 0, gone = 0, typedAll = 0, theirsAll = 0; const jobs = [];
@@ -120,47 +138,78 @@ const K6 = ['Tom Ek', 'Ada Ruiz', 'Nia Cole', 'Ben Ott', 'Kai Day', 'Lou Fay', '
 const rec = (i, n) => ({ id: 's' + i, name: n, preferred: 'g' + i, say: '' }), hub = (meta = { period: '1', subject: 'Art', term: '26', created: 5 }) => ({ np_rosters: { 'P 1': K6, 'P 2': ['Leo Li'] }, crh_students_v1: { version: 1, rosters: { 'P 1': { meta, students: K6.map((n, i) => rec(i + 1, n)), orphans: [] }, 'P 2': { meta: { period: '2' }, students: [rec(80, 'Leo Li')], orphans: [] } } } });
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const names = (d, c) => (d.np_rosters[c] || []).join(), rows = d => JSON.stringify(Object.entries(d.np_rosters).map(([c, l]) => [c, l, ((d.crh_students_v1.rosters[c] || {}).students || []).map(x => x.id + x.preferred), ['period', 'subject', 'term'].map(k => ((d.crh_students_v1.rosters[c] || {}).meta || {})[k] || '')]));
-const count = { chains: 0, gone: 0, offered: 0, none: 0, wrong: 0, other: 0 };
-for (let seed = FIRST; seed < FIRST + CHAINS; seed++) await two(`006 chain ${seed}`, hub(seed % 3 ? undefined : seed % 2 ? {} : { period: '1' }), async (a, b, ok, eq) => {
-  const r = rng(seed * 7919), pick = l => l[Math.floor(r() * l.length)], A = await hands(a, BASE), B = await hands(b, BASE), log = [], wait = () => settle(b, 60); await A.go(); await B.go();
-  let real = 'P 1', n = 0;      // the name of the class that is open in A, or '' once it is deleted
-  await A('period', 0, '7'); await A('add', 'New Kid');
-  const open = async c => { if (await B('now') !== c) { await B('open', c); await wait(); } }, all = async () => Object.keys((await dump(b)).np_rosters);
+const count = { chains: 0, gone: 0, another: 0, same: 0, imported: 0 }, idsOf = c => (c ? (c.students || []).concat(c.archived || []).map(x => x.id) : []), stripped = (d, ...cs) => { d = JSON.parse(JSON.stringify(d)); cs.forEach(c => { delete d.np_rosters[c]; delete d.crh_students_v1.rosters[c]; }); return rows(d); };
+for (let seed = FIRST; seed < FIRST + CHAINS; seed++) await two(`006 chain ${seed}`, seed % 2 ? {} : hub(seed % 3 ? undefined : seed % 4 ? {} : { period: '1' }), async (a, b, ok, eq) => {
+  const r = rng(seed * 7919), pick = l => l[Math.floor(r() * l.length)], A = await hands(a, BASE), B = await hands(b, BASE), log = [], wait = () => settle(b, 60), all = async () => Object.keys((await dump(b)).np_rosters); await B.go(); let mine = 'P 1', n = 0;
+  if (seed % 2) { await B.files([{ name: 'school.csv', rows: [['Name', 'Period'], ...Array.from({ length: 16 }, (_, i) => ['Kid ' + String.fromCharCode(65 + i) + ' Ash', 'P ' + (1 + i % 4)])] }], { split: true }); await wait(); mine = pick(['P 1', 'P 2', 'P 3']); count.imported++; }      // `created` of all four in one millisecond
+  await A.go(); await A('open', mine); const start = (await dump(a)).crh_students_v1.rosters[mine], ids = idsOf(start), born = start.meta.created; await A('period', 0, '7'); await A('add', 'New Kid');
+  const open = async c => { if (await B('now') !== c) { await B('open', c); await wait(); } }, turn = async (c, to) => { await open(c); await B('rename', to); await wait(); log.push(`${c} is called ${to}`); };
   for (let i = 0; i < 2 + Math.floor(r() * 4); i++) {
-    const cl = await all(), on = r() < .7 && real ? real : pick(cl), what = pick(['rename', 'rename', 'split', 'split', 'move', 'delete', 'new', 'swap']); if (!cl.length) break; await open(on); const many = (await B('names')).length;
-    if (what === 'rename') { const to = cl.includes('P 1') || r() < .8 ? 'R' + ++n : 'P 1'; await B('rename', to); if (on === real) real = to; log.push(`${on} is called ${to}`); }
-    else if (what === 'split' || what === 'move') { const to = what === 'split' ? 'Z' + ++n : cl.find(c => c !== on); if (!to || !many) continue; for (let k = 0; k < many; k++) if (r() < .6) await B('tick', k); await B('move', to); log.push(`some of ${on} to ${to}`); }
-    else if (what === 'delete') { await B('deleteClass'); await B('ok'); if (on === real) real = ''; log.push('delete ' + on); }
-    else { const to = !cl.includes('P 1') ? 'P 1' : 'N' + ++n; if (what === 'swap' && real === 'P 1') { await open('P 1'); await B('rename', 'S' + ++n); real = 'S' + n; await wait(); } const t = what === 'swap' ? 'P 1' : to; if ((await all()).includes(t)) continue; await B('newClass', t); await wait(); await B('text', ['Other ' + n, 'Else ' + n]); await B('save'); await B('tab', 'list'); log.push('new ' + t); }
+    const cl = await all(), on = r() < .6 && cl.includes(mine) ? mine : pick(cl), what = pick(['rename', 'swap', 'swap', 'split', 'split', 'move', 'move', 'delete', 'new']); if (!cl.length) break; await open(on); const many = (await B('names')).length;
+    if (what === 'rename') await turn(on, !cl.includes(mine) && r() < .6 ? mine : 'R' + ++n);
+    else if (what === 'swap') { const other = pick(cl.filter(c => c !== mine)); if (!other) continue; if (cl.includes(mine)) await turn(mine, 'S' + ++n); await turn(other, mine); }
+    else if (what === 'split' || what === 'move') { const to = what === 'split' ? 'Z' + ++n : pick(cl.filter(c => c !== on)), far = pick([.3, .6, .9]); if (!to || !many) continue; for (let k = 0; k < many; k++) if (r() < far) await B('tick', k); await B('move', to); await wait(); if (await B('asked')) { await B('where', 'cancel'); await wait(); } log.push(`some of ${on} to ${to}`); }
+    else if (what === 'delete') { await B('deleteClass'); await B('ok'); log.push('delete ' + on); }
+    else { const to = cl.includes(mine) ? 'N' + ++n : mine; await B('newClass', to); await wait(); await B('text', ['Other ' + n, 'Else ' + n]); await B('save'); await B('tab', 'list'); log.push('new ' + to); }
     await wait();
   }
-  await settle(a, 200); const was = await dump(a), say = `[${log.join('; ')}], it is ${real || 'deleted'}`; count.chains++;
-  await A('save'); await settle(a, 80); const q = await A('asked');
-  const bare = seed % 6 === 3;      // nothing that tells the class from another one but its students
-  if (real === 'P 1') { if (bare && q && /still the same/.test(q.title)) { ok(!K6.some(k => was.np_rosters['P 1'].includes(k)), `only asked when nobody is left in it ${say}`); return; } ok(!q || !/is not there|is called|Another class/.test(q.title), `it is still P 1 ${say}: ${q && q.title}`); return; }
-  if (bare && real && was.np_rosters['P 1'] && K6.some(k => was.np_rosters['P 1'].includes(k))) return;      // its own students in a class of its name, and no day it was made: nobody can tell
-  if (!ok(q && /^("P 1" is |Another class is called "P 1"|Is this still the same "P 1")/.test(q.title), `asked ${say}: ${JSON.stringify(q && q.title)}`)) return;
-  eq(rows(await dump(a)), rows(was), `nothing stored before the answer ${say}`); count.gone++; if (was.np_rosters['P 1']) count.other++;
-  const m = /^"P 1" is called "(.*)" now$/.exec(q.title); if (m) { count.offered++; if (!ok(m[1] === real, `"${m[1]}" is offered ${say}`)) { count.wrong++; return; } } else { count.none++; ok(q.focus === 'cancel' && !q.buttons.some(x => /^Save in/.test(x)), `no class is offered, Cancel has the focus ${say}`); }
-  const how = m && r() < .7 ? 'keep' : r() < .8 ? 'show' : 'cancel'; await A('where', how); await settle(a, 120); const now = await dump(a), is = await A('now');
-  if (how === 'cancel') { eq(rows(now), rows(was), `Cancel stores nothing ${say}`); return; }
-  ok(names(now, is).includes('New Kid') && (how === 'keep' ? is === real : !was.np_rosters[is]), `the typing is in ${is} ${say}`); const strip = d => { delete d.np_rosters[is]; delete d.crh_students_v1.rosters[is]; return rows(d); }; eq(strip(now), strip(was), `and in no other class ${say}`);
+  await settle(a, 200); const was = await dump(a), c = was.crh_students_v1.rosters[mine], isThere = !!was.np_rosters[mine], here = ids.filter(i => idsOf(c).includes(i)).length, gone = Object.entries(was.crh_students_v1.rosters).some(([k, x]) => k !== mine && idsOf(x).some(i => ids.includes(i))), cr = c && c.meta && c.meta.created;
+  const want = !isThere ? 'gone' : born && cr && born !== cr || (!idsOf(c).length && !gone ? born && !cr : here * 2 < ids.length || born && !cr && here < ids.length) ? 'another' : 'same', press = pick(['save', 'save', 'save', 'arch', 'rename', 'deleteClass', 'archiveClass', 'duplicate']);
+  const say = `${press} of ${mine} [${log.join('; ')}], ${want}, ${here} of ${ids.length}`; count.chains++; count[want]++;
+  await A(press === 'rename' ? 'renamePress' : press, ...(press === 'arch' ? [0] : press === 'rename' ? ['Q'] : [])); await settle(a, 100); const q = await A('asked'), title = (q || {}).title || '', about = /^(Another class is called|Is this still the same) "|" (is not there any more|was archived)$/.test(title);
+  ok(!q || !q.buttons.some(x => /^Save in/.test(x)), `no button for another class ${say}`);
+  if (want === 'same') {
+    if (!ok(!about, `no question which class it is ${say}: ${title}`)) return; ok(here * 2 >= ids.length || !gone, `it has its students ${say}`);
+    if (press === 'deleteClass') { eq((await A('stands')).title, `Delete "${mine}"?`, `it names what goes ${say}`); await A('ok'); await settle(a, 80); eq([rows(await dump(a)), (await dump(a)).np_rosters[mine]], [stripped(was, mine), undefined], `only that one goes ${say}`); }
+    else if (press === 'save' && !q) eq(stripped(await dump(a), mine), stripped(was, mine), `saved in no other class ${say}`);
+    return;
+  }
+  if (want === 'gone' && press === 'duplicate') { ok(!about, `a copy of what is on the screen ${say}`); return; }
+  eq(rows(await dump(a)), rows(was), `nothing stored before the answer ${say}`);
+  if (want === 'gone' && (press === 'rename' || press === 'deleteClass')) { ok(!q && /was renamed or deleted in another tab, so nothing was done/.test(await A('said')), `it is said ${say}`); return; }
+  if (!ok(about && q.focus === 'cancel' && q.buttons[0] === 'Cancel' && q.buttons.length === 2, `asked, Cancel first ${say}: ${JSON.stringify(q)}`)) return;
+  if (press === 'rename' || press === 'deleteClass') { eq(q.buttons[1], `Open "${mine}"`, `it is only shown ${say}`); await A('where', 'remove'); await settle(a, 100); eq([rows(await dump(a)), await A('names')], [rows(was), was.np_rosters[mine]], `and nothing is done ${say}`); return; }
+  if (r() < .2) { await A('where', 'cancel'); await settle(a, 100); eq(rows(await dump(a)), rows(was), `Cancel stores nothing ${say}`); return; }
+  await A('where', 'show'); await settle(a, 150); const now = await dump(a), made = Object.keys(now.np_rosters).filter(x => !was.np_rosters[x]), free = want === 'gone' ? mine : mine + ' (2)';
+  ok(made.includes(free) && made.length === (press === 'duplicate' ? 2 : 1), `it has a name of its own ${say}: ${made}`); ok(names(now, free).includes('New Kid'), `with the typing ${say}`); eq(stripped(now, ...made), rows(was), `and no other class is changed ${say}`);
 }, { bare: true });
 if (count.chains) console.log(`006: ${JSON.stringify(count)}`);
-for (const [what, there, says] of [['most of them moved out, then renamed', async B => { for (const i of [0, 1, 2, 3, 4]) await B('tick', i); await B('move', 'Z'); await B('rename', 'P 1 Bio'); }, /Of its 7 students, (2 are in "P 1 Bio" and 5 are in "Z"|5 are in "Z" and 2 are in "P 1 Bio") now/],
-  ['one of them moved out, then renamed', async B => { await B('tick', 0); await B('move', 'Z'); await B('rename', 'P 1 Bio'); }, /1 is in "Z"/], ['most of them moved out, then deleted', async B => { for (const i of [0, 1, 2, 3, 4]) await B('tick', i); await B('move', 'Z'); await B('deleteClass'); await B('ok'); }, /Of its 7 students, 5 are in "Z" now/]])
-  await two(`006 not sure: ${what}`, hub(), async (a, b, ok, eq) => {
+for (const [what, there, says] of [['all of them there', async B => { await B('rename', 'P 1 Bio'); }, /All of its students are in "P 1 Bio" now\./], ['most of them moved out, then renamed', async B => { for (const i of [0, 1, 2, 3, 4]) await B('tick', i); await B('move', 'Z'); await B('rename', 'P 1 Bio'); }, /Most of its students are in "Z" now; 2 are in "P 1 Bio"\./],
+  ['one of them moved out, then renamed', async B => { await B('tick', 0); await B('move', 'Z'); await B('rename', 'P 1 Bio'); }, /Most of its students are in "P 1 Bio" now; 1 is in "Z"\./], ['some moved to a class that was there, then deleted', async B => { for (const i of [0, 1, 2]) await B('tick', i); await B('move', 'P 2'); await B('deleteClass'); await B('ok'); }, /Of its 7 students, 3 are in "P 2" now\./]])
+  await two(`006 the class is not there: ${what}`, hub(), async (a, b, ok, eq) => {
     const A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await B.go(); await A('add', 'New Kid'); await there(B); await settle(a, 200); const was = await dump(a); await A('save'); await settle(a, 80);
-    const q = await A('asked'); eq([q.title, q.focus, q.buttons], ['"P 1" is not there any more', 'cancel', ['Cancel', 'Save "P 1" again']], 'no class is offered'); ok(says.test(q.text), 'what is known is said: ' + q.text); eq(rows(await dump(a)), rows(was), 'and nothing is stored');
+    const q = await A('asked'); eq([q.title, q.focus, q.buttons], ['"P 1" is not there any more', 'cancel', ['Cancel', 'Save "P 1" again']], 'no class is offered'); ok(says.test(q.text), 'where they are is said: ' + q.text); eq(rows(await dump(a)), rows(was), 'and nothing is stored');
   }, { bare: true });
-for (const press of ['save', 'arch', 'rename', 'deleteClass', 'archiveClass']) for (const found of [true, false]) await two(`006 another class has the name now, ${found ? 'the old one renamed' : 'the old one deleted'}, ${press}`, hub(), async (a, b, ok, eq) => {
-  const A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await B.go(); await A('add', 'New Kid'); if (found) await B('rename', 'P 1 Bio'); else { await B('deleteClass'); await B('ok'); } await settle(b, 60); await B('newClass', 'P 1'); await settle(b, 60); await B('text', ['Zoe Ash', 'Yan Oak']); await B('save'); await settle(a, 200); const was = await dump(a);
-  if (press === 'rename') await A('renamePress', 'Q'); else if (press === 'arch') await A('arch', 0); else await A(press); await settle(a, 80);
+const twins = () => { const h = hub(); h.crh_students_v1.rosters['P 2'].meta.created = 5; return h; };      // both made by one import
+for (const press of ['save', 'arch', 'rename', 'deleteClass', 'archiveClass', 'duplicate', 'move', 'export']) for (const how of ['the old one renamed', 'the old one deleted', 'made by one import, the names swapped']) await two(`006 another class has the name now, ${how}, ${press}`, how.startsWith('made') ? twins() : hub(), async (a, b, ok, eq) => {
+  const swap = how.startsWith('made'), theirs = swap ? 'Leo Li' : 'Zoe Ash,Yan Oak', A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await B.go(); await A('add', 'New Kid'); if (press === 'move') await A('tick', 0); if (how.endsWith('deleted')) { await B('deleteClass'); await B('ok'); } else await B('rename', 'P 1 Bio'); await settle(b, 60);
+  if (swap) { await B('open', 'P 2'); await settle(b, 60); await B('rename', 'P 1'); } else { await B('newClass', 'P 1'); await settle(b, 60); await B('text', ['Zoe Ash', 'Yan Oak']); await B('save'); } await settle(a, 200); const was = await dump(a), to = swap ? 'P 1 Bio' : 'P 2';
+  if (press === 'rename') await A('renamePress', 'Q'); else if (press === 'arch') await A('arch', 0); else if (press === 'move') await A('movePress', to); else if (press === 'export') await a.evaluate(() => document.querySelector('#exportCsvBtn').click()); else await A(press); await settle(a, 80);
   eq(rows(await dump(a)), rows(was), 'nothing is stored without a word');
-  if (press === 'rename' || press === 'deleteClass') { ok(/"P 1" was renamed or deleted in another tab, so nothing was done/.test(await A('said')) && !await A('stands'), 'it is said, and nothing is done'); return; }
-  const q = await A('asked'); eq([q.title, q.focus, q.buttons], found ? ['"P 1" is called "P 1 Bio" now', 'keep', ['Save in "P 1 Bio"', 'Make a second roster "P 1 (2)"', 'Cancel']] : ['Another class is called "P 1" now', 'cancel', ['Cancel', 'Save it as "P 1 (2)"']], 'asked');
-  await A('where', 'show'); await settle(a, 120); if (press === 'archiveClass') { ok(/Archive "P 1 \(2\)"/.test((await A('stands') || {}).title), 'then the question of the button is about this one'); await A('reply', false); } const d = await dump(a); eq(names(d, 'P 1'), 'Zoe Ash,Yan Oak', 'the other class is as it was'); ok(names(d, 'P 1 (2)').includes('New Kid') && names(d, 'P 1 (2)').includes('Tom Ek') === (press !== 'arch'), 'and this one has a name of its own'); eq([await A('now'), await a.inputValue('#rosterName')], ['P 1 (2)', 'P 1 (2)'], 'which is on the screen');
+  const q = await A('asked'), shows = press === 'rename' || press === 'deleteClass'; if (!ok(q, 'asked')) return; eq([q.title, q.focus, q.buttons], [swap ? 'Is this still the same "P 1"?' : 'Another class is called "P 1" now', 'cancel', ['Cancel', shows ? 'Open "P 1"' : 'Save it as "P 1 (2)"']], 'asked'); ok(q.text.includes(swap ? 'In "P 1" now: Leo Li.' : 'In "P 1" now: Zoe Ash and Yan Oak.'), 'with who is in it: ' + q.text);
+  if (shows) {
+    ok(/Nothing was done.*typed here and not saved goes/.test(q.text), 'it says what goes'); await A('where', 'cancel'); await settle(a, 80); ok((await A('names')).includes('New Kid') && /^Nothing was done/.test(await A('said')), 'Cancel leaves the screen'); await A(press === 'rename' ? 'renamePress' : press, ...(press === 'rename' ? ['Q'] : [])); await settle(a, 80); await A('where', 'remove'); await settle(a, 80);
+    eq([(await A('names')).join(), await a.inputValue('#rosterName'), rows(await dump(a))], [theirs, 'P 1', rows(was)], 'it is on the screen, and nothing is done'); if (press === 'deleteClass') { await A(press); await settle(a, 80); eq((await A('stands')).title, 'Delete "P 1"?', 'now the question is about that one'); await A('ok'); await settle(a, 80); eq((await dump(a)).np_rosters['P 1'], undefined, 'and it goes'); } return;
+  }
+  await A('where', 'show'); await settle(a, 120); if (press === 'archiveClass') { ok(/Archive "P 1 \(2\)"/.test((await A('stands') || {}).title), 'then the question of the button is about this one'); await A('reply', false); } const d = await dump(a); eq(names(d, 'P 1'), theirs, 'the other class is as it was'); ok(names(d, 'P 1 (2)').includes('New Kid') && names(d, 'P 1 (2)').includes('Tom Ek') === !['arch', 'move'].includes(press), 'and this one has a name of its own');
+  if (press !== 'duplicate') eq([await A('now'), await a.inputValue('#rosterName')], ['P 1 (2)', 'P 1 (2)'], 'which is on the screen');
 }, { bare: true });
+/* an ordinary day: it is the same class, and nobody asks */
+const change = (p, f, x) => p.evaluate(([f, x]) => { const n = JSON.parse(localStorage.np_rosters), c = JSON.parse(localStorage.crh_students_v1); new Function('n', 'c', 'x', f)(n, c, x); localStorage.np_rosters = JSON.stringify(n); localStorage.crh_students_v1 = JSON.stringify(c); }, [f, x]);
+const ask6 = async (A, a) => { await A('save'); await settle(a, 80); return (await A('asked') || {}).title || ''; }, WHICH = /Another class|still the same|not there any more/;
+for (const [what, there, meta] of [['three of seven moved out', async B => { for (const i of [0, 1, 2]) await B('tick', i); await B('move', 'P 2'); }], ['five archived', async (B, b) => { for (let i = 0; i < 5; i++) { await B('arch', 0); await settle(b, 60); } }], ['the Name Picker put in other names', (B, b) => change(b, "n['P 1'] = ['Zoe Kim', 'Max Lind']")],
+  ['a new year', (B, b) => change(b, "for (const k in n) { n[k] = []; c.rosters[k].students = []; c.rosters[k].orphans = []; }")], ['a new year, a class without a day', (B, b) => change(b, "for (const k in n) { n[k] = []; c.rosters[k].students = []; c.rosters[k].orphans = []; }"), {}], ['a backup without the details of the class', (B, b) => change(b, "c.rosters['P 1'].meta = {}")], ['no records at all', (B, b) => change(b, 'c.rosters = {}')],
+  ['imported over', async (B, b) => { await B.files([{ name: 'P 1.csv', rows: [['Name'], ...K6.slice(0, 5).map(x => [x]), ['Eve Oz']] }], { replace: true }); await settle(b, 100); if (await B('asked')) await B('where', 'keep'); }]])
+  await two(`006 an ordinary day: ${what}`, hub(meta), async (a, b, ok) => { const A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await B.go(); await A('add', 'New Kid'); await there(B, b); await settle(a, 200); const t = await ask6(A, a); ok(!WHICH.test(t), 'no question which class it is: ' + t); }, { bare: true });
+await two('006 most moved out there: asked, also after a reload with the typing', hub(), async (a, b, ok, eq) => {
+  const A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await B.go(); await A('add', 'New Kid'); for (const i of [0, 1, 2, 3]) await B('tick', i); await B('move', 'Z'); await settle(a, 200); eq(await ask6(A, a), 'Is this still the same "P 1"?', 'asked'); ok(/has only 3 of the 7 students that were in it here\. Most of them are in "Z" now\./.test((await A('asked')).text), (await A('asked')).text);
+  await A('where', 'cancel'); await settle(a, 80); await A.reload(); await settle(a, 80); ok((await A('names')).includes('New Kid'), 'the typing is back'); eq(await ask6(A, a), 'Is this still the same "P 1"?', 'and it is asked again');
+}, { bare: true });
+await two('006 a new roster without anybody, deleted there, and an older class given its name', twins(), async (a, b, ok, eq) => {
+  const A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await A('newClass', 'Lab'); await settle(a, 80); await B.go(); await A('add', 'New Kid'); await B('open', 'Lab'); await settle(b, 60); await B('deleteClass'); await B('ok'); await settle(b, 60); await B('open', 'P 2'); await settle(b, 60); await B('rename', 'Lab'); await settle(a, 200); const was = await dump(a);
+  eq(await ask6(A, a), 'Another class is called "Lab" now', 'asked'); eq(rows(await dump(a)), rows(was), 'and nothing is stored');
+}, { bare: true });
+await two('006 a new roster without anybody, filled there', hub(), async (a, b, ok, eq) => { const A = await hands(a, BASE), B = await hands(b, BASE); await A.go(); await A('newClass', 'Lab'); await settle(a, 80); await B.go(); await A('add', 'New Kid'); await B('open', 'Lab'); await settle(b, 60); await B('add', 'Eve Oz'); await B('save'); await settle(a, 200); eq(await ask6(A, a), '', 'it is the same one'); eq(names(await dump(a), 'Lab'), 'Eve Oz,New Kid', 'and has both'); }, { bare: true });
 
 /* ---- 4. 006's own box ---- */
 for (const touch of [true, false]) for (const btn of ['#confirmOkBtn', '#confirmCancelBtn', '#confirmCloseBtn']) for (const what of ['deleteRosterBtn', 'archiveRosterBtn']) await two(`006 a double tap on ${btn} of ${what}, ${touch ? 'touch' : 'mouse'}`, hub(), async (a, b, ok, eq) => {
@@ -171,6 +220,12 @@ for (const touch of [true, false]) for (const btn of ['#confirmOkBtn', '#confirm
     if (Date.now() - t0 < 380) eq(await a.evaluate(() => window.__hits), [], `${ms} ms: the second half does nothing`); await settle(a, 450);
     await a.evaluate(() => { window.__hits = []; }); if (touch) await a.touchscreen.tap(5, 300); else await a.mouse.click(5, 300); eq((await a.evaluate(() => window.__hits)).length, 2, 'a tap after it counts');
   }
+}, { bare: true, touch });
+
+for (const touch of [true, false]) for (const what of ['deleteRosterBtn', 'archiveRosterBtn']) await two(`006 a double tap on ${what}, whose box has its answer at that place, ${touch ? 'touch' : 'mouse'}`, hub(), async (a, b, ok, eq) => {
+  const A = await hands(a, BASE); await A.go(); await a.evaluate(s => document.getElementById(s).click(), what); await settle(a, 100); const r = await a.locator('#confirmOkBtn').boundingBox(), at = [r.x + r.width / 2, r.y + r.height / 2]; await a.click('#confirmCancelBtn'); await settle(a, 500);
+  await a.evaluate(([s, r]) => { const e = document.getElementById(s); Object.assign(e.style, { position: 'fixed', left: r.x + 'px', top: r.y + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 5, margin: 0 }); document.body.append(e); }, [what, r]); const tap = n => (touch ? a.touchscreen.tap(...at) : a.mouse.click(...at, { clickCount: n || 1 })), there = async () => !!(await dump(a)).np_rosters['P 1'];
+  await tap(); await settle(a, 120); await tap(2); await settle(a, 100); ok(await there() && await A('stands'), 'the second half answers nothing, and the question stands'); await settle(a, 600); await tap(); await settle(a, 100); eq(await there(), false, 'a tap after it does');
 }, { bare: true, touch });
 
 /* ---- 5. 042 ---- */

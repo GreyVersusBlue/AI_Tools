@@ -282,15 +282,27 @@
     return v;
   }
   var file = LeaveAsk.keeper({
-    read: function () { last = stored(); return parsed(last); },
-    write: function (d) { if (company) d.seen[me] = [made + 1, Date.now()]; var text = JSON.stringify(company ? d : { v: d.v, current: d.current, classes: d.classes }); try { localStorage.setItem(STORE_KEY, text); last = text; made++; return true; } catch (e) { return false; /* storage full/blocked */ } },
+    read: function () { last = stored(); return judge(parsed(last)); },
+    write: function (d) { if (company) d.seen[me] = [made + 1, Date.now()]; var text = JSON.stringify(company ? d : { v: d.v, current: d.current, classes: d.classes }); try { localStorage.setItem(STORE_KEY, text); last = text; made++; judged = { raw: text, old: false }; learn(d); return true; } catch (e) { return false; /* storage full/blocked */ } },
     lost: function (list) { setClassNote(LeaveAsk.notKept(list), true); }
   });
   /* TWO WINDOWS IN THE SAME MOMENT. The browser needs some milliseconds to show one window what the other has stored, and the whole document is one
      text: a window that stores in between puts back what stood there before. So the document says which changes its writer knew of: `seen` =
      { window: [number of its last change, time] }, kept for a minute; FsatCore leaves it out for everybody who reads the key. What was changed
-     here is remembered for ten seconds, and is done again when another window's document did not know of it and has the value from before. */
-  var mine = [], MOMENT = 10000, me = uid(), made = 0;
+     here is remembered for ten seconds, and is done again when another window's document did not know of it and has the value from before.
+     A BACKUP THAT WAS RESTORED, and what any other page has stored, looks the same: it has the values from before. But no window of 060 has
+     written it now, so it has no number that is not `known` here yet. It is taken as it stands (`old`), and what is written on top of it says that
+     the changes known here were known. */
+  var mine = [], MOMENT = 10000, me = uid(), made = 0, known = {}, judged = { raw: null, old: false };
+  function learn(d) { Object.keys(d.seen || {}).forEach(function (w) { if (!known[w] || known[w][0] < d.seen[w][0]) known[w] = d.seen[w]; }); }
+  function judge(d) {
+    if (last !== judged.raw) {
+      judged = { raw: last, old: !Object.keys(d.seen).some(function (w) { return w !== me && d.seen[w][0] > (known[w] || [0])[0]; }) };
+      if (!judged.old) learn(d);
+    }
+    if (judged.old) { mine = []; d.seen = seenOf({ seen: known }); }
+    return d;
+  }
   /* Only while 060 is open in more than one window: alone, the document is what it always was. A window that opens calls, and the others answer. */
   var company = false, line = null;
   try { line = new BroadcastChannel('fsat-windows'); } catch (e) { /* no such thing: those milliseconds are not covered */ }
@@ -347,8 +359,8 @@
     if (d.classes[name]) {
       d.current = name; state = d.classes[name];
       if (away) {      // it is there again
-        away = false; typed.forEach(function (c) { file.make(d, c); }); setClassNote('');
-        if (typed.length) { typed = []; file.write(d); }
+        away = false; setClassNote('');
+        if (typed.length) typedAgain(d);
       }
       return 'new';
     }
@@ -356,6 +368,30 @@
     if (inField || busy() || namesTyped() || halfTyped()) { away = true; typed = []; d.current = name; setClassNote(awayText(), true); LeaveAsk.tell('“' + name + '” was renamed or deleted in another tab.'); return 'gone'; }
     openThere();
     return 'gone';
+  }
+  /* The class is there again (a backup, or saved again there). What was typed here meanwhile goes in where the store still has what stood there before
+     the typing; where it has something else, that stays, and it is said. */
+  function typedAgain(d) {
+    var first = {}, wanted = {}, there = {}, stays = [], put = 0;
+    typed.forEach(function (t) {
+      var v = t.c.at(d);
+      Object.keys(t.was).forEach(function (s) { if (!(s in first)) { first[s] = t.was[s]; there[s] = v ? v[s] : null; } wanted[s] = t.now[s]; });
+    });
+    typed.forEach(function (t) {
+      var off = Object.keys(t.was).filter(function (s) { return there[s] !== first[s] && there[s] !== wanted[s]; });
+      if (off.length || !file.make(d, t.c)) off.concat(off.length ? [] : Object.keys(t.was)).forEach(function (s) { if (stays.indexOf(s) === -1) stays.push(s); }); else put++;
+    });
+    typed = [];
+    if (put) file.write(d);
+    if (!stays.length) return;
+    var c = d.classes[doc.current], words = stays.slice(0, 3).map(function (s) {
+      var p = s.split('|'), score = p[0] === 'results' || p[0] === 'post', e = F.eventOf(c, score ? p[p.length - 1] : p[0]);
+      if (!score || !e) return 'what was changed in the events';
+      return p.slice(1, -1).join('|') + ', ' + e.name + ': ' + (there[s] || 'nothing') + ' there, ' + (wanted[s] || 'nothing') + ' typed here';
+    });
+    if (stays.length > 3) words.push('and ' + (stays.length - 3) + ' more');
+    setClassNote('“' + doc.current + '” is there again. What is stored there stays: ' + words.join('; ') + '. Type it again if it should be yours.', true);
+    LeaveAsk.tell('“' + doc.current + '” is there again, and something you typed was not kept.');
   }
   function openThere() {
     away = false; typed = [];
@@ -377,7 +413,7 @@
     adopt(d, true);
     var name = doc.current;
     var c = { f: function (x) { return x.classes[name] ? f(x.classes[name], x) : false; }, at: function (x) { return x.classes[name] ? at ? at(x.classes[name]) : {} : null; } };
-    if (away) { typed.push(c); f(state); sync(false); return false; }
+    if (away) { var on = { classes: {} }; on.classes[name] = state; before = c.at(on) || {}; f(state); typed.push({ c: c, was: before, now: c.at(on) || {} }); sync(false); return false; }
     before = c.at(d);
     var ok = file.make(d, c);
     if (ok) { remember(c, before, c.at(d)); file.write(d); } else setClassNote('Not kept: this was changed or deleted in another tab.', true);

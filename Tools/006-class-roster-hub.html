@@ -1179,7 +1179,7 @@
   // ── Tabs: row editor vs. bulk textarea ───────────────────────────────────
   var activeTab = 'list';
   /* What was stored when this class was opened or last saved, for two tabs; the students taken off with the row's button since; a question is open. */
-  var opened = [], openedMeta = {}, openedBeside = [], openedAt = 0, openedFlags = {}, removed = {}, asking = false;
+  var opened = [], openedMeta = {}, openedRecs = [], openedBeside = {}, openedAt = 0, openedFlags = {}, removed = {}, asking = false;
   /** `keepStudents` is for the callers that have just built the student list
       themselves (import, sample data, opening a roster) — without it, coming
       back to the list tab would re-read the stale textarea and undo them. */
@@ -2119,46 +2119,65 @@
   /* What is on the screen is what is stored. */
   function settledAt(m) {
     opened = students.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred || '', say: s.say || '' }; });
-    openedMeta = m || {}; removed = {}; openedFlags = {}; openedBeside = Object.keys(loadAll()); openedAt = Date.now();
+    openedMeta = m || {}; removed = {}; openedFlags = {}; openedAt = Date.now(); openedBeside = {};
+    var base = storedClass(currentName || '').base; openedRecs = base.length ? base : opened;
+    inOthers(currentName).forEach(function (c) { c.ids.forEach(function (id) { openedBeside[id] = true; }); });
     var doc = loadFlags();
     opened.forEach(function (x) { openedFlags[x.id] = flagsOf(x, doc); });
   }
 
-  /* The class that is stored under the name of the open one is ANOTHER one: that was renamed or deleted in another window, and its name given
-     to other students. `created` stays with a class whatever it is called: 'sure'. One that never got it is known by its students and by its
-     period, course and year; without any of them it is only 'maybe', because everybody may have been moved out of it. */
-  var THREE = ['period', 'subject', 'term'];
-  function sameThree(m) { return THREE.some(function (k) { return openedMeta[k]; }) && THREE.every(function (k) { return (openedMeta[k] || '') === (m[k] || ''); }); }
-  function another(now) {
-    if (!now.is) return '';
-    if (openedMeta.created) return now.meta.created !== openedMeta.created ? 'sure' : '';
-    if (!now.meta.created && sameThree(now.meta)) return '';
+  /* The other classes that are stored, with the ids of their students. */
+  function inOthers(name) {
+    var db = loadRecords();
+    return Object.keys(loadAll()).filter(function (c) { return c !== name; }).map(function (c) { var r = db.rosters[c] || {}; return { name: c, meta: r.meta || {}, ids: recs(r.students).map(function (x) { return x.id; }) }; });
+  }
+  /* How many of `openedRecs`, the students that were stored under the name of the open class when it was opened or last saved here, are in the class
+     that has the name now: by their id, also when their name was changed or they are archived; by name for a name without a record. */
+  function stillIn(now) {
     var ids = {}, names = {};
     now.base.concat(now.archived).forEach(function (x) { ids[x.id] = true; });
-    now.view.forEach(function (v) { names[normKey(v.name)] = true; });
-    return opened.length > 0 && !opened.some(function (x) { return ids[x.id] || names[normKey(x.name)]; }) ? 'maybe' : '';
+    now.view.forEach(function (v) { if (!v.id) names[normKey(v.name)] = true; });
+    return openedRecs.filter(function (x) { return ids[x.id] || names[normKey(x.name)]; }).length;
+  }
+  /* The class that is stored under the name of the open one is ANOTHER one: that was renamed or deleted in another window, and its name given to
+     other students. A class is known by its STUDENTS: another one has fewer than half of them. `created` proves nothing when it is the same,
+     because one import makes several classes in the same millisecond. When it is not the same, 'sure', unless it is gone and everybody is there (a
+     backup without it). A class that was only emptied (a new year) is the same one: its students are in no other class. */
+  function another(now) {
+    if (!now.is) return '';
+    var was = openedMeta.created, is = now.meta.created, other = was && is && was !== is ? 'sure' : '', n = stillIn(now);
+    if (!openedRecs.length) return other || (!was && is && is < openedAt ? 'sure' : '');      // opened empty and never saved, and what is there now was made before that
+    if (!now.view.length && !now.base.length && !now.archived.length && !elsewhere(currentName).length) return other || (was && !is ? 'maybe' : '');
+    return other || (n * 2 < openedRecs.length || (was && !is && n < openedRecs.length) ? 'maybe' : '');
   }
   function openClass(name) { var now = storedClass(name || ''); return another(now) ? storedClass('') : now; }
 
-  /* Where the open class is now that it is not stored under `name` any more: { to, text }. `to` = its new name, only when that is sure: ONE class
-     that was not there when this one was opened has students of it, more than half of them, and what only a rename takes along (the day it
-     was made; without that, its period, course and year, or every student). A class that some were moved to has none of these.
-     `text` = what is known when it is not sure. */
-  function whereNow(name) {
-    var all = loadAll(), db = loadRecords(), ids = {}, found = [], m = openedMeta;
-    opened.forEach(function (x) { ids[x.id] = true; });
-    Object.keys(all).forEach(function (c) {
-      if (c === name || openedBeside.indexOf(c) !== -1) return;
-      var r = db.rosters[c] || {}, n = recs(r.students).filter(function (x) { return ids[x.id]; }).length;
-      if (n) found.push({ name: c, n: n, meta: r.meta || {} });
-    });
-    var x = found.length === 1 && found[0].n * 2 > opened.length ? found[0] : null;
-    var is = x && (m.created ? x.meta.created === m.created
-      : x.n === opened.length || sameThree(x.meta));
-    var list = found.slice(0, 3).map(function (f) { return f.n + (f.n === 1 ? ' is' : ' are') + ' in "' + f.name + '"'; });
-    if (found.length > 3) list.push('others are in ' + (found.length - 3) + ' more');
-    return { to: is ? x.name : '', text: found.length ? 'Of its ' + plural(opened.length, 'student') + ', ' + ListSentence.join(list) + ' now. ' : '' };
+  /* Where the students of the open class are now: [{ name, n }], the other classes that have some of them and did not when it was opened. */
+  function elsewhere(name) {
+    var ids = {};
+    openedRecs.forEach(function (x) { if (!openedBeside[x.id]) ids[x.id] = true; });
+    return inOthers(name).map(function (c) { return { name: c.name, n: c.ids.filter(function (id) { return ids[id]; }).length }; }).filter(function (c) { return c.n; }).sort(function (a, b) { return b.n - a.n; });
   }
+  /* The same in words, for the box, and no more than words: which of them the class is now is for the teacher to say. */
+  function whereNow(name, them) {
+    var found = elsewhere(name), all = openedRecs.length;
+    if (!found.length) return '';
+    function some(l) {
+      var t = l.slice(0, 3).map(function (f) { return f.n + (f.n === 1 ? ' is' : ' are') + ' in "' + f.name + '"'; });
+      if (l.length > 3) t.push('others are in ' + (l.length - 3) + ' more');
+      return ListSentence.join(t);
+    }
+    if (found[0].n * 2 <= all) return (them ? 'Of the ' + all : 'Of its ' + plural(all, 'student')) + ', ' + some(found) + ' now. ';
+    return (found[0].n < all ? them ? 'Most of them are' : 'Most of its students are' : all === 1 ? them ? 'That one is' : 'Its one student is' : them ? 'All of them are' : 'All of its students are') + ' in "' + found[0].name + '" now' + (found.length > 1 ? '; ' + some(found.slice(1)) : '') + '. ';
+  }
+  /* The words about a class that is another() one: what is known of the one on the screen, and who is in the one that has the name. */
+  function aboutBoth(name, now, went) {
+    var n = stillIn(now), all = openedRecs.length, maybe = another(now) !== 'sure', l = now.view.slice(0, 3).map(function (v) { return v.name; });
+    if (now.view.length > 3) l.push(plural(now.view.length - 3, 'other'));
+    return (maybe ? 'It was changed in another tab, and has ' + (n ? 'only ' + n : 'none') + ' of the ' + plural(all, 'student') + ' that ' + (all === 1 ? 'was' : 'were') + ' in it here. ' : 'The one on the screen was ' + went) + whereNow(name, maybe) +
+      (l.length ? 'In "' + name + '" now: ' + ListSentence.join(l) + '. ' : 'Nobody is in "' + name + '" now. ');
+  }
+  function isAnother(name, now) { return another(now) === 'sure' ? 'Another class is called "' + name + '" now' : 'Is this still the same "' + name + '"?'; }
 
   function clearEditor() {
     currentName = null;
@@ -2309,7 +2328,19 @@
   /* The open class was renamed, deleted or archived in another window. Nothing is done, and what is on the screen stays. */
   function classWent(name) {
     refreshSwitcher();
+    if (storedClass(name).is) { askOpen(name); return; }
     showMsg('"' + name + '" was renamed or deleted in another tab, so nothing was done. The list is still on the screen: Save roster keeps it, or pick another class.');
+  }
+
+  /* Rename, Delete: another class has the name now. It is not the one on the screen, so it is only shown; the button can be pressed again then. */
+  function askOpen(name) {
+    var said = 'Nothing was done: "' + name + '" is not the class on the screen any more. The list is still here: Save roster keeps it, or pick another class.';
+    showMsg(said);
+    LeaveAsk.sureOf(function () {
+      var now = storedClass(name);
+      return another(now) ? { title: isAnother(name, now), text: aboutBoth(name, now, 'renamed or deleted in another tab. ') + 'Nothing was done. Open "' + name + '" as it is now?' + (untouched() ? '' : ' What is typed here and not saved goes.'),
+        yes: 'Open "' + name + '"', del: true, about: now.view } : null;
+    }, function () { loadRosterByName(name); showMsg('This is "' + name + '" as it is now. Nothing was done to it.', true); }, { no: function () { showMsg(said); }, none: function () { refreshSwitcher(); } });
   }
 
   els.renameBtn.addEventListener('click', function () {
@@ -2409,7 +2440,7 @@
       return { now: now, plans: [p], clash: clash, cut: mine.cut, over: mine.length > MAX_ROSTER, seal: sealOf([now, p]) };
     }
     var anew = false, gone = function () { return !!from && !into && !openClass(from).is; };
-    var first = look(), asks = first.clash.length + HubNames.ids(first.plans).length > 0 || (gone() && o.noAsk !== 'look');
+    var first = look(), asks = first.clash.length + HubNames.ids(first.plans).length > 0 || (gone() && (o.noAsk !== 'look' || storedClass(from).is));      // what is only copied or exported needs no class, but not under the name of another one
     if (o.noAsk && (asks || o.noAsk === 'look')) { done(false, asks ? 'asks' : ''); return; }
     if (asks && !untouched()) keepDraft();      // nothing was typed: another tool changed the list
     ask();
@@ -2429,28 +2460,25 @@
     /* The class was renamed, deleted or archived in another window. It used to be made again without a word, and without its period, course and year. */
     function askGone(why) {
       function look() {
-        var w = whereNow(from);
-        w.other = another(storedClass(from)); w.free = w.other ? freeName(from, function (n) { return ' (' + (n + 1) + ')'; }) : from;
-        return w;
+        var now = storedClass(from), other = another(now), shelf = loadRosterArchive().rosters.some(function (x) { return x && x.name === from && x.archivedAt >= openedAt; });
+        var free = other ? freeName(from, function (n) { return ' (' + (n + 1) + ')'; }) : from, went = (shelf ? 'archived' : 'renamed or deleted') + ' in another tab. ';
+        return { other: other, free: free, title: other ? isAnother(from, now) : '"' + from + '" ' + (shelf ? 'was archived' : 'is not there any more'),
+          text: (other ? aboutBoth(from, now, went) : 'It was ' + went + whereNow(from)) + 'Save the list that is on the screen as a roster "' + free + '"' + (other ? '?' : ' again?') };
       }
-      var at = look(), to = at.to, was = JSON.stringify(at), shelf = loadRosterArchive().rosters.some(function (x) { return x && x.name === from && x.archivedAt >= openedAt; });
-      if (!to && atRosterLimit(loadAll())) { later(); showMsg('Nothing is saved: "' + from + '" was renamed or deleted in another tab, and there is no room for one more roster. Archive or delete one first.'); return; }
+      var at = look(), was = JSON.stringify(at);
+      if (atRosterLimit(loadAll())) { later(); showMsg('Nothing is saved: "' + from + '" was renamed or deleted in another tab, and there is no room for one more roster. Archive or delete one first.'); return; }
       asking = true;
       clearMsg();
-      LeaveAsk.askList({ why: why, safe: to ? 'keep' : 'cancel', ids: [], read: function () {
-        return { title: !to && at.other === 'maybe' ? 'Is this still the same "' + from + '"?' : !to && at.other ? 'Another class is called "' + from + '" now' : '"' + from + '" ' + (to ? 'is called "' + to + '" now' : shelf ? 'was archived' : 'is not there any more'),
-          text: to ? 'It was renamed in another tab' + (at.other ? ', and another class is called "' + from + '" now' : '') + '. Where should this be saved?'
-            : (at.other === 'maybe' ? 'It was changed in another tab, and has none of the students on the screen. '
-              : (at.other ? 'The one on the screen was ' : 'It was ') + (shelf ? 'archived' : 'renamed or deleted') + ' in another tab. ') + at.text + 'Save the list that is on the screen as a roster "' + at.free + '"' + (at.other ? '?' : ' again?'),
-          buttons: (to ? [['keep', 'Save in "' + to + '"'], ['show', 'Make a second roster "' + at.free + '"']] : [['show', at.other ? 'Save it as "' + at.free + '"' : 'Save "' + from + '" again']]).concat([['cancel', 'Cancel']]) };
+      LeaveAsk.askList({ why: why, safe: 'cancel', ids: [], read: function () {
+        return { title: at.title, text: at.text, buttons: [['show', at.other ? 'Save it as "' + at.free + '"' : 'Save "' + from + '" again'], ['cancel', 'Cancel']] };
       } }, function (a) {
         asking = false;
         if (a === 'cancel') { later(); hear(); return; }
         if (!gone()) { ask(); return; }      // it is there again
         if (JSON.stringify(look()) !== was) { askGone(MEANWHILE); return; }
-        if (a === 'keep' && to) { from = currentName = to; o = Object.assign({}, o, { name: to }); if (els.rosterName.value === name0) els.rosterName.value = to; if (draftOn) keepDraft(); }
-        else if (atRosterLimit(loadAll())) { later(); return; }
-        else { anew = true; if (at.other) { from = at.free; o = Object.assign({}, o, { name: from }); if (els.rosterName.value === name0) els.rosterName.value = from; } }
+        if (atRosterLimit(loadAll())) { later(); return; }
+        anew = true;
+        if (at.other) { from = at.free; o = Object.assign({}, o, { name: from }); if (els.rosterName.value === name0) els.rosterName.value = from; }
         ask();
       });
     }
@@ -2529,7 +2557,7 @@
   function keepDraft() {
     draftOn = true;
     try {
-      sessionStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), roster: currentName, opened: opened, meta: openedMeta, flags: openedFlags, removed: removed, students: students, tab: activeTab, text: els.namesInput.value,
+      sessionStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), roster: currentName, opened: opened, recs: openedRecs, beside: openedBeside, since: openedAt, meta: openedMeta, flags: openedFlags, removed: removed, students: students, tab: activeTab, text: els.namesInput.value,
         name: els.rosterName.value, form: [els.metaPeriod.value, els.metaSubject.value, els.metaTerm.value] }));
     } catch (e) { /* the text is on the screen all the same */ }
   }
@@ -2555,7 +2583,9 @@
       return;
     }
     loadRosterByName(d.roster);
-    opened = was; openedMeta = m; openedFlags = d.flags || {}; removed = d.removed || {};
+    opened = was; openedMeta = m; openedAt = Number(d.since) || openedAt; openedBeside = d.beside && typeof d.beside === 'object' ? d.beside : openedBeside;
+    openedRecs = recs(d.recs); if (!openedRecs.length) openedRecs = was;
+    openedFlags = d.flags || {}; removed = d.removed || {};
     students = d.students.map(function (s) { return { id: String(s.id || newId()), name: String(s.name || ''), preferred: String(s.preferred || ''), say: String(s.say || ''), sel: !!s.sel }; });
     els.rosterName.value = d.name || d.roster;
     els.metaPeriod.value = d.form[0] || ''; els.metaSubject.value = d.form[1] || ''; els.metaTerm.value = d.form[2] || '';
@@ -2647,7 +2677,6 @@
     var names = picked.map(function (s) { return HubNames.norm(s.name); }), ids = {}, stood = !!loadAll()[target];
     picked.forEach(function (s) { if (opened.some(function (x) { return x.id === s.id && LeaveAsk.sameWords(x.name, s.name); })) ids[s.id] = true; });
     settled(function () {
-      if (target === currentName) { showMsg('They are on this roster already.'); return; }      // it was renamed to that in another window
       var go = students.filter(function (s) { return ids[s.id] || names.indexOf(HubNames.norm(s.name)) !== -1; }), to = storedClass(target), here = storedClass(currentName);
       if (stood && !to.is) { showMsg('Nothing was moved: "' + target + '" was renamed or deleted in another tab.'); return; }
       if (!go.length) { showMsg('Nothing was moved: ' + (picked.length === 1 ? 'the student was' : 'they were') + ' taken off this roster in another tab.'); return; }

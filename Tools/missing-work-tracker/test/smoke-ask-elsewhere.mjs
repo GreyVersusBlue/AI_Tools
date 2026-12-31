@@ -169,7 +169,7 @@ for (const [id, box, seed, press, what, about, done, o = {}] of CASES) {
     const elsewhere = async () => { await b.evaluate(work, [id, KEYS[id], what, about, iso]); return dump(b); }, name = o.name || 'Fresh';
     let mid = null, native = false; const over = new Promise(r => { A.once('dialog', async d => { native = true; mid = await elsewhere(); await b.waitForTimeout(150); await d.accept(o.text ? name : undefined); r(); A.on('dialog', x => x.accept(o.text ? name : undefined)); }); });
     const q = () => A.evaluate(() => { const d = document.querySelector('#leaveAsk'); return d && d.open ? { why: (d.querySelector('.la-why') || {}).textContent || '', text: d.innerText, focus: document.activeElement.dataset.answer || document.activeElement.id, yes: d.querySelector('[data-answer="remove"]:not([hidden])') ? 'remove' : 'keep' } : null; });
-    const yes = async () => { if (await A.locator('#leaveAskText').count()) { if (await A.evaluate(() => document.querySelector('#leaveAskText').tagName) === 'SELECT') await A.selectOption('#leaveAskText', name); else await A.fill('#leaveAskText', name); await A.click('#leaveAsk [data-answer="keep"]'); } else await A.click('#leaveAsk [data-answer="' + (await q()).yes + '"]'); await settle(A, 200); };
+    const yes = async () => { if ((await q()).why) await settle(A, 450); if (await A.locator('#leaveAskText').count()) { if (await A.evaluate(() => document.querySelector('#leaveAskText').tagName) === 'SELECT') await A.selectOption('#leaveAskText', name); else await A.fill('#leaveAskText', name); await A.click('#leaveAsk [data-answer="keep"]'); } else await A.click('#leaveAsk [data-answer="' + (await q()).yes + '"]'); await settle(A, 200); };
     await press(A); await settle(A, 60);
     if (native) await over;
     else {
@@ -225,6 +225,7 @@ for (const [id, box, seed, press, , , , o = {}] of B) for (const way of ['yes, t
     const asker = await A.evaluate(() => !!window.__asker);
     if (way.startsWith('yes')) {
       for (let n = 0; n < 3 && await stands(); n++) {
+        if (n) await settle(A, 450);      // the next question lies where the last one was: as a person would
         if (await A.locator('#leaveAskText').count()) { if (await A.evaluate(() => document.querySelector('#leaveAskText').tagName) === 'SELECT') await A.selectOption('#leaveAskText', o.name); else await A.fill('#leaveAskText', o.name || 'Fresh'); }
         const y = Q + '[data-answer="' + (await A.locator(Q + '[data-answer="remove"]:not([hidden])').count() ? 'remove' : 'keep') + '"]';
         if (way.includes('held')) { await A.focus(y); await A.keyboard.down('Enter'); await settle(A, 200); const was = JSON.stringify(await dump(A)), up = await stands(); for (let i = 0; i < 6; i++) { await A.keyboard.down('Enter'); await A.waitForTimeout(30); } await A.keyboard.up('Enter'); await settle(A, 60); ok(up === await stands() && was === JSON.stringify(await dump(A)), label + ': the key that is still down presses nothing'); }

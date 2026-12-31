@@ -57,6 +57,7 @@ const box = p => p.evaluate(() => {
 const said = p => p.evaluate(() => document.body.innerText);
 async function answer(p, name, say) {
   const q = await box(p); if (!q) return;
+  if (q.why) await settle(p, 450);      // asked again, with why: it has to be read, and takes no tap at the same place in the first 400 ms
   if (q.own) await p.click('#confirmOkBtn');
   else { if (q.name) await p.fill('#leaveAskText', name); await p.click(say ? `#leaveAsk [data-answer="${say}"]` : (await p.locator('#leaveAsk [data-answer="remove"]').isVisible()) ? '#leaveAsk [data-answer="remove"]' : '#leaveAsk [data-answer="keep"]'); }
   await settle(p, 120);
@@ -166,13 +167,13 @@ for (const [how, code] of Object.entries(gone)) for (const typed of ['nothing', 
 }, { deaf });
 await two('the class renamed there', hub, async (p, ok, eq) => {
   await p.click('#addStudentBtn'); await p.keyboard.type('New Kid'); await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100);
-  const q = await box(p); eq(q && [q.title, q.focus, q.buttons], ['"P 1" is called "P 1 Bio" now', 'keep', ['keep: Save in "P 1 Bio"', 'show: Make a second roster "P 1"', 'cancel: Cancel']], 'asked where it goes');
+  const q = await box(p); eq(q && [q.title, q.focus, q.buttons], ['"P 1" is not there any more', 'cancel', ['cancel: Cancel', 'show: Save "P 1" again']], 'no class is offered'); ok(/renamed or deleted in another tab. All of its students are in "P 1 Bio" now/.test(q.text), 'and it says where they are');
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/006-renamed-there.png` });
-  await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 150); const d = await dump(p); eq([d.np_rosters['P 1'], list(d, 'P 1 Bio'), three(cls(d, 'P 1 Bio').meta), await p.inputValue('#rosterName'), await p.inputValue('#rosterSwitch')], [undefined, 'Ana Fox,Bob Li,Cy Orr,New Kid', ['1', 'Biology', '2026-27'], 'P 1 Bio', 'P 1 Bio'], 'saved in the class under its new name'); ok(/Saved "P 1 Bio"/.test(await msg(p)), 'and it says where');
+  await p.click('#leaveAsk [data-answer="show"]'); await settle(p, 150); const d = await dump(p); eq([list(d, 'P 1'), list(d, 'P 1 Bio'), three(cls(d, 'P 1').meta), await p.inputValue('#rosterName'), await p.inputValue('#rosterSwitch')], ['Ana Fox,Bob Li,Cy Orr,New Kid', 'Ana Fox,Bob Li,Cy Orr', ['1', 'Biology', '2026-27'], 'P 1', 'P 1'], 'saved again, and the other one is as it was'); ok(/Saved "P 1"/.test(await msg(p)), 'and it says where');
 });
-await two('the class renamed there, Archive a student here, a second roster', hub, async (p, ok, eq) => {
+await two('the class renamed there, Archive a student here', hub, async (p, ok, eq) => {
   await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('[data-arch="1"]'); await settle(p, 100); ok(await box(p), 'asked'); await p.click('#leaveAsk [data-answer="show"]'); await settle(p, 150); const d = await dump(p);
-  eq([list(d, 'P 1'), list(d, 'P 1 Bio'), three(cls(d, 'P 1').meta), d.crh_archived_students['P 1']], ['Ana Fox,Cy Orr', 'Ana Fox,Bob Li,Cy Orr', ['1', 'Biology', '2026-27'], ['Bob Li']], 'both there, and the student archived in the second');
+  eq([list(d, 'P 1'), list(d, 'P 1 Bio'), three(cls(d, 'P 1').meta), d.crh_archived_students['P 1']], ['Ana Fox,Cy Orr', 'Ana Fox,Bob Li,Cy Orr', ['1', 'Biology', '2026-27'], ['Bob Li']], 'both there, and the student archived in the one on the screen');
 });
 await two('the class deleted there, and a copy of it with the same students was there before', () => { const h = hub(); h.np_rosters['P 1 copy'] = h.np_rosters['P 1']; h.crh_students_v1.rosters['P 1 copy'] = h.crh_students_v1.rosters['P 1']; return h; }, async (p, ok, eq) => {
   await p.elsewhere(hubMove('P 1')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); eq((await box(p) || {}).title, '"P 1" is not there any more', 'the copy is not taken for its new name');
@@ -180,13 +181,9 @@ await two('the class deleted there, and a copy of it with the same students was 
 await two('the class deleted there, and an older one of that name is in the archive', () => ({ ...hub(), crh_archive_v1: { version: 1, rosters: [{ name: 'P 1', names: ['X Y'], archivedAt: 5 }], years: [] } }), async (p, ok, eq) => {
   await p.elsewhere(hubMove('P 1')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); eq((await box(p) || {}).title, '"P 1" is not there any more', 'not said to be archived');
 });
-await two('the class renamed there, a student moved into itself', hub, async (p, ok, eq) => {
-  await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('.stu-row >> nth=0 >> input.pick'); await p.selectOption('#moveTarget', 'P 1 Bio'); await p.click('#moveBtn'); await settle(p, 100); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 150);
-  const d = await dump(p); eq([list(d, 'P 1 Bio'), d.np_rosters['P 1']], ['Ana Fox,Bob Li,Cy Orr', undefined], 'nobody goes'); ok(/on this roster already/.test(await msg(p)), 'and it is said');
-});
 await two('the class renamed there, and again while the question stands', hub, async (p, ok, eq) => {
-  await p.click('#addStudentBtn'); await p.keyboard.type('New Kid'); await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); await p.elsewhere(hubMove('P 1 Bio', 'zzB')); await settle(p, 200); const mid = await dump(p.b); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 100);
-  const q = await box(p); ok(q && /called "zzB"/.test(q.title) && /another tab/.test(q.why), 'asked again, with why'); eq(core(await dump(p)), core(mid), 'nothing stored'); await settle(p, 400); await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 150); eq(list(await dump(p), 'zzB'), 'Ana Fox,Bob Li,Cy Orr,New Kid', 'saved there');
+  await p.click('#addStudentBtn'); await p.keyboard.type('New Kid'); await p.elsewhere(hubMove('P 1', 'P 1 Bio')); await settle(p, 200); await p.click('#saveBtn'); await settle(p, 100); await p.elsewhere(hubMove('P 1 Bio', 'zzB')); await settle(p, 200); const mid = await dump(p.b); await p.click('#leaveAsk [data-answer="show"]'); await settle(p, 100);
+  const q = await box(p); ok(q && /in "zzB" now/.test(q.text) && /another tab/.test(q.why), 'asked again, with why'); eq(core(await dump(p)), core(mid), 'nothing stored'); await settle(p, 450); await p.click('#leaveAsk [data-answer="show"]'); await settle(p, 150); const d = await dump(p); eq([list(d, 'P 1'), list(d, 'zzB')], ['Ana Fox,Bob Li,Cy Orr,New Kid', 'Ana Fox,Bob Li,Cy Orr'], 'saved as P 1');
 });
 await two('the open class gone: the list of classes and Discard', hub, async (p, ok, eq) => {
   await p.elsewhere(hubMove('P 1')); await settle(p, 200); eq(await p.evaluate(() => [...document.querySelectorAll('#rosterSwitch option')].map(o => o.textContent)), ['P 1 (not saved any more)', 'P 2', 'P 3'], 'its name stays in sight'); await p.selectOption('#rosterSwitch', 'P 2'); await settle(p, 100); eq(await p.inputValue('#rosterName'), 'P 2', 'another one can be opened');

@@ -318,9 +318,9 @@ async function chain(seed) {
       
       const done = await commit(t, async () => {
         const s = await H('store'); await H('save'); const q = await H('asked'); if (!q || !q.title.startsWith(`"${cls}" is `)) die('the class is gone, and the Save does not say so: ' + JSON.stringify(q) + ' ' + await H('said')); if (await H('store') !== s) die('stored before the answer');
-        const named = q.title.includes(' is called '); if (named && q.title !== `"${cls}" is called "${to}" now` || named && how === 'delete') die('a wrong name: ' + q.title);
-        if (r() < 0.25 || (how === 'rename' && !named)) { await H('where', 'cancel'); if (await H('store') !== s) die('Cancel stored something'); if (!/Nothing is saved yet/.test(await H('said'))) die('Cancel does not say that nothing is saved'); await back(); return false; }
-        if (how === 'rename') { await H('where', 'keep'); t.cls = to; n('savedInTheNew'); } else { await H('where', 'show'); W[cls] = { list: clone(t.opened).map(y => ({ ...y, no: !!flagged.get(y.u) })), away: [], np: null, meta: t.om.slice(), unborn: true }; n('madeAgain'); }
+        if (q.title !== `"${cls}" is not there any more` || q.buttons.join('|') !== `Cancel|Save "${cls}" again`) die('another class is offered: ' + JSON.stringify(q)); if (how === 'rename' && !q.text.includes(`students are in "${to}" now`) && !q.text.includes(`student is in "${to}" now`)) die('it does not say where the students are: ' + q.text);
+        if (how === 'rename' || r() < 0.25) { await H('where', 'cancel'); if (await H('store') !== s) die('Cancel stored something'); if (!/Nothing is saved yet/.test(await H('said'))) die('Cancel does not say that nothing is saved'); await back(); return false; }      // saved again, both would have the same students: the ledger knows each child once
+        await H('where', 'show'); W[cls] = { list: clone(t.opened).map(y => ({ ...y, no: !!flagged.get(y.u) })), away: [], np: null, meta: t.om.slice(), unborn: true }; n('madeAgain');
         return true;
       }, saveOf, null, true, true);
       if (done && how === 'delete') n('madeAgainSaved');
