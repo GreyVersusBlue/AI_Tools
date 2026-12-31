@@ -293,8 +293,9 @@ ok(!/innerHTML|document\.|fetch\(|XMLHttpRequest|localStorage|sessionStorage|nav
   eq(at(null, 'bea lund'), [null, 'one', 'b', ''], 'a name only, and one student has it: offered, not taken');
   eq(at(null, 'Ana Marsh'), [null, 'one', 'd', ''], 'one student on two rosters is one');
   eq(at(null, 'Tom Ek'), [null, 'several', 'a,c', ''], 'a name only that two have');
-  eq(at(null, 'Bea Lund', 'P1', P, [pu('old', 'Bea Lund', 'P1')]), [null, 'several', 'b', ''], 'a name only that one has now and an archived student had');
-  eq(at(null, 'Bea Lund', 'P1', P.concat(pu(null, 'Bea Lund', 'P3'))), [null, 'several', 'b', ''], '... or somebody of a class without records');
+  eq([at(null, 'Bea Lund', 'P1', P, [pu('old', 'Bea Lund', 'P7')]), C.whoIs({ studentId: null, name: 'Bea Lund' }, 'P1', P, [pu('old', 'Bea Lund', 'P7')]).had], [[null, 'one', 'b', 'P7'], true], 'a name only that one has now and an archived student had: that one, still offered and not taken, and the other is named');
+  eq(at(null, 'Tom Ek', 'P1', P, [pu('old', 'Tom Ek', 'P7')]), [null, 'several', 'a,c', ''], '... two have it now: several, archive or not');
+  eq(at(null, 'Bea Lund', 'P1', P.concat(pu(null, 'Bea Lund', 'P3'))), [null, 'several', 'b', ''], 'a name only that one has and somebody of a class without records');
   eq(at(null, 'Zed Q'), [null, 'none', '', ''], 'a name nobody has');
   eq(at(null, 'Kit Oduya'), [null, 'no-id', '', 'P3'], 'a name on a class that 006 has not opened');
   eq(at('a', 'Tom Ek', 'P1', []), [null, 'gone', '', ''], 'no rosters at all');
@@ -313,24 +314,27 @@ ok(!/innerHTML|document\.|fetch\(|XMLHttpRequest|localStorage|sessionStorage|nav
 }
 // ---- seat and settle: whose guardian is it, and the mark (AI-511) ----
 {
-  const g = { guardian: 'Mr. Li', lang: 'es', note: 'about the trip' }, kai = { id: 'k1', name: 'Kai Li' };
+  const g = { guardian: 'Mr. Li', lang: 'es', note: 'about the trip' }, was = { name: 'Kai Li', ...g }, kai = { id: 'k1', name: 'Kai Li' };
   let e = C.assign(evImp, 0, { ...kai, ...g }); e = C.update(e, 0, { note: g.note });
   const f = x => { const s = x.slots[0]; return [s.studentId, s.name, s.guardian, s.lang, s.note, !!s.sure, s.was || null]; };
   eq(f(e), ['k1', 'Kai Li', 'Mr. Li', 'es', 'about the trip', true, null], 'a press on the student: sure');
   eq(f(C.seat(e, 0, { id: 'k1', name: 'Kai Lin' })), ['k1', 'Kai Lin', 'Mr. Li', 'es', 'about the trip', true, null], 'the same id: a rename keeps everything');
   const n = C.seat(e, 0, { id: 'k2', name: 'Kai Li' });
-  eq(f(n), ['k2', 'Kai Li', '', 'en', '', true, g], 'another id: what was entered for the one before is set aside');
+  eq(f(n), ['k2', 'Kai Li', '', 'en', '', true, was], 'another id: what was entered for the one before is set aside, under his name');
   eq([f(C.settle(n, 0, true)), f(C.settle(n, 0, false))], [['k2', 'Kai Li', 'Mr. Li', 'es', 'about the trip', true, null], ['k2', 'Kai Li', '', 'en', '', true, null]], 'Keep and Clear');
   eq(f(C.settle(C.update(n, 0, { guardian: 'Ms. Q', note: 'new' }), 0, true)).slice(2, 5), ['Ms. Q', 'es', 'about the trip\nnew'], 'Keep does not write over what was typed since');
-  eq(f(C.seat(C.update(n, 0, { guardian: 'Ms. Q' }), 0, { id: 'k3', name: 'Zoe Voss' }))[6], { ...g, guardian: 'Ms. Q' }, 'a third student: the latest guardian waits, the note is not lost');
+  const bea = { id: 'b', name: 'Bea Lund' }, di = { id: 'd', name: 'Di Voss' }, viaBea = p => C.seat(p ? C.update(C.seat(e, 0, bea), 0, p) : C.seat(e, 0, bea), 0, di);
+  eq(['guardian', 'lang', 'note'].map(k => f(viaBea({ [k]: { guardian: 'Mr. Moe', lang: 'es', note: 'hers' }[k] }))[6]), [{ name: 'Bea Lund', guardian: 'Mr. Moe', lang: 'en', note: '' }, { name: 'Bea Lund', guardian: '', lang: 'es', note: '' }, { name: 'Bea Lund', guardian: '', lang: 'en', note: 'hers' }], 'a third student: what was entered for the second waits, and nothing of the first is mixed into it');
+  eq(f(C.settle(viaBea({ guardian: 'Mr. Moe' }), 0, true)).slice(1, 5), ['Di Voss', 'Mr. Moe', 'en', ''], '... Keep gives that alone');
+  eq(f(viaBea())[6], was, '... nothing was entered for the second: the first one\'s waits on, whole and under his name');
   eq(f(C.seat(C.assign(evImp, 0, kai), 0, { id: 'k2', name: 'Kai Li' }))[6], null, 'nothing was entered: nothing to ask');
   const typed = C.update(C.assign(evImp, 0, { id: null, name: 'kai li' }), 0, { guardian: 'Mr. Li' });
   eq([f(typed)[5], f(C.seat(typed, 0, { id: 'k1', name: 'Kai Li' })).slice(2), f(C.seat(typed, 0, { id: 'k9', name: 'Kai Lindt', preferred: 'Kai Li' }))[2]], [false, ['Mr. Li', 'en', '', true, null], 'Mr. Li'], 'a slot with a name gets the student of that name: the guardian came with it');
   eq([f(C.seat(typed, 0, { id: 'k9', name: 'Zoe Voss' }))[6].guardian, f(C.seat(typed, 0, { id: 'k9', name: 'Zoe Voss' }, true))[2]], ['Mr. Li', 'Mr. Li'], 'a student of another name: asked; an import\'s own line: kept');
   eq([C.seat(e, 1, kai), C.seat(e, 0, { id: 'k2', name: ' ' }), C.settle(e, 0, true)], [null, null, null], 'an open slot, no name, nothing set aside');
   const sw = C.swap(n, 0, 2);
-  eq([sw.slots[2].was, sw.slots[2].sure, 'was' in sw.slots[0], 'sure' in sw.slots[0]], [g, true, false, false], 'a move takes both along');
-  eq(['was' in C.clear(n, 0).slots[0], 'sure' in C.clear(n, 0).slots[0], C.configure(n, { end: '18:00' }).event.slots[0].was], [false, false, g], 'Clear takes them away, new times keep them');
+  eq([sw.slots[2].was, sw.slots[2].sure, 'was' in sw.slots[0], 'sure' in sw.slots[0]], [was, true, false, false], 'a move takes both along');
+  eq(['was' in C.clear(n, 0).slots[0], 'sure' in C.clear(n, 0).slots[0], C.configure(n, { end: '18:00' }).event.slots[0].was], [false, false, was], 'Clear takes them away, new times keep them');
   const nd = C.normalize({ current: 'a', events: { a: { slots: [n.slots[0], { time: '17:00', name: 'X Y', sure: 'yes', was: { lang: 'fr' } }, { time: '17:15', sure: true, was: g, studentId: 'q' }] } } }).events.a.slots;
   eq([JSON.stringify(nd[0]) === JSON.stringify(n.slots[0]), Object.keys(nd[1]).length, Object.keys(nd[2]).length], [true, 8, 8], 'normalize keeps them, and no junk');
   eq(C.fillInOrder(evImp, [kai, { id: null, name: 'Zed Q' }]).event.slots.slice(0, 2).map(x => !!x.sure), [true, false], 'Fill in order: sure, a typed name not');
@@ -339,9 +343,7 @@ ok(!/innerHTML|document\.|fetch\(|XMLHttpRequest|localStorage|sessionStorage|nav
 {
   const two = C.placeMeetings(evImp, [{ time: '16:00', student: 'Avery Stone', guardian: '' }, { time: '16:15', student: 'Casey Lin', guardian: '' }], students, [{ id: 'x', name: 'avery stone', roster: 'P5' }, { id: 'r4', name: 'Casey Lin', roster: 'P5' }]);
   eq([two.event.slots.slice(0, 2).map(x => x.studentId), two.unmatched], [[null, 'r4'], [{ slot: 0, name: 'Avery Stone', twin: 'P5' }]], 'booked as typed and asked; the same student on a second roster is no other child');
-  eq([two.event.slots[1].sure, two.event.slots[0].sure], [true, undefined], 'an import that has looked everywhere is sure');
-  const was = C.placeMeetings(evImp, [{ time: '16:00', student: 'Avery Stone', guardian: '' }, { time: '16:15', student: 'Casey Lin', guardian: '' }], students, [{ id: 'x', name: 'Avery Stone', roster: 'P5', gone: true }, { id: 'r4', name: 'Casey Lin', roster: 'P5', gone: true }]);
-  eq([was.event.slots.slice(0, 2).map(x => x.studentId), was.unmatched], [[null, 'r4'], [{ slot: 0, name: 'Avery Stone', twin: 'P5', had: true }]], 'an archived namesake is one too');
+  eq([two.event.slots[1].sure, two.event.slots[0].sure], [true, undefined], 'an import that has looked at every roster is sure');
 }
 // ---- the Spanish slip: 085's own words, nothing written here (AI-511) ----
 {

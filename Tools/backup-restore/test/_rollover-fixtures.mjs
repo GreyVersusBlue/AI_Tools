@@ -138,7 +138,7 @@ export const FIX = {
           [J(a.data.classes['Period 3'].students) === '[]' && J(a.data.classes['Period 3'].weeks) === '[]' && a.data.classes['Period 3'].memory === null && !J(a).includes('Avery'), 'students, weeks and the job memory gone']]],
   'conference-scheduler': [{ v: 1, data: { v: 1, current: 'e1', events: { e1: { title: 'Spring conferences', date: '2027-03-02', start: '16:00', end: '17:00', minutes: 15, breakEvery: 0, breakMinutes: 0, room: '12', roster: 'Period 3',
       slots: [
-        { time: '16:00', mins: 15, studentId: 's1', name: 'Avery Stone', guardian: 'Pat Stone', lang: 'es', status: 'booked', note: 'Asked about the science fair', sure: true, was: { guardian: 'Gus Before', lang: 'es', note: 'Note of the one before' } },
+        { time: '16:00', mins: 15, studentId: 's1', name: 'Avery Stone', guardian: 'Pat Stone', lang: 'es', status: 'booked', note: 'Asked about the science fair', sure: true, was: { name: 'Tess Before', guardian: 'Gus Before', lang: 'es', note: 'Note of the one before' } },
         { time: '16:15', mins: 15, studentId: 's2', name: 'Blake Rivers', guardian: 'Sam Rivers', lang: 'en', status: 'done', note: '' },
         { time: '16:30', mins: 15, studentId: null, name: '', guardian: '', lang: 'en', status: 'blocked', note: '' },
         { time: '16:45', mins: 15, studentId: null, name: '', guardian: '', lang: 'en', status: 'open', note: '' }] } } } },

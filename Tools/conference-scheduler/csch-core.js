@@ -9,17 +9,17 @@
      { v: 1, current: <event id>, events: { <id>: { title, date: 'YYYY-MM-DD'|'', start: 'HH:MM', end: 'HH:MM', minutes,
          breakEvery, breakMinutes, room, roster (the name of the roster the families come from, '' for none),
          slots: [{ time: 'HH:MM', mins, brk?, studentId: <crh id>|null, name, guardian, lang: 'en'|'es',
-                   status: 'open'|'booked'|'blocked'|'done', note, sure?: true, was?: { guardian, lang, note } }] } } }
+                   status: 'open'|'booked'|'blocked'|'done', note, sure?: true, was?: { name, guardian, lang, note } }] } } }
    Times are 24-hour text so they sort and compare as text; timeText() makes "4:15 PM" for the eye. A slot's `mins` is how long
    it runs; a break (`brk: true`) is a blocked slot the generator puts in, and it never takes a student.
 
    EVERY MUTATOR RETURNS A NEW EVENT (or null when it refuses): nothing here edits what it was handed. A student holds at most
    one slot: assign() refuses a student who already has one (move them with swap()), and refuses a slot that is not open.
    A slot's student is told apart by the crh id when there is one, else by the name (normKey).
-   `sure` (AI-511): the id was put in by a press on the student, by an import that had looked at every roster and the archive, or by a
+   `sure` (AI-511): the id was put in by a press on the student, by an import that had looked at every roster, or by a
    'Yes, this one'. A slot without it is from before v1119, when an import looked at the evening's roster only and nothing was kept of
-   how a slot was filled. `was`: what was entered for the student who was in the slot before another one was put in (seat()): it is
-   on no print and in no field until settle() keeps or clears it.
+   how a slot was filled. `was`: what was entered for the student who was in the slot before another one was put in (seat()), all of it
+   from that one student, whose `name` it has: it is on no print and in no field until settle() keeps or clears it.
 
    LATE. shownTimes(event, lateBy) shifts the slots still to come by `lateBy` minutes, for display only: nothing stored changes.
    "Still to come" = every slot after the last one ticked Done.
@@ -35,7 +35,8 @@
    name now (renamed, or typed over), the id is on no roster (archived, removed, or replaced by a namesake, who has a new id), or the
    slot holds a name only (typed, or imported and not matched). One student with that name is offered, never taken: the slot may have
    been filled for somebody who has left since. A slot that is not `sure` (above) and whose name another student has or had, on a roster or
-   archived, in any class, is asked about once. The same id on two rosters is one student, never a namesake of himself.
+   archived, in any class, is asked about once. A student of a roster whose only namesakes are archived is not asked about by an import,
+   nor by 'found by name': the list says that there was one. The same id on two rosters is one student, never a namesake of himself.
 
    THE SPANISH SLIP (AI-511). slipEs() fills the Spanish "Conference Confirmation" of 085 (parent-communication-templates/pct-es.js,
    meet_confirm: its subject and its first two paragraphs). No sentence is written here. What 153 does not know is left out as a
@@ -304,17 +305,18 @@
     return out;
   }
   /* The teacher says who is in a booked slot: `student` { id, name, preferred }. The guardian, the language and the note belong to who was there
-     before: when it is another student now they go into `was`, and settle() is the teacher's word on them. They stay with the same id (a
+     before: when it is another student now they go into `was` as a whole, under his name, in place of what waited there (with nothing entered for
+     him, that goes on waiting), and settle() is the teacher's word on them. They stay with the same id (a
      rename, 'Yes, this one'), and with a slot that had a name only when the student has that name, or when `same`: an import's line, whose
      guardian came with the name. */
   function seat(ev, i, student, same) {
     if (!indexOk(ev, i) || !isObj(student) || !hasStudent(ev.slots[i])) return null;
     var name = oneLine(student.name, MAX_NAME), id = student.id ? String(student.id).slice(0, 60) : null;
     if (!name) return null;
-    var out = clone(ev), t = out.slots[i], w = t.was;
+    var out = clone(ev), t = out.slots[i];
     if (t.studentId ? t.studentId !== id : !same && !called(student, t.name)) {
       if (t.guardian || t.note || t.lang !== 'en') {
-        t.was = { guardian: t.guardian || (w ? w.guardian : ''), lang: w && t.lang === 'en' ? w.lang : t.lang, note: joinNotes(w && w.note, t.note) };
+        t.was = { name: t.name, guardian: t.guardian, lang: t.lang, note: t.note };
         t.guardian = ''; t.lang = 'en'; t.note = '';
       }
     }
@@ -460,7 +462,7 @@
      who    the pupil, or null when the teacher has to say
      why    '' | 'old' (a slot that is not `sure`, and another student has or had the name: maybe[0] is the one of the slot's id) |
             'renamed' (the id is there under another name: maybe[0]) | 'archived' | 'gone' (the id is on no roster) |
-            'one' (a name only, and one student has it) | 'several' (a name only that several have, or one here and one who was archived) |
+            'one' (a name only, and one student on a roster has it) | 'several' (a name only that several have) |
             'none' (a name only that nobody has) | 'no-id' (the name is on a class that Class Roster Hub has not opened yet)
      maybe  the pupils it could be, to offer first
      twin   another roster that has a student of the same name ('' for none), to be named beside the slot
@@ -490,7 +492,11 @@
     out.maybe = once(same);
     if (!same.length) out.why = 'none';
     else if (!out.maybe.length) { out.why = 'no-id'; out.twin = same[0].roster; }
-    else out.why = out.maybe.length > 1 || same.some(function (p) { return !p.id; }) || gone.some(function (p) { return p.id !== out.maybe[0].id && sounds(p); }) ? 'several' : 'one';
+    else out.why = out.maybe.length > 1 || same.some(function (p) { return !p.id; }) ? 'several' : 'one';
+    if (out.why === 'one') {
+      var left = gone.filter(function (p) { return p.id !== out.maybe[0].id && sounds(p); })[0];
+      if (left) { out.twin = left.roster || 'An archived class'; out.had = true; }
+    }
     return out;
   }
 
@@ -540,25 +546,25 @@
   /* Put imported meetings into the open slots that start at the same time. A student found on the roster is booked as that
      student (id and the roster's spelling); one that is not is booked under the name as typed and listed in `unmatched` (slot index and
      name) so the teacher can pick the roster student. `noSlot` = meetings at a time with no slot; `taken` = the slot was not open
-     or the student already has a slot. `others` = the students of the other rosters, and who is archived (`gone`: true): a name that one of them has too could be either child, so it is
-     booked as typed and listed in `unmatched` with `twin` (the other roster; `had`: he was there), never given to the one on this roster. */
+     or the student already has a slot. `others` = the students of the other rosters: a name that one of them has too could be either child, so it is
+     booked as typed and listed in `unmatched` with `twin` (the other roster), never given to the one on this roster. Who is archived is not among them. */
   function placeMeetings(ev, meetings, students, others) {
     var out = ev, res = { event: ev, placed: 0, unmatched: [], noSlot: [], taken: [] };
     (meetings || []).forEach(function (m) {
       var i = -1;
       for (var k = 0; k < out.slots.length; k++) if (!out.slots[k].brk && out.slots[k].time === m.time) { i = k; break; }
       if (i < 0) { res.noSlot.push(m); return; }
-      var hit = matchRoster(m.student, students), twin = '', had = false;
+      var hit = matchRoster(m.student, students), twin = '';
       if (hit.student) {
         var too = matchRoster(m.student, (others || []).filter(function (o) { return o && o.id !== hit.student.id; }));
         var t = too.student || too.ambiguous[0];
-        if (t) { twin = t.roster || 'another roster'; had = !!t.gone; hit = { student: null, how: '', ambiguous: [] }; }
+        if (t) { twin = t.roster || 'another roster'; hit = { student: null, how: '', ambiguous: [] }; }
       } else if (hit.ambiguous.length) twin = ev.roster;
       var st = hit.student ? { id: hit.student.id, name: hit.student.name, guardian: m.guardian, lang: 'en' } : { id: null, name: m.student, guardian: m.guardian, lang: 'en' };
       var next = assign(out, i, st);
       if (!next) { res.taken.push(m); return; }
       out = next; res.placed++;
-      if (!hit.student) res.unmatched.push(Object.assign({ slot: i, name: st.name }, twin ? { twin: twin } : {}, had ? { had: true } : {}));
+      if (!hit.student) res.unmatched.push(Object.assign({ slot: i, name: st.name }, twin ? { twin: twin } : {}));
     });
     res.event = out;
     return res;
@@ -584,7 +590,7 @@
     if (o.status === 'open') { o.studentId = null; o.guardian = ''; }
     if (s.sure === true && o.studentId) o.sure = true;
     if (isObj(s.was) && hasStudent(o)) {
-      var w = { guardian: oneLine(s.was.guardian, MAX_NAME), lang: LANGS.indexOf(s.was.lang) >= 0 ? s.was.lang : 'en', note: str(s.was.note, MAX_NOTE) };
+      var w = { name: oneLine(s.was.name, MAX_NAME), guardian: oneLine(s.was.guardian, MAX_NAME), lang: LANGS.indexOf(s.was.lang) >= 0 ? s.was.lang : 'en', note: str(s.was.note, MAX_NOTE) };
       if (w.guardian || w.note || w.lang !== 'en') o.was = w;
     }
     return o;

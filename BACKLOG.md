@@ -15895,7 +15895,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 
 ### 153 — Conference Scheduler
 
-- Built: AI-452 (the evening, the import, the prints, the night view) and AI-511 (v1119, v1120: Student snapshots for the booked slots, the Spanish slip); all of
+- Built: AI-452 (the evening, the import, the prints, the night view) and AI-511 (v1119 to v1121: Student snapshots for the booked slots, the Spanish slip); all of
   wishlist WG26. Suites: `npm run test:csch-core`, `npm run test:conference-scheduler`, `npm run test:booked-snapshots` (`EVENINGS=300 ONLY=fuzz` for a long run).
 - Open (AI-511): two students of the same name in two classes cannot both have a slot in one evening by the roster: the second is missing from "Not yet booked" and an
   import says that the family already has a slot (`isBooked` and `unbooked` go by the name as well as the id, so that a typed name is not booked twice). Until then: type the
@@ -15903,6 +15903,7 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
 - Open (AI-511, a decision): 006's Duplicate gives the copy new student ids, so an import into an evening of a duplicated class asks "Who is it?" for every student, and an old evening asks once for each slot.
   Either Duplicate keeps the ids (then the copy is the same students, and 153 already asks nothing) or it stays as it is.
 - Known (AI-511): in an evening imported before v1119 a slot may hold the id of a namesake; it is asked about while the other student is on a roster or archived, and cannot be when he was deleted or renamed.
+- Known (AI-511): a tab still open with 153 as it was before v1119 drops the new marks (`sure`, `was`) when it saves: the slots are then old ones again, and what waited for Keep or Clear is gone.
 - Open, for whoever writes Spanish for 085 (`pct-es.js`): the slip has no Spanish word for "room" (it prints "Room 12" as on the door) and no closing, because 153 does not know the teacher's name.
   Nobody who grew up with Spanish has read 085's texts yet, and so not this slip's either.
 
