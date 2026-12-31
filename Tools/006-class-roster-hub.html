@@ -1979,8 +1979,9 @@
 
   // ── Confirm modal with dependency context ────────────────────────────────
   /* look() -> what the answer would touch, as it is stored now, or null when that is not there any more. It is read again after OK: the same,
-     and it is done; not the same, and it is asked again; not there, and `name` was renamed or deleted elsewhere: nothing is done. */
-  var confirmAction = null;
+     and it is done; not the same, and it is asked again; not there, and `name` was renamed or deleted elsewhere: nothing is done.
+     body: the words, or a function that says them for what is stored now. Cancel has the focus, and the button that asked gets it back. */
+  var confirmAction = null, confirmFrom = null;
   function askConfirm(title, body, deps, onOk, look, name, again) {
     if (look) {
       var was = JSON.stringify(look()), run = onOk;
@@ -1989,12 +1990,12 @@
         var now = look();
         if (!now) went();
         else if (JSON.stringify(now) === was) run();
-        else askConfirm(title, again ? body : LeaveAsk.CHANGED + ' ' + body, deps, run, look, name, true);
+        else askConfirm(title, body, deps, run, look, name, true);
       };
     }
     function went() { renderRosterArchive(); if (name === currentName) classWent(name); else showMsg('"' + name + '" is not there any more: it was changed in another tab. Nothing was done.'); }
     els.confirmTitle.textContent = title;
-    els.confirmBody.textContent = body;
+    els.confirmBody.textContent = (again ? LeaveAsk.CHANGED + ' ' : '') + (typeof body === 'function' ? body() : body);
     if (deps && deps.length) {
       els.confirmDeps.innerHTML = '<ul class="dep-list">' + deps.map(function (d) {
         return '<li><span>' + escapeHtml(d.label) + '</span><span class="n">' + plural(d.hits, 'student') + ' with data</span></li>';
@@ -2003,10 +2004,19 @@
       els.confirmDeps.innerHTML = '';
     }
     confirmAction = onOk;
+    if (els.confirmOverlay.hidden) confirmFrom = document.activeElement;
     els.confirmOverlay.hidden = false;
+    els.confirmCancelBtn.focus({ preventScroll: true });
     LeaveAsk.guard();
   }
-  function closeConfirm() { els.confirmOverlay.hidden = true; confirmAction = null; LeaveAsk.guard(); }
+  function closeConfirm() {
+    var back = els.confirmOverlay.contains(document.activeElement) ? confirmFrom : null;
+    els.confirmOverlay.hidden = true; confirmAction = null; confirmFrom = null;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+    LeaveAsk.guard();
+  }
+  /* the key that opened the box, still held down, answers nothing */
+  els.confirmOverlay.addEventListener('keydown', function (e) { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); });
   els.confirmCloseBtn.addEventListener('click', closeConfirm);
   els.confirmCancelBtn.addEventListener('click', closeConfirm);
   els.confirmOkBtn.addEventListener('click', function () {
@@ -2153,6 +2163,21 @@
     if (alone && was && was === is && !here.some(function (x) { return openedBeside[x.id]; })) return '';
     return other || (n * 2 < openedRecs.length || (was && !is && n < openedRecs.length) ? 'maybe' : '');
   }
+  /* What Save asks besides: more than half of the students on the list that is stored now are not on this page, neither on the screen nor when it was
+     opened. Also when all of the page's are still among them: half a class moved out and the other class given the name looks like that. Those that
+     another tool took off the list are still on it here, because their records wait for a Save. A class that was opened without anybody has none
+     to tell it by: another() has its day. Returns [how many, of how many], or null. */
+  function crowd(now) {
+    if (!now.is || !openedRecs.length) return null;
+    var list = now.base.concat(now.view.filter(function (v) { return !v.id; })), off = notAmong(list, students.concat(opened, openedRecs)).length;
+    return off * 2 > list.length ? [off, list.length] : null;
+  }
+  /* those of `list` who are not in `them`, by id and by name */
+  function notAmong(list, them) {
+    var ids = {}, names = {};
+    them.forEach(function (x) { if (x.id) ids[x.id] = true; names[normKey(x.name)] = true; });
+    return list.filter(function (x) { return !(x.id && ids[x.id]) && !names[normKey(x.name)]; });
+  }
   function openClass(name) { var now = storedClass(name || ''); return another(now) ? storedClass('') : now; }
 
   /* Where the students of the open class are now: [{ name, n }], the other classes that have some of them and did not when it was opened. */
@@ -2163,21 +2188,22 @@
   }
   /* The same in words, for the box, and no more than words: which of them the class is now is for the teacher to say. */
   function whereNow(name, them) {
-    var found = elsewhere(name), all = openedRecs.length;
+    var found = elsewhere(name), all = openedRecs.length, were = them === 'were' ? ' that ' + (all === 1 ? 'was' : 'were') + ' in it here' : '';
     if (!found.length) return '';
     function some(l) {
       var t = l.slice(0, 3).map(function (f) { return f.n + (f.n === 1 ? ' is' : ' are') + ' in "' + f.name + '"'; });
       if (l.length > 3) t.push('others are in ' + (l.length - 3) + ' more');
       return ListSentence.join(t);
     }
-    if (found[0].n * 2 <= all) return (them ? 'Of the ' + all : 'Of its ' + plural(all, 'student')) + ', ' + some(found) + ' now. ';
-    return (found[0].n < all ? them ? 'Most of them are' : 'Most of its students are' : all === 1 ? them ? 'That one is' : 'Its one student is' : them ? 'All of them are' : 'All of its students are') + ' in "' + found[0].name + '" now' + (found.length > 1 ? '; ' + some(found.slice(1)) : '') + '. ';
+    if (found[0].n * 2 <= all) return (them ? 'Of the ' + all + were : 'Of its ' + plural(all, 'student')) + ', ' + some(found) + ' now. ';
+    return (were ? (found[0].n < all ? 'Most' : 'All') + ' of those' + were + ' are' : found[0].n < all ? them ? 'Most of them are' : 'Most of its students are' : all === 1 ? them ? 'That one is' : 'Its one student is' : them ? 'All of them are' : 'All of its students are') + ' in "' + found[0].name + '" now' + (found.length > 1 ? '; ' + some(found.slice(1)) : '') + '. ';
   }
   /* The words about a class that is another() one: what is known of the one on the screen, and who is in the one that has the name. */
   function aboutBoth(name, now, went) {
     var n = stillIn(now), all = openedRecs.length, maybe = another(now) !== 'sure', l = now.view.slice(0, 3).map(function (v) { return v.name; });
     if (now.view.length > 3) l.push(plural(now.view.length - 3, 'other'));
-    return (maybe ? 'It was changed in another tab, and has ' + (n ? 'only ' + n : 'none') + ' of the ' + plural(all, 'student') + ' that ' + (all === 1 ? 'was' : 'were') + ' in it here. ' : 'The one on the screen was ' + went) + whereNow(name, maybe) +
+    var many = another(now) ? null : crowd(now);
+    return (many ? 'It was changed in another tab, and ' + (many[0] === many[1] ? many[1] === 1 ? 'its one student is not' : 'none of its ' + many[1] + ' students is' : many.join(' of its ') + ' students are not') + ' on this page. ' : maybe ? 'It was changed in another tab, and has ' + (n ? 'only ' + n : 'none') + ' of the ' + plural(all, 'student') + ' that ' + (all === 1 ? 'was' : 'were') + ' in it here. ' : 'The one on the screen was ' + went) + whereNow(name, many ? 'were' : maybe) +
       (l.length ? 'In "' + name + '" now: ' + ListSentence.join(l) + '. ' : 'Nobody is in "' + name + '" now. ');
   }
   function isAnother(name, now) { return another(now) === 'sure' ? 'Another class is called "' + name + '" now' : 'Is this still the same "' + name + '"?'; }
@@ -2309,9 +2335,9 @@
     var name = currentName;
     askConfirm(
       'Delete "' + name + '"?',
-      deps.length
+      function () { return whoGoes(name) + (deps.length
         ? 'This erases the roster here and in every tool that loads rosters from here. These tools already hold data keyed to these students — that data stays behind but nothing will be pointing at it. Archiving instead keeps the names.'
-        : 'This erases the roster here and in every tool that loads rosters from here. It can’t be undone. Archiving instead keeps the names.',
+        : 'This erases the roster here and in every tool that loads rosters from here. It can’t be undone. Archiving instead keeps the names.'); },
       deps,
       function () {
         if (!allOrNothing(function () { return removeRoster(name); })) return;
@@ -2321,6 +2347,13 @@
       function () { return classNow(name); }, name
     );
   });
+  /* When there are students in the class who are not on this page, the question says so; else ''. */
+  function whoGoes(name) {
+    var all = storedClass(name).view, rows = activeTab === 'text' ? adopted(parseNames(els.namesInput.value).names) : students, off = notAmong(all, rows), added = notAmong(off, opened).length;
+    if (!added) return '';
+    return 'This deletes ' + (all.length === 1 ? 'one student, who is not on this page: added in another window. ' : all.length + ' students, ' + (off.length === all.length ? 'none of them on this page: ' : off.length + ' of them not on this page: ') +
+      (added < off.length ? added + ' added in another window, ' + (off.length - added) + ' taken off here and not saved. ' : added === 1 ? 'added in another window. ' : 'they were added in another window. '));
+  }
   function openNext() {
     var remaining = Object.keys(loadAll());
     currentName = null;
@@ -2400,6 +2433,7 @@
      answer is there, and when what was asked about has changed meanwhile (another tab), the question is asked again. Nothing is
      stored while it stands. */
   var MEANWHILE_MOVE = 'Somebody was taken off this roster in another tab meanwhile, so nothing was moved yet. Please look again.';
+  var MEANWHILE_MOVED = 'Something was changed in another tab meanwhile, so nothing was moved yet. Please look again.';
   var MEANWHILE = 'Something was changed in another tab meanwhile, so nothing was saved yet. Please look again.';
   function sealOf(x) { return JSON.stringify(x, function (k, v) { return k === 'q' || k === 'meta' ? undefined : v; }); }
   function askAbout(look, go, later, why) {
@@ -2423,8 +2457,10 @@
   function commit(o, done) {
     var from = currentName, name0 = from, into = !!from && o.name !== from, rows = students.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred || '', say: s.say || '' }; });
     var take = into || !from ? null : {};      // the answers; under a new name nothing of the other window is touched
+    /* the class that this would be saved into; not there (is: false) when it is another one. What is only copied or exported is not saved into it. */
+    function open() { var now = openClass(from); return !into && o.noAsk !== 'look' && crowd(now) ? storedClass('') : now; }
     function look() {
-      var now = openClass(from), has = belongings(from || o.name), flags = loadFlags(), off = Object.assign({}, removed), clash = [], base = now.is ? now.base : opened, mine = rows, gone = {}, had = {};
+      var now = open(), has = belongings(from || o.name), flags = loadFlags(), off = Object.assign({}, removed), clash = [], base = now.is ? now.base : opened, mine = rows, gone = {}, had = {};
       if (now.is) {
         opened.forEach(function (x) { had[normKey(x.name)] = x.id; });
         now.view.forEach(function (v, i) { if (!v.id) v.id = had[normKey(v.name)] || '?' + i; });
@@ -2442,7 +2478,7 @@
       var p = HubNames.plan({ roster: from || o.name, rows: mine.slice(0, MAX_ROSTER), base: base, archived: into ? [] : now.archived, removed: off, gone: gone, has: has, into: into ? o.name : '' });
       return { now: now, plans: [p], clash: clash, cut: mine.cut, over: mine.length > MAX_ROSTER, seal: sealOf([now, p]) };
     }
-    var anew = false, gone = function () { return !!from && !into && !openClass(from).is; };
+    var anew = false, gone = function () { return !!from && !into && !open().is; };
     var first = look(), asks = first.clash.length + HubNames.ids(first.plans).length > 0 || (gone() && (o.noAsk !== 'look' || storedClass(from).is));      // what is only copied or exported needs no class, but not under the name of another one
     if (o.noAsk && (asks || o.noAsk === 'look')) { done(false, asks ? 'asks' : ''); return; }
     if (asks && !untouched()) keepDraft();      // nothing was typed: another tool changed the list
@@ -2463,7 +2499,7 @@
     /* The class was renamed, deleted or archived in another window. It used to be made again without a word, and without its period, course and year. */
     function askGone(why) {
       function look() {
-        var now = storedClass(from), other = another(now), shelf = loadRosterArchive().rosters.some(function (x) { return x && x.name === from && x.archivedAt >= openedAt; });
+        var now = storedClass(from), other = another(now) || (crowd(now) ? 'maybe' : ''), shelf = loadRosterArchive().rosters.some(function (x) { return x && x.name === from && x.archivedAt >= openedAt; });
         var free = other ? freeName(from, function (n) { return ' (' + (n + 1) + ')'; }) : from, went = (shelf ? 'archived' : 'renamed or deleted') + ' in another tab. ';
         return { other: other, free: free, title: other ? isAnother(from, now) : '"' + from + '" ' + (shelf ? 'was archived' : 'is not there any more'),
           text: (other ? aboutBoth(from, now, went) : 'It was ' + went + whereNow(from)) + 'Save the list that is on the screen as a roster "' + free + '"' + (other ? '?' : ' again?') };
@@ -2680,39 +2716,58 @@
     /* by name, and by id where nobody's name was typed over: the student may have been given another name in another window */
     var names = picked.map(function (s) { return HubNames.norm(s.name); }), ids = {}, stood = !!loadAll()[target];
     picked.forEach(function (s) { if (opened.some(function (x) { return x.id === s.id && LeaveAsk.sameWords(x.name, s.name); })) ids[s.id] = true; });
-    settled(function () {
+    move();
+    function move(why) { settled(function () {
       var go = students.filter(function (s) { return ids[s.id] || names.indexOf(HubNames.norm(s.name)) !== -1; }), to = storedClass(target), here = storedClass(currentName);
       if (stood && !to.is) { showMsg('Nothing was moved: "' + target + '" was renamed or deleted in another tab.'); return; }
       if (!go.length) { showMsg('Nothing was moved: ' + (picked.length === 1 ? 'the student was' : 'they were') + ' taken off this roster in another tab.'); return; }
-      /* the same student may be on both, by a copy of the roster; another one with the name may not be overwritten */
-      function on(s) { return to.view.filter(function (v) { return HubNames.norm(v.name) === HubNames.norm(s.name); })[0]; }
-      var twins = go.filter(function (s) { var v = on(s); return v && v.id !== s.id; }), fresh = go.filter(function (s) { return !on(s); });
+      /* THE SAME STUDENT, by the id, can be on both: the class was renamed in another window and saved again here. Then there is one of them
+         afterwards, with what either list has; where both have something and it is not the same, that is asked, and not ticked the target's
+         stays. Another student with the name there is not overwritten. */
+      function same(s) { return to.view.filter(function (v) { return v.id === s.id; })[0]; }
+      var twins = go.filter(function (s) { return to.view.some(function (v) { return v.id !== s.id && HubNames.norm(v.name) === HubNames.norm(s.name); }); }), fresh = go.filter(function (s) { return !same(s); }), both = go.filter(same), clash = [];
       if (twins.length) {
         showMsg('Nothing was moved: "' + target + '" has ' + ListSentence.join(twins.map(function (s) { return s.name; })) + ' already. Give one of the two another name first, or take the tick off.');
         return;
       }
       if (to.view.length + fresh.length > MAX_ROSTER) { showMsg('Nothing was moved: "' + target + '" would have more than ' + MAX_ROSTER + ' students.'); return; }
-      /* Records there whose name another tool took off the list stay as they are, for that class's own Save. */
-      var taken = {}, flags = [];
-      to.base.concat(to.archived).forEach(function (x) { taken[x.id] = true; });
-      var there = to.view.map(function (v) { return { id: v.id || newId(), name: v.name, preferred: v.preferred, say: v.say }; }).concat(fresh.map(function (s) {
-        var id = s.id;
-        if (taken[id]) { id = newId(); flags.push([s.id, id]); }
-        return { id: id, name: s.name, preferred: s.preferred || '', say: s.say || '' };
-      }));
-      var rest = students.filter(function (s) { return go.indexOf(s) === -1; }), none = { archive: [], back: [], flags: [] };
-      var ok = allOrNothing(function () {
-        if (!putClasses([{ name: target, now: to, res: Object.assign({}, none, { students: there, flags: flags }), meta: to.meta },
-          { name: currentName, now: here, res: Object.assign({}, none, { students: rest }), meta: here.meta }])) return false;
-        if (!to.left.length) return true;
-        var db = loadRecords();
-        db.rosters[target].students = db.rosters[target].students.concat(to.left);
-        return saveRecords(db);
+      both.forEach(function (s) { clash = clash.concat(HubNames.both(same(s), s)); });
+      if (!clash.length) { store({}); return; }
+      asking = true;
+      clearMsg();
+      LeaveAsk.askList({ why: why, safe: 'keep', ids: clash.map(function (x) { return x.key; }), read: function (ticks) { return HubNames.bothWords(target, clash, ticks); } }, function (a, ticks) {
+        asking = false;
+        if (a !== 'keep') { showMsg('Nothing was moved.'); hear(); return; }
+        if (JSON.stringify([storedClass(target), storedClass(currentName)]) !== JSON.stringify([to, here])) { move(MEANWHILE_MOVED); return; }
+        store(ticks);
+        hear();
       });
-      if (!ok) return;
-      show(rest, here.meta);
-      showMsg('Moved ' + plural(go.length, 'student') + ' to "' + target + '". Their history in other tools stays under their name, wherever it was logged.', true);
-    });
+      function store(ticks) {
+        /* Records there whose name another tool took off the list stay as they are, for that class's own Save. */
+        var taken = {}, flags = [];
+        to.base.concat(to.archived).forEach(function (x) { taken[x.id] = true; });
+        var there = to.view.map(function (v) {
+          var s = v.id && both.filter(function (x) { return x.id === v.id; })[0];
+          return s ? HubNames.oneOf(v, s, ticks) : { id: v.id || newId(), name: v.name, preferred: v.preferred, say: v.say };
+        }).concat(fresh.map(function (s) {
+          var id = s.id;
+          if (taken[id]) { id = newId(); flags.push([s.id, id]); }
+          return { id: id, name: s.name, preferred: s.preferred || '', say: s.say || '' };
+        }));
+        var rest = students.filter(function (s) { return go.indexOf(s) === -1; }), none = { archive: [], back: [], flags: [] };
+        var ok = allOrNothing(function () {
+          if (!putClasses([{ name: target, now: to, res: Object.assign({}, none, { students: there, flags: flags }), meta: to.meta },
+            { name: currentName, now: here, res: Object.assign({}, none, { students: rest }), meta: here.meta }])) return false;
+          if (!to.left.length) return true;
+          var db = loadRecords();
+          db.rosters[target].students = db.rosters[target].students.concat(to.left);
+          return saveRecords(db);
+        });
+        if (!ok) return;
+        show(rest, here.meta);
+        showMsg('Moved ' + plural(go.length, 'student') + ' to "' + target + '". ' + (both.length ? (both.length === go.length ? go.length === 1 ? 'That one' : 'All of them' : both.length + ' of them') + (both.length === 1 ? ' was' : ' were') + ' on it already, and what they have is on the one list now. ' : '') + 'Their history in other tools stays under their name, wherever it was logged.', true);
+      }
+    }); }
   }
 
   els.mergeBtn.addEventListener('click', function () {

@@ -109,6 +109,12 @@ function cases(N) {
   let q = w({}, {}); eq([q.title, q.pairs, q.buttons[0][1]], ['Same student, new name?', ['Tom Ek → Nia Cole (goes by Tommy)'], 'Not the same: save as a new student'], 'the question'); eq(w({}, { '0p0': true }).buttons[0][1], 'The same student: save', '... ticked');
   eq(/stays in “P1”/.test(w({ into: 'P9' }, {}).text), true, '... saved under another name, he stays in the old class');
   q = w({}, { '0p1': true }, L, rows(R('t', 'Nia Cole', 'Tommy'), R('a', 'Zoe Day', 'Addie'), B, C)); eq([q.pairs.length, q.buttons[0][1]], [2, '1 is the same, 1 is new: save'], 'two at once');
+  /* one student on two lists */
+  const U = R('t', 'Tom Ek', '', 'TOM'), V = R('t', 'Tom E.', 'T', 'tt'), pair2 = N.both(T, V);
+  eq(N.both(T, U), [], 'what one of the two has is not asked'); eq(N.oneOf(T, U, {}), R('t', 'Tom Ek', 'Tommy', 'TOM'), '... and goes on the one');
+  eq(pair2.map(x => x.text), ['Tom Ek: “Tom Ek” there, “Tom E.” here', 'Tom Ek: goes by “Tommy” there, goes by “T” here'], 'what is not the same is asked');
+  eq(N.oneOf(T, V, {}), R('t', 'Tom Ek', 'Tommy', 'tt'), 'not ticked: what is there'); eq(N.oneOf(T, V, { [pair2[1].key]: true }), R('t', 'Tom Ek', 'T', 'tt'), 'ticked: what is here');
+  eq([{}, { [pair2[0].key]: true }, { [pair2[0].key]: true, [pair2[1].key]: true }].map(t => N.bothWords('P9', pair2, t).buttons[0][1]), ['Move, and keep what is there', 'Move, with what is ticked, and keep the rest', 'Move, with what is here'], 'the button');
   eq(N.ticksOf({ '0p0': true, '1p0': true, '10p1': true }, 1), { p0: true }, 'several classes: each its own ticks');
   return bad;
 }
@@ -118,6 +124,10 @@ const say = (ok, t) => { if (ok) passed++; else { failed++; console.log('  FAIL 
 const bad = cases(load(SRC)); bad.forEach(t => say(false, t)); if (!bad.length) passed++;
 
 const MUTANTS = [
+  ['ticks[bothKey(there, here, f)] === true ? here[f] :', 'false ? here[f] :', 'moved: a tick'],
+  ['ticks[bothKey(there, here, f)] === true ? here[f] :', 'true ? here[f] :', 'moved: without a tick what is there stays'],
+  [': there[f] || here[f]) || ', ': there[f]) || ', 'moved: what only the one here has'],
+  ['&& there[f] !== here[f]; }).map(', '&& false; }).map(', 'moved: asked where they are not the same'],
   ['x.id && y.id === x.id && norm(y.name) === norm(x.name)', 'false', 'the row\'s own record first'],
   ['return free(y) && norm(y.name) === norm(x.name); })[0]; if (r) give', 'return false; })[0]; if (r) give', 'an exact name'],
   ['!of[i] && a[k].length === 1 &&', '!of[i] &&', 'only words that one row has'],
