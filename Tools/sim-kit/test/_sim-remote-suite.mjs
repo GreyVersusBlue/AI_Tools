@@ -19,6 +19,7 @@
 //   A sim whose pad has no Play / Step / Reset of the kit's loop (126: Drop, Next object, Reset of its own; part (c), AI-512) sets
 //   noRun: true and gives  cmds: [ids in the order of the pad], extras: [{ cmd, label, before?(host), check(host, before) -> true when the board did it }],
 //   drive(): a function run in the board's page that changes what the phone shows (pushes are counted while it runs every 120 ms),
+//   (any sim) runnable(): a function run in the board's page before the run-and-push checks, if the setup the questions leave ends its run at once.
 //   staleCmd: the extra a press of which is stale once the board's own `staleAct()` (run in the page) has been done while the
 //   phone has not heard, and unchanged(host) -> a string that does not change while a refused press is refused.
 // A page that is not a sim page of this kit (no window.loop) is not for this file.
@@ -408,6 +409,7 @@ export async function runRemoteSuite(cfg) {
 
     /* ── pushes: idle none, running at most two a second, hidden none, no queue ── */
     await host.evaluate(() => { window.loop.reset(); if (window.gate) window.gate.close(); });
+    if (cfg.runnable) await host.evaluate(cfg.runnable);      // the question loop may leave a setup whose run ends at once (139's cooling steam)
     await settle(host, 1200);
     const n1 = await host.evaluate(() => window.__states.length);
     await settle(host, 2500);

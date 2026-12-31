@@ -830,6 +830,7 @@
     "Tools/moon-phases/test/smoke-remote.mjs",
     "Tools/wave-explorer/test/smoke-remote.mjs",
     "Tools/density-buoyancy/test/smoke-remote.mjs",
+    "Tools/states-of-matter/test/smoke-remote.mjs",
     "Tools/solar-system-scale/test/smoke-remote.mjs",
     "Tools/plate-boundaries/test/smoke-remote.mjs",
     "Tools/sim-kit/test/smoke-sims-fit.mjs",
