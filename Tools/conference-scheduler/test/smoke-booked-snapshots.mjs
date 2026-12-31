@@ -235,6 +235,8 @@ async function cases(o = {}) {
   ok(alone > 1 && n === alone + 1 && m && /snap-wrap/.test(m[0].html), `the PDF: the first child has as many pages as in 006 (${alone}), the next one starts on a new page (${n} in all)`);
   await page.context().close(); page = null;
 }
+/* one part of the cases by itself, for a broken copy */
+const alone = part => async o => { let page; await part(async (store, x = {}) => { if (page) await page.context().close(); page = await open(store, { ...o, ...x }); }, () => page); await page.context().close(); };
 const slot = (page, i) => page.evaluate(i => JSON.parse(localStorage.getItem('conference-scheduler')).data.events.e1.slots[i], i);
 const slips = async page => { await page.click('#printSlips'); const t = await page.$$eval('#printArea .csch-slip', x => x.map(y => (y.lang || 'en') + ' ' + y.textContent)); await after(page); return t; };
 const OLD = { sure: undefined };
@@ -357,22 +359,22 @@ if (!ONLY || ONLY === 'mutants') {
     ['another tab is not heard', cases, [P, 'if (snapClose()) { renderSnaps(); if', 'if (false) { renderSnaps(); if']],
     ['the projector is not heard', cases, [P, 'return SnapshotSheet.projector() && !snap.override;', 'return false;']],
     ['the night view leaves it open', cases, [P, 'els.snapBox.open = false; renderNight()', 'renderNight()']],
-    ['an old slot is ready', cases, [K, 'if (!t || slot.sure) out.who = me;', 'if (true) out.who = me;']],
-    ['Yes is not kept', cases, [K, 'if (id) t.sure = true; else', 'if (!id)']],
-    ['a press on the student is not marked', cases, [K, 'if (t.studentId) t.sure = true;', '']],
-    ['archived namesakes do not count', cases, [K, 'now[0] || gone.filter(other)[0]', 'now[0]']],
-    ['archived classes are not read', cases, [P, 'arr(old && old.rosters).forEach(shelf);', '']],
-    ['past years are not read', cases, [P, 'arr(old && old.years).forEach(shelf);', '']],
-    ['a name without a record does not count', cases, [P, "if (typeof n === 'string' && !kept", 'if (false && !kept']],
-    ['an import does not look at the archive', cases, [P, '.concat(hubAway()));', ');']],
-    ['a student is his own namesake', cases, [K, 'return p.id !== slot.studentId && (sounds', 'return p !== me && (sounds']],
-    ['his archived record makes two of him', cases, [K, 'return p.id !== out.maybe[0].id && sounds(p);', 'return sounds(p);']],
-    ['an import takes one student for two', cases, [K, 'return o && o.id !== hit.student.id;', 'return o;']],
-    ['the guardian of the one before stays', cases, [K, "t.guardian = ''; t.lang = 'en'; t.note = '';\n      }", '}']],
-    ['the guardian goes without a word', cases, [K, 't.was = { guardian: t.guardian', 'var none = { guardian: t.guardian']],
-    ['a rename asks for the guardian', cases, [K, 't.studentId ? t.studentId !== id :', 't.studentId ? true :']],
-    ['a name asks for the guardian', cases, [K, '!same && !called(student, t.name)', '!same']],
-    ['Clear keeps', cases, [K, 'if (keep) { t.guardian', 'if (true) { t.guardian']],
+    ['an old slot is ready', alone(before119), [K, 'if (!t || slot.sure) out.who = me;', 'if (true) out.who = me;']],
+    ['Yes is not kept', alone(before119), [K, 'if (id) t.sure = true; else', 'if (!id)']],
+    ['a press on the student is not marked', alone(before119), [K, 'if (t.studentId) t.sure = true;', '']],
+    ['archived namesakes do not count', alone(before119), [K, 'now[0] || gone.filter(other)[0]', 'now[0]']],
+    ['archived classes are not read', alone(before119), [P, 'arr(old && old.rosters).forEach(shelf);', '']],
+    ['past years are not read', alone(before119), [P, 'arr(old && old.years).forEach(shelf);', '']],
+    ['a name without a record does not count', alone(before119), [P, "if (typeof n === 'string' && !kept", 'if (false && !kept']],
+    ['an import does not look at the archive', alone(before119), [P, '.concat(hubAway()));', ');']],
+    ['a student is his own namesake', alone(sameStudent), [K, 'return p.id !== slot.studentId && (sounds', 'return p !== me && (sounds']],
+    ['his archived record makes two of him', alone(sameStudent), [K, 'return p.id !== out.maybe[0].id && sounds(p);', 'return sounds(p);']],
+    ['an import takes one student for two', alone(sameStudent), [K, 'return o && o.id !== hit.student.id;', 'return o;']],
+    ['the guardian of the one before stays', alone(guardians), [K, "t.guardian = ''; t.lang = 'en'; t.note = '';\n      }", '}']],
+    ['the guardian goes without a word', alone(guardians), [K, 't.was = { guardian: t.guardian', 'var none = { guardian: t.guardian']],
+    ['a rename asks for the guardian', alone(guardians), [K, 't.studentId ? t.studentId !== id :', 't.studentId ? true :']],
+    ['a name asks for the guardian', alone(sameStudent), [K, '!same && !called(student, t.name)', '!same']],
+    ['Clear keeps', alone(guardians), [K, 'if (keep) { t.guardian', 'if (true) { t.guardian']],
     ['the preview closes without a word', cases, [P, 'if (snap.sig) snapSay(', 'if (false) snapSay(']],
     ['the night view has the list', cases, [P, "els.snapBox.hidden = view === 'night'; ", '']],
     ['006 opens the first class', cases, ['006-class-roster-hub.html', "loadRosterByName(snapAsked && snapClassOf(snapAsked.id) || names[0]);", 'loadRosterByName(names[0]);']],
