@@ -23,6 +23,8 @@
 //   questions leave cooling steam, whose run ends at once; 141: a species taken out, without which Play does nothing).
 //   resetIs(host, sim): for a Reset that does not zero the loop's count (141's Reset web); noAskPlay: true when Play does nothing with a question open.
 //   autoplay: true for a page whose loop runs from the start (149's dots); minAsking: the least states the 200 questions must send with one open.
+//   custom({ browser, BOARD, host, join, states, press, settle, ok, eq, prepPage }): the page's own checks, run after its commands (152, 159, 160: the worksheet's answer stays hidden on the phone until the board shows it).
+//   x.arg on an extra: the label to choose before the press.
 //   noStep: true when the pad has no Step (149).
 //   noLoop: true (145, 148, ...: no SimKit.loop at all; the suite gives the page a stub window.loop), askLabel: the pad's name for the page's own "next question".
 //   askId: the id of the page's own "next question" button (default 'ask'; 145: 'nextCard').
@@ -187,6 +189,7 @@ export async function runRemoteSuite(cfg) {
       for (const x of cfg.extras || []) {
         const before = x.before ? await x.before(host) : null;
         if (x.before) await settle(join, 900);       // the phone hears of the board's own change first
+        if (x.arg) { await settle(join, 450); await join.selectOption(`#pad .cmd:has(button[data-cmd="${x.cmd}"]) select`, x.arg); }      // a command with a choice (152's mode)
         await press(join, x.cmd);
         await settle(host, 300);
         ok(await x.check(host, before), `${x.label} from the phone: the board did it (the page's own button)`);
@@ -229,6 +232,9 @@ export async function runRemoteSuite(cfg) {
 
     let optValues = [], other = null;
     if (!cfg.noList) {
+    // a page with no gate whose own state hides a value until the teacher shows it (152's worksheet answer): its own checks
+    if (cfg.custom) await cfg.custom({ browser, BASE, BOARD, host, join, states, press, settle, ok, eq, prepPage });
+
     /* ── a preset chosen on the phone is the board's own change ─────── */
     await host.evaluate((sel) => {
       window.__changes = [];
