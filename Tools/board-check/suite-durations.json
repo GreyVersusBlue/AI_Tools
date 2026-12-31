@@ -1060,6 +1060,24 @@
     "Tools/picture-prompt-generator/test/smoke-save-fails.mjs": 9,
     "Tools/seating-chart/test/smoke-gc-keep.mjs": 2,
     "Tools/seating-chart/test/smoke-saved-work.mjs": 39,
-    "Tools/seating-chart/test/smoke-save-fails.mjs": 19
+    "Tools/seating-chart/test/smoke-save-fails.mjs": 19,
+    "Tools/density-buoyancy/test/smoke-remote.mjs": 106,
+    "Tools/plate-boundaries/test/smoke-remote.mjs": 109,
+    "Tools/solar-system-scale/test/smoke-remote.mjs": 109,
+    "Tools/food-web/test/smoke-remote.mjs": 110,
+    "Tools/seasons-and-tilt/test/smoke-remote.mjs": 110,
+    "Tools/supply-demand-simulator/test/smoke-remote.mjs": 122,
+    "Tools/ray-box/test/smoke-remote.mjs": 103,
+    "Tools/atom-builder/test/smoke-remote.mjs": 100,
+    "Tools/circuit-builder/test/smoke-remote.mjs": 110,
+    "Tools/lab-bench/test/smoke-remote.mjs": 103,
+    "Tools/cycle-stepper/test/smoke-remote.mjs": 121,
+    "Tools/cell-explorer/test/smoke-remote.mjs": 112,
+    "Tools/punnett/test/smoke-remote.mjs": 113,
+    "Tools/trig-explorer/test/smoke-remote.mjs": 86,
+    "Tools/angle-relationships/test/smoke-remote.mjs": 91,
+    "Tools/growing-patterns/test/smoke-remote.mjs": 97,
+    "Tools/states-of-matter/test/smoke-remote.mjs": 119,
+    "Tools/equation-balancer/test/smoke-remote.mjs": 106
   }
 }
