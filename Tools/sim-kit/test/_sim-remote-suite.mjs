@@ -22,6 +22,9 @@
 //   (any sim) prep(): a function run in the board's page before every check that runs the sim, to make it runnable (139: ice after the
 //   questions leave cooling steam, whose run ends at once; 141: a species taken out, without which Play does nothing).
 //   resetIs(host, sim): for a Reset that does not zero the loop's count (141's Reset web); noAskPlay: true when Play does nothing with a question open.
+//   noLoop: true (145, 148, ...: no SimKit.loop at all; the suite gives the page a stub window.loop), askLabel: the pad's name for the page's own "next question".
+//   askId: the id of the page's own "next question" button (default 'ask'; 145: 'nextCard').
+//   noVeil: true for a page whose gate hides nothing on the board (145).
 //   list: { cmd, sel, label, resets } for a page whose list of setups is not a "Start from" select.
 //   staleCmd: the extra a press of which is stale once the board's own `staleAct()` (run in the page) has been done while the
 //   phone has not heard, and unchanged(host) -> a string that does not change while a refused press is refused.
@@ -59,7 +62,7 @@ export async function runRemoteSuite(cfg) {
     // the list of setups: the "Start from" select, or (a page with none, 141's Web) the page's own cfg.list = { cmd, sel, label, resets }
     const LIST = cfg.list || { cmd: 'preset', sel: '#preset', label: 'Start from', resets: true };
     const PSEL = `#pad .cmd:has(button[data-cmd="${LIST.cmd}"]) select`;
-    const LABEL = { play: 'Play / Pause', step: 'Step', reset: 'Reset', ask: 'Ask the next question', reveal: 'Reveal the answer' };
+    const LABEL = { play: 'Play / Pause', step: 'Step', reset: 'Reset', ask: cfg.askLabel || 'Ask the next question', reveal: 'Reveal the answer' };
     (cfg.extras || []).forEach(x => { LABEL[x.cmd] = x.label; });
     const doneText = (join, l) => join.waitForFunction((x) => document.getElementById('cmdStatus').textContent === 'Done: ' + x, l, { timeout: 8000 })
       .catch(async (e) => { console.log('  (waiting for "Done: ' + l + '", the phone says: ' + JSON.stringify(await join.textContent('#cmdStatus').catch(() => '?')) + ')'); throw e; });
@@ -78,6 +81,9 @@ export async function runRemoteSuite(cfg) {
     const host = await prepPage(browser, BASE, { width: 1920, height: 1080 });
     const join = await prepPage(browser, BASE, { width: 375, height: 740 });
     for (const p of [host, join]) p.on('pageerror', e => errors.push(String(e) + (process.env.STACK ? ' ' + e.stack : '')));
+    // a page with no loop of the kit's at all (noLoop): a stub, so the checks that read the loop's state have one to read
+    const stubLoop = () => { if (!window.loop) window.loop = { running: false, stepCount: 0, play() {}, pause() {}, reset() {}, setSpeed() {}, on() { return () => {}; } }; };
+    if (cfg.noLoop) await host.addInitScript(stubLoop);
     await host.addInitScript(() => {
       window.__pcs = 0; window.__states = []; window.__hold = false; window.__held = [];
       const P = window.RTCPeerConnection;
@@ -176,6 +182,7 @@ export async function runRemoteSuite(cfg) {
       // the page's own commands (a drop, a next object, a reset): each is the page's own button, and the board did it
       for (const x of cfg.extras) {
         const before = x.before ? await x.before(host) : null;
+        if (x.before) await settle(join, 900);       // the phone hears of the board's own change first
         await press(join, x.cmd);
         await settle(host, 300);
         ok(await x.check(host, before), `${x.label} from the phone: the board did it (the page's own button)`);
@@ -356,7 +363,7 @@ export async function runRemoteSuite(cfg) {
         await press(join, 'play');
         eq((await sim(host)).running, false, 'and Pause too');
       }
-      eq(await host.evaluate(() => document.querySelectorAll('.sim-veiled').length > 0 || window.gate.open === null), true, 'the board is still veiled');
+      eq(await host.evaluate((nv) => document.querySelectorAll('.sim-veiled').length > 0 || window.gate.open === null || nv, !!cfg.noVeil), true, 'the board is still veiled (a page that hides nothing, cfg.noVeil: the card stays open)');
       // Reveal from the phone is the board's own Reveal
       const answerLine = () => host.evaluate(() => (document.querySelector('[data-sim-part="answer"]') || {}).textContent || '');
       eq(await answerLine(), '', 'before Reveal the board shows no answer');
@@ -403,11 +410,11 @@ export async function runRemoteSuite(cfg) {
         window.loop.pause = function (r) { const x = pause.call(this, r); if (r === 'predict') { try { window.phone.controller().push(); } catch (e) { /* none */ } } return x; };
       });
       for (let i = 0; i < 200; i++) {
-        await host.evaluate(({ i, nr }) => {
+        await host.evaluate(({ i, nr, askId }) => {
           if (i % 3 === 0 && !nr) window.loop.play();
-          document.getElementById('ask').click();
+          document.getElementById(askId).click();
           if (i % 2 === 0 || window.gate.open === null) return;
-        }, { i, nr: noRun });
+        }, { i, nr: noRun, askId: cfg.askId || 'ask' });
         await new Promise(r => setTimeout(r, i % 20 === 0 ? 550 : 12));
         await host.evaluate((i) => { if (window.gate.open !== null && !window.gate.revealed && i % 4 !== 3) window.gate.reveal(); }, i);
         await new Promise(r => setTimeout(r, 8));
@@ -515,6 +522,7 @@ export async function runRemoteSuite(cfg) {
     /* ── the card: Escape, layout, axe, 360 px ──────────────────────── */
     for (const [w, h] of [[1280, 720], [1024, 768], [360, 740]]) {
       const pg = await prepPage(browser, BASE, { width: w, height: h });
+      if (cfg.noLoop) await pg.addInitScript(stubLoop);
       await pg.goto(BOARD, { waitUntil: 'networkidle' });
       if (w === 1280) {
         // Space on the card's summary opens the card and does not also play the sim (the stage's keys leave it alone)
