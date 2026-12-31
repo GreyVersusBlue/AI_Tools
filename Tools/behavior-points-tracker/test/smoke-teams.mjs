@@ -17,6 +17,7 @@
 // Exits 1 on any failure. Every name here is invented.
 
 import fs from 'node:fs';
+import { answers, asked } from '../../missing-work-tracker/test/_asks.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve, launch, prepPage, a11yScan } from '../../board-check/harness.mjs';
@@ -68,15 +69,10 @@ console.log('Behavior & Points Tracker — team / house points');
 
 /* ── helpers for the feature half ─────────────────────────────────────────── */
 const NAMES = ['Aiden Whitfield', 'Brooklyn Bell', 'Camila Duarte', 'Dmitri Fox', 'Esi Mensah', 'Farid Noor'];
-let confirmAnswer = true;
-let promptAnswer = '';
-const asked = [];
+const answer = (page, o) => page.evaluate(o => { window.__asks.all = o; }, { yes: true, text: '', ...o });
 async function open(seedPatch) {
   const page = await prepPage(browser, BASE, { width: 1400, height: 1000 });
-  page.on('dialog', async d => {
-    asked.push(d.type() + ':' + d.message());
-    if (d.type() === 'confirm' && !confirmAnswer) await d.dismiss(); else await d.accept(promptAnswer);
-  });
+  await answers(page, { text: '' });
   const seed = JSON.parse(JSON.stringify(SEED));
   const sec = seed.sets[seed.current];
   sec.points = {}; sec.posCount = {}; sec.negCount = {}; sec.log = []; sec.history = []; sec.goals = {};
@@ -137,10 +133,10 @@ const studentSide = s => ({ points: s.points, posCount: s.posCount, negCount: s.
   for (let i = 0; i < 5; i++) await page.click('#addTeamBtn');
   eq(await page.$$eval('#teamsEditor .team-row', r => r.length), 8, 'make: eight teams');
   eq(await page.$eval('#addTeamBtn', b => b.disabled), true, 'make: Add team is off at eight');
-  confirmAnswer = false;
+  await answer(page, { yes: false });
   await page.click('#teamsEditor .team-row:nth-child(8) [data-remove-team]');
   eq(await page.$$eval('#teamsEditor .team-row', r => r.length), 8, 'make: a refused remove keeps the team');
-  confirmAnswer = true;
+  await answer(page, {});
   await page.click('#teamsEditor .team-row:nth-child(8) [data-remove-team]');
   eq(await page.$$eval('#teamsEditor .team-row', r => r.length), 7, 'make: a confirmed remove drops it');
   eq(await page.$eval('#addTeamBtn', b => b.disabled), false, 'make: and Add team is on again');
@@ -169,11 +165,11 @@ const studentSide = s => ({ points: s.points, posCount: s.posCount, negCount: s.
   ok(await page.$eval('#msg', el => /same seed gives the same teams/.test(el.textContent)), 'deal: the message says what it did');
   const d2 = await dealWith(7);
   eq(d2, d1, 'deal: the same seed gives the same teams');
-  ok(asked.some(q => /already on a team/.test(q)), 'deal: dealing again asks first');
-  confirmAnswer = false;
+  ok((await asked(page)).some(q => /already on a team/.test(q)), 'deal: dealing again asks first');
+  await answer(page, { yes: false });
   const d3 = await dealWith(8);
   eq(d3, d1, 'deal: refusing the question changes nothing');
-  confirmAnswer = true;
+  await answer(page, {});
   const d4 = await dealWith(8);
   ok(JSON.stringify(d4) !== JSON.stringify(d1), 'deal: another seed gives another deal');
   eq((await section(page)).teamSeed, 8, 'deal: the seed is saved');
@@ -182,7 +178,7 @@ const studentSide = s => ({ points: s.points, posCount: s.posCount, negCount: s.
   eq(await page.$eval('#teamSeed', el => el.value), '8', 'deal: the seed comes back after a reload');
   await page.fill('#namesInput', NAMES.concat(['Gia Hale']).join('\n'));
   await page.fill('#teamSeed', '7');
-  confirmAnswer = true;
+  await answer(page, {});
   await page.click('#dealTeamsBtn');
   const seven = Object.values((await section(page)).teamOf);
   const sz7 = ['tm1', 'tm2', 'tm3'].map(id => seven.filter(v => v === id).length).sort();
@@ -364,11 +360,11 @@ const totals = async page => (await tiles(page)).map(t => `${t.pos} ${t.name.tri
   const kept = studentSide(await section(page));
   await tap(page, 'Aiden Whitfield');
   const withTap = studentSide(await section(page));
-  confirmAnswer = false;
+  await answer(page, { yes: false });
   await page.click('#resetTeamsBtn');
-  ok(asked.some(q => /Reset every team/.test(q)), 'reset: it asks first');
+  ok((await asked(page)).some(q => /Reset every team/.test(q)), 'reset: it asks first');
   eq((await totals(page))[0], '1st Falcons 8', 'reset: refusing changes nothing');
-  confirmAnswer = true;
+  await answer(page, {});
   await page.click('#resetTeamsBtn');
   eq(await totals(page), ['Tied for 1st Falcons 0', 'Tied for 1st Herons 0'], 'reset: every team to 0');
   const after = await section(page);
@@ -401,9 +397,9 @@ const totals = async page => (await tiles(page)).map(t => `${t.pos} ${t.name.tri
   const s = await section(page);
   ok(!('Nobody Here' in s.teamOf), 'load: an assignment to a missing team is dropped once the section is saved');
   eq(s.teams.length, 3, 'load: the duplicate id was not kept');
-  promptAnswer = 'Period 5';
+  await answer(page, { text: 'Period 5' });
   await page.click('#newSetBtn');
-  promptAnswer = '';
+  await answer(page, {});
   eq(await boardShown(page), false, 'sections: a new section has no teams');
   eq(await page.$eval('#teamsNote', el => el.textContent), 'No teams yet. Add at least two to show the team board.', 'sections: and says so');
   eq(page.__errs, [], 'load: no page errors');

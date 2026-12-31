@@ -20,6 +20,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8562;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -81,7 +82,7 @@ ok(await undoDisabled(), 'and Undo is grey once the stack is empty');
 /* ── 3. a different roster starts a new stack ───────────────────────────── */
 await shuffle(); await shuffle();
 ok(!(await undoDisabled()), 'two shuffles leave Undo live');
-page.once('dialog', d => d.accept('Second period'));
+await once(page, { text: 'Second period' });
 await page.click('#newRosterBtn');
 await settle(page, 300);
 ok(await undoDisabled(), 'a new roster clears the Undo stack');

@@ -9,6 +9,7 @@
 // what it was (every book field empty for students with no log); saving the grid writes `sslt_sections_v1` as before and never the
 // `classroom-library` key (byte for byte what it was). All names and books are invented.
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 10613;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -37,7 +38,7 @@ const errors = [];
 async function open(store) {
   const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('dialog', d => d.dismiss());
+  await answers(page, { yes: false });
   await page.addInitScript(([sec, lib]) => {
     window.print = () => {};
     if (localStorage.getItem('__seeded')) return;

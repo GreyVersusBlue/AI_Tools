@@ -15,6 +15,7 @@
 // Exits 1 on any failure. Every name here is invented.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8566;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -45,7 +46,7 @@ const deleteMeeting = async () => {
 console.log('Novel Study Circles — multi-step undo');
 
 await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
-await page.evaluate(() => { window.confirm = () => true; });
+await answers(page);
 await settle(page, 300);
 await page.fill('#bookTitle', 'The Giver');
 await page.fill('#namesInput', ['Alice', 'Ben', 'Cara', 'Deja', 'Eli', 'Fay', 'Gus', 'Hana'].join('\n'));

@@ -13,6 +13,7 @@
 // gains Spent and Balance; names are text, not markup; axe is clean with the
 // dialog open; nothing overflows at 360 px. Every name here is invented.
 import { serve, launch, prepPage, a11yScan, downloadText } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8980;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -49,7 +50,7 @@ async function open(width = 1300) {
   const page = await prepPage(browser, BASE, { width, height: 1000 });
   page.__errs = [];
   page.on('pageerror', e => page.__errs.push(String(e)));
-  page.on('dialog', d => d.accept());
+  await answers(page);
   await page.clock.setFixedTime(new Date('2026-10-20T12:00:00-04:00'));
   await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v)); }, [KEY, SEED]);
   await page.goto(PAGE_URL);

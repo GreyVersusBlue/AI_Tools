@@ -14,6 +14,7 @@
 // smoke-export.mjs seeds. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, downloadText } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8794;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -31,7 +32,7 @@ const eq = (a, b, label) => ok(a === b, `${label} (got ${JSON.stringify(a)}, wan
 const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1400, height: 1000 });
-page.on('dialog', d => d.accept()); // the plain confirm() on a history with room
+await answers(page); // the plain question on a history with room
 
 console.log('Digital Hall Pass — history cap and trim dialog');
 

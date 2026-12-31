@@ -5,7 +5,7 @@
 //
 // 1 a typed list is stored only when its question is answered: a reload or a closed tab on the question asks again (001, 008);
 // 2 half-written text belongs to the child it was begun for, when another tab gives the name to another child; also a note asked for by
-//   a real prompt, a list begun on another class, and Undo;  3 another class typed or pasted over the old one;
+//   a question that stands, a list begun on another class, and Undo;  3 another class typed or pasted over the old one;
 // 4 in 008's Initials and Class total views no name before a press, and one live region at a load.
 // Everything through the real buttons and the keyboard. Random terms with all of this: smoke-name-fuzz.mjs.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
@@ -110,26 +110,27 @@ for (const old of ['with a record', 'with nothing']) await block('half-written, 
   }
 });
 
-/* a real prompt: the tab stands still while the other one changes the class */
+/* a press that opens a question, which stands while the other tab changes the class (AI-509; until then a prompt() or confirm(), in which this tab stood still) */
+const held = async (B, press, during, reply) => {
+  await B.p.evaluate(() => { window.D.auto = false; }); await B.p.click(press); await B.p.waitForSelector('#leaveAsk[data-ask]');
+  await during(); await settle(B.p, 100); await B.p.evaluate(v => { window.D.say = v; window.D.reply(); window.D.say = ''; }, reply); await settle(B.p, 250);
+};
+const TOM = '.student-card[data-name="Tom Ek"]';
 for (const same of [false, true]) await block('a note asked for while ' + (same ? 'something else is stored elsewhere' : 'the class is swapped elsewhere'), async (X, A) => {
   await A.D('record', 'Tom Ek', 'm1a'); const B = await X.tab(); await settle(B.p, 80);
   if (X.id === '008') await B.p.check('#noteMode'); else await B.p.evaluate(() => [...document.querySelectorAll('.dest-chip')].find(c => c.textContent === 'Nurse').click());
-  await settle(A.p, 100); await B.p.evaluate(() => { window.prompt = window.D.real.prompt; });
-  let done; const over = new Promise(r => { done = r; });
-  B.p.once('dialog', async d => { if (same) await A.D('record', 'Ada Byron', 'm2a'); else await swap(X, A); await settle(A.p, 100); await d.accept('m9note'); done(); });
-  await B.p.click('.student-card[data-name="Tom Ek"]'); await over; await settle(B.p, 250);
+  await settle(A.p, 100); await held(B, TOM, async () => { if (same) await A.D('record', 'Ada Byron', 'm2a'); else await swap(X, A); await settle(A.p, 100); }, 'm9note');
   if (same) { X.eq([await B.marks(), await B.D('park')], [{ 'Tom Ek': ['m1a', 'm9note'], 'Ada Byron': ['m2a'] }, []], 'both are stored'); return; }
   X.eq([await B.marks(), await B.list()], [{ 'Tom Ek (earlier)': ['m1a'] }, names(P2)], "nothing stored, and the other tab's class stands");
   X.eq((await B.D('park')).map(x => [x.whose, x.text]), [[X.id === '008' ? 'Not stored: +1 for Tom Ek of P1.' : 'Not stored: a pass to Nurse for Tom Ek of P1.', 'm9note']], 'the note stays on the screen'); await X.shot(B.p, 'prompt');
   await B.D('parkTo', 0, 'Zoe Lind'); await settle(B.p, 60); X.eq([await B.marks(), await B.D('park')], [{ 'Tom Ek (earlier)': ['m1a'], 'Zoe Lind': ['m9note'] }, []], 'given to a student');
 }, ['001', '008']);
 
-/* a confirm: what the other tab stored meanwhile is not written over */
-await block('a confirm while the class is swapped elsewhere', async (X, A) => {
-  await A.D('record', 'Tom Ek', 'm1a'); const B = await X.tab(); await settle(B.p, 80); await B.p.evaluate(() => { window.confirm = window.D.real.confirm; });
-  let done; const over = new Promise(r => { done = r; }); B.p.once('dialog', async d => { await swap(X, A); await settle(A.p, 100); await d.accept(); done(); });
-  await B.p.click({ '001': '#archiveBtn', '008': '#archiveBtn', '013': '#markAllSignedBtn', '033': '#deleteSectionBtn' }[X.id]); await over; await settle(B.p, 250);
-  X.eq([await B.marks(), await B.list()], [{ 'Tom Ek (earlier)': ['m1a'] }, names(P2)], 'nothing done'); X.ok(/nothing was done just now/.test(await B.D('said')), '... and it is said');
+/* what the other tab stored meanwhile is not written over */
+await block('a question answered after the class was swapped elsewhere', async (X, A) => {
+  await A.D('record', 'Tom Ek', 'm1a'); const B = await X.tab(); await settle(B.p, 80);
+  await held(B, { '001': '#archiveBtn', '008': '#archiveBtn', '013': '#markAllSignedBtn', '033': '#deleteSectionBtn' }[X.id], async () => { await swap(X, A); await settle(A.p, 100); }, '');
+  X.eq([await B.marks(), await B.list()], [{ 'Tom Ek (earlier)': ['m1a'] }, names(P2)], 'nothing done'); X.ok(/nothing was done yet/.test((await B.D('asked') || {}).text), '... and it asks again, with why');
 });
 
 /* what waits on the screen offers the students of the section that is open now, and nobody chosen for the one before stays chosen */
@@ -141,8 +142,7 @@ await block('not stored yet, and another section is opened', async (X, A) => {
   else if (X.id === '013') { await B.p.click('.student-row[data-name="Tom Ek"] .s-note'); await B.p.keyboard.type('m9half'); await swap(X, A); }
   else {
     if (X.id === '008') await B.p.check('#noteMode'); else await B.p.evaluate(() => [...document.querySelectorAll('.dest-chip')].find(c => c.textContent === 'Nurse').click());
-    await settle(A.p, 100); await B.p.evaluate(() => { window.prompt = window.D.real.prompt; }); let done; const over = new Promise(r => { done = r; });
-    B.p.once('dialog', async d => { await swap(X, A); await settle(A.p, 100); await d.accept('m9half'); done(); }); await B.p.click('.student-card[data-name="Tom Ek"]'); await over;
+    await settle(A.p, 100); await held(B, TOM, async () => { await swap(X, A); await settle(A.p, 100); }, 'm9half');
   }
   await settle(B.p, 250); X.eq((await B.D('park')).map(x => x.to), [names(P2)], 'the students of the class that is open');
   await B.D('open', 'Second'); await settle(B.p, 120); const s = await B.D('park');
@@ -217,9 +217,9 @@ for (const view of ['initials', 'total', 'full', 'positive']) await block('the '
   await A.D('keptBtn', 'Tom Ek (earlier)', 0); X.ok(!/Tom|Mia/.test(await text()), 'Same student as: no names before the press'); await A.D('answer', 'show'); X.ok(/Which student is Tom Ek \(earlier\)/.test(await text()), '... and after it'); await A.p.keyboard.press('Escape');
   await A.D('keptBtn', 'Tom Ek (earlier)', 1); X.ok(!/Tom/.test(await text()), 'Remove: no names either'); X.eq((await A.D('asked')).focus, 'cancel', '... and Cancel has the focus'); await A.D('answer', 'show'); X.ok(/Remove Tom Ek/.test(await text()), '... after the press'); await A.D('answer', 'cancel');
   /* text whose child is another one now */
-  const B = await X.tab(); await settle(B.p, 80); await B.p.evaluate(() => { window.prompt = window.D.real.prompt; }); let done; const over = new Promise(r => { done = r; });
+  const B = await X.tab(); await settle(B.p, 80);
   if (view === 'total') return;
-  B.p.once('dialog', async d => { await A.D('load', 'P1'); await A.D('answer', 'keep'); await settle(A.p, 80); await d.accept('m9 secret'); done(); }); await B.p.click('.student-card[data-name="Tom Ek"]'); await over; await settle(B.p, 250);
+  await held(B, TOM, async () => { await A.D('load', 'P1'); await A.D('answer', 'keep'); await settle(A.p, 80); }, 'm9 secret');
   const strip = () => B.p.innerText('.nr-park'); X.ok(!/Tom|secret/.test(await strip()) && /not stored yet/.test(await strip()), 'half-written text: neither name nor text before a press'); await X.shot(B.p, 'park-quiet'); await B.p.click('.nr-park button:has-text("Show it")'); X.ok(/Tom Ek/.test(await strip()) && /secret/.test(await strip()), '... and after it');
 }, ['008']);
 await block('live regions at a load', async (X, A) => {
@@ -236,9 +236,9 @@ for (const [w, h, dark] of [[1280, 900, false], [360, 740, true]]) await block(`
   await A.paste(['Mia Roth', 'Tom Ek', 'Zoe Lind', 'Ben Ros', LONG]); await fits(A, '#leaveAsk', 'the pasted class'); X.eq((await a11yScan(A.p, { include: '#leaveAsk' })).map(v => v.id), [], 'the pasted class: axe'); await X.shot(A.p, `paste-${w}`); await A.D('answer', 'cancel'); if (X.T.save) await A.p.reload({ waitUntil: 'load' });
   if (X.id === '033') { await B.p.click('.student-item >> nth=0'); await B.p.fill('#entryBook', 'The Extraordinarily Long Title of a Book That Nobody Ever Finished Reading in Class'); }
   else if (X.id === '013') { await B.p.locator('.student-row[data-name="Tom Ek"] .s-note').click(); await B.p.keyboard.type(' called home about the goggles, twice; the form is in the blue folder and has no signature yet'); }
-  else { await B.p.evaluate(() => { window.prompt = window.D.real.prompt; }); if (X.id === '008') { await B.p.check('#noteMode'); await settle(A.p, 100); } else await B.p.evaluate(() => [...document.querySelectorAll('.dest-chip')].find(c => c.textContent === 'Nurse').click()); await settle(A.p, 100); }
+  else { if (X.id === '008') { await B.p.check('#noteMode'); await settle(A.p, 100); } else await B.p.evaluate(() => [...document.querySelectorAll('.dest-chip')].find(c => c.textContent === 'Nurse').click()); await settle(A.p, 100); }
   const go = async () => { await hub(A.p, { P1, P2: [...P2, ['b9', LONG]] }); await swap(X, A); };
-  if (X.id === '001' || X.id === '008') { let done; const over = new Promise(r => { done = r; }); B.p.once('dialog', async d => { await go(); await settle(A.p, 100); await d.accept('a long note about what happened in the hallway before the bell, for the office'); done(); }); await B.p.click('.student-card[data-name="Tom Ek"]'); await over; } else await go();
+  if (X.id === '001' || X.id === '008') await held(B, TOM, async () => { await go(); await settle(A.p, 100); }, 'a long note about what happened in the hallway before the bell, for the office'); else await go();
   await settle(B.p, 250); await fits(B, '.nr-park', 'the text that is not stored'); X.eq((await a11yScan(B.p, { include: '.nr-park' })).map(v => v.id), [], 'the text that is not stored: axe'); await B.p.locator('.nr-park').first().scrollIntoViewIfNeeded(); await X.shot(B.p, `park-${w}`);
 }, ALL, { width: w, height: h });
 

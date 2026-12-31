@@ -13,6 +13,7 @@
 // nothing was printed on paper. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8658;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -46,7 +47,8 @@ async function open(proj, size = { width: 1200, height: 1000 }) {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.errors = errors;
-  await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; window.confirm = () => true; });
+  await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
+  await answers(page);
   await page.addInitScript(([store, cur, p]) => {
     if (p && !localStorage.getItem(store)) { localStorage.setItem(store, JSON.stringify({ [p.name]: p })); localStorage.setItem(cur, p.name); }
   }, [STORE, CUR, proj]);

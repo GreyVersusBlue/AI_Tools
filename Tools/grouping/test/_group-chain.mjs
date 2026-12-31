@@ -32,7 +32,7 @@ const canon = l => l.map(([t, d, a, b]) => t + '|' + d + '|' + (b === undefined 
 const isPair = x => /^(apart|together)\|/.test(x);
 function tally(list) { const c = new Map(); list.forEach(x => c.set(x, (c.get(x) || 0) + 1)); return c; }
 
-/* D = the hands: { load(roster), type(lines), group(tokens), pair(a, b, together), rate(name, n), mark(name), section(), asked(), answer(ticks | null), meanwhile(on)? the hands are in the other tab, reopen(), same(from, to), undo(), hub(world), reload()? } */
+/* D = the hands: { load(roster), type(lines), group(tokens), pair(a, b, together), rate(name, n), mark(name), section(), asked(), answer(ticks | null), meanwhile(on)? the hands are in the other tab, held(on)? the same while 'Delete' is asked in this one, reopen(), same(from, to), undo(), hub(world), reload()? } */
 export async function chain(kind, seed, D, st, STEPS = 18) {
   const R = rng(seed * 7919 + +kind * 31), pick = l => l[Math.floor(R() * l.length)], log = [];
   let nk = 0, ni = 0, nt = 0, fails = 0;
@@ -127,7 +127,10 @@ export async function chain(kind, seed, D, st, STEPS = 18) {
   const drop = x => { book.want = book.want.map(again); const i = book.want.indexOf(again(x)); if (i !== -1) book.want.splice(i, 1); else bad('the ledger has no ' + x); };
   for (let step = 0; step < STEPS && !fails; step++) {
     const names = [...tiles.keys()], op = R(), sec = await D.section(), waits = (sec.nameAsk || []).length, first = (sec.nameAsk || []).some(x => x.kind === 'first');
-    if (op < .2 && names.length > 1 && !first) await groupNow();
+    if (op < .2 && names.length > 1 && !first) {
+      /* 'Delete' is asked in this tab while the other one makes groups: asked again, and answered with No (AI-509) */
+      if (D.held && R() < .4) { log.push('Delete is asked, and in the other tab:'); await D.held(true); await groupNow(); if (!await D.held(false)) bad('deleted, or asked without why, after groups were made in the other tab'); st.held = (st.held || 0) + 1; } else await groupNow();
+    }
     else if (op < .34 && names.length > 1 && !first) {
       const s = await D.section(), w = whose(s), known = names.filter(n => w.by.has(n)), a = pick(known.length ? known : names), b = pick(names.filter(n => n !== a && w.by.has(n)).concat([]));
       if (!w.by.has(a)) continue;

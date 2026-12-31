@@ -9675,18 +9675,17 @@ five tools.
 
 #### Major Features
 
-- Open (AI-507, live before it too): work stored by another window while a `confirm()` or `prompt()` stands is lost in 002, 022 and 027 when the box is answered (25 of 25;
-  in 022 and 027 other classes' changes too): `keep.late()` reads the store right after the box, and the browser still gives it the old copy (a `setTimeout` of 0 is not
-  enough, 100 ms was). The surest cure is a question in the page (LeaveAsk's box) instead of `confirm()`; look at every tool of the family that reads the store after one
-  (001, 008, 013, 033, 068, 123, 124 since AI-501 and AI-505). A suite must store from a second PROCESS with a real dialog: a stubbed `confirm` hides it. With it: focus falls
-  to the body after an answer opened from "Is this the same student?"; 002's project day has no case that goes red without its check.
+- Open (AI-509): a double tap on an answer lets its second half fall on what lies below: in 001 it can sign out another child (Undo is offered). At 360 px the bar of `LeaveAsk.tell()` can cover 008's "Clear ticks" for six seconds; a press goes through it.
+- Open (AI-509): 006 (New roster, Rename, Move to a new roster, Clear the flags), 042 (a new or deleted preset, a deleted template) and 060 (Delete the class, scores that
+  replace others) still ask with `confirm()` and `prompt()`, so what another window stores while one stands can be written over. The cure is in the ten tools of AI-509:
+  `LeaveAsk.sure()` and `askText()` (`Tools/missing-work-tracker/leave-ask.js`), the store read again after the answer, and asked again when what it was about has changed.
 - **Fixed (AI-508, v1108):** another name in a row, in the text list, from a file or before Arch, Move and Restore is asked about at the save, and a new
   student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
 - **Open, for Devon (AI-508): should 006's answer spare the other tools theirs?** One mended name in a class used in all of 006, 001, 002, 008, 013, 022, 027,
   033, 068, 123 and 124 costs eleven questions. Each answer counts in its own tool only (AI-503). 006 could store "the same student, by the teacher's
   answer" beside the id, and the others could follow that without asking.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
-  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110). New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-507 above.
+  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110). New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-509 above.
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.
 - Open (AI-508): details, flags and archived students that a version before v1109 stranded under a class name with two spaces (`'Period 3  Bio'` in `crh_students_v1` and `crh_archived_students`)
   are kept and not shown. Bring them back with a question. Done without one it went wrong twice: a new class of the same name got the details of another Tom Ek of a deleted one, and a student

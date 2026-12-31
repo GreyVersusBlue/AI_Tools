@@ -12,6 +12,7 @@
 // box with no overlaps at 1280x720, 1920x1080 and 1024x768, and on the printed teacher copy; axe is clean.
 // All names and notes are invented.
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -60,7 +61,7 @@ async function fresh(sections, current, { w = 1280, h = 720, theme = 'light' } =
   const page = await prepPage(browser, BASE, { width: w, height: h });
   await page.clock.setFixedTime(new Date('2026-10-30T15:00:00Z'));
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('dialog', d => d.dismiss());
+  await answers(page, { yes: false });
   await page.addInitScript(([sec, cur, th]) => {
     window.print = () => { window.__prints = (window.__prints || 0) + 1; };
     if (localStorage.getItem('__seeded')) return;
@@ -305,7 +306,7 @@ async function pageFits(page, label) {
 /* ================= undo of a deleted class brings the notes and the challenge back ================= */
 {
   const page = await fresh({ A: record({ challenge: 40 }), B: record({ notes: false }) }, 'A');
-  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  await answers(page);
   await page.click('#deleteSectionBtn'); await settle(page, 150);
   await page.click('#undoBtn'); await settle(page, 150);
   const a = (await stored(page)).A;

@@ -28,6 +28,12 @@ for (const tool of only) {
     pair: async (a, b, t) => { await next(); await press('pair', a, b, t); }, rate: async (n, v) => { await next(); await D('rate', n, v); await page.waitForFunction(() => !('settledNames' in window.D.section()), null, { polling: 5 }); }, mark: async n => { await next(); await press('mark', n); },
     answer: async (yes, first) => { answered = page; if (!yes) { if (Math.random() < .5) await D('answer', 'cancel'); else { await page.keyboard.press('Escape'); await page.waitForTimeout(80); } return; } for (const [i, y] of yes.entries()) if (y) await D('tick', i); await D('answer', first && yes.every(Boolean) ? 'show' : 'keep'); },
     meanwhile: TWO ? async on => { if (on) { back = page; page = tabs.find(p => p !== page); await heard(); } else { page = back; back = null; await heard(); } } : null,
+    held: TWO ? async on => {
+      const ask = () => page.evaluate(sel => { window.D.auto = false; document.querySelector(sel).click(); return !!document.querySelector('#leaveAsk[data-ask]'); }, TOOLS[tool].del);
+      if (on) { await next(); if (!await ask()) { st.refused = (st.refused || 0) + 1; if (!/changed in another tab/.test(await D('said')) || !await ask()) throw new Error('Delete does not ask'); } back = page; page = tabs.find(p => p !== page); await heard(); return true; }
+      page = back; back = null; await page.waitForTimeout(80); const ok = await page.evaluate(() => { window.D.reply(); const w = document.querySelector('#leaveAsk[data-ask] .la-why'); return !!w && /changed in another tab/.test(w.textContent); });
+      await page.evaluate(() => { window.D.yes = false; window.D.reply(); window.D.yes = true; window.D.auto = true; }); return ok;
+    } : null,
     reopen: async () => { await next(); await D('reopen'); }, undo: async () => { page = answered; if (!await D('undo')) throw new Error('no Undo'); }, same: async (f, t) => { await next(); return press('same', f, t); },
     reload: async () => { await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(30); }
   };
@@ -36,7 +42,7 @@ for (const tool of only) {
     await hub(page, { P1: [['a', 'A B']], P2: [['b', 'C D']], P3: [[null, 'E F']] }); for (const p of tabs) await p.goto(BASE + '/Tools/' + TOOLS[tool].file, { waitUntil: 'load' });
     try { await chain(tool, s, hands, st); } catch (e) { st.said = (st.said || 0) + 1; console.log(`  FAIL ${tool} seed ${s}: ${process.env.TRACE ? e.stack : e.message.split('\n')[0]}`); }
   }
-  console.log(`${tool}: ${st.chains} chains, ${st.steps} steps, ${st.groupings} groupings, ${st.pairs || 0} pairs made, ${st.asked || 0} questions, ${st.ticked || 0} ticks, ${st.undone || 0} undone, ${st.meanwhile || 0} with groups made in the other tab meanwhile, ${st.refused || 0} presses refused and made again: unasked ${st.unasked || 0}, lost ${st.lost || 0}, misfiled ${st.misfiled || 0}; pairs lost ${st.pairLost || 0}, pairs misfiled ${st.pairMisfiled || 0}`);
+  console.log(`${tool}: ${st.chains} chains, ${st.steps} steps, ${st.groupings} groupings, ${st.pairs || 0} pairs made, ${st.asked || 0} questions, ${st.ticked || 0} ticks, ${st.undone || 0} undone, ${st.meanwhile || 0} with groups made in the other tab meanwhile, ${st.held || 0} while Delete was asked, ${st.refused || 0} presses refused and made again: unasked ${st.unasked || 0}, lost ${st.lost || 0}, misfiled ${st.misfiled || 0}; pairs lost ${st.pairLost || 0}, pairs misfiled ${st.pairMisfiled || 0}`);
   if (errs.length) console.log('  FAIL page errors: ' + errs.slice(0, 3).join(' | '));
   failed += (st.said || 0) + errs.length; await first.context().close();
 }

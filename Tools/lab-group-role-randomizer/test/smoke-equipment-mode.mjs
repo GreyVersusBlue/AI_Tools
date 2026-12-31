@@ -29,6 +29,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8122;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -125,13 +126,13 @@ ok(/7 microscope is the limit/.test(await readout()), 'deleting the hot plates p
 /* ── 7. stations built from the equipment, with a confirm ────────────────── */
 await page.click('#addStationBtn');
 await settle(page);
-page.once('dialog', d => d.dismiss());
+await once(page, { yes: false });
 await page.click('#equipToStationsBtn');
 await settle(page);
 eq(await page.evaluate(() => document.querySelectorAll('#stationList .station-row').length), 1,
    'declining the confirm leaves the existing station alone');
 
-page.once('dialog', d => d.accept());
+await once(page);
 await page.click('#equipToStationsBtn');
 await settle(page);
 const stations = await page.evaluate(() =>

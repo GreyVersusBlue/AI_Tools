@@ -675,6 +675,8 @@
     "Tools/class-roster-hub/test/smoke-hub-fuzz.mjs": 75,
     "Tools/grouping/test/smoke-group-names.mjs": 60,
     "Tools/grouping/test/smoke-group-fuzz.mjs": 40,
+    "Tools/missing-work-tracker/test/smoke-ask-elsewhere.mjs": 540,
+    "Tools/missing-work-tracker/test/smoke-ask-box.mjs": 500,
     "Tools/bracket-tournament-generator/test/bracket.test.mjs": 1,
     "Tools/bracket-tournament-generator/test/bracket-parity.test.mjs": 1,
     "Tools/bracket-tournament-generator/test/smoke-redecide.mjs": 38,

@@ -18,6 +18,7 @@
 
 /* global NscRolePacks -- the page's pack, read inside page.evaluate() */
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -69,7 +70,8 @@ async function open(proj, size = { width: 1280, height: 1000 }) {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.errors = errors;
-  await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; window.confirm = () => true; });
+  await page.addInitScript(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });
+  await answers(page);
   await page.addInitScript(([store, cur, p]) => {
     if (p && !localStorage.getItem(store)) { localStorage.setItem(store, JSON.stringify({ [p.name]: p })); localStorage.setItem(cur, p.name); }
   }, [STORE, CUR, proj]);

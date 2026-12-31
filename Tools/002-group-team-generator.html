@@ -799,16 +799,16 @@
     return state;
   }
 
-  els.configSelect.addEventListener('change', function () { loadConfigByName(els.configSelect.value); });
+  LeaveAsk.pickClass({ select: els.configSelect, names: listConfigs, open: loadConfigByName, now: function () { return state.name; }, gone: function () { keep.gone(); }, refresh: refreshConfigSwitcher });
 
   els.newConfigBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new class:', 'New Class');
-    if (!name) return;
-    name = name.trim();
-    if (!name) return;
-    var there = NameRecords.sectionNamed(listConfigs(), name);
-    if (there) { loadConfigByName(there); showMsg('There is a class named “' + there + '” already, so it was opened.'); return; }
-    newConfig(name);
+    keep.text({ title: 'Name for the new class:', value: 'New Class' }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      var there = NameRecords.sectionNamed(listConfigs(), name);
+      if (there) { loadConfigByName(there); showMsg('There is a class named “' + there + '” already, so it was opened.'); return; }
+      newConfig(name);
+    });
   });
 
   els.duplicateConfigBtn.addEventListener('click', function () {
@@ -824,11 +824,12 @@
 
   els.deleteConfigBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Delete "' + state.name + '" completely? This can’t be undone.')) return;
-    deleteConfigData(state.name);
-    var remaining = listConfigs();
-    if (remaining.length) loadConfigByName(remaining[0]);
-    else newConfig('New Class');
+    keep.sure(function () { return { title: 'Delete "' + state.name + '" completely?', text: 'This can’t be undone.', yes: 'Delete', del: true, about: state }; }, function () {
+      deleteConfigData(state.name);
+      var remaining = listConfigs();
+      if (remaining.length) loadConfigByName(remaining[0]);
+      else newConfig('New Class');
+    });
   });
 
   /* The saved-roster dropdown is _shared/roster.js's picker now: one reader of
@@ -857,7 +858,7 @@
      question is asked where it matters. The ids looked at here are the class's own (state.idNames), never the roster's of this moment. */
   function mountKeep() {
     keep = GroupNames.mount({
-      kind: '002', box: els.namesKept, input: els.namesInput, parse: parseNames, button: 'btn-secondary btn-small',
+      kind: '002', box: els.namesKept, input: els.namesInput, pick: els.configSelect, parse: parseNames, button: 'btn-secondary btn-small',
       get: function () { return state; },
       raw: function () { return state ? localStorage.getItem(DATA_PREFIX + state.name) : null; },
       put: function (s) { return saveConfig(s.name, s); },
@@ -1753,13 +1754,16 @@
 
   els.resetPairHistoryBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Clear ALL retained pairing history for "' + state.name + '"? This also blanks the pairing grid and can\'t be undone — the next shuffle won\'t try to avoid repeating any pairing, and "everyone pairs with everyone" starts over from scratch.') || keep.late()) return;
-    state.pairHistory = {};
-    state.pairGen = 0;
-    delete state.groupHistory;
-    saveCurrentConfig();
-    renderPairHistoryHint();
-    showMsg('Pairing memory and pairing grid reset for this class.');
+    keep.sure(function () {
+      return { title: 'Clear ALL retained pairing history for "' + state.name + '"?', text: 'This also blanks the pairing grid and can\'t be undone — the next shuffle won\'t try to avoid repeating any pairing, and "everyone pairs with everyone" starts over from scratch.', yes: 'Clear', del: true, about: state.pairHistory };
+    }, function () {
+      state.pairHistory = {};
+      state.pairGen = 0;
+      delete state.groupHistory;
+      saveCurrentConfig();
+      renderPairHistoryHint();
+      showMsg('Pairing memory and pairing grid reset for this class.');
+    });
   });
 
   els.longMemoryCheck.addEventListener('change', function () {
@@ -1775,10 +1779,13 @@
   els.rolesInput.addEventListener('input', function () { if (state) saveCurrentConfig(); });
   els.resetRolesBtn.addEventListener('click', function () {
     if (!state) return;
-    if (!confirm('Clear ALL role history for "' + state.name + '"? Everyone starts again as if nobody had held a role, and this can\'t be undone. The pairing memory is not touched.') || keep.late()) return;
-    delete state.roleHistory;
-    saveCurrentConfig();
-    showMsg('Role history reset for this class.');
+    keep.sure(function () {
+      return { title: 'Clear ALL role history for "' + state.name + '"?', text: 'Everyone starts again as if nobody had held a role, and this can\'t be undone. The pairing memory is not touched.', yes: 'Clear', del: true, about: state.roleHistory };
+    }, function () {
+      delete state.roleHistory;
+      saveCurrentConfig();
+      showMsg('Role history reset for this class.');
+    });
   });
 
   // ── Transient per-shuffle state (locks, undo) ────────────────────────────
@@ -1996,10 +2003,16 @@
 
   els.ptStartBtn.addEventListener('click', function () {
     if (!state || !lastGroups) return;
+    keep.sure(function () {
+      var old = state.projectTeams;
+      return old ? { title: 'Replace the ' + old.teams.length + ' project team' + (old.teams.length === 1 ? '' : 's') + ' you have with the groups on screen?', text: 'Students who are absent today are left out of the new teams, and the pairing memory is not changed.', yes: 'Replace', del: true, about: old.teams } : null;
+    }, startProjectTeams, startProjectTeams);
+  });
+  function startProjectTeams() {
+    if (!lastGroups) return;
     var old = state.projectTeams;
     var rec = lastGroups.recorded;
     var alreadyRecorded = !!(rec && rec.date === GtgTeams.localDate(new Date()) && rec.sig === groupsSig(lastGroups.groups));
-    if (old && !confirm('Replace the ' + old.teams.length + ' project team' + (old.teams.length === 1 ? '' : 's') + ' you have with the groups on screen? Students who are absent today are left out of the new teams, and the pairing memory is not changed.') || keep.late()) return;
     var tasksOf = {};
     if (old) old.teams.forEach(function (t) { tasksOf[t.name] = t.tasks; });
     var pt = GtgTeams.fromGroups(lastGroups.groups.map(function (g, i) {
@@ -2013,7 +2026,7 @@
     renderProjectTeams();
     countProjectDay({ alreadyRecorded: alreadyRecorded });
     showMsg('Project teams started: ' + pt.teams.length + '. They stay until you dissolve them.');
-  });
+  }
 
   els.ptShowBtn.addEventListener('click', function () {
     var pt = state && state.projectTeams;
@@ -2056,11 +2069,14 @@
   });
   els.ptDissolveBtn.addEventListener('click', function () {
     if (!state || !state.projectTeams) return;
-    if (!confirm('Dissolve the project teams for "' + state.name + '"? The teams and their task lists are deleted, so this can’t be undone. The pairing memory keeps what they earned, and your contract wording is kept for the next project.') || keep.late()) return;
-    delete state.projectTeams;
-    saveCurrentConfig();
-    renderProjectTeams();
-    showMsg('Project teams dissolved.');
+    keep.sure(function () {
+      return state.projectTeams ? { title: 'Dissolve the project teams for "' + state.name + '"?', text: 'The teams and their task lists are deleted, so this can’t be undone. The pairing memory keeps what they earned, and your contract wording is kept for the next project.', yes: 'Dissolve', del: true, about: state.projectTeams.teams } : null;
+    }, function () {
+      delete state.projectTeams;
+      saveCurrentConfig();
+      renderProjectTeams();
+      showMsg('Project teams dissolved.');
+    });
   });
   document.addEventListener('visibilitychange', function () { if (booted && !document.hidden) countProjectDay(); });
 

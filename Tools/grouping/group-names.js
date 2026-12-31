@@ -468,13 +468,14 @@
   }
 
   /* ---- the page half ----
-   * mount(t): t = { kind, box: element for the lines below, input: the box of names, parse(text), get() the section on screen, raw() its stored text or null,
+   * mount(t): t = { kind, box: element for the lines below, input: the box of names, pick: the list of classes (LeaveAsk.pickClass), parse(text), get() the section on screen, raw() its stored text or null,
    *   put(section) -> did it go into the store? (nothing is drawn),  show(section, { moves, loaded, elsewhere }) it is the one on screen now: draw it. loaded: a step of the page's own Undo made before it would bring another child's memory back,
    *   mine(storage key),  gone() the section is not in the store any more }
    * -> load(roster), typing() before a typed list is saved, settle() -> the typed list is settled (also when a box is left, and before groups are made),
    *    opened(), wrote(ok) after every save, off(name), same(name), draw(), say(text),
- *    late() after a confirm() and before what it stores: true = another tab was there meanwhile, do nothing,  current() before the page stores
- *    something by itself: is the section on screen the stored one
+ *    sure(read, then, none?) and text(q, then) instead of confirm() and prompt() (AI-509): read() -> LeaveAsk.sure's words with `about`, what
+ *    the answer would touch, or null when there is nothing to ask. then() runs only while the section stored now says the same; else the
+ *    question comes again, with why.  current() before the page stores something by itself: is the section on screen the stored one
  * sameButtonHtml(name, alone, cls) -> the markup of 'Same student as...' for one name; mount() listens for it anywhere on the page */
   function sameButtonHtml(name, alone, cls) {
     var b = el('button', (alone ? 'Same' : name + ': same') + ' student as\u2026', cls + ' gn-same');
@@ -490,7 +491,8 @@
     '.gn-same { width: auto; margin: .2rem .4rem .1rem 0; padding: .25rem .55rem; font-size: .78rem; font-style: normal; white-space: normal; }' +
     '.gn-box button:focus-visible, .gn-same:focus-visible { outline: 3px solid var(--accent-2, currentColor); outline-offset: 2px; }';
   var PRESS = 'button, a, summary, [role="button"]';
-  var ELSEWHERE = 'This class was changed in another tab, so nothing was done just now. Please look again.', REFUSED = 'Nothing was changed: this browser’s storage is full or blocked.';
+  var ELSEWHERE = 'This class was changed in another tab, so nothing was done just now. Please look again.', REFUSED = 'Nothing was changed: this browser’s storage is full or blocked.',
+    CHANGED = 'Something was changed in another tab meanwhile, so nothing was done yet. Please look again.';
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function rosters() {
     return root.Roster.listRosters().map(function (r) { return { name: r, students: root.Roster.getStudents(r).map(function (x) { return { id: x.id || null, name: x.name }; }) }; });
@@ -563,6 +565,7 @@
         var at = e.target;
         if (!at || !at.closest || at.closest('#leaveAsk') || at.closest('a')) return;
         if (!fresh()) { if (type !== 'input' && at !== t.input) { quiet = type === 'click' && !!at.closest(PRESS); settle(); quiet = false; } return; }
+        if (at === t.pick) return;      // another class: nothing of this one is touched, and LeaveAsk.pickClass() looks at the store
         if (t.raw() === null) { e.stopImmediatePropagation(); e.preventDefault(); t.gone(); return; }
         if (type === 'click' && typingNow() && at === document.activeElement) return;
         if (type === 'input' && /^(TEXTAREA|INPUT)$/.test(at.tagName) && at.id && !/^(checkbox|radio)$/.test(at.type)) {
@@ -579,8 +582,20 @@
     /* ---- the question ---- */
     var soon = L().whenUp(function () { if (opening) ask(''); });
     function askSoon() { opening = 1; setTimeout(soon, 0); }
-    /* Every answer looks at the store first. true = another tab was there, and what it stored is on the screen now. */
-    function late() { if (!fresh()) return false; if (take()) say(ELSEWHERE); return true; }
+    /* Every answer looks at the store first, and what another tab stored meanwhile is on the screen before anything is done. */
+    function sure(read, then, none, why) {
+      var q = read(), on = t.get().name, mark = JSON.stringify(q);
+      if (!q) { if (none) none(); return; }
+      L().sure(Object.assign({}, q, { why: why }), function (yes) {
+        if (fresh()) take();
+        if (!yes) return;
+        if (t.get().name !== on) { say('\u201c' + on + '\u201d was renamed or deleted in another tab, so nothing was done just now. This is \u201c' + t.get().name + '\u201d.'); return; }
+        var now = read();
+        if (JSON.stringify(now) === mark) { then(); return; }
+        if (now || none) sure(read, then, none, CHANGED); else say(ELSEWHERE);
+      });
+    }
+    function text(q, then) { L().askText(q, function (v) { if (fresh()) take(); then(v); }); }
     function ask(why) {
       opening = 0; unasked = false;
       var s = t.get(), list = asks(kind, s, t.parse), q = { roster: s.rosterName || '' }, mark = JSON.stringify([s.nameAsk, list, names()]), first = list.some(function (x) { return x.kind === 'first'; });
@@ -591,7 +606,7 @@
         if (a === 'cancel') { if (!fresh() || take()) draw(); else return; if (!wait.hidden) { look.focus({ preventScroll: true }); wait.scrollIntoView({ block: 'nearest' }); } return; }
         if (fresh() && !take()) return;
         var now = t.get(), again = asks(kind, now, t.parse);
-        if (JSON.stringify([now.nameAsk, again, names()]) !== mark) { if (again.length) ask('Something was changed in another tab meanwhile, so nothing was done yet. Please look again.'); else say(ELSEWHERE); return; }
+        if (JSON.stringify([now.nameAsk, again, names()]) !== mark) { if (again.length) ask(CHANGED); else say(ELSEWHERE); return; }
         if (a === 'show') list.forEach(function (x, i) { if (x.kind === 'first') ticks[i] = true; });
         var before = JSON.stringify(now), r = answer(kind, now, ticks, { parse: t.parse, rosters: rosters() }), text = [];
         if (!t.put(r.section)) { say(REFUSED); return; }
@@ -602,7 +617,9 @@
         else if (r.moved.length) text.push(n(r.moved.length, 'student is', 'students are') + ' the same; everything stays.');
         if (r.apart.length) text.push('Kept apart: ' + some(r.apart.map(function (x) { return x.kind === 'renamed' || x.kind === 'new' ? x.from : 'the earlier ' + x.to; }), 5) + '.');
         say(text.join(' ')); undo.hidden = !back;
-        if (document.activeElement === document.body) (undo.hidden ? t.input : undo).focus({ preventScroll: true });
+        /* the button that opened the question is gone with it: the Undo in its place, or the line that still waits */
+        var on = document.activeElement;
+        if (!on || on === document.body || !on.getClientRects().length) (!undo.hidden ? undo : !wait.hidden ? look : t.input).focus({ preventScroll: true });
       });
     }
 
@@ -664,7 +681,7 @@
         return update({ to: roster, next: next.slice(), rosters: rosters(), parse: t.parse }, 'Loaded ' + n(next.length, 'student', 'students') + ' from ' + roster + '.');
       },
       typing: function () { var s = t.get(); if (!own(s, 'settledNames')) s.settledNames = String(s[KINDS[kind].list] || ''); },
-      settle: settle, opened: function () { seen = t.raw(); back = null; unasked = false; say(''); draw(); }, wrote: wrote, draw: draw, off: off, same: sameAs, say: say, late: late,
+      settle: settle, opened: function () { seen = t.raw(); back = null; unasked = false; say(''); draw(); }, wrote: wrote, draw: draw, off: off, same: sameAs, say: say, sure: sure, text: text, gone: t.gone,
       current: function () { return !fresh() || !open && !typingNow() && take(); },
       ids: function (list) { return idsOf(t.get(), list); }
     };

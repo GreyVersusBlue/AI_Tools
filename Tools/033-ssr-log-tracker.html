@@ -1054,10 +1054,10 @@
     } else els.sectionName.value = oldName;
   });
 
-  els.sectionSwitch.addEventListener('change', function () { loadSection(els.sectionSwitch.value); });
+  LeaveAsk.pickClass({ select: els.sectionSwitch, names: listSections, open: loadSection, now: function () { return state.name; }, gone: function () { records.gone(); }, refresh: refreshSectionSwitch });
 
   els.newSectionBtn.addEventListener('click', function () {
-    records.after(function () { return prompt('Name for the new class / section:', 'New Class'); }, function (name) {
+    records.text({ title: 'Name for the new class / section:', value: 'New Class' }, function (name) {
       if (!name) return;
       name = name.trim();
       if (!name) return;
@@ -1073,7 +1073,9 @@
 
   els.deleteSectionBtn.addEventListener('click', function () {
     if (!state) return;
-    records.sure('Delete "' + state.name + '" completely, including its roster and all logs?', function () {
+    records.sure(function () {
+      return { title: 'Delete "' + state.name + '" completely, including its roster and all logs?', yes: 'Delete', del: true, about: state };
+    }, function () {
       var deletedName = state.name;
       put(state);
       var deletedData = loadSectionData(deletedName);      // the whole of it: the genre tags and the roster it follows too
@@ -1122,7 +1124,7 @@
     return list.filter(function (n) { var k = '=' + n.toLowerCase(); if (seen[k]) return false; seen[k] = true; return true; });
   }
   var records = NameRecords.keeper({
-    kind: 'reading', key: SECTIONS_KEY, box: els.namesBox, tidy: tidy,
+    kind: 'reading', key: SECTIONS_KEY, box: els.namesBox, pick: els.sectionSwitch, tidy: tidy,
     raw: function () { return localStorage.getItem(SECTIONS_KEY); },
     section: function (raw) {
       try { var all = JSON.parse(raw); return (state && all && Object.prototype.hasOwnProperty.call(all, state.name) && all[state.name]) || null; } catch (e) { return null; }
@@ -1574,7 +1576,10 @@
     if (editBtn) startEdit(editBtn.dataset.edit);
     if (delBtn) {
       var entryId = delBtn.dataset.del;
-      records.sure('Delete this log entry?', function () { deleteEntry(entryId); });
+      records.sure(function () {
+        var entry = activeStudent ? studentEntries(activeStudent).filter(function (e) { return e.id === entryId; })[0] : null;
+        return entry ? { title: 'Delete this log entry?', yes: 'Delete', del: true, about: [activeStudent, entry] } : null;
+      }, function () { deleteEntry(entryId); });
     }
   });
   function deleteEntry(id) {

@@ -1018,17 +1018,24 @@
     if (!refocus(u.done ? 'first' : 'same|' + u.sid)) els.tabToday.focus();
   });
   els.removeSectionBtn.addEventListener('click', function () {
-    var cls = doc.current; if (!sec()) return;
-    if (!window.confirm('Remove ' + cls + ' and all its attendance and lunch marks from this device?')) return;
-    fresh();
-    if (!doc.sections[cls]) { drawSections(); drawView(); say(cls + ' was removed in another tab.'); return; }
-    var away = absentToday(doc.sections[cls]);
-    delete doc.sections[cls];
-    doc.current = Object.keys(doc.sections)[0] || '';
-    if (!saved()) { if (doc.sections[cls]) { doc.current = cls; drawSections(); drawView(); } return; }
-    clearFlagsFor(away);
-    drawSections(); drawView(); say('Class removed.');
+    if (sec()) askRemoveClass(doc.current);
   });
+  function askRemoveClass(cls, why) {
+    fresh();
+    var was = JSON.stringify(doc.sections[cls]);
+    LeaveAsk.sure({ title: 'Remove ' + cls + ' and all its attendance and lunch marks from this device?', yes: 'Remove', del: true, why: why }, function (yes) {
+      if (!yes) return;
+      fresh();
+      if (!doc.sections[cls]) { drawSections(); drawView(); say(cls + ' was removed in another tab.'); return; }
+      if (JSON.stringify(doc.sections[cls]) !== was) { drawSections(); drawView(); askRemoveClass(cls, CHANGED); return; }
+      var away = absentToday(doc.sections[cls]);
+      delete doc.sections[cls];
+      doc.current = Object.keys(doc.sections)[0] || '';
+      if (!saved()) { if (doc.sections[cls]) { doc.current = cls; drawSections(); drawView(); } return; }
+      clearFlagsFor(away);
+      drawSections(); drawView(); say('Class removed.');
+    });
+  }
   function pickClass(n) {
     if (change({ f: function (d) { if (!d.sections[n]) return false; d.current = n; } })) { if (/Choose a class\.$/.test(els.status.textContent)) say(''); drawSections(); }
     else { drawSections(); say(n + ' was removed in another tab.' + pickAgain()); }

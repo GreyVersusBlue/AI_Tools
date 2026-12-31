@@ -1131,9 +1131,9 @@
   });
 
   /* np_rosters is _shared/roster.js's to read now — one reader for the whole
-     site, type-guarded against a hand-edited entry. This tool still asks which
-     roster through a prompt() rather than a dropdown, which is the odd one out
-     on the site; giving it a real <select> is a separate, UI-shaped change. */
+     site, type-guarded against a hand-edited entry. With more than one it asks
+     which, in a box with a list (AI-509: it was a prompt() in which the name had
+     to be typed). */
   els.loadNamePickerBtn.addEventListener('click', function () {
     var names = Roster.listRosters();
     if (!names.length) {
@@ -1141,8 +1141,11 @@
       els.namePickerHint.textContent = 'No Name Picker rosters found in this browser yet.';
       return;
     }
-    var chosen = names.length === 1 ? names[0] : prompt('Which Name Picker roster?\n' + names.join('\n'), names[0]);
-    if (!chosen || names.indexOf(chosen) === -1) return;
+    if (names.length === 1) loadPicked(names[0]);
+    else LeaveAsk.askText({ title: 'Which Name Picker roster?', choices: names, value: names[0], yes: 'Load' }, loadPicked);
+  });
+  function loadPicked(chosen) {
+    if (!chosen || Roster.listRosters().indexOf(chosen) === -1) return;
     var studentNames = Roster.getRoster(chosen);
     if (!studentNames.length) return;
     var fresh = readAll();      // false: something here is not stored yet, so nothing is moved on top of it
@@ -1160,7 +1163,7 @@
       (n ? ' ' + n + ' name' + (n === 1 ? ' is' : 's are') + ' spelled as on the roster now, with their contacts.' : '');
     var ask = pairs.filter(function (p) { return !quiet(p); }).length;
     tell(!fresh || (!ok && same.length) ? FULL : ask ? ask + (ask === 1 ? ' name has' : ' names have') + ' changed on the roster. Please look below.' : '');
-  });
+  }
 
   /* Picking a student sets Method to the way their guardian likes to be reached, when
      that is recorded. It is a starting point: the teacher can change it before logging. */
@@ -1264,8 +1267,17 @@
       els.logEntryBtn.textContent = 'Save changes';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (delId) {
-      if (!confirm('Delete this contact entry? This can’t be undone.')) return;
+      askDelete(delId);
+    }
+  });
+  function askDelete(delId, why) {
+    var was = JSON.stringify(entryOf(entries, delId));
+    LeaveAsk.sure({ title: 'Delete this contact entry?', text: 'This can’t be undone.', yes: 'Delete', del: true, why: why }, function (yes) {
+      if (!yes) return;
+      reread(loadEntries);
       var del = entryOf(entries, delId);
+      if (!del) { renderAll(); showToast('That contact was deleted in another tab.'); return; }
+      if (JSON.stringify(del) !== was) { renderAll(); askDelete(delId, CHANGED); return; }
       var gone = changeEntries({
         f: function (list) {
           var i = list.findIndex(function (x) { return x.id === delId; });
@@ -1273,12 +1285,12 @@
           list.splice(i, 1);
         },
         at: parts(delId, ['text', 'who', 'follow']),
-        what: del ? del.student + ', ' + fmtDate(del.date) + ': deleted' : ''
+        what: del.student + ', ' + fmtDate(del.date) + ': deleted'
       });
       renderAll();
       if (!gone) showToast(NOT_SAVED);
-    }
-  });
+    });
+  }
 
   els.followShowBtn.addEventListener('click', function () {
     dueOnly = !dueOnly;

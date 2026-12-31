@@ -6,6 +6,7 @@
 // T.answer = 'keep' | 'same' (every tick, then the first button) | 'remove' | 'cancel' | 'Escape' | 'hold' (left open) is what
 // the teacher answers when 123 or 124 asks; T.asked holds the text of each question asked.
 import { prepPage, settle } from '../../board-check/harness.mjs';
+import { answers, once } from './_asks.mjs';
 
 const T0 = new Date();
 export const day = n => { const d = new Date(T0.getFullYear(), T0.getMonth(), T0.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -24,7 +25,8 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
   const p = size.page || await prepPage(browser, base, size);
   p.setDefaultTimeout(6000);
   let reply = null;
-  p.on('dialog', d => (d.type() === 'prompt' ? d.accept(reply === null ? d.defaultValue() : reply) : d.accept()));
+  p.on('dialog', d => (d.type() === 'prompt' ? d.accept(reply === null ? d.defaultValue() : reply) : d.accept()));      // 006's own boxes
+  await answers(p);
   const at = f => p.url().includes(f);
   const go = async f => { await p.goto(base + '/Tools/' + f, { waitUntil: 'domcontentloaded' }); await settle(p, 150); };
   const T = {
@@ -81,7 +83,7 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
     /* ---- 068 ---- */
     async load068(cls, save = true) {
       if (!at('068-')) await go('068-parent-contact-log.html');
-      reply = cls; await p.click('#loadNamePickerBtn'); reply = null; await settle(p, 40);
+      await once(p, { text: cls }); await p.click('#loadNamePickerBtn'); await p.evaluate(() => { window.__asks.next = []; }); await settle(p, 40);
       const said = await p.evaluate(() => [document.getElementById('namePickerHint'), document.getElementById('leftNote')].filter(e => e && e.offsetParent).map(e => e.innerText).join('\n'));
       if (save) { await p.click('#saveRosterBtn'); await settle(p, 40); }
       return said;

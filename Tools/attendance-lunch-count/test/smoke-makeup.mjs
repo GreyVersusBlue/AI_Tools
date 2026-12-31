@@ -16,6 +16,7 @@
 //
 // Port 9740. Exits 1 on any failure.
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { answers } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 9740;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -60,7 +61,7 @@ const items = (extra = {}) => ({ np_rosters: JSON.stringify(ROSTERS), crh_studen
 
 async function open(opts = {}) {
   const page = await prepPage(browser, BASE, { width: opts.width || 1280, height: opts.height || 800 });
-  page.on('dialog', d => d.accept());
+  await answers(page);
   page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
   const seed = items(opts.items || {});

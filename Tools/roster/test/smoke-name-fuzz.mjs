@@ -1,7 +1,8 @@
 // smoke-name-fuzz.mjs: whose records are whose in 001, 008, 013 and 033 (AI-504), as random terms with a ledger of their own.
 //
 //   node Tools/roster/test/smoke-name-fuzz.mjs   (npm run test:name-fuzz; port 11752)
-//   SEEDS=300 FIRST=1 ONLY=008 TABS=2 node ...    more terms, one tool, two tabs that act in turns
+//   SEEDS=300 FIRST=1 ONLY=008 TABS=2 node ...    more terms, one tool, two tabs that act in turns, and one records something while a
+//                                                 question stands in the other (AI-509)
 //
 // The ledger knows the CHILD each record was made for, which no tool does. Two classes with namesakes and one with names only; rows
 // typed over, spelling fixes, new ids, children who leave, join and change class, ids that change places; sections made, made again,
@@ -99,6 +100,24 @@ async function term(tool, seed, tabs) {
     await D('answer', 'keep');
     owner.forEach((k, m) => L.recs.set(m, k)); apply();
   }
+  /* a question stands in this tab, and in the other one something is recorded for the same section: it is there afterwards, and what was asked is done, or asked again */
+  async function holding(cur, L, names) {
+    const here = page, other = tabs.find(p => p !== page); await other.waitForTimeout(90);
+    const O = (f, ...a) => other.evaluate(([f, a]) => window.D[f](...a), [f, a]); if (await O('now') !== cur || (await O('list', (await O('sets'))[cur])).join('|') !== names.join('|')) return;
+    const what = pick(tool === '001' || tool === '008' ? ['note', 'archive', 'delete'] : ['delete']), n1 = pick(names), n2 = pick(names), m1 = `m${++nm}x${seed}`, m2 = `m${++nm}x${seed}`;
+    log.push(`${cur}: ${what}${what === 'note' ? ' ' + m1 + ' for ' + n1 : ''} is asked, and the other tab records ${m2} for ${n2}`);
+    if (what === 'note') await here.evaluate(tool => { if (tool === '008' && !document.querySelector('#noteMode').checked) document.querySelector('#noteMode').click(); if (tool === '001') [...document.querySelectorAll('.dest-chip')].find(c => c.textContent === 'Nurse').click(); }, tool);
+    await here.waitForTimeout(40); await here.evaluate(() => { window.D.auto = false; });
+    if (what === 'note') await here.evaluate(n => [...document.querySelectorAll('.student-card')].find(c => c.dataset.name === n).click(), n1); else await D(what === 'delete' ? 'del' : 'archive');
+    const stood = await here.evaluate(() => !!document.querySelector('#leaveAsk[data-ask]')); await O('record', n2, m2); L.recs.set(m2, L.tiles.get(n2)); await here.waitForTimeout(90);
+    if (stood) {
+      st.held = (st.held || 0) + 1; await here.evaluate(m => { window.D.say = m; window.D.reply(); window.D.say = ''; }, m1); await here.waitForTimeout(20);
+      if (what === 'note') { L.recs.set(m1, L.tiles.get(n1)); if (tool === '001') await here.evaluate(n => [...document.querySelectorAll('.student-card')].find(c => c.dataset.name === n).click(), n1); }
+      const again = await here.evaluate(() => { const d = document.querySelector('#leaveAsk .la-why'); return d ? d.textContent : ''; });
+      if (what === 'delete') { if (!/changed in another tab/.test(again)) await bad('deleted, or asked without why, after the other tab recorded something'); else await here.evaluate(() => { window.D.yes = false; window.D.reply(); window.D.yes = true; }); } else if (again) await bad('asked again for nothing');
+    }
+    await here.evaluate(() => { window.D.auto = true; }); await here.waitForTimeout(60);
+  }
   const canChange = s => !typedKids.has(s.kid);
   const inUse = c => new Set(world[c].map(s => words(s.name)));
 
@@ -113,6 +132,7 @@ async function term(tool, seed, tabs) {
       log.push(`${cur}: record ${m} for ${n} (child ${L.tiles.get(n).k})`);
       const today = await page.evaluate(([c, n]) => { const s = window.D.sets()[c]; return (s.log || []).filter(e => e.name === n).length; }, [cur, n]);
       if (today < 6) { await D('record', n, m); L.recs.set(m, L.tiles.get(n)); st.records++; }
+      if (today < 5 && tabs.length > 1 && R() < .5) await holding(cur, L, names);
     } else if (op < .58) {
       const c = pick(['P1', 'P1', 'P2', 'P2', 'P3']), tiles = new Map(world[c].map(s => [s.name, s.kid]));
       log.push(`${cur}: load ${c}: ${world[c].map(s => s.name + '=' + s.kid.k).join(', ')}`);

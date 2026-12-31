@@ -19,6 +19,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8160;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -100,7 +101,7 @@ eq(st.rosterName, ROSTER, 'the section remembers which saved roster it follows')
 ok(st.idNames['stu-a'] === 'Aiden Whitfield', 'the stable id is recorded against the name it was seen under');
 
 /* archive the day so there is history to lose, then award again */
-page.once('dialog', d => d.accept());
+await once(page);
 await page.click('#archiveBtn');
 await settle(page, 400);
 await page.click('.student-card[data-name="Aiden Whitfield"]');

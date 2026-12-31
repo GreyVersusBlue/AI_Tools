@@ -15,6 +15,7 @@
 // ids differed, and the page's own zone decides what '3:20 PM' and 'Mar 4'
 // say. Both are now what the recording machine had, whatever TZ is.
 
+import { answers, asked } from '../../missing-work-tracker/test/_asks.mjs';
 export const KEY = 'behavior-points-tracker-sections';
 export const CLOCK = '2026-03-04T15:20:00-05:00';
 export const ZONE = 'America/New_York';
@@ -68,8 +69,7 @@ export async function snapshot(page) {
 /** `afterLoad(page)` lets a suite do something once the page is up (the golden
     capture passes nothing). */
 export async function walk(page, url, { before } = {}) {
-  const dialogs = [];
-  page.on('dialog', async d => { dialogs.push(d.type() + ':' + d.message()); await d.accept(''); });
+  await answers(page, { text: '' });
   await page.clock.setFixedTime(new Date(CLOCK));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setTimezoneOverride', { timezoneId: ZONE });
@@ -133,6 +133,6 @@ export async function walk(page, url, { before } = {}) {
   await page.waitForTimeout(450);
   await page.click('#clearDayBtn');
   out.afterClearDay = await snapshot(page);
-  out.dialogs = dialogs;
+  out.dialogs = await asked(page);
   return out;
 }

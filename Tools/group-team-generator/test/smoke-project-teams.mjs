@@ -10,6 +10,7 @@
 // that never starts a team saves the string it always did, that no key is added, and that nothing about a team is in a
 // share link. Every name is invented. Exits 1 on any failure.
 import fs from 'node:fs';
+import { answers, asked } from '../../missing-work-tracker/test/_asks.mjs';
 import path from 'node:path';
 import { serve, launch, prepPage, settle, a11yScan, SITE } from '../../board-check/harness.mjs';
 
@@ -27,8 +28,8 @@ const NAMES = ['Ada Lin', 'Bo Rey', 'Cy Park', 'Di Moss', 'Eli Fox', 'Fay Dunn',
 const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1400, height: 1200 });
+await answers(page);
 let dialogs = [];
-page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
 
 const at = (y, m, d) => new Date(y, m - 1, d, 10, 0, 0);
 async function open(date) {
@@ -258,10 +259,23 @@ await page.click('#pt-show-btn');
 const ax = await a11yScan(page);
 same(ax.map(x => x.id + ' ' + x.nodes.join(' ')), [], 'no serious or critical accessibility violation with teams started');
 
+/* ── 10b. a day is counted on what is stored now, also in a tab that heard nothing of the other one (AI-507; this case AI-509) ── */
+{
+  const tabA = await prepPage(browser, BASE, { width: 1280, height: 900 }), tabB = await tabA.context().newPage(), date = d => Promise.all([tabA, tabB].map(t => t.clock.setFixedTime(d)));
+  await tabA.addInitScript(() => window.addEventListener('storage', e => e.stopImmediatePropagation(), true));
+  await date(at(2026, 11, 3)); await tabA.goto(URL_PAGE); await tabA.fill('#names-input', NAMES.join('\n')); await tabA.fill('#split-value', '2'); await tabA.click('#generate-btn'); await tabA.click('#pt-start-btn'); await settle(tabA, 100);
+  await tabB.goto(URL_PAGE); await tabB.selectOption('#pair-a', NAMES[0]); await tabB.selectOption('#pair-b', NAMES[1]); await tabB.click('#add-pair-btn'); await settle(tabB, 150);
+  const rec = () => tabB.evaluate(() => JSON.parse(localStorage.getItem('gtg:data:My Class'))), day = async t => { await t.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await settle(t, 100); };
+  const was = await rec(); eq(was.keepApart.length, 1, 'the other tab stored a keep-apart pair'); await date(at(2026, 11, 4)); await day(tabA);
+  let r = await rec(); eq(r.keepApart.length, 1, 'the tab that did not hear of it counts the new day and leaves the pair'); eq(r.projectTeams.days, was.projectTeams.days + 1, '... and the day is counted'); await day(tabB); await day(tabA);
+  r = await rec(); eq(r.projectTeams.days, was.projectTeams.days + 1, 'one day counts once, whichever tab is looked at');
+  await tabA.context().close();
+}
+
 /* ── 11. dissolve ─────────────────────────────────────────────────────── */
 dialogs = [];
 const nDis = await pairCount(a, b);
-await page.click('#pt-dissolve-btn'); await settle(page, 200);
+await page.click('#pt-dissolve-btn'); await settle(page, 200); dialogs = await asked(page);
 eq(dialogs.length, 1, 'dissolving asks first');
 ok(dialogs[0].includes('can’t be undone') && dialogs[0].includes('pairing memory keeps what they earned'), 'and says what is kept');
 let s3 = await saved();
