@@ -180,6 +180,7 @@
   <div class="cy-print-src" aria-hidden="true">
     <svg id="printSvg" viewBox="0 0 900 600"></svg>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -191,6 +192,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="cycle-stepper/cy-data.js"></script>
@@ -709,6 +714,20 @@
     return t;
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     Step is the board's Next; Previous and Show all are its own buttons; "Show" is the page's own menu of cycles, as one flat list. */
+  window.phone = SimKit.remote({
+    title: 'Cycle Stepper', mount: $('phoneRemote'), loop: loop, gate: gate, reset: false,
+    buttons: { play: $('play'), step: $('next'), ask: $('ask') },
+    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from' }],
+    extra: [
+      { id: 'previous', label: 'Previous', group: 'Run', run: function () { $('prev').click(); return true; } },
+      { id: 'show-all', label: 'Show all', group: 'Run', run: function () { $('showAll').click(); return true; } }
+    ],
+    words: ['go to the previous step', 'show all'],
+    outs: outs, show: ['step', 'process', 'route', 'driver']
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,

@@ -3426,9 +3426,13 @@
     var selMap = {};
     (o.selects || []).forEach(function (sx) {
       if (!sx || !sx.el || typeof sx.id !== 'string') return;
-      var items = [];
-      remoteChoices(sx.el).forEach(function (g) { items = items.concat(g.items); });
-      items = items.slice(0, 40);
+      var items = [], os = sx.el.options || [];                  // one flat list, in the order the select shows them (optgroups are not split)
+      for (var oi = 0; oi < os.length && items.length < 40; oi++) {
+        var ol = remoteText(os[oi].textContent).slice(0, 60), dup = false;
+        if (os[oi].value === '' || !ol) continue;
+        items.forEach(function (x) { if (x.label === ol) dup = true; });
+        if (!dup) items.push({ label: ol, value: os[oi].value });
+      }
       if (!items.length) return;
       var id = 'select-' + sx.id;
       selMap[id] = { el: sx.el, items: items };

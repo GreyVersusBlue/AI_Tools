@@ -140,6 +140,7 @@
     "test:moon-remote": "node Tools/moon-phases/test/smoke-remote.mjs",
     "test:wave-remote": "node Tools/wave-explorer/test/smoke-remote.mjs",
     "test:density-remote": "node Tools/density-buoyancy/test/smoke-remote.mjs",
+    "test:cycle-remote": "node Tools/cycle-stepper/test/smoke-remote.mjs",
     "test:lab-remote": "node Tools/virtual-lab-bench/test/smoke-remote.mjs",
     "test:circuit-remote": "node Tools/circuit-builder/test/smoke-remote.mjs",
     "test:atom-remote": "node Tools/atom-builder/test/smoke-remote.mjs",
