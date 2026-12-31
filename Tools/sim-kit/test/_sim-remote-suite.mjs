@@ -286,6 +286,7 @@ export async function runRemoteSuite(cfg) {
     await waitState(join, 'run', t => t === 'Paused');
     await settle(join, 700);
     await prep();
+    await host.evaluate(() => { window.__changes = []; });      // prep may have changed the select itself
     await settle(join, 700);
     await host.evaluate(() => { window.__hold = true; document.getElementById('play').click(); });
     eq((await sim(host)).running, true, 'the teacher pressed Play at the board; the phone has not heard');
@@ -430,7 +431,7 @@ export async function runRemoteSuite(cfg) {
           document.getElementById(askId).click();
           if (i % 2 === 0 || window.gate.open === null) return;
         }, { i, nr: noRun, askId: cfg.askId || 'ask' });
-        await new Promise(r => setTimeout(r, i % 20 === 0 ? 550 : 12));
+        await new Promise(r => setTimeout(r, i % 20 === 0 ? 550 : (cfg.noLoop ? 60 : 12)));      // a sim with no loop of the kit's has no pause to push from: give the 500 ms timer ticks to see
         await host.evaluate((i) => { if (window.gate.open !== null && !window.gate.revealed && i % 4 !== 3) window.gate.reveal(); }, i);
         await new Promise(r => setTimeout(r, 8));
       }
