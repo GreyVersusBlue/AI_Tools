@@ -23,7 +23,19 @@
    THE SIGN-UP EXPORT. importMeetings() reads the "Meetings" sheet that conference-signup's staff desk exports (exportSheets()
    in conference-signup/core.js: Time (PM), Teacher, Subject, Grade, Student, Parent / guardian, Confirmation, Booked by,
    Booked at). The test builds its fixture with exportSheets() itself, so the column contract is held. The Time column
-   is a bare "4:00" meaning PM; the confirmation code is never kept. */
+   is a bare "4:00" meaning PM; the confirmation code is never kept.
+
+   WHO IS IN THE SLOT (AI-511). whoIs() says which student of Class Roster Hub a slot is, for the Student snapshots, and guesses
+   nothing: a page about a child goes home with it. Only a slot whose crh id is on a roster now, under the very name the slot has
+   (full or preferred), is a student (`who`). Everything else has no page until the teacher has said who it is: the id has another
+   name now (renamed, or typed over), the id is on no roster (archived, removed, or replaced by a namesake, who has a new id), or the
+   slot holds a name only (typed, or imported and not matched). One student with that name is offered, never taken: the slot may have
+   been filled for somebody who has left since.
+
+   THE SPANISH SLIP (AI-511). slipEs() fills the Spanish "Conference Confirmation" of 085 (parent-communication-templates/pct-es.js,
+   meet_confirm: its subject and its first two paragraphs). No sentence is written here. What 153 does not know is left out as a
+   whole: the greeting without a guardian, the date without a date, the place in brackets, and the closing with the teacher's name. The
+   room stands on a line of its own as it is on the door ('Room 12'): pct-es.js has no word for it. */
 (function (root) {
   'use strict';
 
@@ -35,8 +47,7 @@
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-  /* The reminder slip's words. English only for now; the Spanish text is a later part and takes WG07's wording, not a
-     translation made here. A slot marked 'es' prints the English slip until then. */
+  /* The English reminder slip's words. The Spanish one's are 085's (slipEs below). */
   var SLIP = {
     en: { title: 'Parent-teacher conference', conferenceFor: 'Conference for', on: 'on', at: 'at', room: 'room', guardian: 'Guardian' }
   };
@@ -328,6 +339,48 @@
     return s + '.';
   }
 
+  var ES_DAYS = ['domingo', 'lunes', 'martes', 'mi\u00e9rcoles', 'jueves', 'viernes', 's\u00e1bado'];
+  var ES_MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  /* 'YYYY-MM-DD' -> "martes 2 de marzo de 2027" */
+  function dateTextEs(d) {
+    if (!validDate(d)) return '';
+    var p = d.split('-'), dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return ES_DAYS[dt.getUTCDay()] + ' ' + (+p[2]) + ' de ' + ES_MONTHS[+p[1] - 1] + ' de ' + p[0];
+  }
+  /* 'HH:MM' -> "4:15 p. m." (no line break inside it) */
+  function timeTextEs(t) { return timeText(t).replace(' AM', '\u00a0a.\u00a0m.').replace(' PM', '\u00a0p.\u00a0m.'); }
+
+  /* The Spanish slip of a slot, from 085's { subject, body } -> { title, hello, line, room }, or null when the template is not there or
+     is not the one this was written for: then the slot has its English slip alone, never half a sentence. */
+  var ES_DATE = ' el [Date]', ES_PLACE = ', [lugar, tel\u00e9fono o enlace de video]';
+  function slipEs(slot, ev, tpl) {
+    if (!isObj(tpl) || typeof tpl.subject !== 'string' || typeof tpl.body !== 'string') return null;
+    var parts = tpl.body.split('\n\n'), hello = parts[0], line = parts[1] || '', date = dateTextEs(ev.date);
+    if (line.indexOf(ES_PLACE) < 0 || line.indexOf(ES_DATE) < 0) return null;
+    line = line.replace(ES_PLACE, '');
+    if (!date) line = line.replace(ES_DATE, '');
+    var known = { '[Student]': slot.name, '[Parent/Guardian]': slot.guardian, '[Date]': date, '[Time]': timeTextEs(slot.time) };
+    var all = [tpl.subject, hello, line], bad = all.join(' ').replace(/\[[^\]]*\]/g, function (k) { return Object.prototype.hasOwnProperty.call(known, k) ? '' : '['; }).indexOf('[') >= 0;
+    if (bad || all[0].indexOf('[Student]') < 0 || line.indexOf('[Student]') < 0 || line.indexOf('[Time]') < 0 || hello.indexOf('[Parent/Guardian]') < 0) return null;
+    function fill(t) { return t.replace(/\[[^\]]*\]/g, function (k) { return known[k]; }); }
+    return { title: fill(all[0]), hello: slot.guardian ? fill(hello) : '', line: fill(line), room: ev.room ? 'Room ' + ev.room : '' };
+  }
+  /* The slips as they lie on the page, two across: an English slip alone takes one place, a Spanish slip stands beside its English
+     one, so the two are cut out as one strip. -> [{ slot, lang } | null, ...] in the order of the evening (null: a place kept empty, never at the end). `hasEs(slot)`
+     says whether the slot has a Spanish slip. */
+  function slipPlaces(slots, hasEs) {
+    var rows = [], half = -1;
+    slots.forEach(function (s) {
+      if (hasEs(s)) { rows.push([{ slot: s, lang: 'en' }, { slot: s, lang: 'es' }]); return; }
+      if (half >= 0) { rows[half][1] = { slot: s, lang: 'en' }; half = -1; return; }
+      half = rows.length;
+      rows.push([{ slot: s, lang: 'en' }, null]);
+    });
+    var out = [].concat.apply([], rows);
+    if (out.length && !out[out.length - 1]) out.pop();
+    return out;
+  }
+
   /* ---- the roster ---- */
 
   /* Find a typed name on the roster. students = [{ id, name, preferred }]. Tried in order: the name as student-details.js reads it;
@@ -356,6 +409,42 @@
     }
     r = pass('preferred', function (s) { return !!s.preferred && normKey(s.preferred) === k2; });
     return r || none;
+  }
+
+  /* Which student of Class Roster Hub is in this slot? pupils = everybody on a roster now, [{ id, name, preferred, roster }]; away = who
+     is archived there, [{ id, name, roster }]. `roster` is the evening's own. Returns
+       { who, why, maybe, twin }
+     who    the pupil, or null when the teacher has to say
+     why    '' | 'renamed' (the id is there under another name: maybe[0]) | 'archived' | 'gone' (the id is on no roster) |
+            'one' (a name only, and one student has it) | 'several' (a name only that several have, or one here and one who was archived) |
+            'none' (a name only that nobody has) | 'no-id' (the name is on a class that Class Roster Hub has not opened yet)
+     maybe  the pupils it could be, to offer first
+     twin   another roster that has a student of the same name ('' for none), to be named beside a slot that is certain */
+  function whoIs(slot, roster, pupils, away) {
+    var out = { who: null, why: '', maybe: [], twin: '' }, name = detailsKey(slot.name), loose = normKey(slot.name);
+    var list = (pupils || []).filter(function (p) { return p && p.name; }), gone = away || [];
+    function cut(n) { return detailsKey(oneLine(n, MAX_NAME)); }
+    function has(p) { return cut(p.name) === name || (!!p.preferred && cut(p.preferred) === name); }
+    function sounds(p) { return has(p) || (!!loose && (normKey(p.name) === loose || (!!p.preferred && normKey(p.preferred) === loose))); }
+    function own(a) { return a.filter(function (p) { return p.roster === roster; })[0] || a[0]; }
+    var same = list.filter(sounds);
+    if (slot.studentId) {
+      var here = list.filter(function (p) { return p.id === slot.studentId; }), his = here.filter(has);
+      if (his.length) {
+        out.who = own(his);
+        var t = same.filter(function (p) { return p.id !== slot.studentId; })[0];
+        out.twin = t ? t.roster : '';
+        return out;
+      }
+      out.why = here.length ? 'renamed' : gone.some(function (a) { return a.id === slot.studentId; }) ? 'archived' : 'gone';
+      out.maybe = (here.length ? [own(here)] : []).concat(same.filter(function (p) { return p.id && p.id !== slot.studentId; }));
+      return out;
+    }
+    out.maybe = same.filter(function (p, i) { return p.id && !same.slice(0, i).some(function (q) { return q.id === p.id; }); });
+    if (!same.length) out.why = 'none';
+    else if (!out.maybe.length) { out.why = 'no-id'; out.twin = same[0].roster; }
+    else out.why = out.maybe.length > 1 || same.some(function (p) { return !p.id; }) || gone.some(sounds) ? 'several' : 'one';
+    return out;
   }
 
   /* ---- the sign-up export ---- */
@@ -404,19 +493,25 @@
   /* Put imported meetings into the open slots that start at the same time. A student found on the roster is booked as that
      student (id and the roster's spelling); one that is not is booked under the name as typed and listed in `unmatched` (slot index and
      name) so the teacher can pick the roster student. `noSlot` = meetings at a time with no slot; `taken` = the slot was not open
-     or the student already has a slot. */
-  function placeMeetings(ev, meetings, students) {
+     or the student already has a slot. `others` = the students of the other rosters: a name that one of them has too could be either child, so it is
+     booked as typed and listed in `unmatched` with `twin` (the other roster), never given to the one on this roster. */
+  function placeMeetings(ev, meetings, students, others) {
     var out = ev, res = { event: ev, placed: 0, unmatched: [], noSlot: [], taken: [] };
     (meetings || []).forEach(function (m) {
       var i = -1;
       for (var k = 0; k < out.slots.length; k++) if (!out.slots[k].brk && out.slots[k].time === m.time) { i = k; break; }
       if (i < 0) { res.noSlot.push(m); return; }
-      var hit = matchRoster(m.student, students);
+      var hit = matchRoster(m.student, students), twin = '';
+      if (hit.student) {
+        var too = matchRoster(m.student, (others || []).filter(function (o) { return o && o.id !== hit.student.id; }));
+        var t = too.student || too.ambiguous[0];
+        if (t) { twin = t.roster || 'another roster'; hit = { student: null, how: '', ambiguous: [] }; }
+      } else if (hit.ambiguous.length) twin = ev.roster;
       var st = hit.student ? { id: hit.student.id, name: hit.student.name, guardian: m.guardian, lang: 'en' } : { id: null, name: m.student, guardian: m.guardian, lang: 'en' };
       var next = assign(out, i, st);
       if (!next) { res.taken.push(m); return; }
       out = next; res.placed++;
-      if (!hit.student) res.unmatched.push({ slot: i, name: st.name });
+      if (!hit.student) res.unmatched.push(twin ? { slot: i, name: st.name, twin: twin } : { slot: i, name: st.name });
     });
     res.event = out;
     return res;
@@ -493,6 +588,7 @@
     makeSlots: makeSlots, endOf: endOf, defaultEvent: defaultEvent, configure: configure,
     assign: assign, swap: swap, clear: clear, setBlocked: setBlocked, setDone: setDone, update: update,
     unbooked: unbooked, fillInOrder: fillInOrder, counts: counts, shownTimes: shownTimes, slipLine: slipLine,
+    dateTextEs: dateTextEs, timeTextEs: timeTextEs, slipEs: slipEs, slipPlaces: slipPlaces, whoIs: whoIs,
     matchRoster: matchRoster, importMeetings: importMeetings, placeMeetings: placeMeetings,
     emptyDoc: emptyDoc, normalize: normalize, addEvent: addEvent, removeEvent: removeEvent
   };

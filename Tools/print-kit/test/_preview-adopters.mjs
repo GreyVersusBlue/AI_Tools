@@ -2205,19 +2205,34 @@ export const TOOLS = [
   {
     // 153 (AI-452, WG26): two sheets, each with its own Preview and Print pair, built into #printArea by the button: the one-page
     // schedule (a table, 12 rows for 12 slots) and the reminder slips (2x3 cards, six to a page, one per booked family). Portrait Letter.
-    // The evening is fed in as the stored `conference-scheduler` envelope; nothing else is stored.
+    // The evening is fed in as the stored `conference-scheduler` envelope; nothing else is stored. Since AI-511 a Spanish slip stands beside its
+    // English one, and there is a third sheet, in a closed <details>: a Student snapshot for each booked slot that is certainly a
+    // student of 006 (none in the first states, so its buttons are off), wiped when the preview closes (`clears`, `rest`).
     n: '153', file: '153-conference-scheduler.html', piece: '.csch-table tbody tr:not([aria-hidden])', paper: LETTER,
     buttons: [
       { preview: 'previewSched', print: 'printSched', what: ' schedule', label: 'Preview schedule', piece: '.csch-table tbody tr:not([aria-hidden])' },
       { preview: 'previewSlips', print: 'printSlips', what: ' slips', label: 'Preview slips', piece: '.csch-slip' },
+      { preview: 'previewSnaps', print: 'printSnaps', what: ' student snapshots', label: 'Preview snapshots', piece: '.snap-one .snap-sec', rest: true },
     ],
-    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(what\); \} \}\)/],
-    store: s => [['conference-scheduler', JSON.stringify({ v: 1, data: { v: 1, current: 'e1', events: { e1: CSCH_153(s.n) } } })]],
+    clears: true,
+    rest: () => document.querySelectorAll('#printArea .snap-one').length,
+    wiring: [/PrintKit\.preview\(\{ trigger: trigger, onPrint: function \(\) \{ printIt\(what\); \}, onClose: function \(\) \{ snap\.open = null; snapWipe\(\); \} \}\)/],
+    store: s => {
+      const e1 = CSCH_153(s.n), kids = e1.slots.filter(x => x.name).map((x, i) => ({ id: 'cid' + i, name: x.name, preferred: '', say: '' }));
+      if (s.es) e1.slots.slice(0, s.es).forEach(x => { x.lang = 'es'; });
+      if (s.kids) e1.slots.forEach((x, i) => { if (x.name) x.studentId = 'cid' + i; });
+      return [['conference-scheduler', JSON.stringify({ v: 1, data: { v: 1, current: 'e1', events: { e1 } } })], ...(s.kids ? [
+        ['np_rosters', JSON.stringify({ 'Period 3': kids.map(k => k.name) })],
+        ['crh_students_v1', JSON.stringify({ version: 1, rosters: { 'Period 3': { meta: {}, students: kids, orphans: [] } } })]] : [])];
+    },
+    after: async (page, s) => { await page.click('#snapBox > summary'); if (s.kids) await page.selectOption('#snapKind', 'all'); },
     off: { n: 0, buttons: ['previewSlips'] },
     states: [
-      { name: 'twelve families', n: 12, pages: [1, 2] },
-      { name: 'seven families', n: 7, pages: [1, 2] },
-      { name: 'six families', n: 6, pages: [1, 1] },
+      { name: 'twelve families', n: 12, pages: [1, 2, 0] },
+      { name: 'seven families', n: 7, pages: [1, 2, 0] },
+      { name: 'six families', n: 6, pages: [1, 1, 0] },
+      { name: 'five families, two of them with a Spanish slip', n: 5, es: 2, only: 'previewSlips', pages: [1, 2, 0] },
+      { name: 'four students of 006', n: 4, kids: true, only: 'previewSnaps', pages: [1, 1, 4] },
     ],
   },
   {

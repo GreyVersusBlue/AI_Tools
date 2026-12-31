@@ -1,0 +1,43 @@
+/* snapshot-sheet.css — the printed page of the Student snapshot (_shared/snapshot-sheet.js; WG01 b, moved out of 006 for WG26).
+   Linked by 006, whose card on the screen uses the first block too, and by 153. The sheet is #snapPrintArea (006) or .snap-one (one of
+   153's set), each with .snap-sheet; :is() gives both the weight of the id, so the pages come out the same in both tools. Link it
+   before the tool's own <style>. */
+.snap-sec { padding: .55rem 0; border-top: 1px dashed var(--line); }
+.snap-sec:first-child { border-top: none; }
+.snap-h { margin: 0 0 .3rem; font-size: .92rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+.snap-note, .snap-none, .snap-more, .snap-keep { margin: .2rem 0; color: var(--muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.snap-notcomplete { margin: .2rem 0; font-weight: 700; }
+.snap-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; margin: .2rem 0 .4rem; }
+.snap-sum dt { color: var(--muted); overflow-wrap: anywhere; }
+.snap-sum dd { margin: 0; font-weight: 600; text-align: right; }
+.snap-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin: .2rem 0; }
+.snap-table th, .snap-table td { border-top: 1px solid var(--line); padding: .2rem .35rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.snap-table td.snap-date { white-space: nowrap; }   /* a date stays on one line, on screen and paper */
+.snap-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: none; }
+
+/* The student snapshot sheet (WG01 b): one letter page, black on white. Sized in em from the base type fit() picks
+   (12 pt down to 9 pt, the largest that still fits one page); written outside @media print so it can measure it. */
+:is(#snapPrintArea, .snap-one).snap-sheet { font-family: "Segoe UI", Georgia, "Times New Roman", serif; font-size: 10pt; line-height: 1.3; color: #000; }
+:is(#snapPrintArea, .snap-one).snap-sheet h2 { font-size: 1.5em; margin: 0 0 .1rem; }
+:is(#snapPrintArea, .snap-one).snap-sheet .p-sub { font-size: 1em; color: #333; margin: 0 0 .5rem; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-sec { padding: .3rem 0 .2rem; border-top: 1px solid #999; break-inside: avoid; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-h { font-size: 1.1em; margin: 0 0 .15rem; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-note, :is(#snapPrintArea, .snap-one).snap-sheet .snap-none, :is(#snapPrintArea, .snap-one).snap-sheet .snap-more, :is(#snapPrintArea, .snap-one).snap-sheet .snap-keep { color: #000; font-size: 1em; margin: .1rem 0; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-notcomplete { font-size: 1em; margin: .1rem 0; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-sum { margin: .1rem 0 .2rem; grid-template-columns: repeat(4, minmax(0, max-content)); gap: 0 .9rem; justify-content: start; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-sum-lines { grid-template-columns: minmax(0, 14em) minmax(0, 1fr); }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-sum dt, :is(#snapPrintArea, .snap-one).snap-sheet .snap-sum dd { overflow-wrap: anywhere; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-sum dt { color: #000; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-sum dd { text-align: left; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-table { font-size: 1em; margin: .1rem 0; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-table th, :is(#snapPrintArea, .snap-one).snap-sheet .snap-table td { border: 1px solid #666; padding: .05rem .3rem; color: #000; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-table th { font-size: 1em; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-nothing { font-size: 1.1em; margin: .6rem 0; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-foot { font-size: 1em; margin: .4rem 0 0; color: #000; }
+/* nothing on the sheet is under the base type (9 pt at the smallest), and a long unbroken word (a web address, a 60-letter name) breaks inside its cell */
+:is(#snapPrintArea, .snap-one).snap-sheet, :is(#snapPrintArea, .snap-one).snap-sheet * { overflow-wrap: anywhere; min-width: 0; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-table { table-layout: auto; max-width: 100%; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-table th { overflow-wrap: normal; }   /* a heading (METHOD) is never broken to make room */
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-wrap { width: 100%; border-collapse: collapse; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-wrap > thead { display: table-header-group; }
+:is(#snapPrintArea, .snap-one).snap-sheet .snap-wrap > thead > tr > td, :is(#snapPrintArea, .snap-one).snap-sheet .snap-wrap > tbody > tr > td { padding: 0; border: 0; }

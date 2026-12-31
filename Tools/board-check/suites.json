@@ -1008,6 +1008,7 @@
     "Tools/growing-patterns/test/smoke-growing-patterns.mjs",
     "Tools/conference-scheduler/test/core.test.mjs",
     "Tools/conference-scheduler/test/smoke-conference-scheduler.mjs",
+    "Tools/conference-scheduler/test/smoke-booked-snapshots.mjs",
     "Tools/classroom-library/test/core.test.mjs",
     "Tools/classroom-library/test/read.test.mjs",
     "Tools/classroom-library/test/smoke-classroom-library.mjs",

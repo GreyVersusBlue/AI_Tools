@@ -961,6 +961,7 @@
     "Tools/growing-patterns/test/smoke-growing-patterns.mjs": 47,
     "Tools/conference-scheduler/test/core.test.mjs": 1,
     "Tools/conference-scheduler/test/smoke-conference-scheduler.mjs": 25,
+    "Tools/conference-scheduler/test/smoke-booked-snapshots.mjs": 130,
     "Tools/classroom-library/test/core.test.mjs": 1,
     "Tools/classroom-library/test/read.test.mjs": 1,
     "Tools/classroom-library/test/smoke-classroom-library.mjs": 33,

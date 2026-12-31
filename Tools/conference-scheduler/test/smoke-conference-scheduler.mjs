@@ -9,7 +9,7 @@
 //    to the times that would take a booking away asks first, and Cancel leaves everything as it was.
 //  - FAMILIES: choose a family, press an open slot (mouse, and Enter on the keyboard; the arrow keys walk the slots); a booked slot
 //    then another moves or swaps; Clear, Block and Unblock; "Fill in order" gives the roster's order; a family typed by name; the
-//    guardian and the language typed per slot are stored, and a Spanish slot still prints the English slip.
+//    guardian and the language typed per slot are stored (the Spanish slip and the student snapshots: smoke-booked-snapshots.mjs).
 //  - PRINT: the schedule for 12 slots is ONE page of 12 rows and the slips for 12 booked families are TWO pages of 12 slips
 //    (6 to a page), 7 booked are 2 pages and 6 are 1; the slip's sentence is "Conference for <name> on <date> at <time>, room <room>.";
 //    Print and Preview stay off when there is nothing to print; Preview does not call print().
@@ -293,12 +293,12 @@ for (const [n, pages] of [[7, 2], [6, 1], [1, 1]]) {
   await page.context().close();
 }
 {
-  // a done meeting still gets a slip; an open slot does not; a Spanish slot prints the English slip; no date or room leaves them out
+  // a done meeting still gets a slip; an open slot does not; a Spanish slot has the English slip and the Spanish one; no date or room leaves them out
   const ev = evening(3, { date: '', room: '' });
   ev.slots[1].status = 'done'; ev.slots[2].lang = 'es';
   const page = await open({ store: { 'conference-scheduler': envelope(ev) } });
   const p = await preview(page, 'previewSlips', '.csch-slip');
-  ok(p.pieces === 3 && p.text.includes('Conference for Avery Stone at 4:00 PM.') && p.text.includes('Conference for Casey Lin at 4:30 PM.') && !/ on | room /.test(p.text.replace(/Parent-teacher conference|Conference for/g, '')), '4: no date and no room: both left out; a Spanish slot gets the English slip');
+  ok(p.pieces === 4 && p.text.includes('Confirmación de nuestra reunión sobre Casey Lin') && p.text.includes('Conference for Avery Stone at 4:00 PM.') && p.text.includes('Conference for Casey Lin at 4:30 PM.') && !/ on | room /.test(p.text.replace(/Parent-teacher conference|Conference for/g, '')), '4: no date and no room: both left out; a Spanish slot gets the English slip and the Spanish one');
   await preview(page, 'previewSched', '.csch-table tbody tr');
   eq(await page.evaluate(() => [document.querySelector('#printArea .csch-sub').textContent, document.querySelectorAll('#printArea .csch-table tbody tr').length]), ['15-minute meetings', 12], '4: the schedule has no Room or date in its line when there is none, and still twelve rows');
   await page.context().close();
@@ -519,7 +519,7 @@ const MEASURE = () => {
   const inside = (b, box) => b.left >= box.left - 1.5 && b.right <= box.right + 1.5 && b.top >= box.top - 1.5 && b.bottom <= box.bottom + 1.5;
   const holders = document.querySelectorAll('main button, main label, main h1, main h2, main h3, main p, main .t, main .nm, main small, main .tag, main li.slot, main li.none, main .count, main .shape, main .hint');
   holders.forEach(el => {
-    if (el.closest('[hidden]') || !el.getClientRects().length) return;
+    if (el.closest('[hidden], details:not([open]) > :not(summary)') || !el.getClientRects().length) return;      // what a closed <details> holds is not drawn (smoke-booked-snapshots.mjs opens it)
     const box = el.getBoundingClientRect(), card = el.closest('.card, .wrap') ? el.closest('.card, .wrap').getBoundingClientRect() : null;
     textRects(el).forEach(b => {
       if (!inside(b, box)) out.push('text outside its ' + el.tagName + '.' + el.className + ' "' + el.textContent.trim().slice(0, 30) + '"');
@@ -592,7 +592,7 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768]]) {
   eq(slipBad, [], '10: the printed slips: every line is inside its slip');
   await page.emulateMedia({ media: null });
   const pdf = await page.pdf({ preferCSSPageSize: true });
-  eq((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 2, '10: the slips are two pages in Chromium\'s own PDF');
+  eq((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 3, '10: the slips are three pages in Chromium\'s own PDF: twelve English ones and a Spanish one');
   await page.click('#printSched');
   const pdf2 = await page.pdf({ preferCSSPageSize: true });
   eq((pdf2.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 1, '10: and the schedule is one page in Chromium\'s own PDF');

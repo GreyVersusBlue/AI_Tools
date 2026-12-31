@@ -1059,9 +1059,25 @@
       keys: [
         { k: 'conference-scheduler', student: true, rollover: 'reduce' },
       ],
+      /* AI-511: the Student snapshots for the booked slots, read through _shared/student-snapshot.js as 006's own card does; only
+         read, and Command Center's projector switch hides the list. */
       reads: [
         'np_rosters',
         'crh_students_v1',
+        'crh_archived_students',
+        'crh_archive_v1',
+        'crh_flags_v1',
+        'alc_v1',
+        'mwt_v1',
+        'pcl_entries_v1',
+        'pcl_idnames_v1',
+        'behavior-points-tracker-sections',
+        'hall-pass-log-sections',
+        'sslt_sections_v1',
+        'gvb-certificate-maker:awards',
+        'fsat_tracker_v1',
+        'lsct_sections_v1',
+        'gvb-command-center:settings',
       ],
     },
     {
