@@ -230,11 +230,11 @@ export async function runRemoteSuite(cfg) {
       await waitState(join, 'run', t => t === 'Paused');
     }
 
-    let optValues = [], other = null;
-    if (!cfg.noList) {
     // a page with no gate whose own state hides a value until the teacher shows it (152's worksheet answer): its own checks
     if (cfg.custom) await cfg.custom({ browser, BASE, BOARD, host, join, states, press, settle, ok, eq, prepPage });
 
+    let optValues = [], other = null;
+    if (!cfg.noList) {
     /* ── a preset chosen on the phone is the board's own change ─────── */
     await host.evaluate((sel) => {
       window.__changes = [];

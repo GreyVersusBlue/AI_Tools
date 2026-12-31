@@ -24,7 +24,7 @@ await runRemoteSuite({
     const p2 = await prepPage(browser, BASE, { width: 1280, height: 720 });
     await p2.goto(BOARD, { waitUntil: 'networkidle' });
     await p2.evaluate(() => { document.getElementById('tab-worksheet').click(); const i = document.querySelector('[data-sim-control="showAnswer"] input'); if (!i.checked) i.click(); });
-    const key = await p2.evaluate(() => window.wsOuts.text('answer'));
+    const key = await p2.evaluate(() => document.querySelector('#wsOuts [data-sim-readout="answer"] [data-sim-part="value"]').textContent);
     await p2.context().close();
     await host.evaluate(() => { window.tr.reset(); document.getElementById('tab-worksheet').click(); });
     await settle(join, 1400);
@@ -36,7 +36,7 @@ await runRemoteSuite({
     ok(JSON.stringify(await states(join)).includes(key), 'once the board shows the answer the phone has it');
     await press(join, 'answer');
   },
-  drive: () => { window.__t = !window.__t; document.getElementById(window.__t ? 'tab-circle' : 'tab-triangle').click(); },
+  drive: () => { window.__i = ((window.__i || 0) + 1) % 3; document.getElementById(['tab-triangle', 'tab-circle', 'tab-worksheet'][window.__i]).click(); },
   staleAct: () => document.getElementById(window.tr.state.tab === 'circle' ? 'tab-triangle' : 'tab-circle').click(), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => window.tr.state.tab),
   watchKey: 'r0'
 });
