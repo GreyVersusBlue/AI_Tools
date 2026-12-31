@@ -3356,7 +3356,7 @@
        });
      A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
      extra: [{ id, label, first: true (top of the pad), whileAsking, run() }]; words: ['drop the object'] says them in the card's
-     note; askLabel / askWords: the words for the page's own "next question" (145: 'Next card'); playRefused: the words when Play did nothing (141: 'Take a species out on the board first.'); selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     note; askLabel / askWords: the words for the page's own "next question" (145: 'Next card'); step: false (no Step command: 149's dots have nothing to step); playRefused: the words when Play did nothing (141: 'Take a species out on the board first.'); selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
      own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
@@ -3416,10 +3416,10 @@
     var says = '', saysAt = '';
 
     function gated() { return !!gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
-    var has = { reset: !!lp && o.reset !== false };
+    var has = { reset: !!lp && o.reset !== false, step: !!lp && o.step !== false };
     if (lp) {
       commands.push({ id: 'play', label: 'Play / Pause', group: 'Run' });
-      commands.push({ id: 'step', label: 'Step', group: 'Run' });
+      if (has.step) commands.push({ id: 'step', label: 'Step', group: 'Run' });   // step: false for a sim whose loop has nothing to step (149)
       if (has.reset) commands.push({ id: 'reset', label: 'Reset', group: 'Run' });   // reset: false for a sim whose board has no Reset
     }
     /* other selects of the page ("Boundary", "View"): one command each, a choice of the select's own labels */
@@ -3473,7 +3473,7 @@
 
     /* The words of the note above the code: only what this sim's pad has. */
     var what = (o.words || []).map(String);                    // the page's own extra commands, in its own words ('drop the object')
-    if (lp) { what.push('play or pause'); what.push('step'); if (has.reset) what.push('reset'); }
+    if (lp) { what.push('play or pause'); if (has.step) what.push('step'); if (has.reset) what.push('reset'); }
     if (groups.length) what.push('start from a setup');
     (o.selects || []).forEach(function (sx) { if (selMap['select-' + (sx && sx.id)]) what.push('choose the ' + remoteText(sx.label).toLowerCase()); });
     if (gate) what.push(o.askWords || 'ask and reveal a question');
@@ -3535,7 +3535,7 @@
         press(btn.play, function () { lp.toggle(); });
         return done(lp.running !== was || refuse(o.playRefused || 'The run is at its end: Reset or pick a setup.'));
       }
-      if (id === 'step' && lp) {
+      if (id === 'step' && lp && has.step) {
         /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */
         return done(press(btn.step, function () { lp.step(); }) || refuse('The board’s Step button is not available now.'));
       }

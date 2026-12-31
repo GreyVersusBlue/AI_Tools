@@ -22,6 +22,8 @@
 //   (any sim) prep(): a function run in the board's page before every check that runs the sim, to make it runnable (139: ice after the
 //   questions leave cooling steam, whose run ends at once; 141: a species taken out, without which Play does nothing).
 //   resetIs(host, sim): for a Reset that does not zero the loop's count (141's Reset web); noAskPlay: true when Play does nothing with a question open.
+//   autoplay: true for a page whose loop runs from the start (149's dots); minAsking: the least states the 200 questions must send with one open.
+//   noStep: true when the pad has no Step (149).
 //   noLoop: true (145, 148, ...: no SimKit.loop at all; the suite gives the page a stub window.loop), askLabel: the pad's name for the page's own "next question".
 //   askId: the id of the page's own "next question" button (default 'ask'; 145: 'nextCard').
 //   noVeil: true for a page whose gate hides nothing on the board (145).
@@ -131,6 +133,7 @@ export async function runRemoteSuite(cfg) {
     for (const [w, h] of [[1280, 720], [1024, 768]]) {
       const pg = await prepPage(browser, BASE, { width: w, height: h });
       await pg.goto(BOARD, { waitUntil: 'networkidle' });
+      if (cfg.autoplay) await pg.evaluate(() => window.loop.pause('user'));      // 149's dots run from the start: the boxes are compared at rest
       // what the card pushes down, or holds, is left out of the comparison: its ancestors and everything from its top down
       await pg.evaluate(() => {
         const card = document.getElementById('phoneRemote'), top = card.getBoundingClientRect().top + scrollY;
@@ -162,7 +165,7 @@ export async function runRemoteSuite(cfg) {
     eq(await host.evaluate(() => window.__pcs), 1, 'and only then is a peer connection made');
     eq(await join.textContent('#linkLine'), 'Connected to ' + cfg.title, 'the phone says it is connected to this sim');
     const cmds = await join.$$eval('#pad button', els => els.map(e => e.getAttribute('data-cmd')));
-    const wantCmds = cfg.cmds || ['play', 'step'].concat(cfg.noReset ? [] : ['reset'], ['preset']).concat(cfg.hasGate ? ['ask', 'reveal'] : []);
+    const wantCmds = cfg.cmds || ['play'].concat(cfg.noStep ? [] : ['step'], cfg.noReset ? [] : ['reset'], ['preset']).concat(cfg.hasGate ? ['ask', 'reveal'] : []);
     eq(cmds, wantCmds, 'the pad: ' + wantCmds.join(', '));
     ok(await join.$$eval('#pad button, #pad select', els => els.every(e => !e.disabled && e.getBoundingClientRect().height >= 44)), 'enabled, each a tap target');
     eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), (noRun ? [] : ['Sim']).concat(cfg.hasGate ? ['Question'] : [], cfg.labels, ['Board says']), 'the phone lists what it shows');
@@ -191,7 +194,7 @@ export async function runRemoteSuite(cfg) {
       await prep();
       await press(join, 'play');
       eq((await sim(host)).running, true, 'Play from the phone runs the sim (the page\'s own Play button)');
-      eq(await host.textContent('#play'), 'Pause', 'and the board\'s button says Pause, as for its own press');
+      ok(/^Pause/.test(await host.textContent('#play')), 'and the board\'s button says Pause, as for its own press');
       await waitState(join, 'run', t => t === 'Running');
       ok(true, 'the phone follows: Running');
       await press(join, 'play');
@@ -206,13 +209,18 @@ export async function runRemoteSuite(cfg) {
         eq((await sim(host)).running, false, 'and one more press pauses it');
       }
       const n0 = await look();
-      await press(join, 'step');
-      ok((await look()) !== n0, 'Step from the phone moves the sim (the page\'s own Step button)');
+      if (!cfg.noStep) {
+        await press(join, 'step');
+        ok((await look()) !== n0, 'Step from the phone moves the sim (the page\'s own Step button)');
+      }
       if (!cfg.noReset) {
         await press(join, 'play');
         await press(join, 'reset');
         const s = await sim(host);
-        if (cfg.resetIs) ok(await cfg.resetIs(host, s), 'Reset during a run stops it and goes back to the start (the page\'s own Reset)');
+        if (cfg.resetIs) {
+        ok(await cfg.resetIs(host, s), 'Reset during a run does what the board\'s own Reset does (the page\'s own button)');
+        if ((await sim(host)).running) await press(join, 'play');        // a Reset that leaves the dots going (149)
+      }
       else eq([s.running, s.steps], [false, 0], 'Reset during a run stops it and goes back to the start');
       } else await host.evaluate(() => window.loop.reset());
       await waitState(join, 'run', t => t === 'Paused');
@@ -329,7 +337,7 @@ export async function runRemoteSuite(cfg) {
       ok(!/Answer:|\bExplain/.test(everything), 'no answer on the phone while the question is open');
       // every other command is refused and the board stays veiled
       const before = await sim(host), outsB = await outsOf(host);
-      for (const c of cfg.refuseCmds || (cfg.noReset ? ['step'] : ['step', 'reset'])) { await refused(join, c); }
+      for (const c of cfg.refuseCmds || (cfg.noStep ? [] : ['step']).concat(cfg.noReset ? [] : ['reset'])) { await refused(join, c); }
       if (!cfg.noList) { await join.selectOption(PSEL, other[1]); await join.click(`button[data-cmd="${LIST.cmd}"]`);
       await join.waitForFunction((l) => new RegExp('did not do: ' + l).test(document.getElementById('cmdStatus').textContent), LIST.label, { timeout: 8000 }); }
 
@@ -424,7 +432,7 @@ export async function runRemoteSuite(cfg) {
       const asking = msgs.filter(x => x.open !== null && !x.revealed);
       const clear = asking.filter(x => Object.keys(x.m.state).some(k => /^r\d/.test(k) && x.m.state[k] !== hiddenWords));
       const stale = asking.filter(x => x.m.state.ask !== 'Open on the board: ' + String(x.q).replace(/\s+/g, ' ').trim().slice(0, 190));
-      ok(asking.length >= (cfg.noLoop ? 10 : 20), `200 questions asked: ${msgs.length} states sent, ${asking.length} while a question was open`);
+      ok(asking.length >= (cfg.minAsking || (cfg.noLoop ? 10 : 20)), `200 questions asked: ${msgs.length} states sent, ${asking.length} while a question was open`);
       eq(clear.length, 0, 'no state sent with a question open has a readout in clear');
       eq(stale.length, 0, 'and none carries the previous question\'s words (or none)');
       await closeGate(host);
@@ -526,6 +534,7 @@ export async function runRemoteSuite(cfg) {
       const pg = await prepPage(browser, BASE, { width: w, height: h });
       if (cfg.noLoop) await pg.addInitScript(stubLoop);
       await pg.goto(BOARD, { waitUntil: 'networkidle' });
+      if (cfg.autoplay) await pg.evaluate(() => window.loop.pause('user'));
       if (w === 1280) {
         // Space on the card's summary opens the card and does not also play the sim (the stage's keys leave it alone)
         await pg.focus('details[data-projector-remote] > summary');

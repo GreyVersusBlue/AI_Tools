@@ -314,6 +314,7 @@
       <p class="cb-note" id="model"></p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/chart-svg.js"></script>
@@ -323,6 +324,10 @@
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/share.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="circuit-builder/cb-solver.js"></script>
 <script src="circuit-builder/cb-presets.js"></script>
@@ -1520,6 +1525,15 @@
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); })
       .then(function () { svg.classList.remove('is-shooting'); });
   });
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     The dots have nothing to step (the model has no time in it), so the pad has no Step. A part in focus keeps its keys. */
+  window.phone = SimKit.remote({
+    title: 'Circuit Builder', mount: $('phoneRemote'), loop: loop, gate: gate, step: false,
+    buttons: { play: $('play'), reset: $('reset'), ask: $('predict') },
+    selects: [{ id: 'circuit', label: 'Circuit', el: $('circuit'), group: 'Start from' }],
+    outs: outs, show: ['current', 'power', 'req', 'sel', 'v', 'i']
+  });
+
   window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), gate: gate,
     hotkeys: { r: rotate, w: function () { setWiring(!S.wiring, true); }, Delete: del, Backspace: del, ' ': toggleDots },
     onChange: function () { refresh(); } });
