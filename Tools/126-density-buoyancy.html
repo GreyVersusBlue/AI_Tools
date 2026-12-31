@@ -161,6 +161,7 @@
       <p class="db-note" id="mixNote" hidden>In a real jar, syrup and salt water mix slowly if poured fast; this shows ideal layers.</p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -172,6 +173,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="density-buoyancy/db-model.js"></script>
@@ -727,6 +732,23 @@
     return sheet;
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02) ──
+     The drop is not a Play: it falls and lands, so the pad has Drop, Next object and Reset (the page's own buttons) and no
+     Play or Step. While a question is open the phone is refused all of them and every readout is "hidden". */
+  window.phone = SimKit.remote({
+    title: 'Density and Buoyancy', mount: $('phoneRemote'), gate: gate,
+    preset: $('preset'),
+    buttons: { ask: $('ask') },
+    extra: [
+      { id: 'drop', label: 'Drop', group: 'Run', first: true, run: function () { $('drop').click(); return true; } },
+      { id: 'next', label: 'Next object', group: 'Run', first: true, run: function () { $('next').click(); return true; } },
+      { id: 'reset', label: 'Reset', group: 'Run', first: true, run: function () { $('reset').click(); return true; } }
+    ],
+    words: ['drop the object', 'go to the next object', 'reset'],
+    stepExtra: function () { return [S.mat, S.shape, S.liquid, S.salt, S.mode, S.mass, S.volume, S.layers.join('.'), sim.phase]; },
+    outs: outs, show: ['mass', 'volume', 'rho', 'rhoL', 'result', 'under']
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,

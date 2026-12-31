@@ -3354,6 +3354,9 @@
          reset: false,                                      // only for a sim whose board has no Reset button
          outs: outs, show: ['net', 'accel', 'vel']          // readouts to send (6 at most), or readouts: [{ label, get() }]
        });
+     A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
+     extra: [{ id, label, first: true (top of the pad), whileAsking, run() }]; words: ['drop the object'] says them in the card's
+     note; stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
      presses something) and fills it with the sim's pad: Play / Pause, Step, Reset, Start from (the select's own labels;
@@ -3428,17 +3431,18 @@
       commands.push({ id: 'ask', label: 'Ask the next question', group: 'Question' });
       commands.push({ id: 'reveal', label: 'Reveal the answer', group: 'Question' });
     }
-    var extra = {};
+    var extra = {}, firsts = [];
     (o.extra || []).forEach(function (c) {
       if (!c || typeof c.id !== 'string') return;
       extra[c.id] = c;
       var cmd = { id: c.id, label: c.label, group: c.group || 'More' };
       if (c.arg) cmd.arg = c.arg;
       if (c.confirm) cmd.confirm = c.confirm;
-      commands.push(cmd);
+      if (c.first === true) firsts.push(cmd); else commands.push(cmd);   // first: true puts it at the top of the pad (a sim with no loop)
     });
+    commands = firsts.concat(commands);
 
-    stateView.push({ key: 'run', label: 'Sim' });
+    if (lp) stateView.push({ key: 'run', label: 'Sim' });             // a sim with no loop of the kit's has no Running / Paused
     if (gate) stateView.push({ key: 'ask', label: 'Question' });
     if (o.outs && o.show) {
       o.show.slice(0, REMOTE_ROWS).forEach(function (id) {
@@ -3453,7 +3457,7 @@
     stateView.push({ key: 'says', label: 'Board says' });
 
     /* The words of the note above the code: only what this sim's pad has. */
-    var what = [];
+    var what = (o.words || []).map(String);                    // the page's own extra commands, in its own words ('drop the object')
     if (lp) { what.push('play or pause'); what.push('step'); if (has.reset) what.push('reset'); }
     if (groups.length) what.push('start from a setup');
     if (gate) what.push('ask and reveal a question');
@@ -3466,7 +3470,8 @@
     }
 
     function state() {
-      var out = { run: lp ? (lp.running ? 'Running' : 'Paused') : '' };
+      var out = {};
+      if (lp) out.run = lp.running ? 'Running' : 'Paused';
       var asking = gated();
       if (gate) {
         out.ask = gate.open === null || gate.open === undefined ? 'No question open'
@@ -3483,7 +3488,10 @@
       return out;
     }
     function stepKey() {
-      return JSON.stringify([presetSeq, gate ? [gate.open === undefined ? null : gate.open, !!gate.revealed] : 0, lp ? !!lp.running : 0]);
+      var key = [presetSeq, gate ? [gate.open === undefined ? null : gate.open, !!gate.revealed] : 0, lp ? !!lp.running : 0];
+      /* stepExtra(): what else a press depends on in a sim with no loop (the object in the tank, the view), never the clock and never an answer */
+      if (typeof o.stepExtra === 'function') { try { key.push(o.stepExtra()); } catch (e) { key.push(null); } }
+      return JSON.stringify(key);
     }
     function press(el, fallback) {
       if (el && typeof el.click === 'function') { if (el.disabled) return false; el.click(); return true; }

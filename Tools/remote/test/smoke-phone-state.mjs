@@ -17,7 +17,7 @@ const PHONE = BASE + '/Tools/remote/remote.html';
 const BOARDS = ['138-transformations-board', '132-mentor-sentence', '136-reading-sorts', '130-text-structure-toolkit', '133-figurative-language-lab',
   '024-number-talks-board', '099-function-machine', '121-probability-lab', '055-daily-editing-warmup-generator', '131-sentence-combining',
   '137-equation-balance', '135-context-clues-practice', '140-forces-and-motion', '144-energy-skate-ramp', '146-natural-selection',
-  '102-moon-phases', '114-wave-explorer'];
+  '102-moon-phases', '114-wave-explorer', '126-density-buoyancy'];
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const SHOTS = process.env.SHOTS_DIR || '';
 
@@ -35,7 +35,7 @@ try {
     await host.addScriptTag({ path: path.join(SITE, '_shared', 'vendor', 'jsqr', 'jsqr.js') });
     await join.goto(PHONE, { waitUntil: 'networkidle' });
     await pairTwo(browser, { pages: { host, join }, hostOpen: async (h) => { await h.click('details[data-projector-remote] > summary'); await h.waitForSelector('[data-remote="offer"]', { state: 'visible' }); } });
-    const sim = await host.evaluate(() => !!(window.gate && window.loop));
+    const sim = await host.evaluate(() => !!window.gate);
     if (sim) { await host.evaluate(() => window.gate.next()); }
     await settle(join, 1200);
     for (const w of [360, 390, 430]) {

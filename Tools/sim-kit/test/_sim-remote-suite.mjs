@@ -16,6 +16,11 @@
 //   focus back on its summary; the open card fits at 1024x768 and 360 px (no sideways scroll under DejaVu too); axe.
 //
 // cfg: { tag, file, port, title, labels: [the phone's state labels after "Sim" (and "Question")], hasGate, shotsDir?, longRun? }
+//   A sim whose pad has no Play / Step / Reset of the kit's loop (126: Drop, Next object, Reset of its own; part (c), AI-512) sets
+//   noRun: true and gives  cmds: [ids in the order of the pad], extras: [{ cmd, label, before?(host), check(host, before) -> true when the board did it }],
+//   drive(): a function run in the board's page that changes what the phone shows (pushes are counted while it runs every 120 ms),
+//   staleCmd: the extra a press of which is stale once the board's own `staleAct()` (run in the page) has been done while the
+//   phone has not heard, and unchanged(host) -> a string that does not change while a refused press is refused.
 // A page that is not a sim page of this kit (no window.loop) is not for this file.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +40,7 @@ export async function runRemoteSuite(cfg) {
     await page.screenshot({ path: path.join(SHOTS, name) });
   };
   const errors = [];
+  const noRun = !!cfg.noRun;
 
   const server = await serve(cfg.port);
   const browser = await launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
@@ -47,6 +53,7 @@ export async function runRemoteSuite(cfg) {
       return el && new Function('t', 'a', 'return (' + src + ')(t, a)')(el.textContent, arg);
     }, { key, src: pred.toString(), arg }, { timeout: 8000 });
     const LABEL = { play: 'Play / Pause', step: 'Step', reset: 'Reset', ask: 'Ask the next question', reveal: 'Reveal the answer' };
+    (cfg.extras || []).forEach(x => { LABEL[x.cmd] = x.label; });
     const doneText = (join, l) => join.waitForFunction((x) => document.getElementById('cmdStatus').textContent === 'Done: ' + x, l, { timeout: 8000 });
     const press = async (join, cmd) => { await settle(join, 450); await join.click(`button[data-cmd="${cmd}"]`); await doneText(join, LABEL[cmd]); await settle(join, 150); };
     const refused = async (join, cmd) => {
@@ -62,7 +69,7 @@ export async function runRemoteSuite(cfg) {
     /* ── a visit: closed, nothing started ───────────────────────────── */
     const host = await prepPage(browser, BASE, { width: 1920, height: 1080 });
     const join = await prepPage(browser, BASE, { width: 375, height: 740 });
-    for (const p of [host, join]) p.on('pageerror', e => errors.push(String(e)));
+    for (const p of [host, join]) p.on('pageerror', e => errors.push(String(e) + (process.env.STACK ? ' ' + e.stack : '')));
     await host.addInitScript(() => {
       window.__pcs = 0; window.__states = []; window.__hold = false; window.__held = [];
       const P = window.RTCPeerConnection;
@@ -91,12 +98,17 @@ export async function runRemoteSuite(cfg) {
     eq(await host.evaluate(() => !!document.getElementById('simApp').querySelector('details[data-projector-remote]')), false, 'the card is outside #simApp (never in the fullscreen stage)');
     await shot(host, cfg.tag + '-remote-closed-1920x1080.png');
     // frame time of the sim running with no remote opened (the baseline)
-    const frames = (p, ms) => p.evaluate((ms) => new Promise(res => {
+    const frames = (p, ms) => p.evaluate(({ ms, drv }) => new Promise(res => {
       const d = []; let last = performance.now(); const t0 = last;
       window.loop.setSpeed(1);
-      if (!window.loop.running) window.loop.play();
-      (function tick(t) { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(tick); else { window.loop.pause('user'); d.shift(); d.sort((a, b) => a - b); res({ median: d[d.length >> 1], p95: d[Math.floor(d.length * 0.95)], n: d.length }); } })(last);
-    }), ms);
+      const fn = drv ? new Function('return (' + drv + ')')() : null;
+      if (!fn && !window.loop.running) window.loop.play();      // a sim with a drive() of its own has no Play: its loop is not run bare
+      const iv = fn ? setInterval(fn, 120) : 0;
+      (function tick(t) { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(tick); else { clearInterval(iv); window.loop.pause('user'); d.shift(); d.sort((a, b) => a - b); res({ median: d[d.length >> 1], p95: d[Math.floor(d.length * 0.95)], n: d.length }); } })(last);
+    }), { ms, drv: noRun ? String(cfg.drive) : '' });
+    // go / halt: a changing board (the loop, or the page's own drive() every 120 ms for a sim with no loop of the kit's)
+    const go = (p) => noRun ? p.evaluate((drv) => { window.__drv = setInterval(new Function('return (' + drv + ')')(), 120); }, String(cfg.drive)) : p.evaluate(() => { window.loop.reset(); window.loop.play(); });
+    const halt = (p) => noRun ? p.evaluate(() => { clearInterval(window.__drv); }) : p.evaluate(() => { window.loop.pause('user'); });
     const base = await frames(host, 3000);
     await host.evaluate(() => window.loop.reset());
 
@@ -134,11 +146,11 @@ export async function runRemoteSuite(cfg) {
     eq(await host.evaluate(() => window.__pcs), 1, 'and only then is a peer connection made');
     eq(await join.textContent('#linkLine'), 'Connected to ' + cfg.title, 'the phone says it is connected to this sim');
     const cmds = await join.$$eval('#pad button', els => els.map(e => e.getAttribute('data-cmd')));
-    const wantCmds = ['play', 'step'].concat(cfg.noReset ? [] : ['reset'], ['preset']).concat(cfg.hasGate ? ['ask', 'reveal'] : []);
+    const wantCmds = cfg.cmds || ['play', 'step'].concat(cfg.noReset ? [] : ['reset'], ['preset']).concat(cfg.hasGate ? ['ask', 'reveal'] : []);
     eq(cmds, wantCmds, 'the pad: ' + wantCmds.join(', '));
     ok(await join.$$eval('#pad button, #pad select', els => els.every(e => !e.disabled && e.getBoundingClientRect().height >= 44)), 'enabled, each a tap target');
-    eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), ['Sim'].concat(cfg.hasGate ? ['Question'] : [], cfg.labels, ['Board says']), 'the phone lists what it shows');
-    eq(await stateOf(join, 'run'), 'Paused', 'at rest the phone says Paused');
+    eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), (noRun ? [] : ['Sim']).concat(cfg.hasGate ? ['Question'] : [], cfg.labels, ['Board says']), 'the phone lists what it shows');
+    if (!noRun) eq(await stateOf(join, 'run'), 'Paused', 'at rest the phone says Paused');
     // the presets the phone offers are the select's own labels, in its order, without the empty one
     const labels = await host.$$eval('#preset option', os => os.filter(o => o.value !== '').map(o => o.textContent.trim().slice(0, 60)));
     const offered = await join.$$eval('#pad select option', os => os.map(o => o.textContent));
@@ -147,33 +159,43 @@ export async function runRemoteSuite(cfg) {
     await shot(host, cfg.tag + '-remote-open-paired-1920x1080.png');
 
     /* ── Play, Step, Reset ──────────────────────────────────────────── */
-    await press(join, 'play');
-    eq((await sim(host)).running, true, 'Play from the phone runs the sim (the page\'s own Play button)');
-    eq(await host.textContent('#play'), 'Pause', 'and the board\'s button says Pause, as for its own press');
-    await waitState(join, 'run', t => t === 'Running');
-    ok(true, 'the phone follows: Running');
-    await press(join, 'play');
-    eq((await sim(host)).running, false, 'Play again pauses');
-    await waitState(join, 'run', t => t === 'Paused');
-    {
-      await settle(join, 600);
-      await join.dblclick('button[data-cmd="play"]');
-      await settle(join, 1200);
-      eq((await sim(host)).running, true, 'a double tap on Play toggles once (the second press is for an old step)');
-      await press(join, 'play');
-      eq((await sim(host)).running, false, 'and one more press pauses it');
-    }
     const look = () => host.evaluate(() => document.getElementById('stage').innerHTML + JSON.stringify(window.outs ? window.outs.values() : null) + (window.fouts ? JSON.stringify(window.fouts.values()) : ''));
-    const n0 = await look();
-    await press(join, 'step');
-    ok((await look()) !== n0, 'Step from the phone moves the sim (the page\'s own Step button)');
-    if (!cfg.noReset) {
+    if (noRun) {
+      // the page's own commands (a drop, a next object, a reset): each is the page's own button, and the board did it
+      for (const x of cfg.extras) {
+        const before = x.before ? await x.before(host) : null;
+        await press(join, x.cmd);
+        await settle(host, 300);
+        ok(await x.check(host, before), `${x.label} from the phone: the board did it (the page's own button)`);
+      }
+    } else {
       await press(join, 'play');
-      await press(join, 'reset');
-      const s = await sim(host);
-      eq([s.running, s.steps], [false, 0], 'Reset during a run stops it and goes back to the start');
-    } else await host.evaluate(() => window.loop.reset());
-    await waitState(join, 'run', t => t === 'Paused');
+      eq((await sim(host)).running, true, 'Play from the phone runs the sim (the page\'s own Play button)');
+      eq(await host.textContent('#play'), 'Pause', 'and the board\'s button says Pause, as for its own press');
+      await waitState(join, 'run', t => t === 'Running');
+      ok(true, 'the phone follows: Running');
+      await press(join, 'play');
+      eq((await sim(host)).running, false, 'Play again pauses');
+      await waitState(join, 'run', t => t === 'Paused');
+      {
+        await settle(join, 600);
+        await join.dblclick('button[data-cmd="play"]');
+        await settle(join, 1200);
+        eq((await sim(host)).running, true, 'a double tap on Play toggles once (the second press is for an old step)');
+        await press(join, 'play');
+        eq((await sim(host)).running, false, 'and one more press pauses it');
+      }
+      const n0 = await look();
+      await press(join, 'step');
+      ok((await look()) !== n0, 'Step from the phone moves the sim (the page\'s own Step button)');
+      if (!cfg.noReset) {
+        await press(join, 'play');
+        await press(join, 'reset');
+        const s = await sim(host);
+        eq([s.running, s.steps], [false, 0], 'Reset during a run stops it and goes back to the start');
+      } else await host.evaluate(() => window.loop.reset());
+      await waitState(join, 'run', t => t === 'Paused');
+    }
 
     /* ── a preset chosen on the phone is the board's own change ─────── */
     await host.evaluate(() => {
@@ -193,6 +215,20 @@ export async function runRemoteSuite(cfg) {
     /* ── stale: a press made before the phone heard of a change ─────── */
     await stopRun(host); await closeGate(host);
     await host.evaluate(() => { window.__changes = []; });
+    if (noRun) {
+      await settle(join, 900);
+      await host.evaluate(() => { window.__hold = true; });
+      await host.evaluate(cfg.staleAct);
+      const mine = await cfg.unchanged(host);
+      await settle(host, 300);
+      await join.click(`button[data-cmd="${cfg.staleCmd}"]`);
+      await join.waitForFunction((l) => new RegExp('Not done: ' + l).test(document.getElementById('cmdStatus').textContent), LABEL[cfg.staleCmd], { timeout: 8000 });
+      await settle(host, 300);
+      eq(await cfg.unchanged(host), mine, 'a ' + LABEL[cfg.staleCmd] + ' made before the phone heard of a change at the board is refused as stale: the board is as the teacher left it');
+      await host.evaluate(() => window.__release());
+      await join.waitForFunction(() => [...document.querySelectorAll('#pad button')].every(e => !e.disabled), null, { timeout: 8000 });
+      ok(true, 'the board\'s step arriving gives the pad back');
+    } else {
     await waitState(join, 'run', t => t === 'Paused');
     await settle(join, 700);
     await host.evaluate(() => { window.__hold = true; document.getElementById('play').click(); });
@@ -209,6 +245,7 @@ export async function runRemoteSuite(cfg) {
     ok(true, 'the board\'s step arriving gives the pad back');
     await stopRun(host);
     await waitState(join, 'run', t => t === 'Paused');
+    }
     // a preset chosen at the same moment at the board
     await settle(join, 700);
     const other = optValues[optValues.length - 1];
@@ -249,7 +286,7 @@ export async function runRemoteSuite(cfg) {
       ok(!/Answer:|\bExplain/.test(everything), 'no answer on the phone while the question is open');
       // every other command is refused and the board stays veiled
       const before = await sim(host), outsB = await outsOf(host);
-      for (const c of cfg.noReset ? ['step'] : ['step', 'reset']) { await refused(join, c); }
+      for (const c of cfg.refuseCmds || (cfg.noReset ? ['step'] : ['step', 'reset'])) { await refused(join, c); }
       await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
       ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
       await join.selectOption('#pad select', other[1]); await join.click('button[data-cmd="preset"]');
@@ -258,17 +295,23 @@ export async function runRemoteSuite(cfg) {
       const after = await sim(host);
       eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Step, Reset, a preset and Ask are refused: the sim is as it was');
       eq(await outsOf(host), outsB, 'and nothing moved under the veil');
-      // Play and Pause are the board's own buttons, which show nothing the veil hides
-      await press(join, 'play');
-      eq((await sim(host)).running, true, 'with a question open Play is done, as the board\'s own Play button does it');
-      await settle(join, 900);
-      {
+      if (noRun) {
+        await settle(join, 900);
         const ph = await states(join);
-        ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'and every readout on the phone is still hidden while it runs');
-        ok(ph.says === '', 'a press that is done clears the reason');
+        ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'every readout on the phone is still hidden while the question is open');
+      } else {
+        // Play and Pause are the board's own buttons, which show nothing the veil hides
+        await press(join, 'play');
+        eq((await sim(host)).running, true, 'with a question open Play is done, as the board\'s own Play button does it');
+        await settle(join, 900);
+        {
+          const ph = await states(join);
+          ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'and every readout on the phone is still hidden while it runs');
+          ok(ph.says === '', 'a press that is done clears the reason');
+        }
+        await press(join, 'play');
+        eq((await sim(host)).running, false, 'and Pause too');
       }
-      await press(join, 'play');
-      eq((await sim(host)).running, false, 'and Pause too');
       eq(await host.evaluate(() => document.querySelectorAll('.sim-veiled').length > 0 || window.gate.open === null), true, 'the board is still veiled');
       // Reveal from the phone is the board's own Reveal
       const answerLine = () => host.evaluate(() => (document.querySelector('[data-sim-part="answer"]') || {}).textContent || '');
@@ -316,11 +359,11 @@ export async function runRemoteSuite(cfg) {
         window.loop.pause = function (r) { const x = pause.call(this, r); if (r === 'predict') { try { window.phone.controller().push(); } catch (e) { /* none */ } } return x; };
       });
       for (let i = 0; i < 200; i++) {
-        await host.evaluate((i) => {
-          if (i % 3 === 0) window.loop.play();
+        await host.evaluate(({ i, nr }) => {
+          if (i % 3 === 0 && !nr) window.loop.play();
           document.getElementById('ask').click();
           if (i % 2 === 0 || window.gate.open === null) return;
-        }, i);
+        }, { i, nr: noRun });
         await new Promise(r => setTimeout(r, i % 20 === 0 ? 550 : 12));
         await host.evaluate((i) => { if (window.gate.open !== null && !window.gate.revealed && i % 4 !== 3) window.gate.reveal(); }, i);
         await new Promise(r => setTimeout(r, 8));
@@ -357,13 +400,14 @@ export async function runRemoteSuite(cfg) {
     ok(withPhone.p95 <= Math.max(base.p95 * 1.5, base.p95 + 6) && withPhone.median <= base.median + 3, 'the paired phone does not slow the frames (p95 ' + withPhone.p95.toFixed(1) + ' vs ' + base.p95.toFixed(1) + ' ms)');
     ok(await host.evaluate(() => window.__maxBuffered) < 4096, 'nothing queues: the channel\'s buffer stays under 4 KB');
     // a hidden tab: the sim pauses itself, and the board pushes nothing more
-    await host.evaluate(() => { window.loop.reset(); window.loop.play(); });
+    await go(host);
     await settle(host, 700);
     await host.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
     await settle(host, 1200);
     const h0 = await host.evaluate(() => window.__states.length);
     await settle(host, 2500);
     eq(await host.evaluate(() => window.__states.length) - h0, 0, 'a hidden tab: no push, and no timer running (the sim paused itself)');
+    await halt(host);
     await host.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
     await settle(host, 800);
     eq((await sim(host)).running, false, 'coming back does not start the sim again');
@@ -374,11 +418,19 @@ export async function runRemoteSuite(cfg) {
     await settle(host, 700);
     await host.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
     await settle(host, 700);
-    await host.evaluate(() => { window.loop.reset(); window.loop.play(); });
-    await waitState(join, 'run', t => t === 'Running');
-    ok(true, 'card shut and the tab hidden once: the phone still hears that the sim runs');
-    await host.evaluate(() => { window.loop.pause('user'); });
-    await waitState(join, 'run', t => t === 'Paused');
+    if (noRun) {
+      const w0 = await stateOf(join, cfg.watchKey);
+      await go(host);
+      await waitState(join, cfg.watchKey, (t, a) => t !== a, w0);
+      ok(true, 'card shut and the tab hidden once: the phone still hears that the board changed');
+      await halt(host);
+    } else {
+      await go(host);
+      await waitState(join, 'run', t => t === 'Running');
+      ok(true, 'card shut and the tab hidden once: the phone still hears that the sim runs');
+      await host.evaluate(() => { window.loop.pause('user'); });
+      await waitState(join, 'run', t => t === 'Paused');
+    }
 
     /* ── fullscreen ─────────────────────────────────────────────────── */
     await host.click('#full');
@@ -386,9 +438,15 @@ export async function runRemoteSuite(cfg) {
     const fs1 = await host.evaluate(() => ({ el: !!document.fullscreenElement, id: document.fullscreenElement && document.fullscreenElement.id, has: !!(document.fullscreenElement && document.fullscreenElement.querySelector('[data-projector-remote]')) }));
     if (fs1.el) {
       eq(fs1.has, false, 'in fullscreen (' + fs1.id + ') the card and its pairing code are not in the projected element');
-      await press(join, 'play');
-      eq((await sim(host)).running, true, 'in fullscreen the phone still plays the sim');
-      await press(join, 'play');
+      if (noRun) {
+        await press(join, cfg.extras[0].cmd);
+        await settle(host, 300);
+        ok(await cfg.extras[0].check(host), 'in fullscreen the phone still works the board (' + cfg.extras[0].label + ')');
+      } else {
+        await press(join, 'play');
+        eq((await sim(host)).running, true, 'in fullscreen the phone still plays the sim');
+        await press(join, 'play');
+      }
       await shot(host, cfg.tag + '-remote-fullscreen-1920x1080.png');
       await host.click('#exitFullscreenBtn').catch(async () => { await host.keyboard.press('Escape'); });
       await settle(host, 400);
@@ -400,11 +458,11 @@ export async function runRemoteSuite(cfg) {
     // the board notices a vanished phone by its heartbeat (9 s) or the channel's close; until then a push goes to a dead channel and queues nothing
     await host.waitForSelector('[data-remote="status"]:not([data-status="connected"])', { timeout: 20000, state: 'attached' });
     await settle(host, 500);
-    await host.evaluate(() => { window.loop.reset(); window.loop.play(); });
+    await go(host);
     const g0 = await host.evaluate(() => window.__states.length);
     await settle(host, 2500);
     ok(await host.evaluate(() => window.__states.length) - g0 <= 1, 'the phone gone: the board pushes nothing more');
-    await host.evaluate(() => window.loop.pause('user'));
+    await halt(host);
     ok(await host.evaluate(() => window.__maxBuffered) < 4096, 'and nothing is queued');
 
     /* ── the card: Escape, layout, axe, 360 px ──────────────────────── */
