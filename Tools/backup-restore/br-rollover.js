@@ -1054,6 +1054,7 @@
           if (typeof s.note === 'string' && s.note) notes++;
           slots++;
           t.studentId = null; t.name = ''; t.guardian = ''; t.lang = 'en'; t.note = '';
+          delete t.sure; delete t.was;      // who is in the slot, and the guardian and note of the one before
           if (t.status === 'booked' || t.status === 'done') t.status = 'open';
           return t;
         });

@@ -41,7 +41,9 @@
      passes, reading, awards and fitness never print here. A closed <details> holds the list the teacher sees first, a line for each
      slot; it is worked out only while it is open, and it is closed by the Night view (a parent sits at the table) and hidden
      while Command Center is in projector mode. A slot that is not certainly one student of 006 (CschCore.whoIs) has no page until the
-     teacher picks. If what the list says is no longer true at Print, nothing prints and the list is drawn again. The other tools' keys
+     teacher picks; one from before v1119 whose name another student has or had is asked about once ('Yes, this one'). When another
+     student is put into a slot, the guardian, language and note of the one before wait in the line for Keep or Clear, off every print.
+     If what the list says is no longer true at Print, nothing prints and the list is drawn again. The other tools' keys
      are only read; the pages are wiped after a print, when the preview closes and when the page is left. The link to 006 carries an
      opaque id and no name.
 
@@ -159,6 +161,8 @@
   .snap-line .says a { color: var(--accent-2); }
   .snap-line.no { background: var(--info-bg); }
   .snap-line .who2 { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .was { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+  .was button { padding: .35rem .7rem; }
   .snap-line .who2 select { flex: 1 1 12rem; width: auto; max-width: 28rem; }
 
   /* ---- the printed sheets (on paper, or in the preview): black on white, in points ---- */
@@ -302,6 +306,7 @@
         <button type="button" class="secondary" id="previewSlips">Preview slips</button>
         <button type="button" id="printSlips">Print slips</button>
       </div>
+      <p class="hint" id="snapNight" style="margin:1rem 0 0" hidden>The Student snapshots for the booked slots are in the setup view: press Plan the evening above. Their list has the names of the other families, so it does not open here.</p>
       <details class="snaps" id="snapBox">
         <summary>Student snapshots for the booked slots</summary>
         <div id="snapHidden" hidden>
@@ -337,7 +342,7 @@
    'viewPlan', 'viewNight', 'planView', 'nightView', 'rosterSel', 'famCount', 'famList', 'fillBtn', 'extraName', 'extraBtn', 'slotList',
    'impFile', 'impPaste', 'impRead', 'impNote', 'impPick', 'impTeacher', 'impPlace', 'impResult', 'impList',
    'nightCount', 'lateN', 'lateMinus', 'latePlus', 'lateZero', 'nightList', 'previewSched', 'printSched', 'previewSlips', 'printSlips', 'printArea',
-   'snapBox', 'snapHidden', 'snapShow', 'snapShown', 'snapKind', 'snapAll', 'snapAllBtn', 'snapNote', 'snapList', 'previewSnaps', 'printSnaps'
+   'snapBox', 'snapNight', 'snapHidden', 'snapShow', 'snapShown', 'snapKind', 'snapAll', 'snapAllBtn', 'snapNote', 'snapList', 'previewSnaps', 'printSnaps'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   function h(tag, cls, text) {
@@ -517,7 +522,31 @@
       acts.appendChild(ub);
     }
     if (acts.firstChild) li.appendChild(acts);
+    if (s.was) li.appendChild(wasLine(i, s, 'slot'));
     return li;
+  }
+  /* What was entered for the student who was in the slot before: on no print until the teacher keeps or clears it. */
+  function wasLine(i, s, at) {
+    var box = h('span', 'was'), bits = [];
+    if (s.was.guardian) bits.push('guardian was ' + s.was.guardian);
+    if (s.was.lang !== 'en') bits.push('language was Spanish');
+    if (s.was.note) bits.push('there was a private note');
+    var text = bits.join(', ') + ': check';
+    box.appendChild(h('span', '', text.charAt(0).toUpperCase() + text.slice(1)));
+    [['Keep', true, 'Keep it for ' + s.name], ['Clear', false, 'Clear it, it was for the student before ' + s.name]].forEach(function (x) {
+      var b = h('button', 'secondary', x[0]);
+      b.type = 'button'; b.setAttribute('aria-label', x[2] + ' at ' + C.timeText(s.time)); b.setAttribute('data-was', x[0].toLowerCase()); b.setAttribute('data-fk', 'x' + at + x[0] + i);
+      b.addEventListener('click', function () {
+        var n = C.settle(ev(), i, x[1]), words = (x[1] ? 'Kept for ' : 'Cleared for ') + s.name + ' at ' + C.timeText(s.time) + '.';
+        if (!n) return;
+        put(n); renderAll();
+        if (at === 'slot') say(words); else snapSay(words);
+        var to = document.querySelector('[data-fk="' + (at === 'slot' ? 's:' : 'p:') + i + '"]');
+        (to && !to.disabled ? to : els.snapBox.querySelector('summary')).focus({ preventScroll: true });
+      });
+      box.appendChild(b);
+    });
+    return box;
   }
   function renderSlots() {
     var e = ev();
@@ -580,6 +609,7 @@
     els.viewNight.setAttribute('aria-pressed', String(view === 'night'));
     els.planView.hidden = view !== 'plan';
     els.nightView.hidden = view !== 'night';
+    els.snapBox.hidden = view === 'night'; els.snapNight.hidden = view !== 'night';
   }
   /* Everybody on a roster now, and who is archived in Class Roster Hub: read, never written. An id counts only when it is one of the class's
      students there: Roster.getStudents also gives a name put back in the Name Picker the id of an old record kept beside the class
@@ -593,11 +623,26 @@
     });
     return out;
   }
+  /* Who is archived there, one by one or with a class, or has left a record or a name behind: a namesake as good as one on a roster. `left`: only
+     a record that is on no list (a name taken off in the Name Picker); id null: a name whose record was not kept. */
   function hubAway() {
-    var out = [], recs = SnapshotSheet.readKey('crh_students_v1'), old = SnapshotSheet.readKey('crh_archive_v1');
-    function add(list, roster) { (Array.isArray(list) ? list : []).forEach(function (x) { if (x && x.id && x.name) out.push({ id: x.id, name: String(x.name), preferred: typeof x.preferred === 'string' ? x.preferred : '', roster: roster }); }); }
-    Object.keys(recs && recs.rosters || {}).forEach(function (n) { var c = recs.rosters[n] || {}; add(c.archived, n); add(c.orphans, n); });
-    (old && Array.isArray(old.rosters) ? old.rosters : []).forEach(function (c) { if (c) { add(c.students, c.name); add(c.archivedRecords, c.name); } });
+    var out = [], recs = SnapshotSheet.readKey('crh_students_v1'), old = SnapshotSheet.readKey('crh_archive_v1'), names = SnapshotSheet.readKey('crh_archived_students');
+    function arr(l) { return Array.isArray(l) ? l : []; }
+    function add(list, roster, left) { arr(list).forEach(function (x) { if (x && x.id && x.name) out.push({ id: x.id, name: String(x.name), preferred: typeof x.preferred === 'string' ? x.preferred : '', roster: roster, left: !!left, gone: true }); }); }
+    function bare(list, roster, kept) { arr(list).forEach(function (n) { if (typeof n === 'string' && !kept.some(function (x) { return x && x.id && C.detailsKey(x.name) === C.detailsKey(n); })) out.push({ id: null, name: n, preferred: '', roster: roster, left: false, gone: true }); }); }
+    function shelf(c) {      // an archived class, or a year of an older version with its classes in it
+      if (!c) return;
+      add(c.students, c.name); add(c.archivedRecords, c.name); bare(c.names, c.name, arr(c.students)); bare(c.archivedStudents, c.name, arr(c.archivedRecords));
+      arr(c.rosters).forEach(shelf);
+    }
+    Object.keys(recs && recs.rosters || {}).forEach(function (n) {
+      var c = recs.rosters[n] || {}, on = {};
+      Roster.getRoster(n).forEach(function (x) { on[C.detailsKey(x)] = true; });
+      add(c.archived, n); add(c.orphans, n);
+      add(arr(c.students).filter(function (x) { return x && !on[C.detailsKey(x.name)]; }), n, true);
+    });
+    Object.keys(names || {}).forEach(function (n) { var c = recs && recs.rosters && recs.rosters[n] || {}; bare(names[n], n, arr(c.archived).concat(arr(c.orphans))); });
+    arr(old && old.rosters).forEach(shelf); arr(old && old.years).forEach(shelf);
     return out;
   }
   function bookedSlots(e) { return e.slots.filter(function (s) { return s.status === 'booked' || s.status === 'done'; }); }
@@ -819,7 +864,7 @@
       if (!s || s.name !== p.name || s.studentId) return;
       var open = C.unbooked(C.clear(e, p.slot), families());
       var li = h('li', 'ask');
-      li.appendChild(h('span', 'what', impTime(s.time) + ': ' + s.name + (p.twin ? ' is the name of more than one student (' + p.twin + ' has one). Who is it?' : ' is not on the roster. Who is it?')));
+      li.appendChild(h('span', 'what', impTime(s.time) + ': ' + s.name + (p.twin ? ' is the name of more than one student (' + p.twin + (p.had ? ' had' : ' has') + ' one). Who is it?' : ' is not on the roster. Who is it?')));
       var sel2 = h('select');
       sel2.setAttribute('aria-label', 'Roster student for ' + s.name + ' at ' + impTime(s.time));
       sel2.appendChild(new Option('Keep the name as typed', ''));
@@ -836,7 +881,7 @@
       use.addEventListener('click', function () {
         var f = open.concat(more).filter(function (x) { return C.slotKey(x) === sel2.value; })[0];
         if (!f) { say(s.name + ' is kept as typed.'); return; }
-        var n = C.update(ev(), p.slot, { name: f.name, studentId: f.id });
+        var n = C.seat(ev(), p.slot, f, true);
         if (!n) return;
         imp.picks = imp.picks.filter(function (q) { return q !== p; });
         put(n); renderAll(); renderImpPicks();
@@ -849,14 +894,14 @@
   els.impPlace.addEventListener('click', function () {
     var e = ev();
     if (!e || !imp.rows) return;
-    var r = C.importMeetings(imp.rows, els.impTeacher.value), res = C.placeMeetings(e, r.meetings, families(), hubPupils().filter(function (f) { return f.roster !== e.roster; }));
+    var r = C.importMeetings(imp.rows, els.impTeacher.value), res = C.placeMeetings(e, r.meetings, families(), hubPupils().filter(function (f) { return f.roster !== e.roster; }).concat(hubAway()));
     els.impList.textContent = '';
     function line(text) { els.impList.appendChild(h('li', '')).appendChild(h('span', 'what', text)); }
     line(plural(res.placed, 'meeting') + ' placed for ' + r.teacher + '.');
     res.noSlot.forEach(function (m) { line(impTime(m.time) + ' ' + m.student + ': this evening has no slot at that time.'); });
     res.taken.forEach(function (m) { line(impTime(m.time) + ' ' + m.student + ': that slot is taken, or this family already has one.'); });
     if (res.placed) { sel = null; put(res.event); renderAll(); }
-    imp.picks = res.unmatched.map(function (u) { return { slot: u.slot, name: u.name, twin: u.twin || '' }; });
+    imp.picks = res.unmatched.map(function (u) { return { slot: u.slot, name: u.name, twin: u.twin || '', had: !!u.had }; });
     els.impResult.hidden = false;
     renderImpPicks();
     say(plural(res.placed, 'meeting') + ' placed from the sign-up.');
@@ -941,7 +986,7 @@
     function read(k) { return Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : (cache[k] = SnapshotSheet.readKey(k)); }
     e.slots.forEach(function (s, i) {
       if (s.status !== 'booked' && s.status !== 'done') return;
-      var w = C.whoIs(s, e.roster, pupils, away), l = { i: i, time: s.time, name: s.name, why: w.why, twin: w.twin, maybe: w.maybe, key: s.studentId ? 'i:' + s.studentId : 'n:' + s.name, state: '' };
+      var w = C.whoIs(s, e.roster, pupils, away), l = { i: i, time: s.time, name: s.name, why: w.why, twin: w.twin, had: w.had, was: s.was || null, maybe: w.maybe, key: s.studentId ? 'i:' + s.studentId : 'n:' + s.name, state: '' };
       if (w.who) {
         l.who = { id: w.who.id, name: w.who.name, preferred: w.who.preferred, rosterName: w.who.roster };
         l.data = SnapshotSheet.read({ who: l.who, kind: kind, today: today, read: read });
@@ -952,12 +997,14 @@
     return out;
   }
   function snapKind() { return ({ '30d': '30d', year: 'year', all: 'all' })[els.snapKind.value] || '30d'; }
-  function snapSig(lines) { return JSON.stringify([doc.current, snapKind(), lines.map(function (l) { return [l.key, l.time, l.why, l.twin, l.state, l.who || null, l.maybe.map(function (m) { return [m.id, m.name, m.roster]; })]; })]); }
+  function snapSig(lines) { return JSON.stringify([doc.current, snapKind(), lines.map(function (l) { return [l.key, l.time, l.why, l.twin, l.had, l.was, l.state, l.who || null, l.maybe.map(function (m) { return [m.id, m.name, m.roster]; })]; })]); }
   function snapChosen(lines) { return lines.filter(function (l) { return l.who && !snap.off[l.key]; }); }
+  function snapTwin(l, roster) { return (l.twin === roster ? 'this roster' : l.twin) + (l.had ? ' had' : ' has') + ' another student of this name.'; }
   /* What a line says when the slot has no page */
   function snapWhy(l) {
     var one = l.maybe[0];
     return ({
+      old: one && 'Booked as ' + one.name + ' of ' + one.roster + ', and ' + snapTwin(l, one.roster) + ' No page until you say who is coming.',
       renamed: one && 'This student is ' + one.name + ' in Class Roster Hub now. No page until you say who is coming.',
       archived: 'This student is archived in Class Roster Hub. No page until you say who is coming.',
       gone: 'The student booked here is on no roster now' + (one ? '; another one has this name in ' + one.roster : '') + '. No page until you say who is coming.',
@@ -971,7 +1018,7 @@
     var e = ev(), n = 0, last = '';
     list.forEach(function (x) {
       if (e.slots.some(function (s, k) { return k !== x.l.i && s.studentId === x.p.id; })) return;
-      var next = C.update(e, x.l.i, { name: x.p.name, studentId: x.p.id });
+      var next = C.seat(e, x.l.i, x.p);
       if (next) { e = next; n++; last = x.p.name + ', ' + x.p.roster + ', is in the ' + C.timeText(x.l.time) + ' slot.'; }
     });
     if (!n) { snapSay('That student already has a slot.', true); return; }
@@ -1002,12 +1049,14 @@
         a.setAttribute('aria-label', 'look at this student in Class Roster Hub: ' + l.name + ' (opens a new tab)');
         says.appendChild(a);
       }
-      if (l.twin) says.appendChild(document.createTextNode('. ' + (l.twin === l.who.rosterName ? 'This roster' : l.twin) + ' has another student of this name.'));
+      if (l.twin) { var tw = snapTwin(l, l.who.rosterName); says.appendChild(document.createTextNode('. ' + tw.charAt(0).toUpperCase() + tw.slice(1))); }
+      if (l.was) li.appendChild(wasLine(l.i, ev().slots[l.i], 'snap'));
       return li;
     }
     says.textContent = snapWhy(l);
+    if (l.was) li.appendChild(wasLine(l.i, ev().slots[l.i], 'snap'));
     var e = ev(), free = hubPupils().filter(function (p) { return p.id && !e.slots.some(function (s, k) { return k !== l.i && s.studentId === p.id; }); });
-    var first = l.maybe.filter(function (m) { return free.some(function (p) { return p.id === m.id && p.roster === m.roster; }); });
+    var first = l.maybe.slice(l.why === 'old' ? 1 : 0).filter(function (m) { return free.some(function (p) { return p.id === m.id && p.roster === m.roster; }); });
     if (!free.length) return li;
     var box = h('span', 'who2'), pickEl = h('select'), use = h('button', 'secondary', 'Use'), opts = [];
     pickEl.setAttribute('aria-label', 'Who is coming at ' + C.timeText(l.time) + ', booked as ' + l.name);
@@ -1022,17 +1071,24 @@
     });
     use.type = 'button'; use.setAttribute('aria-label', 'Use the chosen student at ' + C.timeText(l.time));
     use.addEventListener('click', function () { if (pickEl.value === '') { snapSay('Choose a student first.', true); pickEl.focus(); return; } snapUse([{ l: l, p: opts[Number(pickEl.value)] }]); });
+    if (l.why === 'old') {
+      var yes = h('button', '', 'Yes, this one');
+      yes.type = 'button'; yes.setAttribute('aria-label', 'Yes, this one: ' + l.maybe[0].name + ' of ' + l.maybe[0].roster + ' at ' + C.timeText(l.time));
+      yes.setAttribute('data-fk', 'y:' + l.i);
+      yes.addEventListener('click', function () { snapUse([{ l: l, p: l.maybe[0] }]); });
+      box.appendChild(yes);
+    }
     box.appendChild(pickEl); box.appendChild(use); li.appendChild(box);
     return li;
   }
   /* Draws the list again when it says something else than what is there. `note`: a sentence for the status line. */
   function renderSnaps(note) {
-    var e = ev(), shown = !!e && els.snapBox.open, hide = snapHidden();
+    var e = ev(), shown = !!e && view === 'plan' && els.snapBox.open, hide = snapHidden();
     els.snapHidden.hidden = !hide; els.snapShown.hidden = hide;
     if (!shown || hide) { snapClose(); snap.sig = ''; snap.lines = []; els.snapList.textContent = ''; els.previewSnaps.disabled = els.printSnaps.disabled = true; els.snapAll.hidden = true; snapSay(''); return; }
     var lines = snapLines(), sig = snapSig(lines);
     if (sig === snap.sig) { snap.lines = lines; return; }
-    snapClose();
+    if (snapClose() && !note) note = 'Something changed, so the preview was closed.';
     snap.sig = sig; snap.lines = lines;
     withFocus(function () { els.snapList.textContent = ''; lines.forEach(function (l) { els.snapList.appendChild(snapLine(l)); }); });
     var byName = snapByName(lines);
@@ -1058,11 +1114,13 @@
     els.printArea.textContent = ''; els.printArea.removeAttribute('data-print');
     built = false;
   }
+  /* true when a preview was open */
   function snapClose() {
     var p = snap.open;
     snap.open = null;
     if (p) p.then(function (c) { if (c && c.close) c.close(); });
     snapWipe();
+    return !!p;
   }
   /* The set: a page (or two) for each ticked slot. False when the list on the screen is no longer what is stored: it is drawn again first. */
   function buildSnaps() {
@@ -1082,8 +1140,9 @@
   window.addEventListener('storage', function (evt) {
     if (evt.key !== null && SnapshotSheet.KEYS.indexOf(evt.key) < 0) return;
     if (SnapshotSheet.projector() && (evt.key === SnapshotSheet.SETTINGS_KEY || evt.key === null)) snap.override = false;
-    snapClose();      // a preview or a page made before the change is not what is stored any more
-    renderSnaps('Something changed in the other tools.');
+    // a preview or a page made before the change is not what is stored any more, also when the list says the same as before
+    if (snapClose()) { renderSnaps(); if (snap.sig) snapSay('Something changed in the other tools, so the preview was closed. ' + snapCount(snap.lines)); }
+    else renderSnaps('Something changed in the other tools.');
   });
   window.addEventListener('pagehide', function () { els.snapBox.open = false; snap.off = {}; snap.override = false; els.snapKind.value = '30d'; renderSnaps(); });
   PrintKit.setPage({ paper: 'letter', orientation: 'portrait', margin: '0.5in' });

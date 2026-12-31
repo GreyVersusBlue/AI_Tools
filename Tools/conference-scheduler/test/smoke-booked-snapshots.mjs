@@ -6,7 +6,7 @@
 //   1. random evenings (_booked-world.mjs) against a ledger of children: no record of another child on a page, nothing unasked, whoever is
 //      certain has a page and nobody else, in the order of the evening, a page that leaves something out says so; the teacher's picks; and
 //      every page is, to the last character of its markup, the one 006 prints for that student with nothing ticked;
-//   2. the cases one by one: renamed, replaced, archived, by name only, an import with a namesake in another class; the list, the ticks, the
+//   2. the cases one by one: an evening of before v1119, one student on two rosters, the guardian of the one before, renamed, replaced, archived, by name only, an import with a namesake in another class; the list, the ticks, the
 //      projector, a change in another tab, the night view, what is left behind, the link to 006, the pages in the PDF, the Spanish slip;
 //   3. broken copies of the page and its modules: each has to be noticed.
 // Every name is invented. Port 11900. Exits 1 on any failure.
@@ -52,7 +52,7 @@ const noMain = s => { const o = {}; Object.keys(s).forEach(k => { if (!/^(confer
 const stored = page => page.evaluate(() => ({ ...localStorage }));
 
 /* ── 1. random evenings ───────────────────────────────────────────────── */
-const T = { evenings: 0, sheets: 0, held: 0, picks: 0, none: 0, same: 0 };
+const T = { evenings: 0, old: 0, asked: 0, sheets: 0, held: 0, picks: 0, others: 0, none: 0, same: 0, slips: 0, waited: 0 };
 const pmTime = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} PM`; };
 function judge(w, made, slotsWanted, label) {
   const dateOwner = {}; Object.entries(w.dayOf).forEach(([d, u]) => { dateOwner[shortDate(d)] = u; });
@@ -62,7 +62,7 @@ function judge(w, made, slotsWanted, label) {
     T.sheets++;
     const toks = m.text.match(/W\d+x/g) || [], other = toks.filter(t => w.owners[t] !== u), days = m.dates.filter(d => d[0] === 'attendance');
     ok(!other.length && days.every(d => dateOwner[d[1]] === u), `${label}: ${m.h}: nothing of another child (${other} ${days.filter(d => dateOwner[d[1]] !== u)})`);
-    ok(!/GUARDIAN|NOTE|Email|Points|PM|Done|booked/.test(m.text), `${label}: ${m.h}: no contact, no points, nothing of the slot`);
+    ok(!/GU\d+n|NOTE|Email|Points|PM|Done|booked/.test(m.text), `${label}: ${m.h}: no contact, no points, nothing of the slot`);
     const contact = w.store.pcl_entries_v1.some(e => w.owners[e.reason] === u && e.student === m.h);
     if (contact) ok(m.text.includes(OFF), `${label}: ${m.h}: the page says that contacts are not listed`);
     const his = Object.keys(w.dayOf).filter(d => w.dayOf[d] === u).length + w.store.mwt_items.filter(t => w.owners[t] === u).length;
@@ -74,7 +74,7 @@ async function evening(page, hub, no) {
   w.store.mwt_items = Object.values(w.store.mwt_v1.data.sections).flatMap(s => s.assignments.map(a => a.title));
   const { mwt_items, ...store } = w.store;
   await seed(page, store); const before = await stored(page); await show(page);
-  const sure = s => { const k = w.now[s.u]; return !!s.id && !!k.roster && k.id === s.id && k.name === s.name; };
+  const sure = s => { const k = w.now[s.u]; return !!s.id && !!k.roster && k.id === s.id && k.name === s.name && !(s.old && s.twin); };
   const lines = await list(page);
   eq(lines.map(l => l.time + '|' + l.name), w.slots.map(s => pmTime(time(s.i)) + '|' + s.name), label + ': a line for each booked slot');
   eq(lines.map(l => l.on), w.slots.map(sure), label + ': ticked when it is certain, no tick to set when it is not');
@@ -82,13 +82,38 @@ async function evening(page, hub, no) {
   judge(w, made || [], w.slots.filter(sure), label);
   lines.filter(l => l.on).forEach((l, i) => ok(/some records are not shown/.test(l.says) === ((made || [])[i] || { text: '' }).text.includes(LINE), `${label}: ${l.name}: the list says what the page says (${l.says})`));
   await after(page);
-  // the teacher says who it is, for up to three slots whose child is on a roster
-  const said = w.slots.filter(s => !sure(s) && w.now[s.u].roster && w.now[s.u].id && !w.slots.some(x => x !== s && x.id === w.now[s.u].id)).slice(0, 3);
+  if (w.slots[0] && w.slots[0].old) T.old++;
+  // the teacher says who it is, for up to four slots whose child is on a roster
+  const said = w.slots.filter(s => !sure(s) && w.now[s.u].roster && w.now[s.u].id && !w.slots.some(x => x !== s && x.id === w.now[s.u].id)).slice(0, 4);
   for (const s of said) {
     const sel = page.locator(`#snapList select[data-fk="w:${s.i}"]`), k = w.now[s.u];
     if (!await sel.count()) { ok(false, `${label}: ${s.name}: a student can be picked`); continue; }
-    await sel.selectOption({ label: `${k.name} (${k.roster})` }); await page.click(`#snapList li:has(select[data-fk="w:${s.i}"]) button`); T.picks++;
+    if (s.id === k.id && k.name === s.name) { T.asked++; await page.click(`#snapList [data-fk="y:${s.i}"]`); }
+    else { await sel.selectOption({ label: `${k.name} (${k.roster})` }); await page.click(`#snapList li:has(select[data-fk="w:${s.i}"]) .who2 button.secondary`); T.picks++; }
+    s.moved = s.id ? s.id !== k.id : s.name.toLowerCase() !== k.name.toLowerCase();
   }
+  // ... and one slot is given to somebody else, who has none
+  const gone = w.slots.find(s => !sure(s) && !said.includes(s)), used = w.slots.map(s => (said.includes(s) ? w.now[s.u].id : s.id));
+  const next = gone && Object.entries(w.now).find(([u, k]) => k.roster && k.id && +u !== gone.u && k.name.toLowerCase() !== gone.name.toLowerCase() && !used.includes(k.id) && !w.slots.some(s => s.u === +u));
+  if (next) {
+    await page.locator(`#snapList select[data-fk="w:${gone.i}"]`).selectOption({ label: `${next[1].name} (${next[1].roster})` }); await page.click(`#snapList li:has(select[data-fk="w:${gone.i}"]) .who2 button.secondary`);
+    gone.was = gone.u; gone.u = +next[0]; gone.moved = true; said.push(gone); T.others++;
+  }
+  // whose guardian is on paper: only the one of the child who is in the slot now, and never one that waits for a word
+  const papers = async (word, waits) => {
+    for (const [b, q] of [['#printSlips', '.csch-slip'], ['#printSched', '.csch-table tbody tr']]) {
+      await page.click(b); const got = await page.$$eval('#printArea ' + q, x => x.filter(y => y.lang !== 'es').map(y => y.textContent)); await after(page);
+      const es = b === '#printSlips' ? await page.$$eval('#printArea .csch-slip[lang=es]', x => x.length) : -1;
+      w.slots.forEach(s => {
+        const mine = got.find(x => x.includes(pmTime(time(s.i)))) || '', g = mine.match(/GU\d+n/g) || [], want = s.guardian && (s.was ? false : !s.moved || !waits); T.slips++;
+        ok(JSON.stringify(g) === JSON.stringify(want ? [s.guardian] : []) && g.every(x => x === 'GU' + s.u + 'n'), `${label}: ${s.name}: ${word}, ${b}: the guardian (${g}, wanted ${want ? s.guardian : 'none'})`);
+      });
+      if (es >= 0) eq(es, w.slots.filter(s => s.lang === 'es' && !s.was && (!s.moved || !waits)).length, `${label}: ${word}: the Spanish slips`);
+    }
+  };
+  await papers('before the word', true);
+  for (const s of w.slots.filter(x => x.moved)) { T.waited++; await page.click(`#snapList [data-fk="xsnap${s.was ? 'Clear' : 'Keep'}${s.i}"]`); }
+  await papers('after it', false);
   if (said.length) { made = await print(page); judge(w, made || [], w.slots.filter(s => sure(s) || said.includes(s)), label + ', picked'); await after(page); }
   ok(noMain(await stored(page)) === noMain(before), label + ': no key of another tool was written');
   // 006 prints the same page for each of them
@@ -108,7 +133,7 @@ if (!ONLY || ONLY === 'fuzz') {
   const first = Number(process.env.SEED || 1), n = Number(process.env.EVENINGS || 12);
   for (let i = first; i < first + n; i++) { try { await evening(page, hub, i); } catch (e) { failed++; console.log(`  FAIL evening ${i} threw: ${String(e.message).split('\n')[0]}`); } }
   console.log('  ', JSON.stringify(T));
-  ok(T.held > 0 && T.picks > 0 && T.none > 0, 'the evenings had held records, picks and slots without a page');
+  ok(T.held > 0 && T.picks > 0 && T.none > 0 && T.asked > 0 && T.others > 0 && T.waited > 0, 'the evenings had held records, picks, old slots asked about, slots given to somebody else and slots without a page');
   await page.context().close();
 }
 
@@ -118,7 +143,7 @@ const school = (classes, slots, more = {}, ev = {}) => ({
   np_rosters: Object.fromEntries(Object.entries(classes).map(([c, l]) => [c, l.map(x => x.name)])),
   crh_students_v1: { version: 1, rosters: Object.fromEntries(Object.entries(classes).map(([c, l]) => [c, { meta: {}, students: l, orphans: [] }])) },
   'conference-scheduler': env({ v: 1, current: 'e1', events: { e1: { title: 'Fall', date: '2027-03-02', start: '16:00', end: '18:00', minutes: 10, breakEvery: 0, breakMinutes: 0, room: '12', roster: 'P1', ...ev,
-    slots: Array.from({ length: 12 }, (_, i) => ({ time: time(i), mins: 10, studentId: null, name: '', guardian: '', lang: 'en', status: 'open', note: '', ...(slots[i] ? { studentId: slots[i][0], name: slots[i][1], status: 'booked', ...slots[i][2] } : {}) })) } } }), ...more });
+    slots: Array.from({ length: 12 }, (_, i) => ({ time: time(i), mins: 10, studentId: null, name: '', guardian: '', lang: 'en', status: 'open', note: '', ...(slots[i] ? { studentId: slots[i][0], name: slots[i][1], status: 'booked', ...(slots[i][0] ? { sure: true } : {}), ...slots[i][2] } : {}) })) } } }), ...more });
 const TOM = rec('it', 'Tom Ek'), BEA = rec('ib', 'Bea Lund'), LEO = rec('il', 'Leo Marsh');
 const missing = (cls, rows) => ({ mwt_v1: env({ v: 1, current: cls, sections: { [cls]: { rosterName: cls, students: rows.map(([id, name]) => ({ id, name })).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i), assignments: rows.map((r, i) => ({ id: 'a' + i, title: r[2], due: dayN(3) })), cells: Object.fromEntries(rows.map((r, i) => ['a' + i, { [r[0]]: 'M' }])) } } }) });
 const says = async page => (await list(page)).map(l => l.says);
@@ -160,6 +185,10 @@ async function cases(o = {}) {
   await page.selectOption('#impList select', { label: 'Tom Ek (P2)' }); await page.click('#impList li.ask button');
   eq((await print(page) || []).map(x => x.h + ' ' + x.sub.slice(0, 2)), ['Tom Ek P2', 'Bea Lund P1'], 'import: the one of the other roster can be chosen'); await after(page);
 
+  await before119(go, () => page);
+  await sameStudent(go, () => page);
+  await guardians(go, () => page);
+
   // held, nothing found, ticks, the link, the projector, another tab, night
   const held = school({ P1: [TOM, BEA, LEO], P2: [rec('it2', 'Tom Ek')] }, [['it', 'Tom Ek', { note: 'PRIVATE', guardian: 'G. Ek' }], ['ib', 'Bea Lund'], ['il', 'Leo Marsh']],
     { ...missing('P1', [['s1', 'Tom Ek', 'Poster'], ['ib', 'Bea Lund', 'Essay']]), pcl_entries_v1: [{ id: 'e1', student: 'Bea Lund', date: dayN(2), method: 'Email', reason: 'SECRET', initials: '', outcome: 'SECRET' }] });
@@ -178,10 +207,21 @@ async function cases(o = {}) {
   const hub = await page.context().newPage(); await hub.goto(BASE + '/Tools/' + href); await settle(hub, 400);
   eq([await hub.$eval('#snapStudent', x => x.selectedOptions[0].textContent), await hub.inputValue('#snapRange'), await hub.inputValue('#rosterName'), await hub.evaluate(() => location.hash), /Poster/.test(await hub.textContent('#snapBody'))], ['Tom Ek', 'all', 'P1', '', true], '006 opens at that student with the same dates, and what was held is on its screen');
   await hub.close();
+  // the link to a student of the second class
+  await go(school({ P1: [TOM, BEA], P2: [rec('ix', 'Una Ek'), rec('it2', 'Tom Ek')] }, [['it2', 'Tom Ek']], missing('P2', [['s1', 'Tom Ek', 'Poster']])));
+  const [hub2] = await Promise.all([page.context().waitForEvent('page'), page.click('#snapList a')]); await hub2.waitForLoadState(); await settle(hub2, 400);
+  eq([await hub2.inputValue('#rosterSwitch'), await hub2.$eval('#snapStudent', x => x.selectedOptions[0].textContent)], ['P2', 'Tom Ek'], 'the link opens the class of the student, not the first one'); await hub2.close();
+  await go(held);
+  // another tab changes a roster and the list stays as it was: the preview does not close without a word
+  await page.click('#previewSnaps'); await page.waitForSelector('dialog.pk-preview[data-pk-pages]');
+  await elsewhere(page, () => { const v = JSON.parse(localStorage.getItem('np_rosters')); v.P2.push('New Kid'); localStorage.setItem('np_rosters', JSON.stringify(v)); });
+  eq([await page.$$eval('dialog.pk-preview', x => x.length), await page.textContent('#snapNote')], [0, 'Something changed in the other tools, so the preview was closed. 3 of 3 booked slots will have a page.'], 'the preview closes and the list says why');
   await elsewhere(page, () => localStorage.setItem('gvb-command-center:settings', '{"projector":true}'));
   eq([await page.isVisible('#snapList'), await page.$$eval('#snapList li', x => x.length), await page.isVisible('#snapShow')], [false, 0, true], 'projector mode: the list is gone');
   await page.click('#snapShow'); eq(await page.$$eval('#snapList li', x => x.length), 3, 'Show here brings it back');
   await page.click('#viewNight'); await settle(page, 60); eq([await page.$eval('#snapBox', x => x.open), await page.$$eval('#snapList li', x => x.length)], [false, 0], 'the night view closes the list');
+  eq([await page.isVisible('#snapBox'), await page.isVisible('#snapNight') && /are in the setup view/.test(await page.textContent('#snapNight'))], [false, true], 'the night view: it cannot be opened, and a sentence says where it is');
+  await page.click('#viewPlan'); eq([await page.isVisible('#snapBox > summary'), await page.isVisible('#snapNight'), await page.$eval('#snapBox', x => x.open)], [true, false, false], '... and in the setup view it is there, closed');
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); eq(await page.getAttribute('#printArea', 'data-print'), 'schedule', 'Ctrl+P is the schedule as before');
 
   // two pages for one child, and the next child on a page of its own
@@ -194,6 +234,74 @@ async function cases(o = {}) {
   const alone = pdfPages(await one.pdf({ preferCSSPageSize: true }));
   ok(alone > 1 && n === alone + 1 && m && /snap-wrap/.test(m[0].html), `the PDF: the first child has as many pages as in 006 (${alone}), the next one starts on a new page (${n} in all)`);
   await page.context().close(); page = null;
+}
+const slot = (page, i) => page.evaluate(i => JSON.parse(localStorage.getItem('conference-scheduler')).data.events.e1.slots[i], i);
+const slips = async page => { await page.click('#printSlips'); const t = await page.$$eval('#printArea .csch-slip', x => x.map(y => (y.lang || 'en') + ' ' + y.textContent)); await after(page); return t; };
+const OLD = { sure: undefined };
+/* an evening of before v1119: whose name another student has or had */
+async function before119(go, now) {
+  const P1 = [TOM, BEA], twin = rec('it2', 'Tom Ek'), ask = where => `Booked as Tom Ek of P1, and ${where} another student of this name. No page until you say who is coming.`;
+  const two = [['it', 'Tom Ek', OLD], ['ib', 'Bea Lund', OLD]];
+  await go(school({ P1, P2: [twin] }, two)); let page = now();
+  eq([(await says(page))[0], (await print(page) || []).map(x => x.h)], [ask('P2 has'), ['Bea Lund']], 'an old slot with a namesake in P2: asked, no page; the one with a name of her own is ready'); await after(page);
+  await page.click('#snapList button:has-text("Yes, this one")');
+  eq([(await print(page) || []).map(x => x.h + ' ' + x.sub.slice(0, 2)), (await slot(page, 0)).sure, (await says(page))[0]], [['Tom Ek P1', 'Bea Lund P1'], true, 'P1: ready, but nothing was found for these dates. P2 has another student of this name.'], 'Yes, this one: a page, and the slot keeps the word'); await after(page);
+  await show(page); eq((await list(page)).map(l => l.on), [true, true], 'asked once: not again after a reload');
+  const away = (label, where, f) => async () => {
+    const s = school({ P1 }, two); f(s, s.crh_students_v1.rosters); await go(s); page = now();
+    eq([(await says(page))[0], (await print(page) || []).map(x => x.h)], [ask(where), ['Bea Lund']], 'an old slot, ' + label); await after(page);
+  };
+  await away('the namesake archived in P2', 'P2 had', (s, r) => { s.np_rosters.P2 = ['Una Ek']; r.P2 = { meta: {}, students: [rec('iu', 'Una Ek')], orphans: [], archived: [twin] }; })();
+  await away('the namesake archived in the same class', 'this roster had', (s, r) => { r.P1.archived = [twin]; })();
+  await away('an archived name whose record was not kept', 'P2 had', s => { s.np_rosters.P2 = ['Una Ek']; s.crh_archived_students = { P2: ['Tom Ek'] }; })();
+  await away('the namesake in an archived class', 'P7 had', s => { s.crh_archive_v1 = { version: 1, rosters: [{ name: 'P7', names: ['Tom Ek'], students: [twin], archivedAt: 5 }], years: [] }; })();
+  await away('a class archived before 006 had opened it', 'P7 had', s => { s.crh_archive_v1 = { version: 1, rosters: [{ name: 'P7', names: ['Tom Ek'], students: [], archivedAt: 5 }], years: [] }; })();
+  await away('a past year', 'P8 had', s => { s.crh_archive_v1 = { version: 1, rosters: [], years: [{ label: '2025-26', rosters: [{ name: 'P8', names: ['Tom Ek'], students: [twin] }] }] }; })();
+  const wrong = school({ P2: [twin] }, two); wrong.crh_archive_v1 = { version: 1, rosters: [{ name: 'P1', names: ['Tom Ek', 'Bea Lund'], students: P1, archivedAt: 5 }], years: [] }; await go(wrong); page = now();
+  eq([(await print(page)).length, await page.$eval('#snapList select', s => s.options[1].textContent)], [0, 'Tom Ek (P2)'], 'the class of the old slot is archived: nobody is ready, the other one is offered');
+  // a press on the student in this version is not asked about, and an import asks for an archived namesake itself
+  const s = school({ P1 }, []); s.crh_archive_v1 = { version: 1, rosters: [{ name: 'P7', names: ['Tom Ek'], students: [twin], archivedAt: 5 }], years: [] }; await go(s); page = now();
+  await page.click('#famList button:has-text("Tom Ek")'); await page.click('.slot-btn[data-slot="0"]');
+  eq((await says(page))[0], 'P1: ready, but nothing was found for these dates. P7 had another student of this name.', 'pressed on the roster: not asked');
+  await page.click('#slotList button[data-act="clear"]'); await page.fill('#impPaste', 'Teacher\tTime\tStudent\tGuardian\nMs. A\t4:00\tTom Ek\tMr. Ek'); await page.click('#impRead'); await page.click('#impPlace');
+  ok(/more than one student \(P7 had one\)\. Who is it/.test(await page.textContent('#impList li.ask')), 'an import asks for an archived namesake too');
+  await page.selectOption('#impList select', { label: 'Tom Ek' }); await page.click('#impList li.ask button');
+  eq([(await list(page))[0].on, /Guardian: Mr\. Ek/.test((await slips(page))[0]), await page.$$eval('.was', x => x.length)], [true, true, 0], '... the answer is the teacher\'s word, and the guardian came with the name');
+}
+/* the same id on two rosters is one student */
+async function sameStudent(go, now) {
+  const both = { P1: [TOM, BEA], P2: [TOM, rec('ib2', 'Bea Lund')] }, s = school(both, [[null, 'Tom Ek', { guardian: 'G. Ek' }], [null, 'Bea Lund'], [null, 'Leo Marsh']]);
+  both.P1.push(LEO); s.np_rosters.P1.push('Leo Marsh'); s.crh_archive_v1 = { version: 1, rosters: [{ name: 'P7', names: ['Leo Marsh', 'Tom Ek'], students: [LEO, TOM], archivedAt: 5 }], years: [] };
+  await go(s); let page = now(); const said = await says(page);
+  eq([said.map(x => /One student has this name/.test(x)), await page.textContent('#snapAllBtn')], [[true, false, true], 'Use the 2 students found by name'], 'one student on two rosters, or on one and in an archived class, is found by name; two students of a name are not');
+  await page.click('#snapAllBtn'); eq([(await print(page) || []).map(x => x.h), /Guardian: G\. Ek/.test((await slips(page))[0]), await page.$$eval('.was', x => x.length)], [['Tom Ek', 'Leo Marsh'], true, 0], '... and used in one press, with the guardian who came with the name'); await after(page);
+  const e = school({ P1: [TOM, BEA], P2: [TOM, rec('ib2', 'Bea Lund')] }, []); await go(e); page = now();
+  await page.fill('#impPaste', 'Teacher\tTime\tStudent\nMs. A\t4:00\tTom Ek\nMs. A\t4:10\tBea Lund'); await page.click('#impRead'); await page.click('#impPlace');
+  eq([(await slot(page, 0)).studentId, (await slot(page, 1)).studentId, await page.$$eval('#impList li.ask', x => x.length), (await list(page))[0].on], ['it', null, 1, true], 'import: the same student on two rosters is booked, two students of a name are asked about');
+  await go(school({ P1: [TOM], P2: [TOM] }, [['it', 'Tom Ek', OLD]])); eq((await says(now()))[0], 'P1: ready, but nothing was found for these dates', 'an old slot: he is no namesake of himself');
+}
+/* another student in the slot: whose guardian, language and note are they */
+async function guardians(go, now) {
+  const KAI = rec('k1', 'Kai Li'), KAI2 = rec('k2', 'Kai Li'), had = { guardian: 'Mr. Li', lang: 'es', note: 'PRIVATE' };
+  const start = async (classes, id = 'k1', name = 'Kai Li') => { await go(school(classes, [[id, name, had]])); return now(); };
+  const line = page => page.$$eval('.was > span', x => x.map(y => y.textContent)), WAS = 'Guardian was Mr. Li, language was Spanish, there was a private note: check';
+  let page = await start({ P1: [KAI2, BEA] });
+  await page.selectOption('#snapList select', { label: 'Kai Li (P1)' }); await page.click('#snapList .who2 button.secondary');
+  let t = await slips(page); ok(t.length === 1 && !/Li,|Mr\. Li|Guardian/.test(t[0].replace('Conference for Kai Li', '')) && /^en/.test(t[0]), 'a namesake is put into the slot: the slip has no guardian and no Spanish of the one before: ' + t);
+  await page.click('#printSched'); ok(!/Mr\. Li/.test(await page.textContent('#printArea')), '... nor has the schedule'); await after(page);
+  eq(await line(page), [WAS, WAS], 'the slot and the list say it');
+  await page.click('#viewNight'); ok(!/Mr\. Li|PRIVATE/.test(await page.$eval('#nightView', x => x.textContent + [...x.querySelectorAll('textarea')].map(y => y.value).join())), 'the Night view does not show them'); await page.click('#viewPlan');
+  await page.click('.slot-btn[data-slot="0"]'); await page.click('.slot-btn[data-slot="3"]'); eq((await slot(page, 3)).was, had, 'a move takes them along');
+  await page.reload(); await page.waitForFunction(() => window.__ready); eq(await line(page), [WAS], 'and a reload keeps them');
+  await page.click('#slotList [data-was="keep"]'); t = await slips(page);
+  eq([t.length, /Guardian: Mr\. Li/.test(t[0]), (await slot(page, 3)).note, await line(page)], [2, true, 'PRIVATE', []], 'Keep: all three are back');
+  page = await start({ P1: [KAI, BEA], P2: [KAI2] }); await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('conference-scheduler')); delete d.data.events.e1.slots[0].sure; localStorage.setItem('conference-scheduler', JSON.stringify(d)); }); await show(page);
+  await page.selectOption('#snapList select', { label: 'Kai Li (P2)' }); await page.click('#snapList .who2 button.secondary'); eq(await line(page), [WAS, WAS], 'an old slot, and the teacher picks the other one: asked');
+  await page.click('#snapList [data-was="clear"]'); t = await slips(page); eq([t.length, /Guardian/.test(t[0]), (await slot(page, 0)).note, (await slot(page, 0)).guardian, await line(page)], [1, false, '', '', []], 'Clear: gone');
+  page = await start({ P1: [rec('k1', 'Kai Lindt'), BEA] }); await page.selectOption('#snapList select', { index: 1 }); await page.click('#snapList .who2 button.secondary');
+  t = await slips(page); eq([t.length, /Guardian: Mr\. Li/.test(t[0]), (await slot(page, 0)).note, await line(page)], [2, true, 'PRIVATE', []], 'a mere rename keeps everything');
+  page = await start({ P1: [KAI, BEA] }, null, 'Kai Li'); await page.selectOption('#snapList select', { label: 'Bea Lund (P1)' }); await page.click('#snapList .who2 button.secondary');
+  eq([await line(page), /Mr\. Li/.test((await slips(page))[0])], [[WAS, WAS], false], 'a slot with a name only is given to a student of another name: asked');
 }
 /* the Spanish slip */
 async function spanish(o = {}) {
@@ -215,12 +323,12 @@ async function spanish(o = {}) {
 /* the look of the list, and that the sheet is drawn in 153 as in 006 */
 async function look() {
   const long = 'Wolfeschlegelsteinhausenbergerdorff-Featherstonehaugh the Younger of Somewhere', C = 'Period 2 Geography of the whole wide world and its many seas, honors';
-  const st = school({ [C]: [rec('it', long), BEA, LEO], P2: [rec('it2', long)] }, [['it', long], ['ib', 'Bea Lund'], ['xx', long], [null, long], [null, 'Leo Marsh']], missing(C, [['s1', long, 'Poster'], ['ib', 'Bea Lund', 'Essay']]), { roster: C });
+  const st = school({ [C]: [rec('it', long), BEA, LEO], P2: [rec('it2', long)] }, [['it', long], ['ib', 'Bea Lund', { was: { guardian: long, lang: 'es', note: 'x' } }], ['xx', long], [null, long], [null, 'Leo Marsh'], ['it2', long, OLD]], missing(C, [['s1', long, 'Poster'], ['ib', 'Bea Lund', 'Essay']]), { roster: C });
   for (const [width, height] of [[1280, 720], [1024, 768], [1920, 1080], [360, 740]]) {
     const page = await open(st, { width, height });
     const bad = await page.evaluate(() => { const out = [], box = document.getElementById('snapBox').getBoundingClientRect(), w = document.createTreeWalker(document.getElementById('snapBox'), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.textContent.trim() || n.parentElement.closest('option')) continue; const r = document.createRange(); r.selectNodeContents(n); const c = n.parentElement.closest('.nm, .says, button, .hint, summary, p') || document.getElementById('snapBox'), b = c.getBoundingClientRect(); for (const q of r.getClientRects()) if (q.width && (q.right > b.right + 1 || q.left < b.left - 1 || q.right > box.right + 1)) { out.push(n.textContent.slice(0, 30)); break; } }
-      document.querySelectorAll('.snap-line').forEach(l => { const k = [...l.children].map(x => x.getBoundingClientRect()); k.forEach((a, i) => k.slice(i + 1).forEach(b => { if (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1) out.push('overlap'); })); }); if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('sideways'); return out; });
-    eq(bad, [], `${width} px: every text inside its box, nothing overlaps, no sideways scroll`);
+      document.querySelectorAll('.snap-line, #slotList .slot, .was').forEach(l => { const k = [...l.children].map(x => x.getBoundingClientRect()); k.forEach((a, i) => k.slice(i + 1).forEach(b => { if (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1) out.push('overlap'); })); }); if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('sideways'); return out; });
+    eq(bad, [], `${width} px, with an old slot and a guardian to check: every text inside its box, nothing overlaps, no sideways scroll`);
     await page.context().close();
   }
   for (const dark of [false, true]) { const page = await open(st, { dark }); eq((await a11yScan(page)).map(x => x.id + ' ' + JSON.stringify(x.nodes).slice(0, 200)), [], 'axe, ' + (dark ? 'dark' : 'light')); await page.context().close(); }
@@ -239,16 +347,35 @@ if (!ONLY || ONLY === 'mutants') {
   for (const [name, story, ...m] of [
     ['a name of now is not compared', cases, [K, 'his = here.filter(has)', 'his = here']],
     ['one student found by name is taken', cases, [K, "    return out;\n  }\n\n  /* ---- the sign-up export", "    if (out.why === 'one') out.who = out.maybe[0];\n    return out;\n  }\n\n  /* ---- the sign-up export"]],
-    ['a namesake takes the slot', cases, [K, "      if (his.length) {", "      if (!his.length) his = same;\n      if (his.length) {"]],
+    ['a namesake takes the slot', cases, [K, "      if (his.length) {", "      if (!his.length) his = list.filter(sounds);\n      if (his.length) {"]],
     ['an import guesses between two', cases, [K, 'if (t) { twin', 'if (false) { twin']],
     ['two of a name count as one', cases, [K, "out.maybe.length > 1 || same", "same"]],
     ['an old record gives its id to a new child', cases, [P, "if (!ids['=' + s.id]) s.id = null; ", '']],
     ['the guard at Print is gone', cases, [P, 'if (snapSig(lines) !== was)', 'if (false)']],
     ['the ticks are not read', cases, [P, 'return l.who && !snap.off[l.key];', 'return l.who;']],
     ['the pages stay after a print', cases, [P, "built = false; snapWipe(); });", 'built = false; });']],
-    ['another tab is not heard', cases, [P, "    snapClose();      // a preview or a page made before", '    // ']],
+    ['another tab is not heard', cases, [P, 'if (snapClose()) { renderSnaps(); if', 'if (false) { renderSnaps(); if']],
     ['the projector is not heard', cases, [P, 'return SnapshotSheet.projector() && !snap.override;', 'return false;']],
     ['the night view leaves it open', cases, [P, 'els.snapBox.open = false; renderNight()', 'renderNight()']],
+    ['an old slot is ready', cases, [K, 'if (!t || slot.sure) out.who = me;', 'if (true) out.who = me;']],
+    ['Yes is not kept', cases, [K, 'if (id) t.sure = true; else', 'if (!id)']],
+    ['a press on the student is not marked', cases, [K, 'if (t.studentId) t.sure = true;', '']],
+    ['archived namesakes do not count', cases, [K, 'now[0] || gone.filter(other)[0]', 'now[0]']],
+    ['archived classes are not read', cases, [P, 'arr(old && old.rosters).forEach(shelf);', '']],
+    ['past years are not read', cases, [P, 'arr(old && old.years).forEach(shelf);', '']],
+    ['a name without a record does not count', cases, [P, "if (typeof n === 'string' && !kept", 'if (false && !kept']],
+    ['an import does not look at the archive', cases, [P, '.concat(hubAway()));', ');']],
+    ['a student is his own namesake', cases, [K, 'return p.id !== slot.studentId && (sounds', 'return p !== me && (sounds']],
+    ['his archived record makes two of him', cases, [K, 'return p.id !== out.maybe[0].id && sounds(p);', 'return sounds(p);']],
+    ['an import takes one student for two', cases, [K, 'return o && o.id !== hit.student.id;', 'return o;']],
+    ['the guardian of the one before stays', cases, [K, "t.guardian = ''; t.lang = 'en'; t.note = '';\n      }", '}']],
+    ['the guardian goes without a word', cases, [K, 't.was = { guardian: t.guardian', 'var none = { guardian: t.guardian']],
+    ['a rename asks for the guardian', cases, [K, 't.studentId ? t.studentId !== id :', 't.studentId ? true :']],
+    ['a name asks for the guardian', cases, [K, '!same && !called(student, t.name)', '!same']],
+    ['Clear keeps', cases, [K, 'if (keep) { t.guardian', 'if (true) { t.guardian']],
+    ['the preview closes without a word', cases, [P, 'if (snap.sig) snapSay(', 'if (false) snapSay(']],
+    ['the night view has the list', cases, [P, "els.snapBox.hidden = view === 'night'; ", '']],
+    ['006 opens the first class', cases, ['006-class-roster-hub.html', "loadRosterByName(snapAsked && snapClassOf(snapAsked.id) || names[0]);", 'loadRosterByName(names[0]);']],
     ['contacts are asked for without ticks', cases, [S, 'include: o.include || {},', ''], ['snapshot-view.js', "src === 'contacts' && res.asked !== true", "src === 'contacts' && false"]],
     ['no page break between two children', cases, [P, 'pk-ink-safe pk-page', 'pk-ink-safe']],
     ['held is called ready', cases, [S, "s.notComplete && s.source !== 'contacts'", 'false']],
