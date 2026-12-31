@@ -50,7 +50,7 @@ to add a to-do to this file, it belongs there instead.
 
 *042 (on main too).* A preset whose template was made in the other window was set to Elegant by opening it, and stored that way. The templates are read fresh; a template that is not there is said, shown as Elegant, and the preset keeps its key until another one is picked. Opening a preset stores nothing at all.
 
-**Tests.** `test:two-windows` (port 11872): on the version before 148 of its first 364 checks failed. 21 mutants, all red. 006's fuzz: 80 chains, 1,280 steps, 0 lost, 0 on another child.
+**Tests.** `test:two-windows` (port 11872): on the version before 148 of its first 364 checks failed. 23 mutants, all red. 006's fuzz: 80 chains, 1,280 steps, 0 lost, 0 on another child.
 
 ## AI-509 (selector line code, in-process): a question in the page instead of confirm() and prompt() in the ten tools with children's records (`CACHE_VERSION` v1113 after fix pass 2, above main's v1110; no decision numbers)
 
