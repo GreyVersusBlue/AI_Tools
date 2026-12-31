@@ -283,6 +283,7 @@
     <svg id="snapSvg" viewBox="0 0 900 600"></svg>
     <svg id="printSvg" viewBox="0 0 560 560"></svg>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -295,6 +296,10 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="punnett/pn-model.js"></script>
@@ -1342,6 +1347,26 @@
     return sheet;
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop here. The pad is Start from (the page's own list of crosses), Make 1 / 20 / 100 and Clear offspring (the page's own
+     buttons: a double tap makes once, because the second press is for an old count), Show the grid, Ask and Reveal. While a
+     question is open the phone is refused all but Reveal and every readout is "hidden" until the board reveals it. */
+  window.phone = SimKit.remote({
+    title: 'Punnett Square Lab', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('ask') },
+    preset: $('preset'),
+    extra: [
+      { id: 'make1', label: 'Make 1', group: 'Offspring', first: true, run: function () { $('make1').click(); return true; } },
+      { id: 'make20', label: 'Make 20', group: 'Offspring', first: true, run: function () { $('make20').click(); return true; } },
+      { id: 'make100', label: 'Make 100', group: 'Offspring', first: true, run: function () { $('make100').click(); return true; } },
+      { id: 'clear', label: 'Clear offspring', group: 'Offspring', first: true, run: function () { $('clear').click(); return true; } },
+      { id: 'grid', label: 'Show the grid', group: 'Offspring', first: true, run: function () { $('showGrid').click(); return true; } }
+    ],
+    words: ['make offspring', 'clear them', 'show the grid'],
+    stepExtra: function () { return [state.set, state.p1, state.p2, state.draws.length, state.filled, state.view]; },
+    outs: outs, show: ['genoRatio', 'phenoRatio', 'made', 'observed']
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,
