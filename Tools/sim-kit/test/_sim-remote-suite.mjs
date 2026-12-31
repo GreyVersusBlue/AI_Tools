@@ -501,9 +501,11 @@ export async function runRemoteSuite(cfg) {
       if (noRun && !(cfg.extras || []).length) {
         ok(true, 'this pad has no command of its own to press in fullscreen: the card is not in the projected element (above)');
       } else if (noRun) {
-        await press(join, cfg.extras[0].cmd);
+        const x0 = cfg.extras[0], b0 = x0.before ? await x0.before(host) : null;
+        if (x0.before) await settle(join, 900);
+        await press(join, x0.cmd);
         await settle(host, 300);
-        ok(await cfg.extras[0].check(host), 'in fullscreen the phone still works the board (' + cfg.extras[0].label + ')');
+        ok(await x0.check(host, b0), 'in fullscreen the phone still works the board (' + x0.label + ')');
       } else {
         await prep();
         await settle(join, 700);
