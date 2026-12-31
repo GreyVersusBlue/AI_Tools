@@ -293,6 +293,7 @@
       <li><strong>Where the families are disputed:</strong> hydrogen is a nonmetal; zinc, cadmium and mercury are transition metals; polonium is a post-transition metal and astatine a halogen; lanthanum to lutetium and actinium to lawrencium are the two rows below, with a marker in group 3 (IUPAC's 2021 recommendation puts lutetium and lawrencium in group 3 instead); elements 109 to 118 are "properties not known".</li>
     </ul>
   </section>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -302,6 +303,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="atom-builder/ab-data.js"></script>
 <script src="atom-builder/ab-model.js"></script>
@@ -1305,6 +1310,24 @@
     });
   }
   syncViewBtns();
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop and no Reset button here: the pad is Start from, Ask the next question and Reveal (the page's own). While a question is
+     open the phone is refused all but Reveal and every readout is "hidden" until the board reveals it. */
+  window.phone = SimKit.remote({
+    title: 'Atom Builder', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('ask') },
+    preset: $('preset'),
+    stepExtra: function () { return [A, V.view, V.sel, V.trend]; },
+    readouts: [
+      { label: 'Element', get: function () { return outs.text('element'); } },
+      { label: 'Atomic number', get: function () { return outs.text('z'); } },
+      { label: 'Mass number', get: function () { return outs.text('mass'); } },
+      { label: 'Charge', get: function () { return outs.text('charge'); } },
+      { label: 'Electrons per shell', get: function () { return outs.text('shells'); } },
+      { label: 'Valence electrons', get: function () { return outs.text('valence'); } }
+    ]
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,

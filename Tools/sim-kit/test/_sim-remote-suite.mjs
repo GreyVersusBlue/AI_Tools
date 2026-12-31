@@ -180,7 +180,7 @@ export async function runRemoteSuite(cfg) {
     const look = () => host.evaluate(() => document.getElementById('stage').innerHTML + JSON.stringify(window.outs ? window.outs.values() : null) + (window.fouts ? JSON.stringify(window.fouts.values()) : ''));
     if (noRun) {
       // the page's own commands (a drop, a next object, a reset): each is the page's own button, and the board did it
-      for (const x of cfg.extras) {
+      for (const x of cfg.extras || []) {
         const before = x.before ? await x.before(host) : null;
         if (x.before) await settle(join, 900);       // the phone hears of the board's own change first
         await press(join, x.cmd);
@@ -330,8 +330,6 @@ export async function runRemoteSuite(cfg) {
       // every other command is refused and the board stays veiled
       const before = await sim(host), outsB = await outsOf(host);
       for (const c of cfg.refuseCmds || (cfg.noReset ? ['step'] : ['step', 'reset'])) { await refused(join, c); }
-      await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
-      ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
       if (!cfg.noList) { await join.selectOption(PSEL, other[1]); await join.click(`button[data-cmd="${LIST.cmd}"]`);
       await join.waitForFunction((l) => new RegExp('did not do: ' + l).test(document.getElementById('cmdStatus').textContent), LIST.label, { timeout: 8000 }); }
 
@@ -343,6 +341,8 @@ export async function runRemoteSuite(cfg) {
         eq(await host.$eval(sx.sel, e => e.value), v0, `with a question open "${sx.label}" is refused: the board's select is as it was`); void o0;
       }
       await refused(join, 'ask');
+      await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
+      ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
       const after = await sim(host);
       eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Step, Reset, a preset and Ask are refused: the sim is as it was');
       eq(await outsOf(host), outsB, 'and nothing moved under the veil');
@@ -490,7 +490,9 @@ export async function runRemoteSuite(cfg) {
     const fs1 = await host.evaluate(() => ({ el: !!document.fullscreenElement, id: document.fullscreenElement && document.fullscreenElement.id, has: !!(document.fullscreenElement && document.fullscreenElement.querySelector('[data-projector-remote]')) }));
     if (fs1.el) {
       eq(fs1.has, false, 'in fullscreen (' + fs1.id + ') the card and its pairing code are not in the projected element');
-      if (noRun) {
+      if (noRun && !(cfg.extras || []).length) {
+        ok(true, 'this pad has no command of its own to press in fullscreen: the card is not in the projected element (above)');
+      } else if (noRun) {
         await press(join, cfg.extras[0].cmd);
         await settle(host, 300);
         ok(await cfg.extras[0].check(host), 'in fullscreen the phone still works the board (' + cfg.extras[0].label + ')');

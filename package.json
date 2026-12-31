@@ -140,6 +140,7 @@
     "test:moon-remote": "node Tools/moon-phases/test/smoke-remote.mjs",
     "test:wave-remote": "node Tools/wave-explorer/test/smoke-remote.mjs",
     "test:density-remote": "node Tools/density-buoyancy/test/smoke-remote.mjs",
+    "test:atom-remote": "node Tools/atom-builder/test/smoke-remote.mjs",
     "test:light-remote": "node Tools/light-and-mirrors/test/smoke-remote.mjs",
     "test:supply-remote": "node Tools/supply-demand-simulator/test/smoke-remote.mjs",
     "test:seasons-remote": "node Tools/seasons-and-tilt/test/smoke-remote.mjs",
