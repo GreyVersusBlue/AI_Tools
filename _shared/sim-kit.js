@@ -3356,7 +3356,8 @@
        });
      A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
      extra: [{ id, label, first: true (top of the pad), whileAsking, run() }]; words: ['drop the object'] says them in the card's
-     note; stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
+     note; selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
      presses something) and fills it with the sim's pad: Play / Pause, Step, Reset, Start from (the select's own labels;
@@ -3421,6 +3422,20 @@
       commands.push({ id: 'step', label: 'Step', group: 'Run' });
       if (has.reset) commands.push({ id: 'reset', label: 'Reset', group: 'Run' });   // reset: false for a sim whose board has no Reset
     }
+    /* other selects of the page ("Boundary", "View"): one command each, a choice of the select's own labels */
+    var selMap = {};
+    (o.selects || []).forEach(function (sx) {
+      if (!sx || !sx.el || typeof sx.id !== 'string') return;
+      var items = [];
+      remoteChoices(sx.el).forEach(function (g) { items = items.concat(g.items); });
+      items = items.slice(0, 40);
+      if (!items.length) return;
+      var id = 'select-' + sx.id;
+      selMap[id] = { el: sx.el, items: items };
+      commands.push({ id: id, label: remoteText(sx.label).slice(0, 60) || 'Choose', group: sx.group || 'Setup',
+        arg: { kind: 'choice', choices: items.map(function (x) { return x.label; }) } });
+      if (sx.el.addEventListener) sx.el.addEventListener('change', function () { presetSeq += 1; });
+    });
     groups.forEach(function (g, i) {
       var id = i === 0 ? 'preset' : 'preset-' + (i + 1);
       byCommand[id] = g;
@@ -3460,6 +3475,7 @@
     var what = (o.words || []).map(String);                    // the page's own extra commands, in its own words ('drop the object')
     if (lp) { what.push('play or pause'); what.push('step'); if (has.reset) what.push('reset'); }
     if (groups.length) what.push('start from a setup');
+    (o.selects || []).forEach(function (sx) { if (selMap['select-' + (sx && sx.id)]) what.push('choose the ' + remoteText(sx.label).toLowerCase()); });
     if (gate) what.push('ask and reveal a question');
     function note() {
       var t = 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' from your seat. ';
@@ -3524,6 +3540,16 @@
         return done(press(btn.step, function () { lp.step(); }) || refuse('The board’s Step button is not available now.'));
       }
       if (id === 'reset' && lp && has.reset) return done(press(btn.reset, function () { lp.reset(); }) || refuse('The board’s Reset button is not available now.'));
+      var sm = selMap[id];
+      if (sm) {
+        var pick = null;
+        sm.items.forEach(function (x) { if (x.label === arg) pick = x; });
+        if (!pick) return refuse('That choice is not in the list.');
+        sm.el.value = pick.value;
+        if (sm.el.value !== pick.value) return refuse('The board could not take that choice.');
+        sm.el.dispatchEvent(typeof global.Event === 'function' ? new global.Event('change', { bubbles: true }) : { type: 'change' });
+        return done(true);
+      }
       var g = byCommand[id];
       if (g && sel) {
         var hit = null;

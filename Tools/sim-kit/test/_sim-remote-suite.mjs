@@ -52,6 +52,7 @@ export async function runRemoteSuite(cfg) {
       const el = document.querySelector(`#stateList dd[data-key="${key}"]`);
       return el && new Function('t', 'a', 'return (' + src + ')(t, a)')(el.textContent, arg);
     }, { key, src: pred.toString(), arg }, { timeout: 8000 });
+    const PSEL = '#pad .cmd:has(button[data-cmd="preset"]) select';       // the "Start from" list (a sim may have other selects)
     const LABEL = { play: 'Play / Pause', step: 'Step', reset: 'Reset', ask: 'Ask the next question', reveal: 'Reveal the answer' };
     (cfg.extras || []).forEach(x => { LABEL[x.cmd] = x.label; });
     const doneText = (join, l) => join.waitForFunction((x) => document.getElementById('cmdStatus').textContent === 'Done: ' + x, l, { timeout: 8000 });
@@ -153,7 +154,7 @@ export async function runRemoteSuite(cfg) {
     if (!noRun) eq(await stateOf(join, 'run'), 'Paused', 'at rest the phone says Paused');
     // the presets the phone offers are the select's own labels, in its order, without the empty one
     const labels = await host.$$eval('#preset option', os => os.filter(o => o.value !== '').map(o => o.textContent.trim().slice(0, 60)));
-    const offered = await join.$$eval('#pad select option', os => os.map(o => o.textContent));
+    const offered = await join.$$eval(PSEL + ' option', os => os.map(o => o.textContent));
     eq(offered, labels.slice(0, 40), 'the phone offers the select\'s own labels (the empty "setup" left out; 40 at most)');
     eq(await host.evaluate(() => document.getElementById('simApp').querySelector('[data-projector-remote]')), null, 'nothing was added inside the sim');
     await shot(host, cfg.tag + '-remote-open-paired-1920x1080.png');
@@ -205,12 +206,27 @@ export async function runRemoteSuite(cfg) {
     const optValues = await host.$$eval('#preset option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
     const pick = optValues[Math.min(1, optValues.length - 1)];
     await settle(join, 450);
-    await join.selectOption('#pad select', pick[1]);
+    await join.selectOption(PSEL, pick[1]);
     await join.click('button[data-cmd="preset"]');
     await doneText(join, 'Start from');
     eq(await host.evaluate(() => window.__changes), [pick[0]], 'a preset from the phone is one change event on the board\'s select, with the option\'s own value');
     eq(await host.evaluate(() => document.getElementById('preset').value), '', 'and the page resets its select as for a press of its own');
     if (cfg.afterPreset) await cfg.afterPreset(host, pick);
+
+    /* ── another select of the page (a "Boundary", a "View"): a choice of its own labels, its own change event ── */
+    for (const sx of cfg.selects || []) {
+      const cmd = 'select-' + sx.id, SEL = `#pad .cmd:has(button[data-cmd="${cmd}"]) select`;
+      const opts = await host.$$eval(sx.sel + ' option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
+      eq(await join.$$eval(SEL + ' option', os => os.map(o => o.textContent)), opts.map(o => o[1]).slice(0, 40), `the phone offers the page's "${sx.label}" list in the page's own labels`);
+      await host.evaluate((sel) => { window.__selChanges = []; document.querySelector(sel).addEventListener('change', e => window.__selChanges.push(e.target.value)); }, sx.sel);
+      const want = opts[opts.length - 1];
+      await settle(join, 450);
+      await join.selectOption(SEL, want[1]);
+      await join.click(`button[data-cmd="${cmd}"]`);
+      await doneText(join, sx.label);
+      eq(await host.evaluate((sel) => [document.querySelector(sel).value, window.__selChanges.length], sx.sel), [want[0], 1], `"${sx.label}" from the phone is one change event on the page's own select, with the option's own value`);
+      if (sx.after) await sx.after(host, want);
+    }
 
     /* ── stale: a press made before the phone heard of a change ─────── */
     await stopRun(host); await closeGate(host);
@@ -252,7 +268,7 @@ export async function runRemoteSuite(cfg) {
     await host.evaluate(() => { window.__hold = true; });
     await host.selectOption('#preset', optValues[0][0]);
     const stepsMid = (await sim(host)).steps;
-    await join.selectOption('#pad select', other[1]);
+    await join.selectOption(PSEL, other[1]);
     await join.click('button[data-cmd="preset"]');
     await join.waitForFunction(() => /Not done: Start from/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
     await settle(host, 300);
@@ -289,8 +305,15 @@ export async function runRemoteSuite(cfg) {
       for (const c of cfg.refuseCmds || (cfg.noReset ? ['step'] : ['step', 'reset'])) { await refused(join, c); }
       await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
       ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
-      await join.selectOption('#pad select', other[1]); await join.click('button[data-cmd="preset"]');
+      await join.selectOption(PSEL, other[1]); await join.click('button[data-cmd="preset"]');
       await join.waitForFunction(() => /did not do: Start from/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
+      for (const sx of cfg.selects || []) {
+        const SEL = `#pad .cmd:has(button[data-cmd="select-${sx.id}"]) select`, v0 = await host.$eval(sx.sel, e => e.value);
+        const o0 = await host.$$eval(sx.sel + ' option', os => os.map(o => o.value).filter(Boolean));
+        await join.selectOption(SEL, { index: 0 }); await join.click(`button[data-cmd="select-${sx.id}"]`);
+        await join.waitForFunction((l) => new RegExp('did not do: ' + l).test(document.getElementById('cmdStatus').textContent), sx.label, { timeout: 8000 });
+        eq(await host.$eval(sx.sel, e => e.value), v0, `with a question open "${sx.label}" is refused: the board's select is as it was`); void o0;
+      }
       await refused(join, 'ask');
       const after = await sim(host);
       eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Step, Reset, a preset and Ask are refused: the sim is as it was');
