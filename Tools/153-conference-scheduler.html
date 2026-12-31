@@ -177,8 +177,8 @@
   .csch-slip .csch-who { font-size: 11pt; margin: 0; }
   .csch-slip[lang="es"] h2 { text-transform: none; letter-spacing: 0; }
   .csch-slip.csch-long .csch-line { font-size: 12pt; }
-  .csch-slip.csch-longer { gap: 4pt; }
-  .csch-slip.csch-longer h2, .csch-slip.csch-longer .csch-line { font-size: 11pt; }
+  .csch-slip.csch-longer { gap: 3pt; padding-top: 9pt; padding-bottom: 9pt; }
+  .csch-slip.csch-longer h2, .csch-slip.csch-longer .csch-line { font-size: 10pt; line-height: 1.3; }
   .csch-gap { visibility: hidden !important; }
   .csch-slip.csch-long .csch-who { font-size: 10pt; }
 </style>
@@ -581,10 +581,16 @@
     els.planView.hidden = view !== 'plan';
     els.nightView.hidden = view !== 'night';
   }
-  /* Everybody on a roster now, and who is archived in Class Roster Hub: read, never written */
+  /* Everybody on a roster now, and who is archived in Class Roster Hub: read, never written. An id counts only when it is one of the class's
+     students there: Roster.getStudents also gives a name put back in the Name Picker the id of an old record kept beside the class
+     (`orphans`), and 006 asks about that one before it is the same student. */
   function hubPupils() {
-    var out = [];
-    Roster.listRosters().forEach(function (n) { rosterStudents(n).forEach(function (s) { s.roster = n; out.push(s); }); });
+    var out = [], recs = SnapshotSheet.readKey('crh_students_v1');
+    Roster.listRosters().forEach(function (n) {
+      var c = recs && recs.rosters && recs.rosters[n], ids = {};
+      (c && Array.isArray(c.students) ? c.students : []).forEach(function (x) { if (x && x.id) ids['=' + x.id] = true; });
+      rosterStudents(n).forEach(function (s) { s.roster = n; if (!ids['=' + s.id]) s.id = null; out.push(s); });
+    });
     return out;
   }
   function hubAway() {
@@ -958,7 +964,7 @@
       one: one && 'Booked by name only. One student has this name, in ' + one.roster + '. No page until you say it is the same one.',
       several: 'Booked by name only, and more than one student has this name. No page until you say which one.',
       none: 'No student in Class Roster Hub has this name. No page, unless you say who it is.',
-      'no-id': 'Open ' + l.twin + ' in Class Roster Hub once: the roster has no records there yet. No page until then.'
+      'no-id': 'This name has no record in Class Roster Hub yet: open ' + l.twin + ' there and save it. No page until then.'
     })[l.why] || '';
   }
   function snapUse(list) {

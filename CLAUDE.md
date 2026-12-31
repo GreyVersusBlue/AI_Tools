@@ -800,6 +800,8 @@ files must be added there too.
   `npm run test:conference-signup`. Its README lists what has not been verified.
   `Tools/153-conference-scheduler.html` is the teacher's own offline conference evening: it makes no network call, never reads
   `conf-*` and never talks to the Worker; the only thing it takes from the sign-up is the `.xlsx` staff export, read in the browser.
+  Its Student snapshots for the booked slots are 006's own printed page (`_shared/snapshot-sheet.js`, one module for both) with nothing
+  ticked: a slot that is not certainly one student of 006 has no page until the teacher says who it is (`CschCore.whoIs`).
   `Tools/154-classroom-library.html` is the teacher's own shelf of books and loanable equipment: teacher screen only, no share link, no
   student-facing checkout; the one key `classroom-library` is student data (loans name students), read by 033 only through
   `classroom-library/cl-read.js` (never written there), and the page adds titles to `gvb-book-titles` but never deletes from it.

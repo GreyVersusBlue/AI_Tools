@@ -9704,7 +9704,7 @@ five tools.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
   hold; `smoke-snapshot.mjs`, `smoke-snapshot-ticks.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
   prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `result.groups` are the questions on the screen and `ctx.include` the ticked ones, for the sheet. It stays out of `shareableRoster`, the
-  CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  CSV/XLSX export and the handoff; the readers are for 006 and 153's printed set only, never 010 or 087.
   **Done, a tick for the teacher (fix pass 4, v1092):** where the stores cannot say whose a record is, the card lists it (name as stored, list, class, dates, what) with a tick, "These are about <name>. Print them too.", off after every print, student, range, reload, Back and change of the records, never kept. Family contacts (068 goes by name) never print without their tick, counted or not. The card no longer sends the teacher to a button of another tool.
   **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
   **(c) built (AI-503, v1101):** points (008), hall passes (001), reading (033), awards (042) and fitness (060) in a closed fold "From other tools"
@@ -15892,6 +15892,18 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
   so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
 - **Built, wishlist WS21 (AI-427, v968):** the I-V graph (`CircuitSolver.sweep`, `ivData`, a dashed real-bulb reference) and moving a placed part (`CircuitBoard.movePart`, `SimKit.drag` on each part). See HISTORY.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 153 — Conference Scheduler
+
+- Built: AI-452 (the evening, the import, the prints, the night view) and AI-511 (v1119: Student snapshots for the booked slots, the Spanish slip); all of
+  wishlist WG26. Suites: `npm run test:csch-core`, `npm run test:conference-scheduler`, `npm run test:booked-snapshots` (`EVENINGS=300 ONLY=fuzz` for a long run).
+- Open (AI-511): two students of the same name in two classes cannot both have a slot in one evening by the roster: the second is missing from "Not yet booked" and an
+  import says that the family already has a slot (`isBooked` and `unbooked` go by the name as well as the id, so that a typed name is not booked twice). Until then: type the
+  second one with a middle initial, and say who it is in the list of the snapshots.
+- Open (AI-511): an evening imported before v1119 may hold the id of a child on the evening's roster for a namesake of another class; the import asks now, and the list
+  names the other class beside such a slot.
+- Open, for whoever writes Spanish for 085 (`pct-es.js`): the slip has no Spanish word for "room" (it prints "Room 12" as on the door) and no closing, because 153 does not know the teacher's name.
+  Nobody who grew up with Spanish has read 085's texts yet, and so not this slip's either.
 
 ### 154 — Classroom Library & Checkout
 

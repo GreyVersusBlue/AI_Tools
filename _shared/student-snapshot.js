@@ -7,8 +7,8 @@
      attention()            COUNTS ONLY. It returns four numbers (one may be null) and never a name, an id or a
                             class name, so a panel built on it can sit on a projector. 010 uses it.
      readers.*, collect()   ONE NAMED STUDENT. They return that student's own rows (dates, titles, outcomes),
-                            so they are for 006's student snapshot (a teacher's screen and a printed sheet)
-                            and for nothing else. Never 010, never 087's class screen, never a share link, an
+                            so they are for the student snapshot (006's card and its printed sheet, and the same sheet
+                            for each booked slot of 153, _shared/snapshot-sheet.js) and for nothing else. Never 010, never 087's class screen, never a share link, an
                             export, a handoff or a URL.
 
    API

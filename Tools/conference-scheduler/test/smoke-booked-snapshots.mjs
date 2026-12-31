@@ -147,7 +147,10 @@ async function cases(o = {}) {
   eq([await page.isDisabled('#printSnaps'), await page.isDisabled('#previewSnaps'), await page.textContent('#snapNote'), await page.textContent('#snapAllBtn')], [true, true, '0 of 4 booked slots will have a page.', 'Use the 2 students found by name'], 'by name only: no page, and one button for all that one student has');
   await page.click('#snapAllBtn'); eq((await print(page) || []).map(x => x.h), ['Bea Lund', 'Leo Marsh'], 'one press: those two and nobody else');
   // a class 006 has not opened
-  const np = school({ P1: [TOM] }, [[null, 'Tom Ek']]); delete np.crh_students_v1; await go(np); ok(/Open P1 in Class Roster Hub once/.test((await says(page))[0]), 'a class without records: open it there once');
+  const np = school({ P1: [TOM] }, [[null, 'Tom Ek']]); delete np.crh_students_v1; await go(np); ok(/open P1 there and save it/.test((await says(page))[0]), 'a class without records: open it there');
+  // a name put back in the Name Picker, and the old record that is still beside the class
+  const orphan = school({ P1: [BEA] }, [['it', 'Tom Ek'], ['ib', 'Bea Lund']]); orphan.np_rosters.P1.push('Tom Ek'); orphan.crh_students_v1.rosters.P1.orphans = [TOM]; await go(orphan);
+  eq([/archived/.test((await says(page))[0]), (await print(page) || []).map(x => x.h)], [true, ['Bea Lund']], 'an old record is not the child who has the name now until 006 has asked'); await after(page);
   // an import with a name that another roster has too
   await go(school({ P1: [TOM, BEA], P2: [rec('it2', 'Tom Ek')] }, []));
   await page.fill('#impPaste', 'Teacher\tTime\tStudent\nMs. A\t4:00\tTom Ek\nMs. A\t4:10\tBea Lund'); await page.click('#impRead'); await page.click('#impPlace');
@@ -239,6 +242,7 @@ if (!ONLY || ONLY === 'mutants') {
     ['a namesake takes the slot', cases, [K, "      if (his.length) {", "      if (!his.length) his = same;\n      if (his.length) {"]],
     ['an import guesses between two', cases, [K, 'if (t) { twin', 'if (false) { twin']],
     ['two of a name count as one', cases, [K, "out.maybe.length > 1 || same", "same"]],
+    ['an old record gives its id to a new child', cases, [P, "if (!ids['=' + s.id]) s.id = null; ", '']],
     ['the guard at Print is gone', cases, [P, 'if (snapSig(lines) !== was)', 'if (false)']],
     ['the ticks are not read', cases, [P, 'return l.who && !snap.off[l.key];', 'return l.who;']],
     ['the pages stay after a print', cases, [P, "built = false; snapWipe(); });", 'built = false; });']],
