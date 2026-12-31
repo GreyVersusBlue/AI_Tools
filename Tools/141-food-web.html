@@ -285,6 +285,7 @@
       <p class="fw-note">A model, not a forecast: it says what may happen, not how many. It leaves out competition and predators switching to other food, so a “may increase” can turn out the other way. Real animals eat more than any web can show.</p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -295,6 +296,10 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/list-sentence.js"></script>
 <script src="food-web/fw-model.js"></script>
@@ -1018,6 +1023,16 @@
     var name = 'food-web-' + (isCustom() ? 'my-web' : webId) + (S.view === 'pyramid' ? '-energy-pyramid' : (S.removed.length ? '-without-' + S.removed.join('-') : '') + (S.shown ? '-round-' + S.shown : ''));
     SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: describe(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     The web is the page's list of setups (there is no "Start from" here); Play ripple, Step and Reset web are the board's own buttons. */
+  window.phone = SimKit.remote({
+    title: 'Food Web', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    selects: [{ id: 'web', label: 'Web', el: $('webSel'), group: 'Start from' }],
+    playRefused: 'Take a species out on the board first, or the ripple has settled: Reset web.',
+    outs: outs, show: ['count', 'selected', 'removed', 'round']
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

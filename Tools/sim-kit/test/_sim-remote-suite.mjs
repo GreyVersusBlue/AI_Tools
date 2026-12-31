@@ -19,7 +19,10 @@
 //   A sim whose pad has no Play / Step / Reset of the kit's loop (126: Drop, Next object, Reset of its own; part (c), AI-512) sets
 //   noRun: true and gives  cmds: [ids in the order of the pad], extras: [{ cmd, label, before?(host), check(host, before) -> true when the board did it }],
 //   drive(): a function run in the board's page that changes what the phone shows (pushes are counted while it runs every 120 ms),
-//   (any sim) runnable(): a function run in the board's page before the run-and-push checks, if the setup the questions leave ends its run at once.
+//   (any sim) prep(): a function run in the board's page before every check that runs the sim, to make it runnable (139: ice after the
+//   questions leave cooling steam, whose run ends at once; 141: a species taken out, without which Play does nothing).
+//   resetIs(host, sim): for a Reset that does not zero the loop's count (141's Reset web); noAskPlay: true when Play does nothing with a question open.
+//   list: { cmd, sel, label, resets } for a page whose list of setups is not a "Start from" select.
 //   staleCmd: the extra a press of which is stale once the board's own `staleAct()` (run in the page) has been done while the
 //   phone has not heard, and unchanged(host) -> a string that does not change while a refused press is refused.
 // A page that is not a sim page of this kit (no window.loop) is not for this file.
@@ -53,10 +56,13 @@ export async function runRemoteSuite(cfg) {
       const el = document.querySelector(`#stateList dd[data-key="${key}"]`);
       return el && new Function('t', 'a', 'return (' + src + ')(t, a)')(el.textContent, arg);
     }, { key, src: pred.toString(), arg }, { timeout: 8000 });
-    const PSEL = '#pad .cmd:has(button[data-cmd="preset"]) select';       // the "Start from" list (a sim may have other selects)
+    // the list of setups: the "Start from" select, or (a page with none, 141's Web) the page's own cfg.list = { cmd, sel, label, resets }
+    const LIST = cfg.list || { cmd: 'preset', sel: '#preset', label: 'Start from', resets: true };
+    const PSEL = `#pad .cmd:has(button[data-cmd="${LIST.cmd}"]) select`;
     const LABEL = { play: 'Play / Pause', step: 'Step', reset: 'Reset', ask: 'Ask the next question', reveal: 'Reveal the answer' };
     (cfg.extras || []).forEach(x => { LABEL[x.cmd] = x.label; });
-    const doneText = (join, l) => join.waitForFunction((x) => document.getElementById('cmdStatus').textContent === 'Done: ' + x, l, { timeout: 8000 });
+    const doneText = (join, l) => join.waitForFunction((x) => document.getElementById('cmdStatus').textContent === 'Done: ' + x, l, { timeout: 8000 })
+      .catch(async (e) => { console.log('  (waiting for "Done: ' + l + '", the phone says: ' + JSON.stringify(await join.textContent('#cmdStatus').catch(() => '?')) + ')'); throw e; });
     const press = async (join, cmd) => { await settle(join, 450); await join.click(`button[data-cmd="${cmd}"]`); await doneText(join, LABEL[cmd]); await settle(join, 150); };
     const refused = async (join, cmd) => {
       await settle(join, 450); await join.click(`button[data-cmd="${cmd}"]`);
@@ -109,8 +115,10 @@ export async function runRemoteSuite(cfg) {
       (function tick(t) { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(tick); else { clearInterval(iv); window.loop.pause('user'); d.shift(); d.sort((a, b) => a - b); res({ median: d[d.length >> 1], p95: d[Math.floor(d.length * 0.95)], n: d.length }); } })(last);
     }), { ms, drv: noRun ? String(cfg.drive) : '' });
     // go / halt: a changing board (the loop, or the page's own drive() every 120 ms for a sim with no loop of the kit's)
-    const go = (p) => noRun ? p.evaluate((drv) => { window.__drv = setInterval(new Function('return (' + drv + ')')(), 120); }, String(cfg.drive)) : p.evaluate(() => { window.loop.reset(); window.loop.play(); });
+    const prep = async () => { if (cfg.prep) await host.evaluate(cfg.prep); };
+    const go = async (p) => { await prep(); return noRun ? p.evaluate((drv) => { window.__drv = setInterval(new Function('return (' + drv + ')')(), 120); }, String(cfg.drive)) : p.evaluate(() => { window.loop.reset(); window.loop.play(); }); };
     const halt = (p) => noRun ? p.evaluate(() => { clearInterval(window.__drv); }) : p.evaluate(() => { window.loop.pause('user'); });
+    await prep();
     const base = await frames(host, 3000);
     await host.evaluate(() => window.loop.reset());
 
@@ -154,7 +162,7 @@ export async function runRemoteSuite(cfg) {
     eq(await join.$$eval('#stateList dt', els => els.map(e => e.textContent)), (noRun ? [] : ['Sim']).concat(cfg.hasGate ? ['Question'] : [], cfg.labels, ['Board says']), 'the phone lists what it shows');
     if (!noRun) eq(await stateOf(join, 'run'), 'Paused', 'at rest the phone says Paused');
     // the presets the phone offers are the select's own labels, in its order, without the empty one
-    const labels = await host.$$eval('#preset option', os => os.filter(o => o.value !== '').map(o => o.textContent.trim().slice(0, 60)));
+    const labels = await host.$$eval(LIST.sel + ' option', os => os.filter(o => o.value !== '').map(o => o.textContent.trim().slice(0, 60)));
     const offered = await join.$$eval(PSEL + ' option', os => os.map(o => o.textContent));
     eq(offered, labels.slice(0, 40), 'the phone offers the select\'s own labels (the empty "setup" left out; 40 at most)');
     eq(await host.evaluate(() => document.getElementById('simApp').querySelector('[data-projector-remote]')), null, 'nothing was added inside the sim');
@@ -171,6 +179,7 @@ export async function runRemoteSuite(cfg) {
         ok(await x.check(host, before), `${x.label} from the phone: the board did it (the page's own button)`);
       }
     } else {
+      await prep();
       await press(join, 'play');
       eq((await sim(host)).running, true, 'Play from the phone runs the sim (the page\'s own Play button)');
       eq(await host.textContent('#play'), 'Pause', 'and the board\'s button says Pause, as for its own press');
@@ -194,24 +203,25 @@ export async function runRemoteSuite(cfg) {
         await press(join, 'play');
         await press(join, 'reset');
         const s = await sim(host);
-        eq([s.running, s.steps], [false, 0], 'Reset during a run stops it and goes back to the start');
+        if (cfg.resetIs) ok(await cfg.resetIs(host, s), 'Reset during a run stops it and goes back to the start (the page\'s own Reset)');
+      else eq([s.running, s.steps], [false, 0], 'Reset during a run stops it and goes back to the start');
       } else await host.evaluate(() => window.loop.reset());
       await waitState(join, 'run', t => t === 'Paused');
     }
 
     /* ── a preset chosen on the phone is the board's own change ─────── */
-    await host.evaluate(() => {
+    await host.evaluate((sel) => {
       window.__changes = [];
-      document.addEventListener('change', e => { if (e.target.id === 'preset') window.__changes.push(e.target.value); }, true);
-    });
-    const optValues = await host.$$eval('#preset option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
+      document.addEventListener('change', e => { if ('#' + e.target.id === sel) window.__changes.push(e.target.value); }, true);
+    }, LIST.sel);
+    const optValues = await host.$$eval(LIST.sel + ' option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
     const pick = optValues[Math.min(1, optValues.length - 1)];
     await settle(join, 450);
     await join.selectOption(PSEL, pick[1]);
-    await join.click('button[data-cmd="preset"]');
-    await doneText(join, 'Start from');
+    await join.click(`button[data-cmd="${LIST.cmd}"]`);
+    await doneText(join, LIST.label);
     eq(await host.evaluate(() => window.__changes), [pick[0]], 'a preset from the phone is one change event on the board\'s select, with the option\'s own value');
-    eq(await host.evaluate(() => document.getElementById('preset').value), '', 'and the page resets its select as for a press of its own');
+    if (LIST.resets) eq(await host.evaluate((sel) => document.querySelector(sel).value, LIST.sel), '', 'and the page resets its select as for a press of its own');
     if (cfg.afterPreset) await cfg.afterPreset(host, pick);
 
     /* ── another select of the page (a "Boundary", a "View"): a choice of its own labels, its own change event ── */
@@ -248,6 +258,8 @@ export async function runRemoteSuite(cfg) {
     } else {
     await waitState(join, 'run', t => t === 'Paused');
     await settle(join, 700);
+    await prep();
+    await settle(join, 700);
     await host.evaluate(() => { window.__hold = true; document.getElementById('play').click(); });
     eq((await sim(host)).running, true, 'the teacher pressed Play at the board; the phone has not heard');
     const stepsBefore = (await sim(host)).steps;
@@ -267,11 +279,11 @@ export async function runRemoteSuite(cfg) {
     await settle(join, 700);
     const other = optValues[optValues.length - 1];
     await host.evaluate(() => { window.__hold = true; });
-    await host.selectOption('#preset', optValues[0][0]);
+    await host.selectOption(LIST.sel, optValues[0][0]);
     const stepsMid = (await sim(host)).steps;
     await join.selectOption(PSEL, other[1]);
-    await join.click('button[data-cmd="preset"]');
-    await join.waitForFunction(() => /Not done: Start from/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
+    await join.click(`button[data-cmd="${LIST.cmd}"]`);
+    await join.waitForFunction((l) => new RegExp('Not done: ' + l).test(document.getElementById('cmdStatus').textContent), LIST.label, { timeout: 8000 });
     await settle(host, 300);
     eq(await host.evaluate(() => window.__changes), [optValues[0][0]], 'a preset chosen on the phone at the moment one is chosen on the board is refused: only the board\'s change happened');
     eq((await sim(host)).steps, stepsMid, 'and the sim is where the board put it');
@@ -306,8 +318,8 @@ export async function runRemoteSuite(cfg) {
       for (const c of cfg.refuseCmds || (cfg.noReset ? ['step'] : ['step', 'reset'])) { await refused(join, c); }
       await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
       ok(true, 'a refused press says why on the phone: "A question is open: reveal it first."');
-      await join.selectOption(PSEL, other[1]); await join.click('button[data-cmd="preset"]');
-      await join.waitForFunction(() => /did not do: Start from/.test(document.getElementById('cmdStatus').textContent), null, { timeout: 8000 });
+      await join.selectOption(PSEL, other[1]); await join.click(`button[data-cmd="${LIST.cmd}"]`);
+      await join.waitForFunction((l) => new RegExp('did not do: ' + l).test(document.getElementById('cmdStatus').textContent), LIST.label, { timeout: 8000 });
       for (const sx of cfg.selects || []) {
         const SEL = `#pad .cmd:has(button[data-cmd="select-${sx.id}"]) select`, v0 = await host.$eval(sx.sel, e => e.value);
         const o0 = await host.$$eval(sx.sel + ' option', os => os.map(o => o.value).filter(Boolean));
@@ -319,7 +331,7 @@ export async function runRemoteSuite(cfg) {
       const after = await sim(host);
       eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Step, Reset, a preset and Ask are refused: the sim is as it was');
       eq(await outsOf(host), outsB, 'and nothing moved under the veil');
-      if (noRun) {
+      if (noRun || cfg.noAskPlay) {      // noAskPlay: Play has nothing to play while the question is open (141: nothing is taken out)
         await settle(join, 900);
         const ph = await states(join);
         ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'every readout on the phone is still hidden while the question is open');
@@ -409,7 +421,7 @@ export async function runRemoteSuite(cfg) {
 
     /* ── pushes: idle none, running at most two a second, hidden none, no queue ── */
     await host.evaluate(() => { window.loop.reset(); if (window.gate) window.gate.close(); });
-    if (cfg.runnable) await host.evaluate(cfg.runnable);      // the question loop may leave a setup whose run ends at once (139's cooling steam)
+    await prep();
     await settle(host, 1200);
     const n1 = await host.evaluate(() => window.__states.length);
     await settle(host, 2500);
@@ -468,6 +480,8 @@ export async function runRemoteSuite(cfg) {
         await settle(host, 300);
         ok(await cfg.extras[0].check(host), 'in fullscreen the phone still works the board (' + cfg.extras[0].label + ')');
       } else {
+        await prep();
+        await settle(join, 700);
         await press(join, 'play');
         eq((await sim(host)).running, true, 'in fullscreen the phone still plays the sim');
         await press(join, 'play');

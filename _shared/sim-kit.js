@@ -3356,7 +3356,7 @@
        });
      A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
      extra: [{ id, label, first: true (top of the pad), whileAsking, run() }]; words: ['drop the object'] says them in the card's
-     note; selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     note; playRefused: the words when Play did nothing (141: 'Take a species out on the board first.'); selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
      own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
@@ -3533,7 +3533,7 @@
       if (id === 'play' && lp) {
         var was = lp.running;
         press(btn.play, function () { lp.toggle(); });
-        return done(lp.running !== was || refuse('The run is at its end: Reset or pick a setup.'));
+        return done(lp.running !== was || refuse(o.playRefused || 'The run is at its end: Reset or pick a setup.'));
       }
       if (id === 'step' && lp) {
         /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */

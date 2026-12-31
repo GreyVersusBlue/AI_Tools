@@ -12,5 +12,5 @@ await runRemoteSuite({
   tag: '139', file: '139-states-of-matter.html', port: 11923, title: 'States of Matter', hasGate: true,
   labels: ['Temperature', 'State', 'Energy added', 'Fraction', 'Average particle speed'],
   // the questions leave a setup (cooling steam) whose run ends at once: put the sample back to ice for the checks that run the sim
-  runnable: () => { const s = document.getElementById('preset'); s.value = 'ice'; s.dispatchEvent(new Event('change', { bubbles: true })); }
+  prep: () => { const s = document.getElementById('preset'); s.value = 'ice'; s.dispatchEvent(new Event('change', { bubbles: true })); }
 });
