@@ -140,6 +140,7 @@
     "test:moon-remote": "node Tools/moon-phases/test/smoke-remote.mjs",
     "test:wave-remote": "node Tools/wave-explorer/test/smoke-remote.mjs",
     "test:density-remote": "node Tools/density-buoyancy/test/smoke-remote.mjs",
+    "test:balancer-remote": "node Tools/chemical-equation-balancer/test/smoke-remote.mjs",
     "test:punnett-remote": "node Tools/punnett-square-lab/test/smoke-remote.mjs",
     "test:cell-remote": "node Tools/cell-explorer/test/smoke-remote.mjs",
     "test:cycle-remote": "node Tools/cycle-stepper/test/smoke-remote.mjs",

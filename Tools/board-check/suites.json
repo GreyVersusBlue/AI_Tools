@@ -830,6 +830,7 @@
     "Tools/moon-phases/test/smoke-remote.mjs",
     "Tools/wave-explorer/test/smoke-remote.mjs",
     "Tools/density-buoyancy/test/smoke-remote.mjs",
+    "Tools/chemical-equation-balancer/test/smoke-remote.mjs",
     "Tools/punnett-square-lab/test/smoke-remote.mjs",
     "Tools/cell-explorer/test/smoke-remote.mjs",
     "Tools/cycle-stepper/test/smoke-remote.mjs",

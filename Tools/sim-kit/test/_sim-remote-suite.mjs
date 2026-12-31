@@ -82,6 +82,7 @@ export async function runRemoteSuite(cfg) {
     /* ── a visit: closed, nothing started ───────────────────────────── */
     const host = await prepPage(browser, BASE, { width: 1920, height: 1080 });
     const join = await prepPage(browser, BASE, { width: 375, height: 740 });
+    join.on('dialog', d => d.accept());                    // a command with a confirm (106's "Show a balanced answer") asks on the phone
     for (const p of [host, join]) p.on('pageerror', e => errors.push(String(e) + (process.env.STACK ? ' ' + e.stack : '')));
     // a page with no loop of the kit's at all (noLoop): a stub, so the checks that read the loop's state have one to read
     const stubLoop = () => { if (!window.loop) window.loop = { running: false, stepCount: 0, play() {}, pause() {}, reset() {}, setSpeed() {}, on() { return () => {}; } }; };
