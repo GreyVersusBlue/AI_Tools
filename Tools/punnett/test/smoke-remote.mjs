@@ -10,7 +10,7 @@ import { runRemoteSuite } from '../../sim-kit/test/_sim-remote-suite.mjs';
 
 await runRemoteSuite({
   tag: '103', file: '103-punnett-square-lab.html', port: 11933, title: 'Punnett Square Lab', hasGate: true,
-  labels: ['Expected genotypes', 'Expected phenotypes', 'Offspring made', 'Observed phenotypes'],
+  labels: ['Expected genotypes', 'Expected in children', 'Offspring made', 'Observed phenotypes'],
   noLoop: true, noRun: true, cmds: ['make1', 'make20', 'make100', 'clear', 'grid', 'preset', 'ask', 'reveal'], refuseCmds: ['make1', 'make100', 'clear', 'grid'],
   extras: [
     { cmd: 'make20', label: 'Make 20', before: (h) => h.evaluate(() => window.pn.state.draws.length), check: async (h, b) => (await h.evaluate(() => window.pn.state.draws.length)) === b + 1 },

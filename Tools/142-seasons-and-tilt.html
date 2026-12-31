@@ -614,7 +614,7 @@
     { id: 'dec', label: 'Sun overhead at' },
     { id: 'noon', label: 'Noon Sun height' },
     { id: 'hours', label: 'Hours of daylight' },
-    { id: 'share', label: 'Sunlight per square metre' },
+    { id: 'share', label: 'Sunlight per square meter' },
     { id: 'season', label: 'Season' },
     { id: 'dist', label: 'Earth to Sun' }
   ]);
@@ -885,6 +885,7 @@
   window.phone = SimKit.remote({
     title: 'Seasons and Tilt', mount: $('phoneRemote'), loop: loop, gate: gate,
     buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    preset: $('preset'),
     outs: outs, show: ['date', 'season', 'hours', 'noon', 'share', 'dist']
   });
 

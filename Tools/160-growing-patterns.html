@@ -833,7 +833,7 @@
   function wsPress(id, part) { return function () { var b = ctlBtn(id, part); if (S.tab !== 'worksheet' || !b || b.disabled) return false; b.click(); return true; }; }
   window.phone = SimKit.remote({
     title: 'Growing Patterns', mount: $('phoneRemote'),
-    selects: [{ id: 'pattern', label: 'Pattern', el: selEl, group: 'Explore' }],
+    selects: [{ id: 'pattern', label: 'Pattern', el: selEl, group: 'Explore', words: 'choose a pattern' }],
     extra: [
       { id: 'mode', label: 'Mode', group: 'Mode', first: true, arg: { kind: 'choice', choices: TABS.map(function (t) { return t.label; }) },
         run: function (arg) { for (var i = 0; i < TABS.length; i++) if (TABS[i].label === arg) { $('tab-' + TABS[i].id).click(); return true; } return false; } },
@@ -847,7 +847,7 @@
       { id: 'next-problem', label: 'Next problem', group: 'Worksheet', run: wsPress('index', 'plus') },
       { id: 'answer', label: 'Show or hide the answer', group: 'Worksheet', confirm: 'Show or hide the answer on the board?', run: wsPress('showAnswer', 'input') }
     ],
-    words: ['change the mode', 'reset', 'reveal the figures, the table, the rule and the graph', 'move through the worksheet'],
+    words: ['change the mode', 'reset', 'reveal or hide figures', 'show the table, rule or graph', 'move through the worksheet', 'show or hide the answer'],
     stepExtra: function () { return [S.tab, S.ex, S.ws]; },
     readouts: [
       { label: 'Mode', get: function () { return TABS.filter(function (t) { return t.id === S.tab; })[0].label; } },

@@ -1298,7 +1298,7 @@
   window.phone = SimKit.remote({
     title: 'Cell Explorer', mount: $('phoneRemote'), gate: gate,
     buttons: { ask: $('ask') },
-    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from' }],
+    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from', words: 'choose a cell' }],
     extra: [
       { id: 'quiz-next', label: 'Next organelle', group: 'Quiz', first: true, run: quizBtn('quizNext') },
       { id: 'quiz-name', label: 'Show name', group: 'Quiz', first: true, run: quizBtn('quizName') },

@@ -1361,11 +1361,16 @@
       { id: 'make20', label: 'Make 20', group: 'Offspring', first: true, run: function () { $('make20').click(); return true; } },
       { id: 'make100', label: 'Make 100', group: 'Offspring', first: true, run: function () { $('make100').click(); return true; } },
       { id: 'clear', label: 'Clear offspring', group: 'Offspring', first: true, run: function () { $('clear').click(); return true; } },
-      { id: 'grid', label: 'Show the grid', group: 'Offspring', first: true, run: function () { $('showGrid').click(); return true; } }
+      { id: 'grid', label: 'Show or hide the grid', group: 'Offspring', first: true, run: function () { $('showGrid').click(); return true; } }
     ],
-    words: ['make offspring', 'clear them', 'show the grid'],
+    words: ['make offspring', 'clear them', 'show or hide the grid'],
     stepExtra: function () { return [state.set, state.p1, state.p2, state.draws.length, state.filled, state.view]; },
-    outs: outs, show: ['genoRatio', 'phenoRatio', 'made', 'observed']
+    readouts: [      // fixed labels: the board renames "Expected phenotypes" for some crosses, and the phone's labels are read once
+      { label: 'Expected genotypes', get: function () { return outs.text('genoRatio'); } },
+      { label: 'Expected in children', get: function () { return outs.text('phenoRatio'); } },
+      { label: 'Offspring made', get: function () { return outs.text('made'); } },
+      { label: 'Observed phenotypes', get: function () { return outs.text('observed'); } }
+    ]
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

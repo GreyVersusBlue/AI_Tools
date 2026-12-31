@@ -1217,7 +1217,7 @@
       { id: 'answer', label: 'Show or hide the answer', group: 'Worksheet', confirm: 'Show or hide the answer on the board?',
         run: function () { var i = document.querySelector('[data-sim-control="showAnswer"] input'); if (S.tab !== 'worksheet' || !i) return false; i.click(); return true; } }
     ],
-    words: ['change the mode', 'reset', 'step through the pairs', 'move through the worksheet'],
+    words: ['change the mode', 'reset', 'step through the pairs', 'move through the worksheet', 'show or hide the answer'],
     stepExtra: function () { return [S.tab, S.lines, S.add, S.tri, S.ws]; },
     readouts: [
       { label: 'Mode', get: function () { return TABS.filter(function (t) { return t.id === S.tab; })[0].label; } },

@@ -3356,7 +3356,7 @@
        });
      A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
      extra: [{ id, label, first: true (top of the pad), whileAsking, run() }]; words: ['drop the object'] says them in the card's
-     note; askLabel / askWords: the words for the page's own "next question" (145: 'Next card'); step: false (no Step command: 149's dots have nothing to step); playRefused: the words when Play did nothing (141: 'Take a species out on the board first.'); selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     note; askLabel / askWords (a string or a list): the words for the page's own "next question" (145: 'Next card'); a select may carry words: 'choose a cell'; step: false (no Step command: 149's dots have nothing to step); playRefused: the words when Play did nothing (141: 'Take a species out on the board first.'); selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
      own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
@@ -3490,13 +3490,13 @@
     var what = (o.words || []).map(String);                    // the page's own extra commands, in its own words ('drop the object')
     if (lp) { what.push('play or pause'); if (has.step) what.push('step'); if (has.reset) what.push('reset'); }
     if (groups.length) what.push('start from a setup');
-    (o.selects || []).forEach(function (sx) { if (selMap['select-' + (sx && sx.id)]) what.push('choose the ' + remoteText(sx.label).toLowerCase()); });
-    if (gate) what.push(o.askWords || 'ask and reveal a question');
+    (o.selects || []).forEach(function (sx) { if (selMap['select-' + (sx && sx.id)]) what.push(sx.words || 'choose the ' + remoteText(sx.label).toLowerCase()); });
+    if (gate) { [].concat(o.askWords || ['ask a question', 'reveal the answer']).forEach(function (w) { what.push(w); }); }
     function note() {
       var t = 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' from your seat. ';
-      if (gate) t += 'While a question is open the phone shows no readout the board is hiding. ';
+      if (gate) t += 'While a question is open, the phone shows no readout the board is hiding. ';
       t += 'Pair it before you go fullscreen (this card is not on the full-screen stage); the phone keeps working in fullscreen. ' +
-        'If the link drops it does not come back by itself: scan the new code the board shows.';
+        'If the link drops, it does not come back by itself: scan the new code the board shows.';
       return t;
     }
 

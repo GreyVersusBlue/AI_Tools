@@ -720,7 +720,7 @@
   window.phone = SimKit.remote({
     title: 'Cycle Stepper', mount: $('phoneRemote'), loop: loop, gate: gate, reset: false,
     buttons: { play: $('play'), step: $('next'), ask: $('ask') },
-    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from' }],
+    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from', words: 'choose a cycle' }],
     extra: [
       { id: 'previous', label: 'Previous', group: 'Run', run: function () { $('prev').click(); return true; } },
       { id: 'show-all', label: 'Show all', group: 'Run', run: function () { $('showAll').click(); return true; } }

@@ -1269,7 +1269,7 @@ function check(mutate) {
       ok(R.onCommand('reveal') === true && gR.revealed === true, 'remote: Reveal is the gate\'s own reveal');
       const shown = R.state();
       ok(shown.r0 === '42 m' && shown.r2 === 'secret 9' && R.stepKey() !== kq, 'remote: after the reveal the readouts are real again and the step moved');
-      ok(R.note().includes('reset') && R.note().includes('before you go fullscreen') && R.note().includes('ask and reveal a question'), 'remote: the note speaks of the pad that is there');
+      ok(R.note().includes('reset') && R.note().includes('before you go fullscreen') && R.note().includes('ask a question and reveal the answer'), 'remote: the note speaks of the pad that is there');
       ok(!S.remoteSpec({ loop: lp, reset: false }).note().includes('reset') && !S.remoteSpec({ loop: lp }).note().includes('question'), 'remote: no reset and no gate, no word of them');
       ok(R.onCommand('ask') === true, 'remote: Ask works again after the reveal');
       // groups: one command each, a 45-choice select is cut at 40

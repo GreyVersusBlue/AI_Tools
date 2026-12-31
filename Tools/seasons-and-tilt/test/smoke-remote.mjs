@@ -10,6 +10,6 @@ import { runRemoteSuite } from '../../sim-kit/test/_sim-remote-suite.mjs';
 
 await runRemoteSuite({
   tag: '142', file: '142-seasons-and-tilt.html', port: 11925, title: 'Seasons and Tilt', hasGate: true,
-  labels: ['Date', 'Season', 'Hours of daylight', 'Noon Sun height', 'Sunlight per square metre', 'Earth to Sun'],
-  noList: true, cmds: ['play', 'step', 'reset', 'ask', 'reveal']
+  labels: ['Date', 'Season', 'Hours of daylight', 'Noon Sun height', 'Sunlight per square meter', 'Earth to Sun'],
+  cmds: ['play', 'step', 'reset', 'preset', 'ask', 'reveal']
 });

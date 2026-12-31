@@ -1790,7 +1790,7 @@
      While a card is face down the phone is refused all but Reveal, and every readout is "hidden" until the board reveals it. */
   window.phone = SimKit.remote({
     title: 'Supply and Demand', mount: $('phoneRemote'), gate: gate,
-    buttons: { ask: $('nextCard') }, askLabel: 'Next card', askWords: 'show the next card and reveal it',
+    buttons: { ask: $('nextCard') }, askLabel: 'Next card', askWords: ['show the next card', 'reveal the answer'],
     extra: [
       { id: 'show', label: 'Show a card', group: 'Scenario card', first: true,
         arg: { kind: 'choice', choices: Array.prototype.map.call(pick.options, function (o) { return o.textContent.slice(0, 60); }).slice(0, 40) },
