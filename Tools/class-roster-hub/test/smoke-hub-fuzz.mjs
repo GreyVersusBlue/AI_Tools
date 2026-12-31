@@ -105,6 +105,14 @@ async function chain(seed) {
     const at = await press(); if (at === false) return false; if (typeof at === 'string') before = at;      // stored by the other tab while a box stood
     for (;;) {
       q = await t.H('asked');
+      /* everybody was moved out of a class in the other tab, and nothing else tells it from another one of its name: asked, and here left */
+      if (q && /^Is this still the same/.test(q.title)) {
+        n('maybeAnother'); say('  is it still the same class? left');
+        if (await t.H('store') !== before && !busy) die('something was stored while the question stands');
+        await t.H('answer', null); await t.H.page.waitForTimeout(80); heard(null, [t.cls]);
+        if (await t.H('importing')) await t.H('importStop');
+        t.draft = true; await sync(t); return false;
+      }
       const js = jobs(), several = js.length > 1;
       const run = ls => js.map(j => { const c = W[j.cls] || { list: [], away: [] }, v = c.np ? view(c.np, c.list, fresh) : null; if (v) v.rows.forEach((x, i) => { if (!v.of[i]) { const o = j.tab.opened.find(y => norm(y.name) === norm(x.name)); if (o) x.u = o.u; } }); return saved(c.list, c.away, j.tab, ls && ls(j.cls), fresh, v ? v.rows : c.list); });
       const first = run(null), clash = first.flatMap(x => x.clash), maybe = first.flatMap(x => x.maybe), both = !!q && q.title === 'Changed in another window too';

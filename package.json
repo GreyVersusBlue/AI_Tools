@@ -56,6 +56,7 @@
     "test:hub-names": "node Tools/class-roster-hub/test/smoke-hub-names.mjs",
     "test:hub-tools": "node Tools/class-roster-hub/test/smoke-hub-tools.mjs",
     "test:ask-three": "node Tools/class-roster-hub/test/smoke-ask-three.mjs",
+    "test:two-windows": "node Tools/class-roster-hub/test/smoke-two-windows.mjs",
     "test:hub-fuzz": "node Tools/class-roster-hub/test/smoke-hub-fuzz.mjs",
     "test:backup": "node Tools/backup-restore/test/smoke-restore-diff.mjs && node Tools/backup-restore/test/smoke-transfer.mjs",
     "test:backup-encrypted": "node Tools/backup-restore/test/smoke-encrypted.mjs",

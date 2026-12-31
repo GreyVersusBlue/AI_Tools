@@ -658,7 +658,7 @@
     if (typeof s.signatureImage !== 'string') s.signatureImage = '';
     s.showGuides = !!s.showGuides;
     s.stockInset = STOCK_INSETS.indexOf(Number(s.stockInset)) === -1 ? 0 : Number(s.stockInset);
-    if (!CertificateTemplates.find(TEMPLATES, s.theme)) s.theme = 'elegant';
+    if (typeof s.theme !== 'string' || !s.theme) s.theme = 'elegant';      // one that is not known stays: themeNow()
     if (SEALS.indexOf(s.seal) === -1) s.seal = 'none';
     if (RIBBONS.indexOf(s.ribbon) === -1) s.ribbon = 'none';
     return s;
@@ -701,11 +701,13 @@
 
   /* `wrote` is the text of the open preset that this window read or wrote last: when the store holds another one, another window has
      changed it since (AI-510). */
-  var wrote = null;
+  var wrote = null, seen = null;      // seen = `settings` as they were opened or stored last
+  /* A template that is not there (removed, or made in another browser) is shown as Elegant. The preset keeps its key until another one is picked. */
+  function themeNow() { return CertificateTemplates.find(TEMPLATES, settings.theme) || CertificateTemplates.find(TEMPLATES, 'elegant'); }
   function persist() {
-    if (!settings || JSON.stringify(settings) === wrote) return;      // nothing changed here, so what is stored stays, whoever stored it
+    if (!settings || JSON.stringify(settings) === seen) return;      // nothing changed here, so what is stored stays, whoever stored it
     CertificateStore.savePreset(settings.name, settings);
-    wrote = CertificateStore.rawPreset(settings.name);
+    wrote = CertificateStore.rawPreset(settings.name); seen = JSON.stringify(settings);
   }
   /* Before a question and after its answer: the open preset and the templates as they are stored now. false: the preset is not there any more. */
   function takeStored() {
@@ -750,7 +752,7 @@
       settings.theme = key;
       /* A template that suggests a seal (Ribbon) gets one: picking it with no seal
          chosen yet puts that seal on. A seal already chosen is left alone. */
-      var sug = CertificateTemplates.find(TEMPLATES, key).seal;
+      var sug = themeNow().seal;
       if (sug && settings.seal === 'none' && SEALS.indexOf(sug.seal) !== -1 && sug.seal !== 'none') {
         settings.seal = sug.seal;
         if (settings.ribbon === 'none' && RIBBONS.indexOf(sug.ribbon) !== -1) settings.ribbon = sug.ribbon;
@@ -1005,7 +1007,7 @@
     var effReason = (reason != null && reason !== '') ? reason : settings.reason;
     var logoSrc = CamImage.url(settings.logo), sigSrc = CamImage.url(settings.signatureImage);
     return (
-      '<div class="cert theme-' + settings.theme + '" style="aspect-ratio:' + w + '/' + h + ';' + stockInsetVars() + CertificateTemplates.vars(CertificateTemplates.find(TEMPLATES, settings.theme)) + '">' +
+      '<div class="cert theme-' + themeNow().key + '" style="aspect-ratio:' + w + '/' + h + ';' + stockInsetVars() + CertificateTemplates.vars(themeNow()) + '">' +
         CertificateBorders.borderSvg(settings.border, w, h) +
         awardHtml() +
         (logoSrc ? '<img class="cert-logo" src="' + logoSrc + '" alt="">' : '') +
@@ -1208,7 +1210,7 @@
   }
 
   function newPreset(name) {
-    settings = defaultSettings(name); wrote = null;
+    settings = defaultSettings(name); wrote = seen = null;
     CertificateStore.setCurrentName(name);
     applySettingsToForm();
     refreshSwitcher();
@@ -1220,8 +1222,9 @@
   function loadPresetByName(name) {
     var loaded = CertificateStore.loadPreset(name);
     if (!loaded) return;
+    TEMPLATES = CertificateTemplates.list(CertificateTemplates.load());      // another window may have made one
     settings = normalizeSettings(loaded);
-    settings.name = name;
+    settings.name = name; seen = JSON.stringify(settings);
     wrote = CertificateStore.rawPreset(name);
     CertificateStore.setCurrentName(name);
     applySettingsToForm();
@@ -1230,6 +1233,9 @@
     viewMode = 'single';
     renderAll();
     showPresetImages();
+    var lost = !CertificateTemplates.find(TEMPLATES, settings.theme) && 'The template of \u201c' + name + '\u201d (' + String(settings.theme).slice(0, 40) + ') is not here any more. It is shown as Elegant, and the preset is not changed until you pick a template.';
+    els.tplStatus.textContent = lost || '';
+    if (lost) LeaveAsk.tell(lost);
   }
 
   /* ---------- wiring ---------- */

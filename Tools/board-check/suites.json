@@ -1091,6 +1091,7 @@
     "Tools/missing-work-tracker/test/smoke-ask-box.mjs",
     "Tools/missing-work-tracker/test/smoke-ask-tap.mjs",
     "Tools/class-roster-hub/test/smoke-ask-three.mjs",
+    "Tools/class-roster-hub/test/smoke-two-windows.mjs",
     "Tools/missing-work-tracker/test/first-ids.test.mjs",
     "Tools/missing-work-tracker/test/smoke-first-ids.mjs",
     "Tools/plot-diagram-builder/test/layouts.test.mjs",

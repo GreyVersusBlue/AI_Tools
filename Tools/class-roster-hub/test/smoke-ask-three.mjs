@@ -246,8 +246,10 @@ const LOOKS = [
   ['006', longHub, 'new', click('#newRosterBtn'), '#newRosterBtn'], ['006', longHub, 'exists', async p => { await click('#newRosterBtn')(p); await answer(p, 'P 2'); }, '#newRosterBtn'], ['006', longHub, 'overwrite', async p => { await p.fill('#rosterName', 'P 2'); await click('#renameBtn')(p); }, '#renameBtn'],
   ['006', longHub, 'move', async p => { await p.evaluate(() => { document.querySelectorAll('.stu-row input.pick').forEach(b => b.click()); document.querySelector('#moveTarget').value = ''; document.querySelector('#moveBtn').click(); }); }, '#moveBtn'], ['006', longHub, 'flags', click('#clearFlagsBtn'), '#clearFlagsBtn'],
   ['006', longHub, 'gone', async p => { await p.elsewhere(hubMove(LONG, LONG.replace('3', '4'))); await settle(p, 200); await click('#saveBtn')(p); }, '#saveBtn'],
+  ['006', longHub, 'another', async p => { await p.fill('#metaPeriod', '7'); await p.elsewhere(hubMove(LONG, LONG.replace('3', '4')) + `n['P 2 of the other building'] = ['Ana Fox', 'Bob Li']; c.rosters['P 2 of the other building'] = { meta: {}, students: [{ id: 'a1', name: 'Ana Fox' }, { id: 'a2', name: 'Bob Li' }] }; n[${JSON.stringify(LONG)}] = ['New There']; c.rosters[${JSON.stringify(LONG)}] = { meta: { created: 9 }, students: [{ id: 'zz', name: 'New There' }] }; put('np_rosters', n); put('crh_students_v1', c);`); await settle(p, 200); await click('#saveBtn')(p); }, '#saveBtn'],
   ['042', longCert, 'new', click('#newPresetBtn'), '#newPresetBtn'], ['042', longCert, 'exists', async p => { await click('#newPresetBtn')(p); await answer(p, 'Other'); }, '#newPresetBtn'], ['042', longCert, 'delete', click('#deletePresetBtn'), '#deletePresetBtn'], ['042', longCert, 'template', click('#tplRemove'), '#tplRemove'], ['042', longCert, 'names', read, '#thFill'],
   ['060', longFit, 'delete', click('#deleteClassBtn'), '#deleteClassBtn'], ['060', longFit, 'replace', fill, '#fromApplyBtn'],
+  ['060', longFit, 'again', async p => { await p.focus('#rosterInput'); await p.elsewhere(fitDo(`delete d.classes[${JSON.stringify(LONG)}]; d.current = 'P 2';`)); await settle(p, 200); await click('#saveRosterBtn')(p); }, '#saveRosterBtn'],
 ];
 for (const [w, h, dark] of [[1280, 720], [1280, 720, true], [1920, 1080], [1024, 768], [360, 740], [360, 740, true]]) for (const [id, seed, name, press, sel] of LOOKS) {
   const label = `${id} looks, ${name}, ${w}${dark ? ' dark' : ''}`; if (ONLY && !label.includes(ONLY)) continue;
@@ -256,7 +258,7 @@ for (const [w, h, dark] of [[1280, 720], [1280, 720, true], [1920, 1080], [1024,
     await press(p); await settle(p, 100); const q = await box(p); if (!ok(q, label + ': it stands')) continue;
     eq(await fits(p), [], label + ': inside, nothing cut, no sideways scroll'); eq((await a11yScan(p, { include: '#leaveAsk' })).map(v => v.id), [], label + ': axe'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${id}-${name}-${w}${dark ? '-dark' : ''}.png` });
     await p.keyboard.press('Escape'); await settle(p, 200); eq(await box(p), null, label + ': Escape closes it');
-    if (w !== 1280 || dark || name === 'exists' || name === 'gone') continue;
+    if (w !== 1280 || dark || ['exists', 'gone', 'another', 'again'].includes(name)) continue;
     /* by keyboard: a held Enter opens it and answers nothing; the focus comes back; a second yes by Tab and Enter does it */
     const was = core(await dump(p)); if (name === 'overwrite') await p.fill('#rosterName', 'P 2'); if (name === 'replace') await p.click('#fromPreviewBtn'); await p.focus(sel); for (let i = 0; i < 4; i++) await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await settle(p, 80); ok(await box(p) && core(await dump(p)) === was, label + ': Enter held down only asks');
     await p.keyboard.press('Escape'); await settle(p, 200); eq(await p.evaluate(() => '#' + document.activeElement.id), sel, label + ': the focus is back on the button'); await p.keyboard.press('Enter'); await settle(p, 80);

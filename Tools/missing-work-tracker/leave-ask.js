@@ -495,6 +495,8 @@
     }, true);
     root.addEventListener('keydown', function () { tapped = null; }, true);      // a box that a key opens was opened by no tap
   }
+  /* For a page with a box of its own (006): called in the press that opens or closes it, it keeps the second half of a double tap off what lies there then. */
+  function guard() { shut = tapped; dead = false; }
   function again(e, opener) {
     var asked = opener && opener.box && !e.currentTarget.querySelector('.la-why') && !e.target.closest('[data-answer="remove"]');
     if (asked && begun(e, opener) > LIFT) return false;
@@ -728,7 +730,7 @@
   }
 
   root.LeaveAsk = {
-    CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass,
+    CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {
