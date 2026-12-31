@@ -196,6 +196,7 @@ export async function runRemoteSuite(cfg) {
       }
     } else {
       await prep();
+      await settle(join, 900);        // the phone hears of what prep changed (the timer ticks every 500 ms)
       await press(join, 'play');
       eq((await sim(host)).running, true, 'Play from the phone runs the sim (the page\'s own Play button)');
       ok(/^Pause/.test(await host.textContent('#play')), 'and the board\'s button says Pause, as for its own press');
@@ -287,7 +288,7 @@ export async function runRemoteSuite(cfg) {
     await settle(join, 700);
     await prep();
     await host.evaluate(() => { window.__changes = []; });      // prep may have changed the select itself
-    await settle(join, 700);
+    await settle(join, 900);
     await host.evaluate(() => { window.__hold = true; document.getElementById('play').click(); });
     eq((await sim(host)).running, true, 'the teacher pressed Play at the board; the phone has not heard');
     const stepsBefore = (await sim(host)).steps;
@@ -516,7 +517,7 @@ export async function runRemoteSuite(cfg) {
         ok(await x0.check(host, b0), 'in fullscreen the phone still works the board (' + x0.label + ')');
       } else {
         await prep();
-        await settle(join, 700);
+        await settle(join, 900);
         await press(join, 'play');
         eq((await sim(host)).running, true, 'in fullscreen the phone still plays the sim');
         await press(join, 'play');
