@@ -177,7 +177,8 @@ async function chain(seed) {
     const other = name => { typed[key(name)] = child(); if (past.has(name)) swapped.add(key(name)); return name; }, fresh = () => { const old = [...past].filter(y => !used.has(key(y))), f = old.length && r2() < .5 ? any(old) : any(POOL.filter(y => !used.has(key(y)))); used.add(key(f)); return f; };
     st.picker = (st.picker || 0) + 1;
     const put = async (...lists) => { await K.save(cls, ...lists); await settle(first, 60); await readBack(typed, cls, true); };
-    if (x < .35) { const to = other(r2() < .6 ? n : fresh()), back = [...rest]; back.splice(!K.old && r2() < .5 ? at : rest.length, 0, to); say(`Name Picker, ${cls}: ${n} is off, saved; then ${to}, another child, on line ${back.indexOf(to) + 1}`); await put(rest, back); }
+    if (x < .35) { const again = r2() < .6; if (again && K.old && at === rest.length) return;      // the same line once more, and nobody told 006's records: nothing to be seen
+      const to = other(again ? n : fresh()), back = [...rest]; back.splice(!K.old && r2() < .5 ? at : rest.length, 0, to); say(`Name Picker, ${cls}: ${n} is off, saved; then ${to}, another child, on line ${back.indexOf(to) + 1}`); await put(rest, back); }
     else if (x < .5) { if (at === rest.length) return; other(n); say(`Name Picker, ${cls}: another child of the name ${n} on the last line, in one save`); await put([...rest, n]); }
     else if (x < .7) { const to = other(fresh()); say(`Name Picker, ${cls}: ${to}, a new child, is added`); await put([...names, to]); }
     else if (x < .8) { const l = [other(n), other(fresh()), other(fresh()), other(fresh())].sort(() => r2() - .5); say(`Name Picker, ${cls}: the class is typed anew, all of them other children: ${l.join(', ')}`); await put(l); }
