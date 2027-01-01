@@ -7,12 +7,17 @@
 // namesakes in the class and in the other one, added, taken off, archived and restored, moved, a class copied, a class archived and restored, and
 // the second window with something typed while the first one saves. In the tools: records made, a class loaded, now or much later, the page
 // opened again, another class with a namesake typed over the list, the questions answered as it is, or left ('Not now', Cancel).
+// In the Name Picker (PICKER=0 leaves it out; OLDPICKER=1: a page of before v1127, which tells 006's records nothing): somebody off or on, another child on
+// under any name, also exactly the one that was just taken off, a class typed anew with such a name in it, a class deleted and made again.
 //
 // THE LEDGER knows children (numbers), not names: whose name was meant at each press, and who earned each record. It has no rule of the code, and nothing of
 // what 006 wrote down. After every step of a tool each record has to be there, and one that stands under a name on the list has to be that child's.
+// The Name Picker gives a name its id by the name alone. Where it gave a child's very name to another one, a tool that has that name sees no change at all, on
+// v1125 as now: such a record STAYS, and is not judged any more. One that MOVES to another name is judged, always: for that the teacher has to be asked.
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import { hands } from './_hub-hands.mjs';
 import { rng, POOL } from './_hub-ledger.mjs';
+import { picker } from './_picker-hands.mjs';
 import { teacher } from '../../missing-work-tracker/test/_teacher.mjs';
 import { open as openNames, TOOLS as NAMES } from '../../roster/test/_names.mjs';
 import { open as openGroups, TOOLS as GROUPS } from '../../grouping/test/_group-hands.mjs';
@@ -21,7 +26,7 @@ const ALL = (process.env.ONLY || '001,008,013,033,002,022,027,123,124,068').spli
 const server = await serve(PORT), browser = await launch(), st = { chains: 0, loads: 0, hub: 0, tools: 0, followed: 0, ticked: 0, other: 0, lost: 0, failed: 0 }, by = {}, errs = [];
 const first = await prepPage(browser, BASE, { width: 1280, height: 900 }), ctx = first.context();
 const watch = p => { p.on('pageerror', e => errs.push(p.url().split('/').pop() + ': ' + String(e.message))); return p; };
-const H = [await hands(watch(first), BASE), await hands(watch(await ctx.newPage()), BASE)];
+const H = [await hands(watch(first), BASE), await hands(watch(await ctx.newPage()), BASE)], K = picker(watch(await ctx.newPage()), BASE), PICKER = process.env.PICKER !== '0'; K.old = !!process.env.OLDPICKER;
 const key = s => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
 /* ---- the tools: load(class) -> the questions [{ from, to }] or null; reply(yes | null); record(name, token); where() -> [[token, name, on the list]] ---- */
@@ -87,27 +92,31 @@ async function tool(t) {
 }
 
 async function chain(seed) {
-  const r = rng(seed * 7919), pick = a => a[Math.floor(r() * a.length)], log = [], W = { P1: new Map(), P2: new Map() }, past = new Set(), idOf = new Map(), mine = ALL.length < 4 ? ALL.slice() : [...ALL].sort(() => r() - .5).slice(0, 3);
+  const r = rng(seed * 7919), r2 = rng(seed * 104729 + 5), twoOf = new Set(), swapped = new Set(), pick = a => a[Math.floor(r() * a.length)], log = [], W = { P1: new Map(), P2: new Map() }, past = new Set(), idOf = new Map(), mine = ALL.length < 4 ? ALL.slice() : [...ALL].sort(() => r() - .5).slice(0, 3);
   let kids = 0, tok = 0, n_mixed = 0;
   const say = t => { log.push(t); if (TRACE) console.log('   ' + t); }, die = (k, t) => { st[k]++; const e = new Error(t); e.chain = log; throw e; }, child = () => ++kids;
   const free = cls => { const used = new Set([...W[cls].keys()].map(key)), old = [...past].filter(n => !used.has(key(n))); return old.length && r() < .3 ? pick(old) : pick(POOL.filter(n => !used.has(key(n)))); };
 
   /* ---- 006 ---- */
   /* what stands in the store now, whose it is by what was typed; an id is one child's for good */
-  async function readBack(typed = {}, cls0 = '') {
+  async function readBack(typed = {}, cls0 = '', picked = false) {
     const w = await H[0].page.evaluate(() => ({ np: JSON.parse(localStorage.getItem('np_rosters') || '{}'), cr: (JSON.parse(localStorage.getItem('crh_students_v1') || '{}')).rosters || {} }));
+    const prev = Object.fromEntries(Object.entries(W).map(x => [x[0], new Map(x[1])]));
     for (const c of Object.keys(W)) if (!w.np[c]) delete W[c];
+    /* whoever is off the list there has his record still, and 006 gives it to the next one of his name, as it did before */
+    if (picked) for (const [c, e] of Object.entries(w.cr)) for (const x of e.students || []) if (!(w.np[c] || []).includes(x.name)) { twoOf.add(x.id); swapped.add(key(x.name)); }
     for (const [c, l] of Object.entries(w.np)) {
       const was = W[c] || (c.includes('(copy') ? new Map(W[c.replace(/ \(copy.*$/, '')]) : new Map()), now = new Map();
       for (const n of l) {
         const rec = ((w.cr[c] || {}).students || []).find(x => x.name === n), meant = c === cls0 && typed[key(n)] ? typed[key(n)] : was.get(n) || [...was].filter(x => key(x[0]) === key(n)).map(x => x[1])[0], known = rec && idOf.get(rec.id), u = meant || known;
         if (!u) die('failed', `${n} of ${c} is nobody`);
-        if (known && known !== u) die('other', `006: the id of child ${known} is at ${n}, who is child ${u}`);
+        if (known && known !== u && (picked || twoOf.has(rec.id))) twoOf.add(rec.id);      // the Name Picker: one id, and two children by now
+        else if (known && known !== u) die('other', `006: the id of child ${known} is at ${n}, who is child ${u}`);
         if (rec) idOf.set(rec.id, u); now.set(n, u); past.add(n);
       }
       W[c] = now;
     }
-    for (const c of Object.values(w.cr)) for (const x of c.archived || []) if (!idOf.has(x.id)) die('failed', 'somebody unknown is archived: ' + x.name);
+    for (const [c, e] of Object.entries(w.cr)) for (const x of e.archived || []) if (!idOf.has(x.id)) { const u = (prev[c] || new Map()).get(x.name); if (!u) die('failed', 'somebody unknown is archived: ' + x.name); idOf.set(x.id, u); }      // one of the Name Picker, who had no id before this save
     if (BEFORE) await H[0].page.evaluate(() => { const d = JSON.parse(localStorage.getItem('crh_students_v1'), (k, v) => (k === 'mended' ? undefined : v)); localStorage.setItem('crh_students_v1', JSON.stringify(d)); });
   }
   /* the answers to the question at the Save: as it is */
@@ -150,7 +159,7 @@ async function chain(seed) {
     }
     else if (x < .89 && names.length > 2 && W.P1 && W.P2) { const n = pick(names), to = cls === 'P1' ? 'P2' : 'P1', u = W[cls].get(n); say(`${n} moves from ${cls} to ${to}`); await h('untick'); await h('tick', await row(h, n)); await h('move', to); await settle(h.page, 15); await saved(h, cls, typed); await readBack({ [key(n)]: [...W[to].keys()].some(y => key(y) === key(n)) ? [...W[to]].find(y => key(y[0]) === key(n))[1] : u }, to); return; }
     else if (x < .9 && !Object.keys(W).some(c => c.includes('copy'))) { say(`${cls} is copied`); await h('duplicate'); await settle(h.page, 20); await saved(h, cls, typed); }
-    else if (x < .92) { say(`${cls} is archived as a class, and comes back`); const was = W[cls]; await h('archiveClass'); await settle(h.page, 10); await h('ok'); await settle(h.page, 10); await h('restoreClass', 0); await settle(h.page, 10); const old = W[cls]; await readBack(Object.fromEntries([...was].map(y => [key(y[0]), y[1]])), cls); void old; return; }
+    else if (x < .92) { say(`${cls} is archived as a class, and comes back`); const was = W[cls]; await h('archiveClass'); await settle(h.page, 10); await saved(h, cls, typed); await settle(h.page, 10); await h('ok'); await settle(h.page, 10); await h('restoreClass', 0); await settle(h.page, 10); const old = W[cls]; await readBack(Object.fromEntries([...was].map(y => [key(y[0]), y[1]])), cls); void old; return; }
     else if (names.length > 1) {
       /* the other window has something typed while this one saves */
       const g = H[h === H[0] ? 1 : 0], a = pick(names), A = free(cls), b = pick(names), B = free(cls), u = W[cls].get(a), v = r() < .6 ? W[cls].get(b) : child(); if (key(A) === key(B)) return;
@@ -159,6 +168,21 @@ async function chain(seed) {
       const t2 = { [key(A)]: u }; await g('save'); await saved(g, cls, t2); await readBack(t2, cls); return;
     }
     await settle(h.page, 10); await readBack(typed, cls);
+  }
+
+  /* ---- the Name Picker: lists of names, and who is meant by them is known here alone ---- */
+  async function pick7() {
+    const on = Object.keys(W).filter(c => W[c].size > 1); if (!on.length) return;
+    const any = a => a[Math.floor(r2() * a.length)], cls = any(on), names = [...W[cls].keys()], n = any(names), at = names.indexOf(n), rest = names.filter(x => x !== n), x = r2(), typed = {}, used = new Set(names.map(key));
+    const other = name => { typed[key(name)] = child(); if (past.has(name)) swapped.add(key(name)); return name; }, fresh = () => { const old = [...past].filter(y => !used.has(key(y))), f = old.length && r2() < .5 ? any(old) : any(POOL.filter(y => !used.has(key(y)))); used.add(key(f)); return f; };
+    st.picker = (st.picker || 0) + 1;
+    const put = async (...lists) => { await K.save(cls, ...lists); await settle(first, 60); await readBack(typed, cls, true); };
+    if (x < .35) { const to = other(r2() < .6 ? n : fresh()), back = [...rest]; back.splice(!K.old && r2() < .5 ? at : rest.length, 0, to); say(`Name Picker, ${cls}: ${n} is off, saved; then ${to}, another child, on line ${back.indexOf(to) + 1}`); await put(rest, back); }
+    else if (x < .5) { if (at === rest.length) return; other(n); say(`Name Picker, ${cls}: another child of the name ${n} on the last line, in one save`); await put([...rest, n]); }
+    else if (x < .7) { const to = other(fresh()); say(`Name Picker, ${cls}: ${to}, a new child, is added`); await put([...names, to]); }
+    else if (x < .8) { const l = [other(n), other(fresh()), other(fresh()), other(fresh())].sort(() => r2() - .5); say(`Name Picker, ${cls}: the class is typed anew, all of them other children: ${l.join(', ')}`); await put(l); }
+    else if (x < .9) { const l = K.old ? [other(fresh()), other(n), other(fresh())] : names.map(other); say(`Name Picker, ${cls}: the class is deleted and made again, other children: ${l.join(', ')}`); await K.erase(cls); await settle(first, 60); await readBack({}, '', true); await put(l); }
+    else if (names.length > 2) { say(`Name Picker, ${cls}: ${n} is off`); await put(rest); }
   }
 
   /* ---- a tool ---- */
@@ -182,6 +206,7 @@ async function chain(seed) {
          As before AI-513; from then on the two cannot be told apart there, and the record is not judged any more */
       if (s.X.t === '124' && s.hand.has(k) && was === n && on && who !== u) { s.own.delete(k); s.at.delete(k); n_mixed++; continue; }
       if (u === undefined) continue;
+      if (swapped.has(key(n)) && was === n && on && who !== u) { s.own.delete(k); s.at.delete(k); st.stayed = (st.stayed || 0) + 1; continue; }
       if (on && (!s.X.moves || (was !== undefined && was !== n)) && who !== u) die('other', `${s.X.t}, ${why}: record ${k} of child ${u} is at ${n}, who is child ${who}`);
     }
     const moved = got.filter(x => s.own.has(x[0]) && s.at.has(x[0]) && s.at.get(x[0]) !== x[1]).length;
@@ -222,6 +247,7 @@ async function chain(seed) {
   }
   for (const t of mine) { await bring(t, pick(['P1', 'P1', 'P1', 'P2'])); await record(t); await record(t); }
   for (let i = 0; i < 20; i++) {
+    if (PICKER && r2() < .12) await pick7();
     const x = r(), t = pick(mine), s = S[t];
     if (x < .42) await hub();
     else if (x < .7) { const c = Object.keys(W).filter(k => W[k].size > 1); if (c.length) await bring(t, r() < .75 && W[s.cls] && W[s.cls].size > 1 ? s.cls : pick(c)); }
@@ -233,13 +259,15 @@ async function chain(seed) {
 }
 
 const t0 = Date.now();
-for (let s = FIRST; s < FIRST + SEEDS; s++) {
+/* without a number of your own: three more, in which v1126 gave a child's records to one who came by the Name Picker */
+const seeds = Array.from({ length: SEEDS }, (_, i) => FIRST + i).concat(process.env.SEEDS || process.env.FIRST ? [] : [34, 53, 66]);
+for (const s of seeds) {
   const n = errs.length;
   try { await chain(s); } catch (e) { if (!e.chain) st.failed++; console.log(`  FAIL seed ${s}: ${String(e.chain ? e.message : e.stack).split('\n').slice(0, 9).join(' | ')}` + (e.chain ? '\n    ' + e.chain.slice(-8).join('\n    ') : '')); }
   if (errs.length > n) { st.failed++; console.log(`  FAIL seed ${s}: page error ${errs.slice(n).join(' | ')}`); }
 }
 await browser.close(); await server.close();
-console.log(`${BEFORE ? 'without what 006 was told: ' : ''}${st.chains} chains in ${Math.round((Date.now() - t0) / 1000)} s, ${st.loads} lists loaded; ${st.hub} questions in 006, ${st.tools} in the tools (${Object.entries(by).sort().map(x => `${x[0]}: ${x[1][1]} of ${x[1][0]}`).join(', ')}), ${st.ticked} ticks there; ${st.followed} records followed without a question; ${st.typed || 0} lists typed by hand (${st.mixed || 0} records of 124 taken for a namesake's by the very same name, as before)`);
+console.log(`${BEFORE ? 'without what 006 was told: ' : ''}${st.chains} chains in ${Math.round((Date.now() - t0) / 1000)} s, ${st.loads} lists loaded; ${st.hub} questions in 006, ${st.tools} in the tools (${Object.entries(by).sort().map(x => `${x[0]}: ${x[1][1]} of ${x[1][0]}`).join(', ')}), ${st.ticked} ticks there; ${st.followed} records followed without a question; ${st.typed || 0} lists typed by hand (${st.mixed || 0} records of 124 taken for a namesake's by the very same name, as before); ${st.picker || 0} times the Name Picker (${st.stayed || 0} records stayed under a name that it gave to another child, as before)`);
 console.log(`smoke-said-fuzz: ${st.other} records with another child, ${st.lost} lost, ${st.failed} chains broken off`);
 if (!BEFORE && SEEDS > 9 && !st.followed) { st.failed++; console.log('  FAIL nothing was followed: the chains prove nothing'); }
 process.exit(st.other + st.lost + st.failed ? 1 : 0);
