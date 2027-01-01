@@ -47,7 +47,9 @@ await runRemoteSuite({
     { setup: () => document.getElementById('tab-triangle').click(), cmd: 'next-pair', says: 'Parallel lines mode' },
     { setup: () => document.getElementById('tab-lines').click(), cmd: 'next-problem', says: 'Worksheet mode' },
     { setup: () => { window.ar.setTab('lines'); window.ar.setLines({ kind: 'none', which: 1 }); }, cmd: 'next-pair', says: 'Pick a kind of pair first' },
-    { setup: () => { window.ar.reset(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' }
+    { setup: () => { window.ar.reset(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' },
+    // the board's + is not off on the last problem (it does nothing there): the phone says so, not Done
+    { setup: () => { window.ar.reset(); document.getElementById('tab-worksheet').click(); const b = document.querySelector('[data-sim-control="index"] [data-sim-part="plus"]'); for (let i = 0; i < 14; i++) b.click(); }, cmd: 'next-problem', says: 'last problem' }
   ],
   watchKey: 'r0'
 });

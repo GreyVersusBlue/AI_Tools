@@ -3359,7 +3359,7 @@
      when it is off (disabled) the phone is told why (why: 'There are no offspring to clear.'), and an unless() that gives words (a command for another mode of
      the page) refuses with those words; a run() that gives words refuses with them. The same unless() goes on a select of selects. holdPlay: true for a page
      whose Play would draw the answer (095's next arrow): while a question is open Play is refused like Step. words: ['drop the object'] says them in the card's
-     note; askLabel / askWords (a string or a list): the words for the page's own "next question" (145: 'Next card'); a select may carry words: 'choose a cell'; step: false (no Step command: 149's dots have nothing to step); noteExtra: one more sentence for the card's note (156: what the phone does not show while its target is hidden); playRefused and stepRefused: the words when Play or Step did nothing (141: 'Take a species out on the board first.'), a string or a function that gives them; selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     note; askLabel / askWords (a string or a list): the words for the page's own "next question" (145: 'Next card'); a select may carry words: 'choose a cell'; step: false (no Step command: 149's dots have nothing to step); noteExtra: one more sentence for the card's note (156: what the phone does not show while its target is hidden); stepUnless(): words when Step would do nothing on the board now, asked before the press; playRefused and stepRefused: the words when Play or Step did nothing (141: 'Take a species out on the board first.'), a string or a function that gives them; selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
      own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
@@ -3567,6 +3567,8 @@
         return done(lp.running !== was || refuse(remoteWhy(o.playRefused) || 'The run is at its end: Reset or pick a setup.'));
       }
       if (id === 'step' && lp && has.step) {
+        var swhy0 = typeof o.stepUnless === 'function' ? o.stepUnless() : '';      // a Step that would do nothing says why (141: nothing taken out, the ripple settled)
+        if (swhy0) return refuse(String(swhy0));
         /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */
         return done(press(btn.step, function () { lp.step(); }) || refuse(remoteWhy(o.stepRefused) || 'The board’s Step button is not available now.'));
       }

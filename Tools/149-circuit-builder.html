@@ -1193,9 +1193,12 @@
       + (S.sol.blown.length === 0 ? '' : (S.sol.blown.length === 1 ? 'A bulb has blown: more than 6.75 volts is across it. ' : S.sol.blown.length + ' bulbs have blown: more than 6.75 volts is across each. ') + 'Lower the battery voltage, then replace again. ') + stateOfCurrent());
   }
   function load(id, quiet, keep) {
+    var net = id === 'empty' ? { id: EMPTY.id, name: EMPTY.name, say: EMPTY.say, parts: [], wires: [] } : P.get(id);
+    /* "My own circuit" in the menu is the board as it is now (there is no preset of that name): choosing it again changes nothing */
+    if (!net) { syncPick(); return; }
     if (keep) pushUndo();
     S.preset = id;
-    S.net = id === 'empty' ? { id: EMPTY.id, name: EMPTY.name, say: EMPTY.say, parts: [], wires: [] } : P.get(id);
+    S.net = net;
     S.selected = null; S.wire = null;
     syncPick(); refresh();
     if (!quiet) say(S.net.name + '. ' + S.net.say + ' ' + state());
@@ -1530,6 +1533,7 @@
   window.phone = SimKit.remote({
     title: 'Circuit Builder', mount: $('phoneRemote'), loop: loop, gate: gate, step: false,
     playRefused: function () { return SimKit.motion.reduced() ? 'Moving dots are off: this device asks for less motion.' : ''; },
+    stepExtra: function () { return SimKit.motion.reduced(); },      // the less-motion reason goes when the setting does
     buttons: { play: $('play'), reset: $('reset'), ask: $('predict') },
     selects: [{ id: 'circuit', label: 'Circuit', el: $('circuit'), group: 'Start from' }],
     outs: outs, show: ['current', 'power', 'req', 'sel', 'v', 'i']

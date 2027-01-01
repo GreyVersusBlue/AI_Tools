@@ -26,6 +26,7 @@
 //   custom({ browser, BOARD, host, join, states, press, settle, ok, eq, prepPage }): the page's own checks, run after its commands (152, 159, 160: the worksheet's answer stays hidden on the phone until the board shows it).
 //   x.arg on an extra: the label to choose before the press.
 //   noStep: true when the pad has no Step (149).
+//   holdNext({ host, join, pic, settle, ok, eq, i }): a page whose own Next would draw the answer (095): run with a question open, checks that Next (button, '.', Right arrow), Previous and the rest hold.
 //   noLoop: true (145, 148, ...: no SimKit.loop at all; the suite gives the page a stub window.loop), askLabel: the pad's name for the page's own "next question".
 //   askId: the id of the page's own "next question" button (default 'ask'; 145: 'nextCard').
 //   noVeil: true for a page whose gate hides nothing on the board (145).
@@ -245,6 +246,12 @@ export async function runRemoteSuite(cfg) {
       if (r.after) await host.evaluate(r.after);
       ok(new RegExp(r.says).test(said), `${r.cmd}: a press that did nothing says why (${r.says}); the phone says ${JSON.stringify(said)}`);
       if (r.not) ok(!new RegExp(r.not).test(said), `${r.cmd}: and the reason of the press before it is gone (${JSON.stringify(said)})`);
+      // gone: true: after().. the board is as it was before, so the reason is no longer true and the phone must not keep saying it
+      if (r.gone) {
+        await settle(join, 1100);
+        const later = await stateOf(join, 'says');
+        ok(!new RegExp(r.says).test(later), `${r.cmd}: the reason goes when it is no longer true (the phone still says ${JSON.stringify(later)})`);
+      }
     }
 
     let optValues = [], other = null;
@@ -432,6 +439,12 @@ export async function runRemoteSuite(cfg) {
         await settle(host, 2600);
         ok((await pic()) !== c0, 'control: with no question open Play moves the picture within 2.6 s at the top speed');
         await host.evaluate(() => { window.loop.pause('user'); });
+        if (cfg.holdNext) {
+          // the control: with no question open the board's own Next moves the picture (so that a still picture with one open means something)
+          const n0 = await pic();
+          await host.evaluate(() => document.getElementById('next').click());
+          ok((await pic()) !== n0, 'control: with no question open the board\'s own Next moves the picture');
+        }
       }
       for (let i = 0; i < nPrompts; i++) {
         if (cfg.holdPlay) await host.evaluate(() => { window.gate.close(); window.loop.reset(); window.loop.setSpeed(4); window.loop.play(); });      // it is playing when Ask is pressed
@@ -440,13 +453,20 @@ export async function runRemoteSuite(cfg) {
           const r0 = await sim(host);
           eq(r0.running, false, `question ${i + 1}: asking stops a running sim at once`);
           const p0 = await pic();
-          // the board's own Play button, the Space key and the phone: none may start it, none may draw the next arrow
-          await host.evaluate(() => { window.loop.setSpeed(4); document.getElementById('play').click(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
-          await host.keyboard.press('Space');
-          await join.click('button[data-cmd="play"]').catch(() => {});
-          await settle(host, 2600);
-          const r1 = await sim(host);
-          eq([r1.running, r1.steps, (await pic()) === p0], [false, r0.steps, true], `question ${i + 1}: with the question open the board's Play, the Space key and the phone's Play leave the picture as it is for more than two steps`);
+          // the board's own Play button, the Space key and the phone: each ALONE (two toggles in one go would cancel out), none may start
+          // it, none may draw the next arrow, for more than two steps at the top speed
+          const ways = [
+            ['the board\'s Play button', () => host.evaluate(() => { window.loop.setSpeed(4); document.getElementById('play').click(); })],
+            ['the Space key', async () => { await host.evaluate(() => { window.loop.setSpeed(4); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }); await host.keyboard.press('Space'); }],
+            ['the phone\'s Play', () => join.click('button[data-cmd="play"]').catch(() => {})]
+          ];
+          for (const [name, act] of ways) {
+            await act();
+            await settle(host, 2000);
+            const r1 = await sim(host);
+            eq([r1.running, r1.steps, (await pic()) === p0], [false, r0.steps, true], `question ${i + 1}: with the question open ${name} alone leaves the picture as it is for more than two steps`);
+          }
+          if (cfg.holdNext) await cfg.holdNext({ host, join, pic, settle, ok, eq, i });
         }
         await settle(join, 900);
         const ph = await states(join);

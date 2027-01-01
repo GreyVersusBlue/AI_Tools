@@ -1206,6 +1206,7 @@
     if (S.tab !== 'worksheet') return WS_WHY;
     var b = ctlBtn(id, part); if (!b) return 'There is nothing to press on the board now.';
     if (b.disabled) return edge || 'That button is off on the board now.';
+    if (part === 'plus' && id === 'index' && S.ws.index >= sheet().problems.length) return edge;      // the board's + is not off at the last problem: it does nothing there
     b.click(); return true; }; }
   function pairPress(id) { return function () {
     if (S.tab !== 'lines') return LINES_WHY;

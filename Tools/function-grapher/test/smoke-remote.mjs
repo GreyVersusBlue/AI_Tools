@@ -43,6 +43,52 @@ await runRemoteSuite({
     ok(JSON.stringify(await states(join)).includes(t.eq), 'once the board reveals it the phone has the target\'s equation');
     await press(join, 'end');
     await settle(join, 900);
+
+    // the hidden target's FAMILY and its a, h and k stay off the phone too, for targets of each family (a copy that sends any of them is red)
+    const seeds = await host.evaluate(() => {
+      const F = window.FuncGrapher, seen = {}, out = [];
+      for (let sd = 1; sd <= 400 && out.length < 6; sd++) { const t = F.challenge(sd); if (!seen[t.family]) { seen[t.family] = 1; out.push(sd); } }
+      return out;
+    });
+    ok(seeds.length >= 4, 'targets of several families to try (' + seeds.length + ')');
+    for (const sd of seeds) {
+      await host.evaluate((n) => { document.getElementById('reset').click(); window.fg.start(n); }, sd);
+      await settle(join, 1100);
+      const info = await host.evaluate(() => { const F = window.FuncGrapher, t = window.fg.state.ch.target, p = window.fg.state.p; return { fam: F.family(t.family).label, own: F.family(p.family).label, a: F.plain(t.a), h: F.plain(t.h), k: F.plain(t.k), pa: F.plain(p.a), ph: F.plain(p.h), pk: F.plain(p.k), eq: F.equationText(t) }; });
+      const st = await states(join);
+      const all = JSON.stringify(st);
+      ok(st.r1 === info.own, 'target ' + sd + ' (' + info.fam + ', hidden): the phone names the class\'s own family (' + info.own + '), not the target\'s (it says ' + st.r1 + ')');
+      ok(info.fam === info.own || !all.includes(info.fam), 'target ' + sd + ': the target\'s family (' + info.fam + ') is nowhere on the phone');
+      ok(st.r3 === 'a = ' + info.pa + ', h = ' + info.ph + ', k = ' + info.pk, 'target ' + sd + ': the phone\'s a, h and k are the class\'s own, not the target\'s (' + st.r3 + ')');
+      ok(!all.includes(info.eq), 'target ' + sd + ': the target\'s equation is not on the phone');
+      await host.evaluate(() => document.getElementById('chEnd').click());
+    }
+
+    // matched with an EQUIVALENT equation (a line or 2^x that is the same graph in another form): the phone shows the form the board shows
+    const eqv = await host.evaluate(() => {
+      const F = window.FuncGrapher, G = [];
+      for (let v = -6; v <= 6; v += 0.5) G.push(v);
+      for (let sd = 1; sd <= 300; sd++) {
+        const t = F.challenge(sd);
+        if (t.family !== 'linear' && t.family !== 'exp') continue;
+        for (const a of G) for (const h of G) for (const k of G) {
+          if (a === 0) continue;
+          const p = F.normalize({ family: t.family, a, h, k });
+          if (p.a === a && p.h === h && p.k === k && F.matches(p, t) && F.equationText(p) !== F.equationText(t)) return { sd, p };
+        }
+      }
+      return null;
+    });
+    ok(!!eqv, 'a target that an equivalent equation also matches');
+    if (eqv) {
+      await host.evaluate((e) => { document.getElementById('reset').click(); window.fg.start(e.sd); window.fg.set(e.p); window.fg.match(); }, eqv);
+      await settle(join, 1400);
+      const w = await host.evaluate(() => { const F = window.FuncGrapher; return { state: window.fg.state.ch && window.fg.state.ch.state, own: F.equationText(window.fg.state.p), tgt: F.equationText(window.fg.state.ch.target), live: document.getElementById('announcer') ? '' : '' }; });
+      ok(w.state === 'matched', 'the equivalent equation matches the target (' + w.state + ')');
+      const st = await states(join);
+      ok(st.r0 === 'It matches: ' + w.own, 'the phone shows the form the board shows, "' + w.own + '", not the target\'s "' + w.tgt + '" (it says ' + JSON.stringify(st.r0) + ')');
+      await host.evaluate(() => document.getElementById('chEnd').click());
+    }
   },
   drive: () => { window.__i = ((window.__i || 0) + 1) % 5; window.fg.set({ family: 'quadratic', a: 1, h: window.__i, k: 0 }); },
   staleAct: () => window.fg.set({ family: 'cubic', a: 2, h: 0, k: 0 }), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => JSON.stringify(window.fg.state.p)),

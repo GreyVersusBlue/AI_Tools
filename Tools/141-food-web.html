@@ -1033,6 +1033,13 @@
     selects: [{ id: 'web', label: 'Web', el: $('webSel'), group: 'Start from' }],
     playRefused: function () { return S.view === 'pyramid' ? 'Play is off in the energy pyramid view. Go back to the Web tab.' : 'Take a species out on the board first. If the ripple has finished, press Reset web.'; },
     stepRefused: function () { return S.view === 'pyramid' ? 'Step is off in the energy pyramid view. Go back to the Web tab.' : ''; },
+    stepUnless: function () {
+      if (S.view !== 'web') return '';
+      if (!S.removed.length) return 'Take a species out on the board first.';
+      if (!result.rounds.length) return 'Nothing else in this web changes.';
+      return S.shown >= result.rounds.length ? 'The ripple has settled. Press Reset web to start again.' : '';
+    },
+    stepExtra: function () { return [S.view, S.removed.join(',')]; },      // a reason goes when the view or what is taken out changes
     outs: outs, show: ['count', 'selected', 'removed', 'round']
   });
 

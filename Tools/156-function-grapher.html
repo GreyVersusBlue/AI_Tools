@@ -718,7 +718,8 @@
     if (!S.ch) return 'No target drawn';
     if (hiding()) return S.ch.near ? 'Close, but not yet' : 'A target is drawn and its equation is hidden';
     if (S.ch.state === 'matched' && !F.matches(S.p, S.ch.target)) return 'Matched, then moved off the target.';
-    return (S.ch.state === 'matched' ? 'It matches: ' : 'The target is ') + F.equationText(S.ch.target);
+    /* matched: the board says the class's own form (an equivalent line or 2^x may be written differently from the target) */
+    return S.ch.state === 'matched' ? 'It matches: ' + F.equationText(S.p) : 'The target is ' + F.equationText(S.ch.target);
   }
   window.phone = SimKit.remote({
     title: 'Function Families Grapher', mount: $('phoneRemote'),
@@ -742,7 +743,7 @@
   });
 
   /* for the suite */
-  window.fg = { state: S, refresh: refresh, set: function (o) { S.p = F.normalize(o); if (typeof o.x === 'number') S.x = o.x; refresh(); }, X: X, Y: Y, describe: describe, start: startTarget, build: buildPrint };
+  window.fg = { state: S, refresh: refresh, set: function (o) { S.p = F.normalize(o); if (typeof o.x === 'number') S.x = o.x; refresh(); }, X: X, Y: Y, describe: describe, start: startTarget, match: checkMatch, build: buildPrint };
 
   refresh();
   window.__ready = true;

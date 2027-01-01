@@ -16,8 +16,13 @@ await runRemoteSuite({
   list: { cmd: 'select-web', sel: '#webSel', label: 'Web', resets: false },
   // the energy pyramid has no Play or Step: the phone says that, not "take a species out"
   reasons: [
-    { setup: () => window.fw.setView('pyramid'), cmd: 'play', says: 'Play is off in the energy pyramid', not: 'Take a species out' },
-    { setup: () => window.fw.setView('pyramid'), cmd: 'step', says: 'Step is off in the energy pyramid', after: () => window.fw.setView('web') }
+    { setup: () => window.fw.setView('pyramid'), cmd: 'play', says: 'Play is off in the energy pyramid', not: 'Take a species out', after: () => window.fw.setView('web'), gone: true },
+    { setup: () => window.fw.setView('pyramid'), cmd: 'step', says: 'Step is off in the energy pyramid', after: () => window.fw.setView('web'), gone: true },
+    // the reason goes when it is no longer true: a species is out now
+    { setup: () => { window.fw.setView('web'); window.fw.setRemoved([]); }, cmd: 'play', says: 'Take a species out', after: () => { window.fw.setWeb('ocean'); window.fw.setRemoved(['phytoplankton']); }, gone: true },
+    // Step on the web with nothing out, or with the ripple settled, did nothing and said Done: it says why now
+    { setup: () => { window.fw.setView('web'); window.fw.setRemoved([]); }, cmd: 'step', says: 'Take a species out', after: () => { window.fw.setWeb('ocean'); window.fw.setRemoved(['phytoplankton']); }, gone: true },
+    { setup: () => { window.loop.pause('user'); window.fw.setWeb('ocean'); window.fw.setRemoved(['phytoplankton']); window.fw.state.shown = window.fw.result().rounds.length; window.fw.refresh(); }, cmd: 'step', says: 'settled', after: () => window.fw.setRemoved([]), gone: true }
   ],
   // Play does nothing until a species is taken out (the board says so): the suite takes out the ocean's phytoplankton, whose ripple is
   // the longest the pages has (4 rounds of 1.2 s), so a press of Pause still finds it running

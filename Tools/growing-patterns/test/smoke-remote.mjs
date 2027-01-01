@@ -58,7 +58,9 @@ await runRemoteSuite({
     { setup: () => document.getElementById('tab-worksheet').click(), cmd: 'reveal-next', says: 'Explorer mode' },
     { setup: () => document.getElementById('tab-explore').click(), cmd: 'next-problem', says: 'Worksheet mode' },
     { setup: () => { document.getElementById('tab-explore').click(); while (window.gp.state.ex.shown < 6) window.gp.change('revealNext'); }, cmd: 'reveal-next', says: 'All six figures are shown' },
-    { setup: () => { window.gp.setTab('explore'); document.getElementById('reset').click(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' }
+    { setup: () => { window.gp.setTab('explore'); document.getElementById('reset').click(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' },
+    // the board's + is not off on the last problem (it does nothing there): the phone says so, not Done
+    { setup: () => { window.gp.setTab('explore'); document.getElementById('reset').click(); document.getElementById('tab-worksheet').click(); const b = document.querySelector('[data-sim-control="index"] [data-sim-part="plus"]'); for (let i = 0; i < 14; i++) b.click(); }, cmd: 'next-problem', says: 'last problem' }
   ],
   watchKey: 'r1'
 });

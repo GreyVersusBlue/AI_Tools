@@ -42,7 +42,9 @@ await runRemoteSuite({
   reasons: [
     { setup: () => document.getElementById('tab-triangle').click(), cmd: 'next-problem', says: 'Worksheet mode' },
     { setup: () => document.getElementById('tab-triangle').click(), cmd: 'answer', says: 'Worksheet mode' },
-    { setup: () => { window.tr.reset(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' }
+    { setup: () => { window.tr.reset(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' },
+    // the board's + is not off on the last problem (it does nothing there): the phone says so, not Done
+    { setup: () => { window.tr.reset(); document.getElementById('tab-worksheet').click(); const b = document.querySelector('[data-sim-control="index"] [data-sim-part="plus"]'); for (let i = 0; i < 14; i++) b.click(); }, cmd: 'next-problem', says: 'last problem' }
   ],
   watchKey: 'r0'
 });
