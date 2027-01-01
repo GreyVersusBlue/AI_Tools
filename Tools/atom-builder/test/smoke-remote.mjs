@@ -12,7 +12,7 @@ await runRemoteSuite({
   tag: '143', file: '143-atom-builder.html', port: 11928, title: 'Atom Builder', hasGate: true,
   labels: ['Element', 'Atomic number', 'Mass number', 'Charge', 'Electrons per shell', 'Valence electrons'],
   noLoop: true, noRun: true, cmds: ['preset', 'ask', 'reveal'], refuseCmds: [],
-  drive: () => { window.__t = !window.__t; window.ab.preset(window.__t ? 'h1' : 'c12'); },
+  drive: () => { window.__i = ((window.__i || 0) + 1) % 3; window.ab.preset(['h1', 'c12', 'na'][window.__i]); },
   staleAct: () => window.ab.preset('fe'), staleCmd: 'ask', unchanged: (h) => h.evaluate(() => String(window.gate.open)),
   watchKey: 'r0'
 });

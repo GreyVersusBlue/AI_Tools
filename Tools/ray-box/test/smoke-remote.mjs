@@ -16,7 +16,7 @@ await runRemoteSuite({
     { cmd: 'reset', label: 'Reset', before: (h) => h.evaluate(() => { window.rb.setAngle(40); return window.rb.state.angle; }),
       check: async (h, b) => b === undefined || (await h.evaluate(() => window.rb.state.angle)) !== b }
   ],
-  drive: () => { window.__t = !window.__t; window.rb.setAngle(window.__t ? 25 : 55); },
+  drive: () => { window.__i = ((window.__i || 0) + 1) % 3; window.rb.setAngle(25 + 15 * window.__i); },
   staleAct: () => window.rb.setAngle(70), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => JSON.stringify(window.rb.state)),
   watchKey: 'r0'
 });

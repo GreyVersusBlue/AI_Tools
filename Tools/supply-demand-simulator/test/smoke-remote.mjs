@@ -19,7 +19,7 @@ await runRemoteSuite({
       check: async (h, b) => b === undefined || (await h.evaluate(() => JSON.stringify(window.sd.state.market))) !== b },
     { cmd: 'show', label: 'Show a card', check: async (h) => (await h.evaluate(() => window.gate.open)) !== null }
   ],
-  drive: () => { window.__t = !window.__t; window.sd.shiftBy('supply', window.__t ? 1 : -1); },
+  drive: () => { window.__i = ((window.__i || 0) + 1) % 3; if (window.__i === 2) { window.sd.shiftBy('supply', -1); window.sd.shiftBy('supply', -1); } else window.sd.shiftBy('supply', 1); },
   staleAct: () => window.sd.shiftBy('demand', 1), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => JSON.stringify(window.sd.state.market)),
   watchKey: 'r0'
 });

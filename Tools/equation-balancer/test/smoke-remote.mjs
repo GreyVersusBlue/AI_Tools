@@ -16,7 +16,7 @@ await runRemoteSuite({
     { cmd: 'reset', label: 'Reset coefficients', before: (h) => h.evaluate(() => { window.eb.setCoef(0, 3); return JSON.stringify(window.eb.state.coefs); }), check: async (h, b) => (await h.evaluate(() => JSON.stringify(window.eb.state.coefs))) !== b },
     { cmd: 'answer', label: 'Show a balanced answer', check: async (h) => (await h.evaluate(() => window.eb.state.hint)) === true }
   ],
-  drive: () => { window.__t = !window.__t; window.eb.setCoef(0, window.__t ? 2 : 3); },
+  drive: () => { window.__i = ((window.__i || 0) + 1) % 3; window.eb.setCoef(0, 2 + window.__i); },
   staleAct: () => window.eb.setCoef(0, window.eb.state.coefs[0] === 4 ? 5 : 4), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => JSON.stringify(window.eb.state.coefs)),
   list: { cmd: 'select-start', sel: '#preset', label: 'Starter equation', resets: true },
   watchKey: 'r2'

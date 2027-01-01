@@ -20,7 +20,7 @@ await runRemoteSuite({
     { cmd: 'quiz-job', label: 'Show job', check: async (h) => (await h.evaluate(() => window.ce.state.shownJob)) === true },
     { cmd: 'quiz-new', label: 'New order', before: (h) => h.evaluate(() => window.ce.state.seed), check: async (h, b) => (await h.evaluate(() => window.ce.state.seed)) !== b }
   ],
-  drive: () => { window.__t = !window.__t; window.ce.setType(window.__t ? 'plant' : 'animal', 'quiet'); },
+  drive: () => { window.__i = ((window.__i || 0) + 1) % 3; window.ce.setType(['animal', 'plant', 'bacterium'][window.__i], 'quiet'); },
   staleAct: () => window.ce.setType(window.ce.state.type === 'plant' ? 'bacterium' : 'plant', 'quiet'), staleCmd: 'quiz-next', unchanged: (h) => h.evaluate(() => JSON.stringify([window.ce.state.type, window.ce.state.qi, window.ce.state.quiz])),
   watchKey: 'r0'
 });
