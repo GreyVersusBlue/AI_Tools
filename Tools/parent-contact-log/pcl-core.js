@@ -176,6 +176,8 @@
                either name. key is the 'was:' line
         key    the line of the map this is about: the id, or 'now:<id>'
         clash  somebody else has, or had, the old or the new name: no move is offered, only the note
+        proved (AI-513) the teacher ticked in 006 that it is the same student (doc.proved = LeaveAsk.hub's), 068 had the student under the id from a class
+               that it loaded (doc.knew(id)), and nothing else is under the new name: no question, the load button moves them like the same words
         words  the same words (LeaveAsk.sameWords: capitals and spaces aside, 'Ek, Tom' for 'Tom Ek'): no question, the load button moves them, and
                the place on the saved list too
      A name with nothing under it and no place on the saved list just becomes the new one.
@@ -233,7 +235,8 @@
       if (!n && !g && !words) return;
       var clash = contested(id, from, to);
       if (!n && !g && clash) return;
-      pairs.push({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: !!clash, words: words });
+      var proved = !clash && !words && !!doc.proved && !!doc.knew && doc.knew(id) && !note(to) && doc.proved(id, from, to);
+      pairs.push(Object.assign({ id: id, key: key, from: from, to: to, contacts: n, guardian: g, clash: !!clash, words: words }, proved ? { proved: true } : {}));
     });
     var apart = [];
     Object.keys(ids).forEach(function (key) {
@@ -318,6 +321,7 @@
   /* The words for one pair */
   function pairWords(p) {
     var what = whatText(p);
+    if (p.proved) return p.from + ' is now ' + p.to + ', as you said in Class Roster Hub. Load the roster here, and ' + what + (p.contacts + (p.guardian ? 1 : 0) === 1 ? ' goes' : ' go') + ' to ' + p.to + '.';
     if (p.apart) return 'You left ' + what + ' under ' + p.from + '. Is ' + p.from + ' the same student as ' + p.to + '?';
     return p.from + ' is now ' + p.to + ' on the roster. ' + what.charAt(0).toUpperCase() + what.slice(1) + (p.contacts + (p.guardian ? 1 : 0) === 1 ? ' is' : ' are') + ' still under ' + p.from + '.' +
       (p.clash ? ' Another student may have one of these names, so nothing is moved.' + (p.contacts ? ' To change a contact, press Edit beside it.' : '') : '');

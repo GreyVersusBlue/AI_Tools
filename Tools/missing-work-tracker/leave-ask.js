@@ -14,7 +14,8 @@
  *       next      [{ id, name }]        the new list, ids settled
  *       held      id => { marks, lunches? }
  *       firstIds  (id) => true for an id the tool made from a name, while the list has only just been given its ids
- *     -> { next, pairs, leaving, stay, gone, carry, added, held: { id: what it held } }
+ *     -> { next, pairs, leaving, stay, gone, carry, added, held: { id: what it held }, said: [[from, to]] }
+ *       said      a new name that the teacher gave in 006 as the same student's (hub, below): the marks stay with the id, nobody is asked
  *       pairs     [{ id, from, to: { id, name }, kind }]: maybe the same student. kind: 'renamed' (the id has another
  *                 name now), 'new' (one leaves, one is new), 'again' (the name of one who left or was kept is back)
  *       leaving   [{ id, name }] not on the list any more, and nobody they could be
@@ -57,6 +58,22 @@
  *   go of a change of the same slot: the press was made on a value that is not there.
  * whenUp(run) -> a function that runs `run` now, or, while a key or the pointer is down, right after the press has ended (one
  * second at most): a list that is drawn again under a finger loses the tap.
+ *
+ * WHAT THE TEACHER SAID IN 006 COUNTS HERE TOO (AI-513; Devon, 2026-12-31). One mended name used to cost a question in every tool. A name that was
+ * ticked as 'the same student' in 006's own question is written on that student's record in crh_students_v1, and a tool that has the student under the SAME
+ * ID and under a name from which those lines lead to the name of now takes the new name without asking, when nobody else can be meant on either side. hub:
+ *   the field `mended` of a record: [from, to], one for each tick; [name] alone = somebody else has, or had, that name: it never leads anywhere again,
+ *              also when that child is gone. Written by 006's Save alone (store()), never by opening, importing, restoring, a guess or a
+ *              respelling, and with the rename itself, in one write. Not in a link, an export or 006's transfer to another device
+ *   reader(db, lists) -> proved(id, from, to)      from what is stored: crh_students_v1, and np_rosters as { class: [name] }. now() is the same for the page.
+ *              False in every doubt: another student with one of the two names in any class or archive of 006, a name there without a record, no live
+ *              row of that id with the new name, lines that do not lead there. The tool adds what only it knows: plan() here, NameRecords.plan(),
+ *              GroupNames.change() and ContactCore.renames(). No page reads the field
+ *   had(x)     the lines of every record in x, by id;   put(list, had) writes them on records;   clean(x) a copy without any
+ *   store(db, { had, same: [{ id, from, to }], lists, away, shelf })      the lines on the records of db, before it is stored
+ *   told([[from, to]], hide) -> the sentence for the page: the teacher is told, not asked. hide: without the names
+ *   A CHILD WHO WAS OFF THE LIST OF A TOOL AND IS BACK is still asked about there, whatever 006 knows: the Name Picker gives a name its id by the
+ *   name alone, and no tool can see whether 006's tick came before or after that.
  *
  * FOR TOOLS THAT KEEP RECORDS UNDER A NAME (AI-504: 001, 008, 013, 033, through _shared/name-records.js): `held` may be { say: '14 points
  * entries' }, the words themselves; askList(q, done) is the dialog alone, for a question with lines of its own:
@@ -106,7 +123,7 @@
 
   function plan(q) {
     var held = {}, had = {}, nextBy = {}, count = {}, oldCount = {};
-    var out = { next: q.next.slice(), pairs: [], leaving: [], stay: [], gone: [], carry: {}, added: 0, held: held };
+    var out = { next: q.next.slice(), pairs: [], leaving: [], stay: [], gone: [], carry: {}, added: 0, held: held, said: [] }, proved = q.proved || now();
     q.old.forEach(function (s) { had[s.id] = s; held[s.id] = q.held(s.id); var k = wordsKey(s.name); (oldCount[k] = oldCount[k] || []).push(s); });
     q.next.forEach(function (s) { nextBy[s.id] = s; var k = wordsKey(s.name); (count[k] = count[k] || []).push(s); });
     var arrivals = {};
@@ -123,12 +140,18 @@
       return norm(t.name) === norm(s.name) || (sameWords(t.name, s.name) && count[wordsKey(t.name)].length === 1 && oldCount[wordsKey(s.name)].length === 1);
     }
     function pair(s, t, kind) { out.pairs.push({ id: s.id, from: s.name, to: { id: t.id, name: t.name }, kind: kind, kept: s.kept || '' }); if (t.id !== s.id) delete arrivals[t.id]; }
+    /* 006 was told that it is the same student, and here nobody else has, or had, one of the two names */
+    function told(s, t) {
+      var a = wordsKey(s.name), b = wordsKey(t.name);
+      return a !== b && !s.kept && !count[a] && count[b].length === 1 && oldCount[a].length === 1 && !oldCount[b] && proved(s.id, s.name, t.name);
+    }
     q.old.forEach(function (s) {
       if (on(s)) return;
       var t = nextBy[s.id], a = again(s);
       if (!s.kept && a && q.firstIds && q.firstIds(s.id)) { out.carry[s.id] = a.id; delete arrivals[a.id]; return; }
       if (!has(held[s.id])) { if (!t) (s.kept ? out.stay : out.gone).push(s.kept ? s : s.id); return; }
       if (a) pair(s, a, 'again');
+      else if (t && told(s, t)) out.said.push([s.name, t.name]);
       else if (t) pair(s, t, sameWords(s.name, t.name) ? 'again' : 'renamed');
       else if (s.kept) out.stay.push(s);
       else out.leaving.push({ id: s.id, name: s.name });
@@ -171,7 +194,101 @@
   }
   function seal(p, record) {
     function r(x) { return [x.id, x.from || x.name, x.to || '', x.kind || '', record(x.id)]; }
-    return JSON.stringify([p.next, p.pairs.map(r), p.leaving.map(r), p.stay.map(function (s) { return [s.id, s.name]; }), p.gone, p.carry]);
+    return JSON.stringify([p.next, p.pairs.map(r), p.leaving.map(r), p.stay.map(function (s) { return [s.id, s.name]; }), p.gone, p.carry, p.said]);
+  }
+
+  /* ---- what the teacher said in 006 (the header) ---- */
+  var MENDED = 'mended', LINES = 12;
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function arr(a) { return Array.isArray(a) ? a : []; }
+  function isRec(r) { return isObj(r) && typeof r.id === 'string' && !!r.id && typeof r.name === 'string' && !!wordsKey(r.name); }
+  function lines(r) { return arr(r[MENDED]).filter(function (p) { return Array.isArray(p) && (p.length === 1 || p.length === 2) && p.every(function (n) { return typeof n === 'string' && !!wordsKey(n); }); }); }
+  /* every record of crh_students_v1: f(record, class, 'students' | 'archived' | 'orphans') */
+  function everyRec(db, f) {
+    var all = isObj(db) && isObj(db.rosters) ? db.rosters : {};
+    Object.keys(all).forEach(function (c) { ['students', 'archived', 'orphans'].forEach(function (k) { arr(isObj(all[c]) && all[c][k]).filter(isRec).forEach(function (r) { f(r, c, k); }); }); });
+  }
+  function had(x) {
+    var out = Object.create(null);
+    (function walk(v) {
+      if (Array.isArray(v)) { v.forEach(walk); return; }
+      if (!isObj(v)) return;
+      if (isRec(v)) { lines(v).forEach(function (p) { var l = out[v.id] = out[v.id] || [], s = JSON.stringify(p); if (!l.some(function (y) { return JSON.stringify(y) === s; })) l.push(p); }); return; }
+      Object.keys(v).forEach(function (k) { walk(v[k]); });
+    })(x);
+    return out;
+  }
+  function putLines(list, h) { list.forEach(function (r) { if (h[r.id] && h[r.id].length) r[MENDED] = h[r.id].map(function (p) { return p.slice(); }); else delete r[MENDED]; }); return list; }
+  function clean(x) { return JSON.parse(JSON.stringify(x, function (k, v) { return k === MENDED ? undefined : v; })); }
+  function store(db, q) {
+    var h = q.had, who = Object.create(null);
+    arr(q.same).forEach(function (x) { if (wordsKey(x.from) !== wordsKey(x.to)) (h[x.id] = h[x.id] || []).push([x.from, x.to]); });
+    if (!Object.keys(h).length) return;
+    /* who has a name, anywhere in 006: by id; '?' = a name without a record, which can be anybody */
+    function add(id, name) { var k = typeof name === 'string' ? wordsKey(name) : ''; if (k) (who[k] = who[k] || Object.create(null))[id] = true; }
+    function bare(names, recs) { var on = Object.create(null); recs.forEach(function (r) { on[wordsKey(r.name)] = true; }); arr(names).forEach(function (n) { if (typeof n === 'string' && !on[wordsKey(n)]) add('?', n); }); }
+    function recsOf(c, keys) { var e = isObj(db.rosters[c]) ? db.rosters[c] : {}; return [].concat.apply([], keys.map(function (k) { return arr(e[k]).filter(isRec); })); }
+    everyRec(db, function (r) { add(r.id, r.name); });
+    Object.keys(q.lists || {}).forEach(function (c) { bare(q.lists[c], recsOf(c, ['students'])); });
+    Object.keys(isObj(q.away) ? q.away : {}).forEach(function (c) { bare(q.away[c], recsOf(c, ['archived', 'orphans'])); });
+    (function shelf(list) {
+      arr(list).forEach(function (x) {
+        if (!isObj(x)) return;
+        var on = arr(x.students).filter(isRec), off = arr(x.archivedRecords).filter(isRec);
+        on.concat(off).forEach(function (r) { add(r.id, r.name); });
+        bare(x.names, on); bare(x.archivedStudents, off);
+        shelf(x.rosters);
+      });
+    })(isObj(q.shelf) ? arr(q.shelf.rosters).concat(arr(q.shelf.years)) : []);
+    Object.keys(h).forEach(function (id) {
+      var not = Object.create(null), dead = [], live;
+      h[id].forEach(function (p) { p.forEach(function (n) { var k = wordsKey(n); if (!not[k] && (p.length === 1 || Object.keys(who[k] || {}).some(function (i) { return i !== id; }))) { not[k] = true; dead.push([n]); } }); });
+      live = h[id].filter(function (p) { return p.length === 2 && !not[wordsKey(p[0])] && !not[wordsKey(p[1])]; });
+      h[id] = live.slice(-LINES).concat(dead);
+    });
+    everyRec(db, function (r) { putLines([r], h); });
+  }
+  function reader(db, lists) {
+    return function (id, from, to) {
+      var a = wordsKey(from), b = wordsKey(to), pairs = [], live = false, other = false, not = Object.create(null), on = Object.create(null), seen = Object.create(null), go = [a], k;
+      if (!id || !a || !b || a === b || !isObj(lists)) return false;
+      function listed(c, key) { return own(lists, c) && arr(lists[c]).some(function (n) { return wordsKey(n) === key; }); }
+      everyRec(db, function (r, c, where) {
+        var n = wordsKey(r.name);
+        if (r.id !== id) { if (n === a || n === b) other = true; return; }
+        lines(r).forEach(function (p) { if (p.length === 1) not[wordsKey(p[0])] = true; else pairs.push([wordsKey(p[0]), wordsKey(p[1])]); });
+        if (where !== 'students') return;
+        on[c + '\u0000' + n] = true;
+        if (n === b && listed(c, b)) live = true;
+      });
+      Object.keys(lists).forEach(function (c) { [a, b].forEach(function (key) { if (listed(c, key) && !on[c + '\u0000' + key]) other = true; }); });
+      if (!live || other || not[a] || not[b]) return false;
+      while (go.length) {
+        k = go.pop();
+        if (k === b) return true;
+        if (seen[k] || not[k]) continue;
+        seen[k] = true;
+        pairs.forEach(function (p) { if (p[0] === k) go.push(p[1]); });
+      }
+      return false;
+    };
+  }
+  /* the same for this page, as it is stored now; read when it is asked for the first time */
+  function now() {
+    var f = null;
+    return function (id, from, to) {
+      var R = root.Roster, lists = {};
+      if (!R || !R.getStudentMeta || !R.listRosters) return false;
+      if (!f) { R.listRosters().forEach(function (c) { lists[c] = R.getRoster(c); }); f = reader(R.getStudentMeta(), lists); }
+      return f(id, from, to);
+    };
+  }
+  function told(list, hide) {
+    if (!list.length) return '';
+    if (hide) return (list.length === 1 ? 'One student has the new name' : list.length + ' students have the new names') + ' you gave in Class Roster Hub.';
+    var t = list.slice(0, 4).map(function (p) { return p[0] + ' is now ' + p[1]; }), more = list.length - t.length;
+    if (more) t.push(more + ' more ' + (more === 1 ? 'has a new name' : 'have new names'));
+    return (t.length > 1 ? t.slice(0, -1).join(', ') + ' and ' + t[t.length - 1] : t[0]) + ', as you said in Class Roster Hub.';
   }
 
   /* ---- a way back from 'keep apart' ---- */
@@ -732,6 +849,7 @@
 
   root.LeaveAsk = {
     CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
+    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told },
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

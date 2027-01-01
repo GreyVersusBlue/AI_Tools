@@ -14,6 +14,9 @@
  *   - WHOEVER LEAVES the list with something goes to the archived students with what was theirs, and can be restored. The Remove button of a row
  *     still removes. An archived name that is typed again is asked about too: is it the same student?
  *
+ * THE TICK COUNTS IN THE OTHER TOOLS TOO (AI-513): a line of kind 'renamed' that was ticked is written on the record (LeaveAsk.hub, by putClasses() on
+ * the page), and the tools that have the student under the same id take the new name without asking. So the question says that before the tick.
+ *
  * No DOM and no storage in this file. A record is { id, name, preferred, say }.
  *   match(rows, recs)         whose name is whose: { of: [the record of each row, or null], left: [records nobody has] }
  *   tidy(rows, recs, max)     the rows as they are stored: no blank ones, one row for a name (the row of the student who has it), names cut to max
@@ -269,6 +272,7 @@
     var text = !one ? 'Tick only the ones that are the same student. The others start as new students, and the earlier ones ' + (into ? 'stay in “' + P[0].p.q.roster + '”.' : 'are in the archived students with everything that is theirs.') + (gone ? ' One you took off the list stays off.' : '')
       : 'Tick it only if this is the same student. If not, ' + x.to + ' starts as a new student, and ' + (x.kind === 'again' ? 'the earlier one stays in the archived students.' : x.kind === 'removed' ? 'the one you took off the list stays off.'
         : into ? x.from + ' stays in “' + one.p.q.roster + '”.' : x.from + ' goes to the archived students with everything that is theirs.');
+    if (P.some(function (y) { return y.x.kind === 'renamed'; })) text += ' A tick counts in the other tools too: they move the records to the new name and do not ask again.';
     return {
       title: P.every(function (y) { return y.x.kind !== 'renamed'; }) ? (one ? 'Is this the same ' + x.from + '?' : 'Are these the same students?') : 'Same student, new name?',
       text: text, head: '',

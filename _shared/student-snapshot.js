@@ -59,6 +59,10 @@
 
          HIS NAME   = the full or the preferred name 006 has for him NOW, compared with normName (case and spaces
                       do not matter; accents and punctuation do).
+         EARLIER    = a name that the teacher said in 006 is the same student's (ticked at the Save there; LeaveAsk.hub, AI-513), and that is
+                      ALONE, as his name of now is. It counts only where his ID stands beside it: a list of 123, 124, 008, 001 or 033 (of his class, with
+                      no entry of its own under his name of now), 068's map. There it is taken for HIS NAME, and it holds nothing else
+                      back. A name alone (060, 042, a typed list) never counts by it.
          ALONE      = nobody else, past or present, has that name (in either word order, 'Ek, Tom' = 'Tom Ek') as a full
                       or preferred name: no other id and no second row in any roster, record, orphan or archive of 006, in
                       any 123 or 124 list, in 068's map, or beside a name in a list of 008, 001 or 033; no typed name in a 123 / 124 list
@@ -84,8 +88,8 @@
                    the same; 042: an award under HIS NAME                      |   033) his id has no other name anywhere, not even
                                                                                |   in 123 / 124's 'k1-<id>' or 068's 'was:<id>';
                                                                                |   else HELD. Either way printed only when ticked
-         his id with another name beside it (renamed, or the row typed over)   | HELD, until 123, 124 or 068 has the
-                                                                               |   new name
+         his id with another name beside it (renamed, or the row typed over),  | HELD, until 123, 124 or 068 has the
+           and not an EARLIER one                                              |   new name
          123, 124: marks that wait for the teacher's answer (`kept` with `ask`)| HELD for the student they may be, and it is said
                                                                                |   where to answer; nobody else is in doubt by them
          anything else under a LINKED id or name: a namesake, a copy or merged | HELD
@@ -477,6 +481,7 @@
     var any = Object.create(null);
     Object.keys(out.on).forEach(function (r) { Object.keys(out.on[r]).forEach(function (t) { any[t] = true; }); });
     out.lists = toolLists(ctx);
+    out.said = root.LeaveAsk && root.LeaveAsk.hub ? root.LeaveAsk.hub.reader(cr, np) : null;
     out.docs = { attendance: readDoc(ctx, 'alc_v1'), missing: readDoc(ctx, 'mwt_v1') };
     out.lists.forEach(function (l) {
       var on = { more: true, source: l.source, list: l };
@@ -601,6 +606,14 @@
   function twiceOnClass(all, w, name) { return !!all.on[w.rosterName] && all.on[w.rosterName][tok(name)] > 1; }
   function alone(all, w, name, o) { return !twiceOnClass(all, w, name) && !all.rows.some(another(w, name, o)); }
 
+  /* EARLIER (header) */
+  function earlier(all, w, name, o) {
+    if (!w.id || !all.said || w.names[normName(name)]) return false;
+    var had = all.had || (all.had = Object.create(null)), k = w.id + '\u0000' + w.display + '\u0000' + name;
+    if (!(k in had)) had[k] = all.said(w.id, name, w.display);
+    return had[k] && alone(all, w, name, o) && alone(all, w, w.display, o);
+  }
+
   /* The lines that have another name for his id: a tool that was not brought up to date, or one where the two were kept apart. */
   function oldNames(all, w) {
     var mine = Object.create(null), out = [];
@@ -608,7 +621,7 @@
     all.rows.forEach(function (x) {
       if (!x.t || mine[x.t]) return;
       if (asksFor(x, w)) out.push({ x: x, apart: false });
-      else if (x.id && w.id) { var apart = saidApart(x, w.id); if (apart || ownId(x.id) === w.id) out.push({ x: x, apart: apart }); }
+      else if (x.id && w.id) { var apart = saidApart(x, w.id); if (apart || (ownId(x.id) === w.id && !earlier(all, w, x.name, { five: true, list: x.list }))) out.push({ x: x, apart: apart }); }
     });
     return out;
   }
@@ -689,6 +702,7 @@
         if (names.length && !(L.ids[sid] || names.some(function (n) { return L.toks[tok(n)]; }))) return;
         if (names.length) touched = true;
         if (isHis && sid === w.id) { out.list.push({ name: label, section: s, sid: sid, how: 'id' }); return; }
+        if (!isHis && sid === w.id && mine && names.length === 1 && s.students.every(function (y) { return !isObj(y) || y.id !== sid || !y.kept; }) && earlier(all, w, names[0])) { out.list.push({ name: label, section: s, sid: sid, how: 'id' }); return; }
         if (isHis && alone(all, w, names[0])) {     // a typed name in a list of his own class: any other row of the name is somebody else
           out.list.push({ name: label, section: s, sid: sid, how: 'name' }); return; }
         var got = look(s, sid);
@@ -956,7 +970,8 @@
       if (!isObj(e)) return;
       if (!entryStudentId(e) && !L.toks[tok(e.student)]) return;      // nothing in common (his names are among the linked)
       var sid = realId(entryStudentId(e)), key = normName(e.student), his = !!w.names[key], dated = !isIso(e.date) || inRange(rg, e.date);
-      var counted = his && (sid ? sid === w.id : (own(solo, key) ? solo[key] : (solo[key] = alone(all, w, key))));
+      var before = !his && (sid ? sid === w.id : !!mapped && normName(mapped) === key) && earlier(all, w, plain(e.student));
+      var counted = before || his && (sid ? sid === w.id : (own(solo, key) ? solo[key] : (solo[key] = alone(all, w, key))));
       if (!counted && (!dated || !((sid && L.ids[sid]) || L.toks[tok(e.student)]))) return;
       if (counted) {
         if (!sid && normName(mapped) !== key) byName = true;
@@ -1139,8 +1154,10 @@
       var key = normName(name), at = out.filter(function (p) { return p.list === l && p.name === key; })[0];
       if (!at) {
         var now = !!w.names[key], his = now && (!l || l.cls === w.rosterName) && alone(all, w, key, { five: true, list: l }), old = now && three ? oldNames(all, w) : [], why = '';
+        if (!now && three && l.cls === w.rosterName && w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key && l.off.indexOf(name) < 0 && !Object.keys(l.names).some(function (n) { return w.names[normName(n)]; }))
+          his = earlier(all, w, plain(name), { five: true, list: l }) && !oldNames(all, w).length;
         if (now && (!his || old.length)) { var rows = whoElse(all, w, key, { five: true, list: l }); his = false; why = rows ? cures(all, w, { rows: rows, old: old }) : ''; }
-        else if (three && !now && l.cls === w.rosterName && w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key) why = stillHas([{ source: source, name: plain(name) }]);
+        else if (three && !now && !his && l.cls === w.rosterName && w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key) why = stillHas([{ source: source, name: plain(name) }]);
         out.push(at = { why: why, list: l, name: key, who: plain(name), label: l ? cut(l.name, 40) : '', section: l ? l.section : [], raw: Object.create(null), counted: his,
           byId: his && !!l && !!w.id && own(l.ids, w.id) && normName(l.ids[w.id]) === key,
           cls: l && l.cls !== plain(l.name) ? cut(l.cls, 40) : '', mine: !l || l.cls === w.rosterName });

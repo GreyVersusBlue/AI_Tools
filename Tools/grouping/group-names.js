@@ -16,6 +16,7 @@
  *   - A class that was loaded before and is loaded again over another one is the same class: rosterRolls says who was on it, by id.
  *   - A QUESTION THAT IS NOT ANSWERED ENDS ONLY WITH AN ANSWER, or when nothing is left of what it is about. While one of the two is not on
  *     the list, or another class is loaded, it rests in laterAsk; it is the waiting line again when both can be meant again.
+ *   - WHAT THE TEACHER TICKED IN 006 (LeaveAsk.hub, AI-513) is not asked again: NameRecords.plan() carries it. Not for the first ids of a class.
  *   - What is typed is the teacher's own text: a rating stands in the line it is typed in. A loaded list has no ratings, so the page
  *     carries them over, and keeps those of who is off the list in awayRatings.
  *
@@ -304,7 +305,7 @@
     Object.keys(ids).forEach(function (i) { if (from && (!there || !home[i] || home[i][from])) known[ids[i]] = true; });
     var first = !typed && !turned && !!to && !(isObj(s.rosterRolls) && own(s.rosterRolls, to)) && was.filter(function (x) { return known[x]; }).length * 2 < was.length && Object.keys(rows).length > 0;
 
-    var p = R().plan({ typed: typed, was: was, next: next, from: from, to: to, ids: ids, held: all, rosters: rosters }), r = R().settle(p, {});
+    var p = R().plan({ typed: typed, was: was, next: next, from: from, to: to, ids: ids, held: all, rosters: rosters, proved: first ? null : q.proved || L().hub.now() }), r = R().settle(p, {});
     var away = Object.create(null), h = memory(s), back = 0, asks = [];
     var waits = waiting(s);
     r.moves.forEach(function (m) { away[m[0]] = m[1]; });
@@ -633,8 +634,10 @@
       seen = t.raw(); back = null;
       if (q.typed && JSON.stringify(r.section) === before) return true;
       redraw(r.section, { moves: r.moves, loaded: !q.typed });
-      r.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; what was remembered came along.'); });
-      if (r.carry.length > 3) text.push((r.carry.length - 3) + ' more names are written another way; what was remembered came along.');
+      var hub = r.carry.filter(function (m) { return m[2]; }), spelt = r.carry.filter(function (m) { return !m[2]; });
+      if (hub.length) text.push(L().hub.told(hub));
+      spelt.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; what was remembered came along.'); });
+      if (spelt.length > 3) text.push((spelt.length - 3) + ' more names are written another way; what was remembered came along.');
       var rest = r.kept.filter(function (x) { return !r.asks.some(function (a) { return a.from === x; }); });      // the line below says the others
       if (rest.length) text.push('Not on the list now, and kept: ' + some(rest, 5) + '.');
       say(text.join(' '));

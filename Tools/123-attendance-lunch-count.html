@@ -912,6 +912,7 @@
     drawSections(); drawView();
     var t = [];
     if (r.added || r.removed) t.push(r.added + ' added, ' + r.removed + ' removed.');
+    if (u.plan.said.length) t.push(LeaveAsk.hub.told(u.plan.said));
     r.moved.slice(0, 5).forEach(function (x) { t.push('Moved ' + LeaveAsk.what(held[x.id]) + ' to ' + x.to.name + '.'); });
     if (r.moved.length > 5) t.push('And the marks of ' + (r.moved.length - 5) + ' more.');
     if (r.left.length) t.push('Removed with the marks: ' + names(r.left) + '.');

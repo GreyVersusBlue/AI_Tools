@@ -567,9 +567,12 @@
     return [first].concat(l.filter(function (n) { return n !== first; })).map(function (n) { return n ? Roster.getStudents(n) : []; });
   }
   /* What changed on the roster since the log last had it. names = a class that is being loaded, or null. Moves nothing. */
-  function findRenames(names) {
+  function findRenames(names, before) {
+    var knew = {}, cls = before === undefined ? idMap.roster : before;      // the ids of the class that was loaded until now: an id of another class can be a guess by the name
+    (cls ? Roster.getStudents(cls) : []).forEach(function (s) { if (s.id) knew[s.id] = true; });
     var seen = Roster.trackRenames(idMap.roster, names || roster, {}).idNames, all = Object.assign({}, seen, idMap.ids);
-    var found = ContactCore.renames(idMap.ids, seen, ContactCore.namesNow(all, classesNow()), ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare });
+    var found = ContactCore.renames(idMap.ids, seen, ContactCore.namesNow(all, classesNow()), ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare,
+      proved: LeaveAsk.hub.now(), knew: function (id) { return knew[id] === true; } });
     idMap.ids = found.ids; apart = found.apart;
     pairs = found.pairs.concat(apart.filter(function (p) { return again[p.key]; }));
     if (names) {
@@ -577,8 +580,8 @@
       if (Object.keys(bare).length) idMap.bare = bare; else delete idMap.bare;
     }
   }
-  /* The same words need no question; on the open page they wait for the load button. */
-  function quiet(p) { return p.words && !p.clash; }
+  /* The same words need no question, nor does what was said in 006 (AI-513); on the open page they wait for the load button. */
+  function quiet(p) { return (p.words || p.proved === true) && !p.clash; }
   function seal(p) { return JSON.stringify([p, entries.filter(function (e) { return e && e.student === p.from; }), guardians.byName[p.from] || null]); }
 
   /* Everything an answer changes, or nothing: when one write is refused, those before it are put back. */
@@ -689,8 +692,12 @@
       });
       li.appendChild(t); li.appendChild(row); ul.appendChild(li);
     });
-    box.hidden = !ul.childNodes.length;
-    if (box.hidden) return;
+    pairs.forEach(function (p) {
+      if (!p.proved) return;
+      var t = document.createElement('p'); t.className = 'left-proved'; t.textContent = ContactCore.pairWords(p); box.appendChild(t);
+    });
+    box.hidden = !ul.childNodes.length && !box.childNodes.length;
+    if (!ul.childNodes.length) return;
     box.appendChild(ul);
     if (ul.scrollHeight > ul.clientHeight + 1 && ul.childNodes.length > 1) {
       var m = document.createElement('p'); m.className = 'left-more'; m.textContent = ul.childNodes.length + ' names, scroll to see all'; box.appendChild(m);
@@ -722,7 +729,7 @@
      entries, and a second tab of this one can change any of the four. A storage event fires only in the OTHER tab. */
   function seen() {
     if (undo && JSON.stringify(stored()) !== JSON.stringify(undo.now)) offerUndo(null);
-    var open = !els.leftNote.hidden;      // a question that stands keeps its words: its answer looks at what is stored, and asks again
+    var open = !!els.leftNote.querySelector('li');      // a question that stands keeps its words: its answer looks at what is stored, and asks again
     readAll();
     if (!open) findRenames(null);
     keepPlace(function () { showRoster(); elsewhere = true; renderAll(); elsewhere = false; if (!open) drawPairs(); });
@@ -1149,12 +1156,13 @@
     var studentNames = Roster.getRoster(chosen);
     if (!studentNames.length) return;
     var fresh = readAll();      // false: something here is not stored yet, so nothing is moved on top of it
+    var before = idMap.roster;
     idMap.roster = chosen;
-    findRenames(studentNames);
-    var same = fresh ? pairs.filter(quiet) : [], pick = '', n = 0;
+    findRenames(studentNames, before);
+    var same = fresh ? pairs.filter(quiet) : [], pick = '', n = 0, hub = same.filter(function (p) { return p.proved; }).map(function (p) { return [p.from, p.to]; });
     same.forEach(function (p) { pick = movePair(p) || pick; });
     var ok = fresh && saveAll();
-    if (ok) { n = same.length; if (n) findRenames(null); }
+    if (ok) { n = same.length - hub.length; if (same.length) findRenames(null); }
     renderAll(); drawPairs();
     if (ok && pick) choose(pick);
     els.rosterInput.value = studentNames.join('\n');
@@ -1162,7 +1170,7 @@
     els.namePickerHint.textContent = 'Loaded "' + chosen + '" into the box below — click "Save roster" to keep it.' +
       (n ? ' ' + n + ' name' + (n === 1 ? ' is' : 's are') + ' spelled as on the roster now, with their contacts.' : '');
     var ask = pairs.filter(function (p) { return !quiet(p); }).length;
-    tell(!fresh || (!ok && same.length) ? FULL : ask ? ask + (ask === 1 ? ' name has' : ' names have') + ' changed on the roster. Please look below.' : '');
+    tell(!fresh || (!ok && same.length) ? FULL : (LeaveAsk.hub.told(hub) + ' ' + (ask ? ask + (ask === 1 ? ' name has' : ' names have') + ' changed on the roster. Please look below.' : '')).trim());
   }
 
   /* Picking a student sets Method to the way their guardian likes to be reached, when

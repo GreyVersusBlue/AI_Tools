@@ -832,7 +832,7 @@
   }
   /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }] */
   function putClasses(list) {
-    var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false;
+    var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = LeaveAsk.hub.had(db), same = [];
     var ok = list.every(function (c) {
       var e = db.rosters[c.name] || {}, keep = c.now.archived.filter(function (x) { return c.res.back.indexOf(x.id) === -1; });
       var ids = {}, names = archivedFor(c.name).slice(), on = {};
@@ -850,12 +850,18 @@
       if (keep.length) e.archived = keep; else delete e.archived;
       db.rosters[c.name] = e;
       if (JSON.stringify(names) !== JSON.stringify(archivedFor(c.name))) { archDirty = true; if (names.length) arch[c.name] = names; else delete arch[c.name]; }
+      (c.res.same || []).forEach(function (x) { if (x.kind === 'renamed') same.push({ id: x.rec.id, from: x.from, to: x.to }); });
       c.res.flags.forEach(function (f) { var was = flags; flags = flagsTo(flags, f[0], f[1]); if (flags !== was) flagDirty = true; });
       return Roster.setRoster(c.name, e.students.map(function (x) { return x.name; })).ok;
     });
     function by(l) { var o = {}, out = []; l.forEach(function (x) { var k = '=' + normKey(x.name); if (!o[k]) out.push(o[k] = { name: x.name, n: 0 }); o[k].n++; }); return out; }
+    if (ok) proofs(db, had, same, arch);
     return ok && saveRecords(db) && (!archDirty || saveArchive(arch)) && (!flagDirty || saveFlags(flags));
   }
+
+  /* AI-513: what was ticked as the same student with another name, on the record, for the other tools (LeaveAsk.hub). It is stored by the same write as
+     the name. Every rebuild of the records goes through here too, and takes a name out of it that somebody else has now. */
+  function proofs(db, had, same, arch) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive() }); }
 
   function flagsTo(flags, from, to) {
     var a = StudentFlags.get(flags, from, StudentFlags.dayKey());
@@ -1827,8 +1833,8 @@
     { re: /^pcl_(entries|guardians)_v1$/, label: 'Parent/Guardian Contact Log', href: '068-parent-contact-log.html' },
     { re: /^fsat_tracker_v1$/, label: 'Fitness & Skill Assessment Tracker', href: '060-fitness-skill-assessment-tracker.html' }
   ];
-  /* What a rename here does to the other tools. The first ask whether it is the same student when the roster is loaded there
-     (AI-504, AI-507: another child's name can be typed over a row);
+  /* What a rename here does to the other tools. The first take the new name when 'the same student' was ticked here (AI-513), and else, or when
+     somebody else can be meant, ask when the roster is loaded there (AI-504, AI-507: another child's name can be typed over a row);
      the rest match by name. */
   var RENAME_ASKERS = ['Behavior & Points Tracker', 'Digital Hall Pass / Sign-Out Log', 'Silent Reading (SSR) Log Tracker',
     'Lab Safety Contract Tracker', 'Lab Group & Role Randomizer', 'Group / Team Generator', 'Novel Study / Reading Circles Manager',   // the last three since AI-507
@@ -1914,7 +1920,9 @@
         } catch (e) { /* no store to read */ }
       }
       texts.forEach(function (t) { if (also.indexOf(t[0]) === -1 && under(r.name, t[1])) also.push(t[0]); });
-      if (also.length) out.push('also in ' + ListSentence.join(also.length > 3 ? also.slice(0, 2).concat(also.length - 2 + ' other tools') : also));
+      /* the tools that follow a tick here are all named, the others counted when there are many */
+      var go = also.filter(function (x) { return RENAME_ASKERS.indexOf(x) !== -1; }), rest = also.filter(function (x) { return go.indexOf(x) === -1; });
+      if (also.length) out.push('also in ' + ListSentence.join(also.length > 3 && rest.length > 1 ? go.concat(go.length ? rest.length + ' other tools' : rest.slice(0, 2).concat(rest.length - 2 + ' other tools')) : go.concat(rest)));
       return out.join(', ');
     };
   }
@@ -1936,7 +1944,7 @@
     var ask = [], byName = [];
     deps.forEach(function (d) { (RENAME_ASKERS.indexOf(d.label) !== -1 ? ask : byName).push(d.label); });
     var bits = [];
-    if (ask.length) bits.push('After you rename a student here, load the roster again in ' + ListSentence.join(ask) + ': ' + (ask.length === 1 ? 'it asks' : 'each asks') + ' whether it is the same student.');
+    if (ask.length) bits.push('After you rename a student here, load the roster again in ' + ListSentence.join(ask) + ': ' + (ask.length === 1 ? 'it takes' : 'each takes') + ' the new name if you ticked “the same student” here and nobody else can be meant, and asks if not.');
     if (byName.length) bits.push(ListSentence.join(byName) + (byName.length === 1 ? ' keys' : ' key') + ' history to the student’s name, so a rename here does not carry over.');
     els.depHint.textContent = bits.join(' ');
   }
@@ -2765,7 +2773,7 @@
       meta: (loadRecords().rosters[name] || {}).meta || {},
       students: ((loadRecords().rosters[name] || {}).students || []).slice(),
       archivedStudents: archivedFor(name).slice(),
-      archivedRecords: storedClass(name).archived,
+      archivedRecords: LeaveAsk.hub.put(storedClass(name).archived, LeaveAsk.hub.had(loadRecords())),
       archivedAt: Date.now()
     };
   }
@@ -2782,9 +2790,10 @@
     var name = freeName(className(snap.name) || 'Restored roster', function (n) { return (suffix || '') + (n > 1 ? ' (' + n + ')' : ''); });
     var ok = allOrNothing(function () {
       if (!Roster.setRoster(name, snap.names.slice()).ok) return false;
-      var db = loadRecords(), away = recs(snap.archivedRecords);
+      var db = loadRecords(), away = recs(snap.archivedRecords), had = LeaveAsk.hub.had([db, snap]);
       db.rosters[name] = { meta: snap.meta || {}, students: (snap.students || []).slice(), orphans: [] };
       if (away.length) db.rosters[name].archived = away;
+      proofs(db, had);
       if (!saveRecords(db)) return false;
       if (!snap.archivedStudents || !snap.archivedStudents.length) return true;
       var archive = loadArchive();
@@ -3117,12 +3126,14 @@
     var name = uniqueRosterName(className(decoded.name) || 'Shared Roster');
     var parsed = parseNames(decoded.names.join('\n'));
     Roster.setRoster(name, parsed.names);
-    if (decoded.meta && typeof decoded.meta === 'object') {
-      var db = loadRecords();
+    var db = loadRecords(), had = LeaveAsk.hub.had(db);
+    if ((decoded.meta && typeof decoded.meta === 'object') || Object.keys(had).length) {
+      if (!decoded.meta || typeof decoded.meta !== 'object') decoded.meta = {};
       db.rosters[name] = {
         meta: { period: decoded.meta.period || '', subject: decoded.meta.subject || '', term: decoded.meta.term || '', created: Date.now(), updated: Date.now() },
         students: [], orphans: []
       };
+      proofs(db, had);
       saveRecords(db);
     }
     loadRosterByName(name);
@@ -3202,18 +3213,19 @@
     if (currentName) saveRoster(true, null, true); // the last edits on screen; what had to be asked was asked before the pairing began
     var names = Object.keys(loadAll()).sort(function (a, b) { return a.localeCompare(b); });
     var archiveDb = loadRosterArchive();
-    return {
+    return LeaveAsk.hub.clean({      // the earlier names of a student stay here (AI-513): on the other computer the tools ask
       v: 1, kind: 'crh-handoff', exportedAt: Date.now(),
       activeRosters: names.map(snapshotRoster),
       archivedRosters: archiveDb.rosters,
       archivedYears: archiveDb.years
-    };
+    });
   }
 
   function applyHandoffPayload(payload) {
     if (!payload || payload.kind !== 'crh-handoff' || !Array.isArray(payload.activeRosters)) {
       throw new Error('That doesn’t look like a Class Roster Hub transfer.');
     }
+    payload = LeaveAsk.hub.clean(payload);
     var addedActive = 0;
     payload.activeRosters.forEach(function (snap) {
       if (snap && typeof snap.name === 'string' && Array.isArray(snap.names) && restoreSnapshot(snap, '')) addedActive++;

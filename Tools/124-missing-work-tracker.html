@@ -550,6 +550,7 @@
       if (!saved()) return;
       renderAll();
       var t = [r.n ? 'Using ' + r.n + (r.n === 1 ? ' student' : ' students') + (roster ? ' from ' + roster : '') + '.' : 'No names typed.'];
+      if (x.plan.said.length) t.push(LeaveAsk.hub.told(x.plan.said));
       r.moved.slice(0, 5).forEach(function (p) { t.push('Moved ' + LeaveAsk.what(held[p.id]) + ' to ' + p.to.name + '.'); });
       if (r.moved.length > 5) t.push('And the marks of ' + (r.moved.length - 5) + ' more.');
       if (r.left.length) t.push('Removed with the marks: ' + names(r.left) + '.');

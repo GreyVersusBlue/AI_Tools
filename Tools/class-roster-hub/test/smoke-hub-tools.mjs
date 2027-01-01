@@ -3,8 +3,9 @@
 //
 //   node Tools/class-roster-hub/test/smoke-hub-tools.mjs   (npm run test:hub-tools; port 11832)
 //
-// The rule (AI-503): an answer counts in the tool where it was given. After "a new student" none may give the earlier child's records to the new
-// one, and after "the same student" none may take that for its own answer. Also: how many questions does one mended name cost? Invented children only.
+// The rule (AI-503, and since AI-513 with one exception): an answer counts in the tool where it was given. After "a new student" in 006 none may give
+// the earlier child's records to the new one. "The same student", ticked in 006, counts in the others too: one question for a mended name, where
+// main had eleven (v1125), and everything is under the new name. Nothing moves when a page is opened. Invented children only.
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import { hands } from './_hub-hands.mjs';
 import { teacher } from '../../missing-work-tracker/test/_teacher.mjs';
@@ -16,7 +17,7 @@ const ok = (c, t) => { if (c) passed++; else { failed++; console.log('  FAIL ' +
 const eq = (a, b, t) => ok(JSON.stringify(a) === JSON.stringify(b), `${t} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 async function world(answer, to) {
-  const same = answer === 'same', what = `006 said ${same ? 'the same student' : 'a new student'}`, counts = {};
+  const same = answer === 'same', what = `006 said ${same ? 'the same student' : 'a new student'}`, counts = {}, whose = same ? to : 'Tom Ek', TOLD = `Tom Ek is now ${to}, as you said in Class Roster Hub.`;
   const page = await prepPage(browser, BASE, { width: 1280, height: 900 }), ctx = page.context(), errs = [];
   const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(p.url().split('/').pop() + ': ' + e.message)); return p; };
   const H = await hands(page, BASE); await H.go();
@@ -45,23 +46,33 @@ async function world(answer, to) {
   /* the name is changed in 006 */
   await H.reload(); await H.over('Tom Ek', to); await H('save'); const q = await H('asked');
   ok(q && /goes by Tommy, no cold call, 1 points entry, 1 pass/.test(q.pairs[0]) && /1 attendance mark/.test(q.pairs[0]) && /1 missing-work mark/.test(q.pairs[0]) && /also in/.test(q.pairs[0]), '006 asks, and says what there is: ' + (q && q.pairs[0])); counts['006'] = 1;
+  ok(/A tick counts in the other tools too: they move the records to the new name and do not ask again\./.test(q.text), '006 says before the tick what it does in the other tools: ' + q.text); eq(q.ticked, 0, 'nothing is ticked');
+  ok(['Group / Team Generator', 'Lab Group & Role Randomizer', 'Novel Study / Reading Circles Manager', 'Parent/Guardian Contact Log'].every(t => q.pairs[0].includes(t)), 'each tool that will follow is named: ' + q.pairs[0]);
   await H('answer', [same]); const hub = await H('world');
   eq(hub.P1.list[to].pf, same ? 'Tommy' : '', what + ': the preferred name');
 
-  /* each tool, loaded again. Before its own answer nothing is under the new name; kept apart, nothing is afterwards */
+  /* each tool, loaded again. Not the same: nothing is under the new name before its own answer, and kept apart nothing is afterwards. The same:
+     no question, all of it is under the new name, and the page says so */
   for (const [t, D] of Object.entries(N)) {
     await D.page.reload(); await settle(D.page, 60); eq(await D.whose(), ['Tom Ek'], `${what}, ${t}: opened, nothing has moved`);
     await D('load', 'P1'); await settle(D.page, 50); const a = await D('asked'); counts[t] = a ? 1 : 0;
+    if (same) { eq(await D.whose(), [to], `${what}, ${t}: loaded, and it is his`); ok((await D('said')).includes(TOLD), `${t} says so: ` + await D('said')); eq(await D('kept'), [], `${t}: nobody is left behind`); continue; }
     eq(await D.whose(), ['Tom Ek'], `${what}, ${t}: loaded, nothing has moved before its own answer`); if (a) { eq(a.ticked, 0, `${t}: nothing is ticked`); await D('answer', 'keep'); }
     eq(await D.whose(), ['Tom Ek'], `${what}, ${t}: kept apart`);
   }
   for (const [t, D] of Object.entries(G)) {
-    await D.page.reload(); await settle(D.page, 80); await D('load', 'P1'); await settle(D.page, 80); const a = await D('asked'); counts[t] = a ? 1 : 0;
+    await D.page.reload(); await settle(D.page, 80); ok((await D.pairs()).includes('Tom Ek'), `${what}, ${t}: opened, nothing has moved`); await D('load', 'P1'); await settle(D.page, 80); const a = await D('asked'); counts[t] = a ? 1 : 0;
+    if (same) { const p = await D.pairs(); ok(p.includes(to) && !p.includes('Tom Ek'), `${what}, ${t}: loaded, and it is his: ${p}`); ok((await D('said')).includes(TOLD), `${t} says so: ` + await D('said')); eq(await D('waits'), '', `${t}: nothing waits`); continue; }
     ok(!(await D.pairs()).includes(to), `${what}, ${t}: it is not ${to}'s before its own answer: ` + await D.pairs()); if (a) await D('answer', 'keep'); ok(!(await D.pairs()).includes(to), `${what}, ${t}: ... nor after "keep apart"`);
   }
-  T.asked.length = 0; await T.sync123('P1'); counts['123'] = T.asked.length; let m = await T.marks123('P1'); eq(Object.entries(m).filter(x => x[1]).map(x => x[0].split('|')[0]), ['Tom Ek'], `${what}, 123: the mark is Tom's`);
-  T.asked.length = 0; await T.use124('S1', 'P1'); counts['124'] = T.asked.length; m = await T.marks124('S1'); eq(Object.entries(m).filter(x => x[1]).map(x => x[0].split('|')[0]), ['Tom Ek'], `${what}, 124: the mark is Tom's`);
-  await T.load068('P1'); counts['068'] = await T.page.evaluate(() => (document.getElementById('leftNote').hidden ? 0 : 1)); eq(await T.entries(), { 'called home': 'Tom Ek' }, `${what}, 068: the contact is Tom's`);
+  T.asked.length = 0; const said3 = await T.sync123('P1'); counts['123'] = T.asked.length; let m = await T.marks123('P1'); eq(Object.entries(m).filter(x => x[1]).map(x => x[0].split('|')[0]), [whose], `${what}, 123: the mark is ${whose}'s`);
+  T.asked.length = 0; const said4 = await T.use124('S1', 'P1'); counts['124'] = T.asked.length; m = await T.marks124('S1'); eq(Object.entries(m).filter(x => x[1]).map(x => x[0].split('|')[0]), [whose], `${what}, 124: the mark is ${whose}'s`);
+  if (same) ok(said3.includes(TOLD), '123 says so: ' + said3);
+  if (same) ok(said4.includes(TOLD), '124 says so: ' + said4);
+  await T.go('068-parent-contact-log.html'); eq(await T.entries(), { 'called home': 'Tom Ek' }, `${what}, 068: opened, nothing has moved`);
+  if (same) eq(await T.page.evaluate(() => [document.querySelectorAll('#leftNote li').length, document.querySelector('#leftNote .left-proved').textContent]), [0, `Tom Ek is now ${to}, as you said in Class Roster Hub. Load the roster here, and 1 contact goes to ${to}.`], '068: what the load button will do is said, and nothing is asked');
+  await T.load068('P1'); counts['068'] = await T.page.evaluate(() => document.querySelectorAll('#leftNote li').length); eq(await T.entries(), { 'called home': whose }, `${what}, 068: the contact is ${whose}'s`);
+  if (same) ok((await T.page.evaluate(() => document.getElementById('leftSaid').textContent)).includes(TOLD), '068 says so');
   await p10.reload(); await settle(p10, 300); eq(await called(), same ? [to] : [], `${what}, 010: the no-call flag`); counts['010'] = 0;
 
   /* the Student snapshot of the new name: counted for nobody but the one whose id has it */
@@ -76,7 +87,8 @@ async function world(answer, to) {
 }
 try {
   const a = await world('new', 'Nia Cole'), b = await world('same', 'Tom Eck');
-  for (const t of ['001', '008', '013', '033', '002', '022', '027', '123', '124', '068']) ok(b[t] === 1, t + ' asks itself after "the same student"');
+  for (const t of ['001', '008', '013', '033', '002', '022', '027', '123', '124', '068']) ok(b[t] === 0, t + ' does not ask again after "the same student" in 006');
+  ok(Object.values(b).reduce((x, y) => x + y) === 1, 'one mended name, one question');
   ok(Object.keys(a).length === 13, 'all are counted');
 } catch (e) { failed++; console.log('  FAIL threw: ' + String(e.stack || e).split('\n').slice(0, 6).join('\n')); }
 await browser.close(); await server.close();

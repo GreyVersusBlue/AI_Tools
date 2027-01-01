@@ -25,6 +25,8 @@
  *       typed      the list was typed, so no id says anything;  ids  idNames;  other(name)  typed on a list on which the name was another child
  *       held       { name: 'words for what is under it' }, only names with something
  *       rosters    [{ name, students: [{ id | null, name }] }]
+ *       proved     LeaveAsk.hub's (AI-513): what the teacher ticked in 006. A new name that is proved there comes along without a question, as
+ *                  [from, to, 'hub'] in carry, when this list had the child under that id and nothing here can mean anybody else (byHub)
  *     -> { pairs: [{ id, from, to, kind, say, own }], carry: [[from, to]], left: [name], whole: most of the typed list is new, q }
  *       kind  'renamed' (the id has another name), 'new' (one leaves, one is new), 'again' (the same name, maybe another child)
  *       own   what `to` has already under its own name, when that is another entry than `from`
@@ -115,6 +117,16 @@
     }
     function pair(from, to, kind) { out.pairs.push({ id: 'p' + out.pairs.length, from: from, to: to, kind: kind, say: held[from], back: was.indexOf(from) === -1, own: from !== to && own(held, to) ? held[to] : '' }); }
     var target = Object.create(null);
+    /* 006 was told that this id has a new name and is the same student (LeaveAsk.hub). Followed only when this list had the child under the id,
+       was on the list until now, and nobody else here has, or had, one of the two names: no other id or entry, nobody kept apart */
+    function byHub(n, id) {
+      var a = key(n), b = key(nameOf[id]);
+      function either(x) { var k = key(x); return k === a || k === b; }
+      return !!q.proved && !q.typed && was.indexOf(n) !== -1 && sure(id) && !isEarlier(n) && !onNext[a] && onNext[b].length === 1 && out.q.rowOf[b].length === 1 &&
+        Object.keys(ids).every(function (i) { return i === id || typeof ids[i] !== 'string' || !either(ids[i]) && !either(earlierOf(ids[i])); }) &&
+        Object.keys(held).concat(was).every(function (x) { return x === n || !either(x) && !either(earlierOf(x)); }) &&
+        q.proved(id, n, nameOf[id]);
+    }
     Object.keys(held).forEach(function (n) {
       /* 'tom ek' who was on the list beside 'Tom Ek' is another student */
       var k = key(n), l = (onNext[k] || []).filter(function (x) { return x === n || was.indexOf(x) === -1; }), to = l.indexOf(n) !== -1 ? n : l.length === 1 ? l[0] : '';
@@ -125,7 +137,8 @@
         return;
       }
       var id = idsOf(n).filter(function (i) { return nameOf[i] && key(nameOf[i]) !== k; })[0];
-      if (id) { pair(n, nameOf[id], 'renamed'); target[nameOf[id]] = true; }
+      if (id && byHub(n, id)) { out.carry.push([n, nameOf[id], 'hub']); target[nameOf[id]] = true; }
+      else if (id) { pair(n, nameOf[id], 'renamed'); target[nameOf[id]] = true; }
       else if (was.indexOf(n) !== -1) out.left.push(n);
     });
     var gone = was.filter(function (n) { return !onNext[key(n)]; }), fresh = next.filter(function (n) { return !wasKey[key(n)]; });
@@ -471,15 +484,16 @@
       if (!next.length && !c.typed) { say('That roster is empty, so nothing was changed.'); return; }
       function seal() { return JSON.stringify([t.get(), c.next(), c.typed ? [] : rosters()]); }
       var s = t.get(), all = c.typed ? [] : rosters(), mark = JSON.stringify([s, next, all]), now = snapNow();
-      var p = plan({ other: c.on && function (x) { return !same(c.on, now, x); }, was: t.names(s), next: next, from: s.rosterName, to: c.to, typed: c.typed, ids: s.idNames, held: held(), rosters: all });
+      var p = plan({ other: c.on && function (x) { return !same(c.on, now, x); }, was: t.names(s), next: next, from: s.rosterName, to: c.to, typed: c.typed, ids: s.idNames, held: held(), rosters: all, proved: L().hub.now() }), hub = p.carry.filter(function (m) { return m[2]; }), spelt = p.carry.filter(function (m) { return !m[2]; });
       function finish(ticks) {
         var r = settle(p, ticks), copy = clone(s), text = [];
         shift(t.kind, copy, r.moves);
         t.setNames(copy, next); copy.rosterName = p.whole ? '' : c.to;      // another class was typed over it: it follows the old roster no more
         copy.idNames = r.ids; delete copy.typing;
         if (!c.typed) text.push('Loaded ' + n(next.length, 'student', 'students') + ' from ' + c.to + '.');
-        p.carry.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; the records came along.'); });
-        if (p.carry.length > 3) text.push((p.carry.length - 3) + ' more names are written another way; their records came along.');
+        if (hub.length) text.push(L().hub.told(hub, !!t.hide && !!t.hide()));
+        spelt.forEach(function (m, i) { if (i < 3) text.push(m[0] + ' is written ' + m[1] + ' now; the records came along.'); });
+        if (spelt.length > 3) text.push((spelt.length - 3) + ' more names are written another way; their records came along.');
         r.moved.forEach(function (x, i) { if (i < 5) text.push(x.from === x.to ? 'The same ' + x.to + ': the records stay.' : 'Moved ' + x.say + ' to ' + x.to + '.'); });
         if (r.moved.length > 5) text.push('And ' + (r.moved.length - 5) + ' more.');
         if (r.kept.length) text.push('Kept, not on the roster: ' + some(r.kept, 5) + '.');
