@@ -15,7 +15,7 @@ await runRemoteSuite({
   // the board's own Next (button, '.', Right arrow) would draw the answer's arrow just as Play did: it waits too, and so does whatever else would land on
   // that step (Previous all the way round, Reset's key, choosing the cycle again); the steps that show nothing the veil hides still move
   // a question of the teacher's own (no arrow answers it): opening it and revealing it threw "reading 'step'" (PROMPTS.custom is not there)
-  custom: async ({ host, ok, eq }) => {
+  custom: async ({ host, ok, eq, settle }) => {
     const r = await host.evaluate(() => {
       const out = { errs: [] };
       try { window.gate.close(); window.gate.addCustom({ question: 'Which arrow would you draw first?', choices: ['This one', 'That one'], answer: 0, explain: 'Because.' }); } catch (e) { out.errs.push('add ' + e.message); }
@@ -30,6 +30,62 @@ await runRemoteSuite({
     eq(r.errs, [], 'the teacher\'s own question opens and reveals without an error');
     ok(r.open === 'custom' && r.revealed === true, 'and it is the question that is open, then revealed (' + r.open + ')');
     ok(r.stayed, 'the picture stays where it was for a question no arrow answers');
+    // fix pass 3 (4): choosing the cycle again with a carbon, nitrogen or grasshopper question open must not say the answer's step aloud
+    const spoke = await host.evaluate(() => {
+      const D = window.CycleData, g = window.gate, bad = [], L = window.live.announce, said = [];
+      window.live.announce = function (t, a) { said.push(String(t)); return L.call(window.live, t, a); };
+      const asked = [];
+      for (const id of D.promptIds()) {
+        const Q = D.PROMPTS[id], cid = Q.cycle || Q.id;
+        g.close(); window.cy.setCycle(cid, 'quiet', Q.kind); g.show(id);
+        const e = window.cy.cycle().edges.find(x => x.id === Q.step);
+        for (const how of ['preset', 'radio']) {
+          said.length = 0;
+          if (how === 'preset') { const el = document.getElementById('preset'); el.value = cid; el.dispatchEvent(new Event('change', { bubbles: true })); }
+          else { const x = [...document.querySelectorAll('[data-sim-control="cycle"] input')].find(i => i.value === cid); if (x) { x.click(); } }
+          said.forEach(t0 => { const t = t0.split(window.cy.cycle().title).join(''); /* the cycle's own name may hold a step's word (Photosynthesis and respiration) */ if (e && ((e.caption && t.includes(e.caption)) || (e.label && t.includes(e.label)))) bad.push(id + ' ' + how + ': ' + t.slice(0, 90)); });
+        }
+        asked.push(id);
+      }
+      g.close(); window.live.announce = L;
+      return { bad, n: asked.length };
+    });
+    eq(spoke.bad, [], 'choosing the cycle again with a question open never says the answer\'s step to a screen reader (' + spoke.n + ' questions)');
+    // fix pass 3 (3): a held control says why on the page too, in the kit's own reason line under the question's card; the picture and the stage do not move; it goes on Reveal or Close
+    const held = await host.evaluate(async () => {
+      const D = window.CycleData, g = window.gate, $ = id => document.getElementById(id), out = { bad: [], n: 0 };
+      const tick = () => new Promise(r => setTimeout(r, 30));
+      const stage = () => { const r = $('stage').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)].join('x'); };
+      const vis = () => { const e = document.getElementById('held'); return !!e && !e.hidden && e.checkVisibility({ visibilityProperty: true }) ? e.textContent : ''; };
+      for (const id of D.promptIds()) {
+        const Q = D.PROMPTS[id], cid = Q.cycle || Q.id;
+        for (const way of ['reveal', 'close']) {
+          g.close(); window.cy.setCycle(cid, 'quiet', Q.kind); g.show(id); await tick();
+          const at = window.cy.cycle().order.indexOf(Q.step), e = window.cy.cycle().edges.find(x => x.id === Q.step);
+          const s0 = stage(); window.cy.go(at - 1, 'quiet'); await tick();
+          if (vis()) out.bad.push(id + ': the line is there before any press');
+          const svg0 = $('svg').innerHTML;
+          $('next').click(); await tick();
+          const t = vis();
+          if (!/question is open/i.test(t)) out.bad.push(id + ': Next held and the page says ' + JSON.stringify(t));
+          if (e && ((e.caption && t.includes(e.caption)) || (e.label && t.includes(e.label)))) out.bad.push(id + ': the line names the answer');
+          if (/answer|arrow|step/i.test(t.replace(/reveal the answer/i, ''))) out.bad.push(id + ': the line hints: ' + t);
+          if (stage() !== s0 || $('svg').innerHTML !== svg0) out.bad.push(id + ': the picture or stage moved');
+          if (!$('held')) { out.bad.push(id + ': no line on the page'); g.close(); continue; }
+          const h = $('held').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+          if ($('stage').contains($('held'))) out.bad.push(id + ': the line is inside the stage');
+          if (h.left < 0 || h.right > innerWidth + 1 || h.width < 20) out.bad.push(id + ': the line is off the page');
+          if ($('held').scrollHeight > $('held').clientHeight + 1) out.bad.push(id + ': the line is cut');
+          if (way === 'reveal') [...g.el.querySelectorAll('button')].find(b => /^Reveal/.test(b.textContent)).click(); else [...g.el.querySelectorAll('button')].find(b => /^Close/.test(b.textContent)).click();
+          await tick();
+          if (vis()) out.bad.push(id + ': the line stays after ' + way);
+          out.n++;
+        }
+      }
+      g.close();
+      return out;
+    });
+    eq(held.bad, [], 'a held press says why on the page (' + held.n + ' tries, all 12 questions, both ways out)');
   },
   holdNext: async ({ host, pic, settle, ok, eq, i }) => {
     const at = () => host.evaluate(() => { const P = window.CycleData.PROMPTS[window.gate.open]; return P ? window.cy.cycle().order.indexOf(P.step) : -1; });

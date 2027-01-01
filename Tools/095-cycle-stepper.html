@@ -87,6 +87,8 @@
   /* the caption under the diagram */
   .cy-caption { margin: 0; padding: 0.4rem 1rem 0.45rem; border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.3; min-height: 3.9em; }
   .cy-caption strong { font-weight: 700; }
+  /* why a press did nothing while a question is open: the kit's own line for a reason (.sim-why), under the question's card */
+  #held { order: -1; margin: 0; }
   .cy-note { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 1rem; line-height: 1.25; }
   /* on the projector, a big cycle's caption is 24 px too (the picture's width is then capped by the kit) */
   .sim-app.is-fullscreen .cy-stage-big .cy-caption { font-size: 1.5rem; line-height: 1.3; min-height: 0; padding: 0.5rem 1rem 0.6rem; }
@@ -518,7 +520,9 @@
     panel.set('cycle', id, { silent: true });
     panel.set('lifeKind', state.kind, { silent: true });
     acc = 0;
-    update(how === 'quiet' ? '' : cycle().title + '. ' + (state.view === 'step' ? stepWords() : ''));
+    /* a question open whose answer is step 1: the picture stands one before it at once (keepOff), so the words must not give that step */
+    var at = answerAt(), onAnswer = at >= 0 && state.view === 'step' && state.index === at;
+    update(how === 'quiet' ? '' : cycle().title + '. ' + (state.view === 'step' && !onAnswer ? stepWords() : ''));
   }
 
   var loop = window.loop = SimKit.loop({
@@ -563,7 +567,11 @@
   /* A question open: Play would draw the next arrow, which is the answer. It waits until the question is revealed or closed
      (the phone's Play is refused for the same reason). */
   function asking() { return !!gate && gate.open !== null && !gate.revealed; }
-  function heldSay(verb) { live.announce('A question is open. Reveal it or close it, then ' + verb + '.'); }
+  function heldSay(verb) {
+    var t = 'A question is open. Reveal it or close it, then ' + verb + '.';
+    var h = $('held'); h.textContent = t; h.hidden = false;      /* the same words for the eye; syncPlay takes them away when the question is revealed or closed */
+    live.announce(t);
+  }
   function togglePlay() {
     if (asking()) { heldSay('play'); return; }
     loop.toggle();
@@ -577,8 +585,9 @@
     return cycle().order.indexOf(P.step);
   }
   /* a cycle chosen again with a question open lands on step 1: if that is the answer, stand one before it, as the question did */
-  function keepOff() { var at = answerAt(); if (at >= 0 && state.view === 'step' && state.index === at) go(at - 1, 'quiet'); }
+  function keepOff() { var at = answerAt(); if (at >= 0 && state.view === 'step' && state.index === at) { go(at - 1, 'quiet'); heldSay('go on'); } }
   function syncPlay() {
+    var hl = $('held'); if (hl && !asking()) hl.hidden = true;
     var b = $('play'); if (asking()) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
     /* Next and Previous wait only when the next press would land on the answer */
     var n = steps().length, at = answerAt(), i = state.view === 'step' ? state.index : -1;
@@ -623,10 +632,13 @@
     },
     onReveal: function (r) {
       var P = CycleData.PROMPTS[r.prompt];
-      if (!P) return;
+      if (!P) { syncPlay(); return; }
       go(cycle().order.indexOf(P.step), 'quiet');
     }
   });
+  var held = document.createElement('p');
+  held.className = 'sim-why'; held.id = 'held'; held.hidden = true;
+  gate.el.parentNode.insertBefore(held, gate.el.nextSibling);
   function ask() { if (gate.open === null || gate.revealed) gate.show(CycleData.promptId(state.cycle, state.kind)); }
   $('ask').addEventListener('click', ask);
   gate.el.addEventListener('click', syncPlay);      // the panel's Close and Reveal buttons
