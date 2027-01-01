@@ -493,9 +493,12 @@
   /* ── moving through the steps ── */
   var acc = 0;
   function go(i, how) {
-    var n = steps().length;
+    var n = steps().length, to = ((i % n) + n) % n;
+    /* A question is open and this step is its answer: the picture would draw that arrow. It waits, as Play does, until the
+       question is revealed or closed. Only this step is held: the others show nothing the veil hides. */
+    if (answerAt() === to && !(state.view === 'step' && state.index === to)) { heldSay('go on'); return; }
     state.view = 'step';
-    state.index = ((i % n) + n) % n;
+    state.index = to;
     acc = 0;
     update(how === 'quiet' ? '' : stepWords());
   }
@@ -535,8 +538,8 @@
   });
 
   panel.onChange(function (id, v) {
-    if (id === 'cycle') setCycle(v);
-    else if (id === 'lifeKind') { state.kind = v; setCycle('life'); }
+    if (id === 'cycle') { setCycle(v); keepOff(); }
+    else if (id === 'lifeKind') { state.kind = v; setCycle('life'); keepOff(); }
     else if (id === 'labels') { state.labels = v; update(v ? 'Process names shown.' : 'Process names hidden.'); }
     else if (id === 'blank') { state.blank = v; update(v ? 'Blank labels: numbers for the stores, letters for the processes.' : 'Names shown again.'); }
   });
@@ -560,11 +563,29 @@
   /* A question open: Play would draw the next arrow, which is the answer. It waits until the question is revealed or closed
      (the phone's Play is refused for the same reason). */
   function asking() { return !!gate && gate.open !== null && !gate.revealed; }
+  function heldSay(verb) { live.announce('A question is open. Reveal it or close it, then ' + verb + '.'); }
   function togglePlay() {
-    if (asking()) { live.announce('A question is open. Reveal it or close it, then play.'); return; }
+    if (asking()) { heldSay('play'); return; }
     loop.toggle();
   }
-  function syncPlay() { var b = $('play'); if (asking()) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
+  /* The step the open question is about (the arrow that is the answer), or -1: none open, the teacher's own question (no arrow
+     answers it), or the picture is on another cycle. */
+  function answerAt() {
+    if (!asking()) return -1;
+    var P = CycleData.PROMPTS[gate.open];
+    if (!P || state.cycle !== (P.cycle || P.id) || (P.kind && state.kind !== P.kind)) return -1;
+    return cycle().order.indexOf(P.step);
+  }
+  /* a cycle chosen again with a question open lands on step 1: if that is the answer, stand one before it, as the question did */
+  function keepOff() { var at = answerAt(); if (at >= 0 && state.view === 'step' && state.index === at) go(at - 1, 'quiet'); }
+  function syncPlay() {
+    var b = $('play'); if (asking()) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    /* Next and Previous wait only when the next press would land on the answer */
+    var n = steps().length, at = answerAt(), i = state.view === 'step' ? state.index : -1;
+    [['next', state.view === 'step' ? i + 1 : 0], ['prev', state.view === 'step' ? i - 1 : n - 1]].forEach(function (x) {
+      if (at >= 0 && ((x[1] % n) + n) % n === at) $(x[0]).setAttribute('aria-disabled', 'true'); else $(x[0]).removeAttribute('aria-disabled');
+    });
+  }
   playBtn.addEventListener('click', togglePlay);
   $('next').addEventListener('click', function () { next(); });
   $('prev').addEventListener('click', function () { prev(); });
@@ -576,7 +597,7 @@
     var v = this.value;
     if (v === 'all') showAll('all');
     else if (v === 'pace') { loop.pause('user'); state.cycle = 'carbon'; panel.set('cycle', 'carbon', { silent: true }); showAll('pace'); }
-    else { state.view = 'step'; setCycle(v); }
+    else { state.view = 'step'; setCycle(v); keepOff(); }
   });
   function syncPreset() {
     $('preset').value = state.view === 'pace' ? 'pace' : state.view === 'all' ? 'all' : state.cycle;
@@ -593,6 +614,7 @@
     announcer: live,
     onShow: function (prompt) {
       var P = CycleData.PROMPTS[prompt.id];
+      if (!P) return;        // the teacher's own question: the board stays where it is (no step answers it)
       var cid = P.cycle || P.id;   // the three first predictions name no cycle: their id is it
       if (state.cycle !== cid || (P.kind && state.kind !== P.kind)) setCycle(cid, 'quiet', P.kind);
       /* stand on the step before the one the question is about */
@@ -600,7 +622,9 @@
       go(at - 1, 'quiet');
     },
     onReveal: function (r) {
-      go(cycle().order.indexOf(CycleData.PROMPTS[r.prompt].step), 'quiet');
+      var P = CycleData.PROMPTS[r.prompt];
+      if (!P) return;
+      go(cycle().order.indexOf(P.step), 'quiet');
     }
   });
   function ask() { if (gate.open === null || gate.revealed) gate.show(CycleData.promptId(state.cycle, state.kind)); }
