@@ -43,7 +43,7 @@ console.log('Class Roster Hub — the rename hint');
 const names = JSON.stringify([{ name: 'Ada Quill' }, { name: 'Bram Fenwick' }]);
 {
   const h = await hintFor({ 'hall-pass-log-sections': names });
-  ok(h === 'After you rename a student here, load the roster again in Digital Hall Pass / Sign-Out Log: it asks whether it is the same student.', 'a tool that asks is named as asking: ' + h);
+  ok(h === 'After you rename a student here, load the roster again in Digital Hall Pass / Sign-Out Log: it takes the new name if you ticked “the same student”, or asks.', 'a tool that asks is named as asking: ' + h);
   ok(!/does not carry over/.test(h), 'no by-name sentence when every tool follows: ' + h);
 }
 {
@@ -53,12 +53,12 @@ const names = JSON.stringify([{ name: 'Ada Quill' }, { name: 'Bram Fenwick' }]);
 }
 {
   const h = await hintFor({ 'hall-pass-log-sections': names, 'behavior-points-tracker-sections': names, 'gvb-exit-ticket:y': names });
-  ok(/load the roster again in (Behavior & Points Tracker and Digital Hall Pass \/ Sign-Out Log|Digital Hall Pass \/ Sign-Out Log and Behavior & Points Tracker): each asks whether it is the same student\./.test(h), 'two that ask read as a list: ' + h);
+  ok(/load the roster again in (Behavior & Points Tracker and Digital Hall Pass \/ Sign-Out Log|Digital Hall Pass \/ Sign-Out Log and Behavior & Points Tracker): each takes the new name if you ticked “the same student”, or asks\./.test(h), 'two that ask read as a list: ' + h);
   ok(/Exit Ticket \/ Bell Ringer Generator keys history/.test(h), 'the other tool is named beside them: ' + h);
 }
 {
   const h = await hintFor({ lgrr_rosters: names });
-  ok(h === 'After you rename a student here, load the roster again in Lab Group & Role Randomizer: it asks whether it is the same student.', '022 asks too, since AI-507: ' + h);
+  ok(h === 'After you rename a student here, load the roster again in Lab Group & Role Randomizer: it takes the new name if you ticked “the same student”, or asks.', '022 asks too, since AI-507: ' + h);
 }
 {
   const h = await hintFor({});

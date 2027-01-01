@@ -100,6 +100,11 @@ await block('A3', async () => {   // following the card for one child deleted th
   await w.add124('P1', 'P1'); await w.missing('P1', 'Tom Ek', 'Tom essay', 3); await w.missing('P1', 'Ada Byron', 'Ada essay', 3); await w.load068('P1'); await w.contact('Tom Ek', 4, 'Behavior', 'a call');
   await w.textRename('P1', 'Ada Byron', 'Ada Byron-King'); await w.rename('P1', 'Tom Ek', 'Thomas Ek');
   const kept = () => w.page.evaluate(() => (localStorage.getItem('alc_v1').match(/"A"/g) || []).length + (localStorage.getItem('mwt_v1').match(/"M"/g) || []).length), before = await kept();
+  /* since AI-513 the teacher's tick in 006 covers what 123 and 124 have under his id and the old name: it prints, and the contact waits for its tick as every contact does */
+  const y = await w.sheet('P1', 'Thomas Ek');
+  ok(/1 absence/.test(y.paper) && /Tom essay/.test(y.paper) && !/Ada/.test(y.paper) && (y.paper.match(/Some records are not shown here/g) || []).length === 0 && /Calls and messages home are not listed/.test(y.paper), `A3: said in 006 to be the same student: his marks print (${short(y.paper)})`);
+  /* and the same without what 006 wrote down of it: a new name from before v1126 */
+  await w.page.evaluate(() => { const d = JSON.parse(localStorage.getItem('crh_students_v1'), (k, v) => (k === 'mended' ? undefined : v)); localStorage.setItem('crh_students_v1', JSON.stringify(d)); });
   const x = await w.sheet('P1', 'Thomas Ek'), a = await w.sheet('P1', 'Ada Byron-King');
   ok(!ADVICE.test(x.screen) && !ADVICE.test(a.screen), `A3: no sentence sends the teacher to a button that deletes another child's marks (${short(x.screen)})`);
   eq((x.paper.match(/Some records are not shown here|Calls and messages home are not listed/g) || []).length, 3, 'A3: a renamed child: each source says that some records are not shown');

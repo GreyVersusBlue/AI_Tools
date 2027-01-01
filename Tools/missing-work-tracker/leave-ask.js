@@ -194,7 +194,7 @@
   }
   function seal(p, record) {
     function r(x) { return [x.id, x.from || x.name, x.to || '', x.kind || '', record(x.id)]; }
-    return JSON.stringify([p.next, p.pairs.map(r), p.leaving.map(r), p.stay.map(function (s) { return [s.id, s.name]; }), p.gone, p.carry, p.said]);
+    return JSON.stringify([p.next, p.pairs.map(r), p.leaving.map(r), p.stay.map(function (s) { return [s.id, s.name]; }), p.gone, p.carry]);
   }
 
   /* ---- what the teacher said in 006 (the header) ---- */

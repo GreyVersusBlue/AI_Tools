@@ -970,7 +970,7 @@
       if (!isObj(e)) return;
       if (!entryStudentId(e) && !L.toks[tok(e.student)]) return;      // nothing in common (his names are among the linked)
       var sid = realId(entryStudentId(e)), key = normName(e.student), his = !!w.names[key], dated = !isIso(e.date) || inRange(rg, e.date);
-      var before = !his && (sid ? sid === w.id : !!mapped && normName(mapped) === key) && earlier(all, w, plain(e.student));
+      var before = !his && (!sid || sid === w.id) && (!!sid || (!!mapped && normName(mapped) === key)) && earlier(all, w, plain(e.student));
       var counted = before || his && (sid ? sid === w.id : (own(solo, key) ? solo[key] : (solo[key] = alone(all, w, key))));
       if (!counted && (!dated || !((sid && L.ids[sid]) || L.toks[tok(e.student)]))) return;
       if (counted) {

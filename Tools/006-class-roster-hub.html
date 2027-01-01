@@ -1944,7 +1944,7 @@
     var ask = [], byName = [];
     deps.forEach(function (d) { (RENAME_ASKERS.indexOf(d.label) !== -1 ? ask : byName).push(d.label); });
     var bits = [];
-    if (ask.length) bits.push('After you rename a student here, load the roster again in ' + ListSentence.join(ask) + ': ' + (ask.length === 1 ? 'it takes' : 'each takes') + ' the new name if you ticked “the same student” here and nobody else can be meant, and asks if not.');
+    if (ask.length) bits.push('After you rename a student here, load the roster again in ' + ListSentence.join(ask) + ': ' + (ask.length === 1 ? 'it takes' : 'each takes') + ' the new name if you ticked “the same student”, or asks.');
     if (byName.length) bits.push(ListSentence.join(byName) + (byName.length === 1 ? ' keys' : ' key') + ' history to the student’s name, so a rename here does not carry over.');
     els.depHint.textContent = bits.join(' ');
   }
