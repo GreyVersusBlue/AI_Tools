@@ -117,12 +117,13 @@
     }
     function pair(from, to, kind) { out.pairs.push({ id: 'p' + out.pairs.length, from: from, to: to, kind: kind, say: held[from], back: was.indexOf(from) === -1, own: from !== to && own(held, to) ? held[to] : '' }); }
     var target = Object.create(null);
-    /* 006 was told that this id has a new name and is the same student (LeaveAsk.hub). Followed only when this list had the child under the id,
+    /* 006 was told that this id has a new name and is the same student (LeaveAsk.hub). Followed only when this list had the child under the id (and
+       the id is one of the class it follows: with that class gone it may be the guess of an older version),
        was on the list until now, and nobody else here has, or had, one of the two names: no other id or entry, nobody kept apart */
     function byHub(n, id) {
       var a = key(n), b = key(nameOf[id]);
       function either(x) { var k = key(x); return k === a || k === b; }
-      return !!q.proved && !q.typed && was.indexOf(n) !== -1 && sure(id) && !isEarlier(n) && !onNext[a] && onNext[b].length === 1 && out.q.rowOf[b].length === 1 &&
+      return !!q.proved && !q.typed && was.indexOf(n) !== -1 && !!q.from && !!home[id] && !!home[id][q.from] && !isEarlier(n) && !onNext[a] && onNext[b].length === 1 && out.q.rowOf[b].length === 1 &&
         Object.keys(ids).every(function (i) { return i === id || typeof ids[i] !== 'string' || !either(ids[i]) && !either(earlierOf(ids[i])); }) &&
         Object.keys(held).concat(was).every(function (x) { return x === n || !either(x) && !either(earlierOf(x)); }) &&
         q.proved(id, n, nameOf[id]);
