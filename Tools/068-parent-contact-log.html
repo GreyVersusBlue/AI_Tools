@@ -568,11 +568,10 @@
   }
   /* What changed on the roster since the log last had it. names = a class that is being loaded, or null. Moves nothing. */
   function findRenames(names, before) {
-    var knew = {}, cls = before === undefined ? idMap.roster : before;      // the ids of the class that was loaded until now: an id of another class can be a guess by the name
-    (cls ? Roster.getStudents(cls) : []).forEach(function (s) { if (s.id) knew[s.id] = true; });
+    var cls = before === undefined ? idMap.roster : before;      // the class that was loaded until now: an id of another one can be a guess by the name
     var seen = Roster.trackRenames(idMap.roster, names || roster, {}).idNames, all = Object.assign({}, seen, idMap.ids);
     var found = ContactCore.renames(idMap.ids, seen, ContactCore.namesNow(all, classesNow()), ContactCore.everyone(rosterStores()), { list: roster, entries: entries, guardians: guardians, bare: idMap.bare,
-      proved: LeaveAsk.hub.now(), knew: function (id) { return knew[id] === true; } });
+      proved: LeaveAsk.hub.now(), knew: ContactCore.knower(idMap.ids, roster, cls ? Roster.getStudents(cls) : []) });
     idMap.ids = found.ids; apart = found.apart;
     pairs = found.pairs.concat(apart.filter(function (p) { return again[p.key]; }));
     if (names) {

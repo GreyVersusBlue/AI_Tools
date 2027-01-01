@@ -198,6 +198,16 @@
     Object.keys(ids).forEach(function (k) { if (k.slice(0, 4) === 'now:' && ids[k] === ids[baseId(k)]) delete ids[k]; });
     return ids;
   }
+  /* -> knew(id) for renames(): is the student of this id the one that 068 means by the name (AI-513)? Only an id of the class that was loaded last
+     (`students`, Roster.getStudents() of it), and only while every name on 068's list is that class's, as it is called now or under one of its ids: another
+     class typed by hand over the list leaves the ids as they were, and a namesake in it is another child. */
+  function knower(ids, list, students) {
+    var has = {}, known = {};
+    arr(students).forEach(function (s) { if (s && s.id) { has[s.id] = true; known['=' + keyOf(s.name)] = true; } });
+    Object.keys(ids).forEach(function (k) { if (has[baseId(k)]) known['=' + keyOf(ids[k])] = true; });
+    var all = arr(list).every(function (n) { return known['=' + keyOf(n)]; });
+    return function (id) { return all && has[id] === true; };
+  }
   function renames(ids_, seen, now, people, doc) {
     var ids = {}, pairs = [], bare = isObj(doc.bare) ? doc.bare : {}, entries = arr(doc.entries), byName = doc.guardians && doc.guardians.byName || {};
     function count(name) { return entries.filter(function (e) { return e && e.student === name; }).length; }
@@ -330,7 +340,7 @@
   root.ContactCore = {
     METHODS: METHODS, GUARDIAN_MAX: GUARDIAN_MAX,
     isIso: isIso, cleanEntry: cleanEntry, dueFollowUps: dueFollowUps, followState: followState,
-    onRoster: onRoster, cleanGuardians: cleanGuardians, setGuardian: setGuardian,
+    onRoster: onRoster, knower: knower, cleanGuardians: cleanGuardians, setGuardian: setGuardian,
     moveGuardian: moveGuardian, guardianOf: guardianOf,
     everyone: everyone, namesNow: namesNow, renames: renames, leaveName: leaveName, movedName: movedName, bareNames: bareNames, pairWords: pairWords, whatText: whatText, movedAway: movedAway, movedNow: movedNow, idOf: idOf, loggedUnder: loggedUnder, movedWords: movedWords
   };

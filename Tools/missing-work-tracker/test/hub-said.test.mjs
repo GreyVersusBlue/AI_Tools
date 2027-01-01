@@ -9,7 +9,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const FILES = { ask: 'Tools/missing-work-tracker/leave-ask.js', names: '_shared/name-records.js', grouping: '_shared/grouping.js', groups: 'Tools/grouping/group-names.js', roles: 'Tools/group-team-generator/gtg-memory.js', contacts: 'Tools/parent-contact-log/pcl-core.js', hub: 'Tools/class-roster-hub/hub-names.js', snap: '_shared/student-snapshot.js' };
+const FILES = { ask: 'Tools/missing-work-tracker/leave-ask.js', names: '_shared/name-records.js', grouping: '_shared/grouping.js', groups: 'Tools/grouping/group-names.js', roles: 'Tools/group-team-generator/gtg-memory.js', contacts: 'Tools/parent-contact-log/pcl-core.js', hub: 'Tools/class-roster-hub/hub-names.js', snap: '_shared/student-snapshot.js', work: 'Tools/missing-work-tracker/mw-core.js' };
 const SRC = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, readFileSync(resolve(ROOT, f), 'utf8')]));
 function load(change = {}) {
   const c = vm.createContext({ console, Intl });
@@ -103,6 +103,12 @@ function checks(c, full) {
   eq(lp([['i1', 'Tom Ek', '2026-01-01'], ['i2', 'Ada Ruiz']], B).said, [], '124: he was off the list here, and is back: asked');
   eq(lp(A, B, { proved: () => true }).said, [TOM], '124: (the same plan with a proof of everything)');
 
+  c.Roster = { listRosters: () => ['P1'], getRoster: () => ['Tom B. Ek', 'Ada Ruiz'], getStudentMeta: () => db({ P1: [['i1', 'Tom B. Ek', [TOM]], ['i2', 'Ada Ruiz']] }) };
+  const mw = (was, now) => { const p = c.MissingWork.studentsPlan({ rosterName: was, students: st(A), assignments: [], cells: { a1: { i1: 'M' } } }, now, now ? st(B) : B.map(x => x[1])); return [p.said.length, p.pairs.length + p.leaving.length]; };
+  eq(mw('P1', 'P1'), [1, 0], '124: a class loaded again, from the stores of the page');
+  eq(mw('', 'P1'), [0, 1], '124: names were typed over it: they keep ids that may be another child\'s');
+  delete c.Roster;
+
   /* ---- 001, 008, 013, 033 ---- */
   const np = o => { const q = { was: ['Tom Ek', 'Ada Ruiz'], next: ['Tom B. Ek', 'Ada Ruiz'], from: 'P1', to: 'P1', typed: false, ids: { i1: 'Tom Ek', i2: 'Ada Ruiz' }, held: { 'Tom Ek': '2 passes' }, rosters: [{ name: 'P1', students: [{ id: 'i1', name: 'Tom B. Ek' }, { id: 'i2', name: 'Ada Ruiz' }] }], proved: yes, ...o }, p = c.NameRecords.plan(q), r = c.NameRecords.settle(p, {}); return { carry: p.carry, pairs: p.pairs.map(x => [x.from, x.to, x.kind]), moves: r.moves.map(m => m.slice(0, 2)), id: r.ids.i1 }; };
   const hub = { carry: [[...TOM, 'hub']], pairs: [], moves: [TOM], id: 'Tom B. Ek' }, no = o => { const r = np(o); return [r.carry, r.pairs.length]; };
@@ -141,6 +147,9 @@ function checks(c, full) {
   eq(cr({ doc: { proved: () => false } }), [[false, false]], '068: no proof, asked');
   eq(cr({ doc: { proved: undefined } }), [[false, false]], '068: a caller that does not know of it');
   eq(cr({ doc: { knew: () => false } }), [[false, false]], '068: the id is a guess by the name');
+  const kn = (list, students = st(B), ids = { i1: 'Tom Ek' }) => ['i1', 'i9'].map(c.ContactCore.knower(ids, list, students));
+  eq([kn(['Tom Ek', 'Ada Ruiz']), kn([]), kn(['tom b.  ek', 'ADA RUIZ'])], [[true, false], [true, false], [true, false]], '068: a student of the class that was loaded');
+  eq([kn(['Tom Ek', 'Cy Poe']), kn(['Tom Ek'], []), kn(['Tom Ek', 'Bo Li'], st(B), { i1: 'Tom Ek', i8: 'Bo Li' })], [[false, false], [false, false], [false, false]], '068: another class was typed over the list, or none was loaded');
   eq(cr({ people: [{ id: 'i1', name: 'Tom B. Ek' }, { id: 'i3', name: 'Tom Ek' }] }), [[false, true]], '068: somebody else has the name');
   eq(cr({ ids: { i1: 'Tom Ek', 'was:i4': 'Tom Ek' } }), [[false, true]], '068: somebody was left apart under it');
   eq(cr({ doc: { guardians: { byName: { 'Tom B. Ek': { guardian: 'x', prefer: '' } } } } }), [[false, false]], '068: a guardian note of the new name would be joined');
@@ -185,10 +194,11 @@ const M = [
   ['ask', 'write: the new name', '&& !not[wordsKey(p[1])]; });\n      h[id]', '; });\n      h[id]'], ['ask', 'write: the archive', "bare(q.away[c], recsOf(c, ['archived', 'orphans']));", ''], ['ask', 'write: the shelf', 'on.concat(off).forEach(function (r) { add(r.id, r.name); });', ''], ['ask', 'write: names on the shelf', 'bare(x.names, on);', ''], ['ask', 'write: archived on the shelf', 'bare(x.archivedStudents, off);', ''], ['ask', 'write: years', 'shelf(x.rosters);', ''],
   ['ask', 'write: the lists', "bare(q.lists[c], recsOf(c, ['students']));", ''], ['ask', 'write: no end', 'live.slice(-LINES)', 'live'], ['ask', 'write: the same words', 'if (wordsKey(x.from) !== wordsKey(x.to)) (h', '(h'], ['ask', 'clean', 'return k === MENDED ? undefined : v;', 'return v;'],
   ['ask', '124: kept', 'a !== b && !s.kept &&', 'a !== b &&'], ['ask', '124: old name on the list', '!count[a] && count[b]', 'count[b]'], ['ask', '124: two new', 'count[b].length === 1 && oldCount[a]', 'oldCount[a]'], ['ask', '124: two old', 'oldCount[a].length === 1 && !oldCount[b]', '!oldCount[b]'], ['ask', '124: joined', '&& !oldCount[b] && proved', '&& proved'], ['ask', '124: proof', '&& proved(s.id, s.name, t.name)', ''],
+  ['work', 'typed over', '!roster || !section.rosterName;', '!roster;'],
   ['names', 'typed', '!!q.proved && !q.typed &&', '!!q.proved &&', true], ['names', 'back', 'was.indexOf(n) !== -1 && !!q.from &&', '!!q.from &&'], ['names', 'the class it follows', '&& !!home[id] && !!home[id][q.from] && !isEarlier', '&& !isEarlier'], ['names', 'the class is gone', '&& !!home[id] && !!home[id][q.from] && !isEarlier', '&& sure(id) && !isEarlier'], ['names', 'earlier itself', '&& !isEarlier(n) && !onNext[a]', '&& !onNext[a]'], ['names', 'old name on the roster', '&& !onNext[a] && onNext', '&& onNext', true], ['names', 'two rows', 'onNext[b].length === 1 && out.q.rowOf[b].length === 1 &&', ''],
   ['names', 'ids', "|| !either(ids[i]) && !either(earlierOf(ids[i])); }) &&", '|| true; }) &&'], ['names', 'ids: kept apart', '|| !either(ids[i]) && !either(earlierOf(ids[i]))', '|| !either(ids[i])'], ['names', 'held', 'return x === n || !either(x) && !either(earlierOf(x));', 'return true;'], ['names', 'held: kept apart', 'return x === n || !either(x) && !either(earlierOf(x));', 'return x === n || !either(x);'], ['names', 'was', 'Object.keys(held).concat(was).every', 'Object.keys(held).every'], ['names', 'proof', 'q.proved(id, n, nameOf[id]);', 'true;'],
   ['groups', 'first ids', 'proved: first ? null : q.proved', 'proved: q.proved'],
-  ['contacts', 'clash', 'var proved = !clash &&', 'var proved ='], ['contacts', 'knew', '&& doc.knew(id) &&', '&&'], ['contacts', 'note', '&& !note(to) &&', '&&'], ['contacts', 'proof', '&& doc.proved(id, from, to);', ';'],
+  ['contacts', 'clash', 'var proved = !clash &&', 'var proved ='], ['contacts', 'knew', '&& doc.knew(id) &&', '&&'], ['contacts', 'typed over', 'return all && has[id] === true;', 'return has[id] === true;'], ['contacts', 'the class', 'return all && has[id] === true;', 'return all;'], ['contacts', 'an id of the class', 'if (has[baseId(k)]) known', 'known'], ['contacts', 'note', '&& !note(to) &&', '&&'], ['contacts', 'proof', '&& doc.proved(id, from, to);', ';'],
   ['hub', 'the sentence', "' A tick also answers for the other tools", "' "],
   ['snap', 'proof', 'return had[k] && alone', 'return alone'], ['snap', 'alone', 'return had[k] && alone(all, w, name, o) && alone(all, w, w.display, o);', 'return had[k];', true], ['snap', 'kept', '|| y.id !== sid || !y.kept; })', '|| true; })'], ['snap', 'off', '&& l.off.indexOf(name) < 0 &&', '&&'], ['snap', 'own entry', '&& !Object.keys(l.names).some(function (n) { return w.names[normName(n)]; }))', ')'], ['snap', '068 id', '(!!mapped && normName(mapped) === key))', 'true)'], ['snap', '001 id', '&& own(l.ids, w.id) && normName(l.ids[w.id]) === key && l.off', '&& l.off'],
 ];

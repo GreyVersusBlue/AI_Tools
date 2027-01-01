@@ -129,7 +129,10 @@
     });
     /* the roster has just been given its ids: nobody here has one of them yet */
     var firstIds = sameList && !section.students.some(function (s) { return !s.kept && given[s.id]; });
-    return firstTime(root.LeaveAsk.plan({ old: section.students, next: next, held: function (id) { return { marks: holds(section, id) }; },
+    /* What was ticked in 006 (LeaveAsk.hub, AI-513) is about the students of a roster: names typed over a class keep the ids of the ones they are
+       written like, whoever they are */
+    var typed = !roster || !section.rosterName;
+    return firstTime(root.LeaveAsk.plan({ old: section.students, next: next, proved: typed ? function () { return false; } : null, held: function (id) { return { marks: holds(section, id) }; },
       firstIds: function (id) { return firstIds && isNameId(id); } }), section.students, function (id) { return !!given[id]; }, LIMITS.students);
   }
   /* AI-506: a class that had only names for ids is given real ones. The same name is NOT the same child: he may have left, and
