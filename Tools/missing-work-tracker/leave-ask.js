@@ -240,7 +240,7 @@
   function loose(db, lists) {
     var out = Object.create(null), same = Object.create(null);
     everyRec(db, function (r, c, where) {
-      if (where !== 'students') return;
+      if (where !== 'students' || text(c) !== c) return;      // 'Period 3  Bio': what a version before v1109 left under a name that no list can have stays as it is
       if (!(c in same)) same[c] = asStored(db, lists, c) || inPlace(namesIn(db, c), own(lists, c) ? arr(lists[c]).map(text) : []);
       if (same[c] === true) return;
       var l = lines(r), n = text(r.name);
