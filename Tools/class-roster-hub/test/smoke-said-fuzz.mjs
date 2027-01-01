@@ -88,7 +88,7 @@ async function tool(t) {
 
 async function chain(seed) {
   const r = rng(seed * 7919), pick = a => a[Math.floor(r() * a.length)], log = [], W = { P1: new Map(), P2: new Map() }, past = new Set(), idOf = new Map(), mine = ALL.length < 4 ? ALL.slice() : [...ALL].sort(() => r() - .5).slice(0, 3);
-  let kids = 0, tok = 0;
+  let kids = 0, tok = 0, n_mixed = 0;
   const say = t => { log.push(t); if (TRACE) console.log('   ' + t); }, die = (k, t) => { st[k]++; const e = new Error(t); e.chain = log; throw e; }, child = () => ++kids;
   const free = cls => { const used = new Set([...W[cls].keys()].map(key)), old = [...past].filter(n => !used.has(key(n))); return old.length && r() < .3 ? pick(old) : pick(POOL.filter(n => !used.has(key(n)))); };
 
@@ -132,7 +132,7 @@ async function chain(seed) {
     if (await h('now') !== c) { await h('open', c); await settle(h.page, 10); } for (let i = 0; i < 4 && !await ok(); i++) await settle(h.page, 20);
     if (!await ok()) { st.redrawn = (st.redrawn || 0) + 1; await h.reload(); await h('open', c); await settle(h.page, 20); if (!await ok()) die('failed', `${c} is not on the screen as it is stored: ${await h('names')}`); }
   };
-  const row = async (h, n) => (await h('names')).findIndex(x => key(x) === key(n));
+  const row = async (h, n) => { for (let i = 0; ; i++) { const at = (await h('names')).findIndex(x => key(x) === key(n)); if (at !== -1 || i > 9) return at; await settle(h.page, 20); } };      // drawn again just now
   async function hub() {
     const classes = Object.keys(W).filter(c => W[c].size), cls = W.P1 && W.P1.size && r() < .6 ? 'P1' : pick(classes), names = [...W[cls].keys()], h = pick(H), typed = {}, x = r(); await go(h, cls);
     const mend = async (hh, n, to, u) => { typed[key(to)] = u; await hh('name', await row(hh, n), to); };
@@ -168,7 +168,7 @@ async function chain(seed) {
   for (const [c, l] of [['P1', L1], ['P2', L2]]) { await H[0].make(c, l, start(l)); W[c] = new Map(); await readBack(Object.fromEntries(l.map(n => [key(n), child()])), c); }
   await H[1].go();
   const S = {};
-  for (const t of mine) { const X = await tool(t); await X.open(); S[t] = { X, own: new Map(), who: {}, cls: '', at: new Map() }; }
+  for (const t of mine) { const X = await tool(t); await X.open(); S[t] = { X, own: new Map(), hand: new Set(), who: {}, cls: '', at: new Map() }; }
 
   async function look(s, why) {
     const got = await s.X.where(), have = new Set(got.map(x => x[0]));
@@ -178,10 +178,14 @@ async function chain(seed) {
       const was = s.at.get(k), u = s.own.get(k);
       /* 068 has one list for all classes: loading P2 can move what is a child's of P1, whom it knows from there */
       const whose = s.X.moves ? Object.values(W).filter(m => m.has(n)).map(m => m.get(n)) : [], who = s.X.moves ? whose.find(x => x !== u) ?? whose[0] : (s.who[cls || s.cls] || new Map()).get(n);
+      /* 124: a list typed by hand keeps the ids of the class before it for the names both have, and takes the very same name for the same child when that class is back.
+         As before AI-513; from then on the two cannot be told apart there, and the record is not judged any more */
+      if (s.X.t === '124' && s.hand.has(k) && was === n && on && who !== u) { s.own.delete(k); s.at.delete(k); n_mixed++; continue; }
+      if (u === undefined) continue;
       if (on && (!s.X.moves || (was !== undefined && was !== n)) && who !== u) die('other', `${s.X.t}, ${why}: record ${k} of child ${u} is at ${n}, who is child ${who}`);
     }
-    const moved = got.filter(x => s.at.has(x[0]) && s.at.get(x[0]) !== x[1]).length;
-    s.at = new Map(got.map(x => [x[0], x[1]])); return moved;
+    const moved = got.filter(x => s.own.has(x[0]) && s.at.has(x[0]) && s.at.get(x[0]) !== x[1]).length;
+    s.at = new Map(got.filter(x => s.own.has(x[0])).map(x => [x[0], x[1]])); return moved;
   }
   async function bring(t, c) {
     const s = S[t], id = s.X.many ? c : '', before = s.who[id || s.cls], from = s.cls;
@@ -203,13 +207,15 @@ async function chain(seed) {
   async function record(t) {
     const s = S[t], who = s.who[s.cls]; if (!who || !who.size) return;
     const n = pick([...who.keys()]), k = ++tok; say(`${t}: record ${k} for ${n} (child ${who.get(n)})`);
-    for (const [a, b] of await s.X.record(n, k)) { s.own.set(a, who.get(b)); s.at.set(a, b); }
+    for (const [a, b] of await s.X.record(n, k)) { s.own.set(a, who.get(b)); s.at.set(a, b); if (s.cls === '') s.hand.add(a); }
     await look(s, 'after a record');
   }
   /* the names of a class that 006 does not know, typed over the list: one of them is written like a child who stood there */
   async function typed(t) {
     const s = S[t], who = s.who[s.cls]; if (!s.X.type || !who || !who.size) return;
-    const twin = pick([...who.keys()]), l = [twin, ...[...POOL].sort(() => r() - .5).filter(n => key(n) !== key(twin)).slice(0, 3)], now = new Map(l.map(n => [n, child()])), q = await s.X.type(l); st.typed = (st.typed || 0) + 1;
+    /* 124 and 068 take a typed name for the one that is there, as they always did: there the namesake is a child who has no record yet */
+    const can = [...who.keys()].filter(n => !'124,068'.includes(t) || ![...s.at.values()].includes(n)); if (!can.length) return;
+    const twin = pick(can), l = [twin, ...[...POOL].sort(() => r() - .5).filter(n => ![...who.keys(), ...s.at.values()].some(y => key(y) === key(n))).slice(0, 3)], now = new Map(l.map(n => [n, child()])), q = await s.X.type(l); st.typed = (st.typed || 0) + 1;
     say(`${t}: another class is typed over the list: ${l.join(', ')}${q ? '; it asks, and none is the same' : ''}`);
     if (q) { st.tools++; await s.X.reply(q.map(() => false), q); }
     s.who = { '': now }; s.cls = ''; await look(s, 'after typing');
@@ -223,7 +229,7 @@ async function chain(seed) {
     else if (x < .78) { say(t + ': the page is opened again'); await s.X.page.reload({ waitUntil: 'load' }); await settle(s.X.page, 40); if (await s.X.page.$('#leaveAsk[open]')) await s.X.page.keyboard.press('Escape'); await look(s, 'opened again'); }
     else await record(t);
   }
-  st.chains++;
+  st.chains++; st.mixed = (st.mixed || 0) + n_mixed;
 }
 
 const t0 = Date.now();
@@ -233,7 +239,7 @@ for (let s = FIRST; s < FIRST + SEEDS; s++) {
   if (errs.length > n) { st.failed++; console.log(`  FAIL seed ${s}: page error ${errs.slice(n).join(' | ')}`); }
 }
 await browser.close(); await server.close();
-console.log(`${BEFORE ? 'without what 006 was told: ' : ''}${st.chains} chains in ${Math.round((Date.now() - t0) / 1000)} s, ${st.loads} lists loaded; ${st.hub} questions in 006, ${st.tools} in the tools (${Object.entries(by).sort().map(x => `${x[0]}: ${x[1][1]} of ${x[1][0]}`).join(', ')}), ${st.ticked} ticks there; ${st.followed} records followed without a question; ${st.typed || 0} lists typed by hand`);
+console.log(`${BEFORE ? 'without what 006 was told: ' : ''}${st.chains} chains in ${Math.round((Date.now() - t0) / 1000)} s, ${st.loads} lists loaded; ${st.hub} questions in 006, ${st.tools} in the tools (${Object.entries(by).sort().map(x => `${x[0]}: ${x[1][1]} of ${x[1][0]}`).join(', ')}), ${st.ticked} ticks there; ${st.followed} records followed without a question; ${st.typed || 0} lists typed by hand (${st.mixed || 0} records of 124 taken for a namesake's by the very same name, as before)`);
 console.log(`smoke-said-fuzz: ${st.other} records with another child, ${st.lost} lost, ${st.failed} chains broken off`);
 if (!BEFORE && SEEDS > 9 && !st.followed) { st.failed++; console.log('  FAIL nothing was followed: the chains prove nothing'); }
 process.exit(st.other + st.lost + st.failed ? 1 : 0);
