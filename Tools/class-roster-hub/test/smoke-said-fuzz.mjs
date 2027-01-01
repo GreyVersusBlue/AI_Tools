@@ -6,7 +6,7 @@
 // In 006: a name mended, a name typed over by another child, a name given back (to its child, or to another one), two at once, names exchanged,
 // namesakes in the class and in the other one, added, taken off, archived and restored, moved, a class copied, a class archived and restored, and
 // the second window with something typed while the first one saves. In the tools: records made, a class loaded, now or much later, the page
-// opened again, the questions answered as it is, or left ('Not now', Cancel).
+// opened again, another class with a namesake typed over the list, the questions answered as it is, or left ('Not now', Cancel).
 //
 // THE LEDGER knows children (numbers), not names: whose name was meant at each press, and who earned each record. It has no rule of the code, and nothing of
 // what 006 wrote down. After every step of a tool each record has to be there, and one that stands under a name on the list has to be that child's.
@@ -38,6 +38,7 @@ async function tool(t) {
     Object.assign(X, {
       open: () => again(openNames, NAMES[t].file),
       load: async c => { await D('load', c); await soon(); const q = await D('asked'); return q && q.pairs.map(line); },
+      type: async l => { await D('type', l); await settle(p, 20); const q = await D('asked'); return q && q.pairs.map(line); },
       reply: async yes => { if (yes) for (const [i, y] of yes.entries()) if (y) await D('tick', i); await D('answer', yes ? 'keep' : 'cancel'); await soon(); },
       record: async (n, k) => { await D('record', n, 'm' + k); return [[k, n]]; },
       where: () => p.evaluate(() => { const s = window.D.sets()[window.D.now()], on = window.D.list(s); return Object.entries(window.D.marks(s)).map(([m, l]) => [+m.replace(/\D/g, ''), l[0], on.includes(l[0]), l.length]); }),
@@ -68,13 +69,14 @@ async function tool(t) {
     });
     else if (t === '124') Object.assign(X, {
       open: async () => { await T.go('124-missing-work-tracker.html'); await T.add124('S1'); },
-      load: async c => { await T.use124('S1', c); return asked(); }, reply,
+      load: async c => { await T.use124('S1', c); return asked(); }, reply, type: async l => { await T.type124('S1', l); return asked(); },
       record: async (n, k) => { await T.mark124('S1', n, 'Essay ' + k); return [[k, n]]; },
       where: async () => { const s = (await T.read('mwt_v1')).sections.S1; return s.assignments.flatMap(a => Object.keys(s.cells[a.id] || {}).map(id => { const y = s.students.find(z => z.id === id); return [+a.title.slice(6), y ? y.name : '?', !!y && !y.kept, 1]; })); }
     });
     else Object.assign(X, {
       open: () => T.go('068-parent-contact-log.html'),
       load: async c => { await T.load068(c); const l = await p.$$eval('#leftNote li', x => x.map(e => e.textContent)); return l.length ? l.map(s => { const m = /^(.+?) is now (.+?) on the roster\./.exec(s); return { from: m[1], to: m[2], note: /nothing is moved/.test(s) }; }) : null; },
+      type: async l => { await p.fill('#rosterInput', l.join('\n')); await p.click('#saveRosterBtn'); await settle(p, 30); return null; },
       reply: async (yes, q) => { if (yes) for (const [i, y] of yes.entries()) await T.pair068(q[i].from, y && !q[i].note ? 'same' : 'leave').catch(() => {}); },
       record: async (n, k) => { await T.log068(n, 'c' + k); return [[k, n]]; },
       /* 068 keeps names, and a child who is off its list has the same entries as one who is on it: only what MOVES is judged */
@@ -204,12 +206,21 @@ async function chain(seed) {
     for (const [a, b] of await s.X.record(n, k)) { s.own.set(a, who.get(b)); s.at.set(a, b); }
     await look(s, 'after a record');
   }
+  /* the names of a class that 006 does not know, typed over the list: one of them is written like a child who stood there */
+  async function typed(t) {
+    const s = S[t], who = s.who[s.cls]; if (!s.X.type || !who || !who.size) return;
+    const twin = pick([...who.keys()]), l = [twin, ...[...POOL].sort(() => r() - .5).filter(n => key(n) !== key(twin)).slice(0, 3)], now = new Map(l.map(n => [n, child()])), q = await s.X.type(l); st.typed = (st.typed || 0) + 1;
+    say(`${t}: another class is typed over the list: ${l.join(', ')}${q ? '; it asks, and none is the same' : ''}`);
+    if (q) { st.tools++; await s.X.reply(q.map(() => false), q); }
+    s.who = { '': now }; s.cls = ''; await look(s, 'after typing');
+  }
   for (const t of mine) { await bring(t, pick(['P1', 'P1', 'P1', 'P2'])); await record(t); await record(t); }
   for (let i = 0; i < 20; i++) {
     const x = r(), t = pick(mine), s = S[t];
     if (x < .42) await hub();
     else if (x < .7) { const c = Object.keys(W).filter(k => W[k].size > 1); if (c.length) await bring(t, r() < .75 && W[s.cls] && W[s.cls].size > 1 ? s.cls : pick(c)); }
-    else if (x < .76) { say(t + ': the page is opened again'); await s.X.page.reload({ waitUntil: 'load' }); await settle(s.X.page, 40); if (await s.X.page.$('#leaveAsk[open]')) await s.X.page.keyboard.press('Escape'); await look(s, 'opened again'); }
+    else if (x < .73) await typed(t);
+    else if (x < .78) { say(t + ': the page is opened again'); await s.X.page.reload({ waitUntil: 'load' }); await settle(s.X.page, 40); if (await s.X.page.$('#leaveAsk[open]')) await s.X.page.keyboard.press('Escape'); await look(s, 'opened again'); }
     else await record(t);
   }
   st.chains++;
@@ -222,7 +233,7 @@ for (let s = FIRST; s < FIRST + SEEDS; s++) {
   if (errs.length > n) { st.failed++; console.log(`  FAIL seed ${s}: page error ${errs.slice(n).join(' | ')}`); }
 }
 await browser.close(); await server.close();
-console.log(`${BEFORE ? 'without what 006 was told: ' : ''}${st.chains} chains in ${Math.round((Date.now() - t0) / 1000)} s, ${st.loads} lists loaded; ${st.hub} questions in 006, ${st.tools} in the tools (${Object.entries(by).sort().map(x => `${x[0]}: ${x[1][1]} of ${x[1][0]}`).join(', ')}), ${st.ticked} ticks there; ${st.followed} records followed without a question`);
+console.log(`${BEFORE ? 'without what 006 was told: ' : ''}${st.chains} chains in ${Math.round((Date.now() - t0) / 1000)} s, ${st.loads} lists loaded; ${st.hub} questions in 006, ${st.tools} in the tools (${Object.entries(by).sort().map(x => `${x[0]}: ${x[1][1]} of ${x[1][0]}`).join(', ')}), ${st.ticked} ticks there; ${st.followed} records followed without a question; ${st.typed || 0} lists typed by hand`);
 console.log(`smoke-said-fuzz: ${st.other} records with another child, ${st.lost} lost, ${st.failed} chains broken off`);
 if (!BEFORE && SEEDS > 9 && !st.followed) { st.failed++; console.log('  FAIL nothing was followed: the chains prove nothing'); }
 process.exit(st.other + st.lost + st.failed ? 1 : 0);
