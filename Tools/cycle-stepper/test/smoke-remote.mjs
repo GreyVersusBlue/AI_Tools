@@ -72,7 +72,7 @@ await runRemoteSuite({
           if (/answer|arrow|step/i.test(t.replace(/reveal the answer/i, ''))) out.bad.push(id + ': the line hints: ' + t);
           if (stage() !== s0 || $('svg').innerHTML !== svg0) out.bad.push(id + ': the picture or stage moved');
           if (!$('held')) { out.bad.push(id + ': no line on the page'); g.close(); continue; }
-          const h = $('held').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+          const h = $('held').getBoundingClientRect();
           if ($('stage').contains($('held'))) out.bad.push(id + ': the line is inside the stage');
           if (h.left < 0 || h.right > innerWidth + 1 || h.width < 20) out.bad.push(id + ': the line is off the page');
           if ($('held').scrollHeight > $('held').clientHeight + 1) out.bad.push(id + ': the line is cut');
