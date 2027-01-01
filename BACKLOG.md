@@ -15171,6 +15171,8 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 - **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step (the page's Next), Previous, Show all, Show (its list of cycles as one flat list), Ask, Reveal; Step, Process, From and to, Driven by. Each press is the page's own button or control; with a question open every command but Reveal is refused, Play / Pause too (the next arrow is the answer, so the board's own Play and Space wait as well until the question is revealed or closed) and every readout reads "Hidden on the board until it is revealed". Suite `test:cycle-remote, port 11931` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
+- Old, found by the AI-512 recheck (it is also so before AI-512): the names on the arrows stay hidden after a question is closed, or a question of the teacher's own is revealed, until the next move of the picture.
+
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
 - ~~Wishlist WH21: social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.~~ *(shipped v970: a Social studies group in the Show menu with the three cycles, five new icons; HISTORY.md AI-428)*
