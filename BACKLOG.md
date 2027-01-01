@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `name-records.js` 8 · `student-flags.js` 8 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `student-snapshot.js` 2 · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `snapshot-tools.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `name-records.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 9 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `student-snapshot.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `snapshot-sheet.css` 2 · `snapshot-sheet.js` 2 · `snapshot-tools.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -9675,33 +9675,36 @@ five tools.
 
 #### Major Features
 
-- Open (AI-509): a double tap on an answer lets its second half fall on what lies below: in 001 it can sign out another child (Undo is offered). At 360 px the bar of `LeaveAsk.tell()` can cover 008's "Clear ticks" for six seconds; a press goes through it.
-- Open (AI-509): 006 (New roster, Rename, Move to a new roster, Clear the flags), 042 (a new or deleted preset, a deleted template) and 060 (Delete the class, scores that
-  replace others) still ask with `confirm()` and `prompt()`, so what another window stores while one stands can be written over. The cure is in the ten tools of AI-509:
-  `LeaveAsk.sure()` and `askText()` (`Tools/missing-work-tracker/leave-ask.js`), the store read again after the answer, and asked again when what it was about has changed.
+- Open (AI-509): at 360 px the bar of `LeaveAsk.tell()` can cover 008's "Clear ticks" for six seconds; a press goes through it.
 - **Fixed (AI-508, v1108):** another name in a row, in the text list, from a file or before Arch, Move and Restore is asked about at the save, and a new
   student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
 - **Open, for Devon (AI-508): should 006's answer spare the other tools theirs?** One mended name in a class used in all of 006, 001, 002, 008, 013, 022, 027,
   033, 068, 123 and 124 costs eleven questions. Each answer counts in its own tool only (AI-503). 006 could store "the same student, by the teacher's
   answer" beside the id, and the others could follow that without asking.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
-  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110). New roster, Rename and Move to a new roster still use `prompt()` and `confirm()`: see AI-509 above.
+  typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110).
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.
 - Open (AI-508): details, flags and archived students that a version before v1109 stranded under a class name with two spaces (`'Period 3  Bio'` in `crh_students_v1` and `crh_archived_students`)
   are kept and not shown. Bring them back with a question. Done without one it went wrong twice: a new class of the same name got the details of another Tom Ek of a deleted one, and a student
   who had been typed over there came back with the id of the new one, whose Restore then erased his details.
-- Open (AI-508, two windows, from the last check): (a) something typed in P1 here, P1 renamed, deleted or archived in the other window, Save: P1 is made again without a word and
-  without its period, course and year (before AI-508 it kept them); (b) the period typed here, another one saved in the other window, Arch or Export here, then Save: the typed one wins
-  without the question; (c) after a reload with "Not now" the page says "changed in another window since you typed them" when it was the Name Picker, before 006 was opened; when every name was
-  changed there, the typing is not put back; (d) two Toms typed over IN their rows are still offered crosswise (nothing ticked).
-- Open (AI-508): Rename and Delete of a class are not all or nothing when the store is full (the keys of a save are; `allOrNothing` in 006): half of the class can be under the old name.
+- Open (AI-508, two windows): two Toms typed over IN their rows are still offered crosswise (nothing ticked).
+- Open (AI-510, 006 in two windows, from the last check): (a) the Move box stands on "P 2", the other window renames P 2 and calls another class "P 2": the answer moves into the new one without asking
+  again; (b) something typed here, then the Name Picker adds more than half of the list: every Save asks whether it is still this class; the ways out are Discard, or 'Save it as "P 1 (2)"' and Move;
+  (c) that box counts students the Name Picker has taken off ('25 of its 47 students' when 25 stand there).
+- Open (AI-510): a class that was deleted in another window and saved again here has its students, their details and its period, course and year, but not the archived students who were
+  deleted with it. The page says where its students are now, and never saves into another class: when it was only renamed, both classes have the same students until one is deleted.
+- Open (AI-510): a class without a `created` of its own (never saved in 006, or made by one split import, which gives all its classes the same one) cannot be told from another class that was given its name in another window when that one has half of its students or more and no more than half of its list is new to this page (2 of 4 moved to a class of 2, which then took the name): what is typed here goes into that one. Rename asks only by the first of the two; Delete says how many students go that are not on this page.
+- Open (AI-510): Save has no "it is the same class" when more than half of the stored list is new to this page (a long file put in there while something was typed here): save it as "P 1 (2)", or Discard and type it again.
+- Open (AI-510): Merge in 006 takes the names of the other class only. The preferred name and how it is said do not come along, and the page does not say so; they stay in the other class.
+- Open (AI-510, found by the fuzz, older than it): the same name on two rows in two spellings ("Ek Zoe" and "Zoe, Ek") while that student is in the archive: the question has a line for each row, and with both ticked the preferred name and the flag are on both (`FIRST=28 SEEDS=1`, `test:hub-fuzz`). One archived student should be offered to one row.
+- Open (AI-510): a quick tap on a child's card that lies under the answer just given (less than 40 px, 0 to 300 ms) is taken for the second half of a double tap: 9 of 2,880 in 001 and 008. The child has to be tapped again.
 - **Student snapshot / conference sheet (wishlist WG01, AI-494 built part (a), v1077 after fix pass 1; AI-497 built (b), v1082, fix pass 1 v1086, fix pass 2 v1088, fix pass 3 v1090, fix pass 4 v1092, fix pass 5 v1093; AI-503 built (c), v1101, fix pass 1 v1102, fix pass 2 v1104, wording v1105; checked).** The readers
   `StudentSnapshot.readers.{flags, attendance, missing, contacts}(ctx, who)` and `collect(ctx, who)` are in
   `_shared/student-snapshot.js`; its header holds the API, the table that says whose record is whose (counted, held, neither) and the known limits.
   **(b) built (AI-497, v1082; fix pass 1 v1086; fix pass 2 v1088: records under the child's name that are not counted are held, the tick is for one print, the sheet fits one page by lowering or raising its row caps; fix pass 3 v1090: one strict rule for whose record it is, the table in the module's header):** the card in 006 (`Tools/class-roster-hub/snapshot-view.js` decides what the screen and the family's sheet
   hold; `smoke-snapshot.mjs`, `smoke-snapshot-ticks.mjs`, `snapshot-view.test.mjs`). The sheet prints only attendance, missing work and contacts; anything held back
   prints 'Some records are not shown here. We can go over them together.' (only when the reader's `heldCount` says something may be this child's); contact outcomes print only when the teacher ticks it; `result.groups` are the questions on the screen and `ctx.include` the ticked ones, for the sheet. It stays out of `shareableRoster`, the
-  CSV/XLSX export and the handoff; the readers are for 006 only, never 010 or 087.
+  CSV/XLSX export and the handoff; the readers are for 006 and 153's printed set only, never 010 or 087.
   **Done, a tick for the teacher (fix pass 4, v1092):** where the stores cannot say whose a record is, the card lists it (name as stored, list, class, dates, what) with a tick, "These are about <name>. Print them too.", off after every print, student, range, reload, Back and change of the records, never kept. Family contacts (068 goes by name) never print without their tick, counted or not. The card no longer sends the teacher to a button of another tool.
   **Open, 124's typed lists:** a list typed into 124 by hand names no class, so its marks are held for every child, and 068's entries with them.
   **(c) built (AI-503, v1101):** points (008), hall passes (001), reading (033), awards (042) and fitness (060) in a closed fold "From other tools"
@@ -12470,6 +12473,8 @@ work, and don't promote one without Devon saying so.
 
 #### Major Features
 
+- Open (AI-510): the same preset open in two windows: each saves the whole preset with every key, so what was typed in the other window since goes. The questions of the page look at the store
+  first, and a press that changes nothing stores nothing; the typing itself does not look.
 - Open (AI-504): "Fill from a threshold" also offers names that are not on the section's list any more (008's archived days, 033's logs), as before. 008 and 033 say "not on the roster" beside them; here nothing does.
 - **Shipped (v671, G22, `HISTORY.md` AI-144).** **Award tracking across the year.** "Record these awards"
   files each certificate in `gvb-certificate-maker:awards` (student data, deleted at the rollover) and the
@@ -13709,6 +13714,7 @@ scientific-method workflow.
 ### 060 — Fitness & Skill Assessment Tracker
 
 *`Tools/060-fitness-skill-assessment-tracker.html`.*
+- Open (AI-510): the four bands of one event are stored as one thing, so when both windows set bands of the same event at once the later one stands. The same for a score typed in both.
 
 #### Quick Wins
 
@@ -15886,6 +15892,22 @@ link, read only by `CircuitBoard.unpack()`). See HISTORY.*
   so. (Under reduced motion a voltmeter's label now carries its current, 0.000 A, since AI-310, v852.)
 - **Built, wishlist WS21 (AI-427, v968):** the I-V graph (`CircuitSolver.sweep`, `ivData`, a dashed real-bulb reference) and moving a placed part (`CircuitBoard.movePart`, `SimKit.drag` on each part). See HISTORY.
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
+
+### 153 — Conference Scheduler
+
+- Built: AI-452 (the evening, the import, the prints, the night view) and AI-511 (v1119 to v1121: Student snapshots for the booked slots, the Spanish slip); all of
+  wishlist WG26. Suites: `npm run test:csch-core`, `npm run test:conference-scheduler`, `npm run test:booked-snapshots` (`EVENINGS=300 ONLY=fuzz` for a long run).
+- Open (AI-511): a student archived THIS year and replaced by a namesake: a booking made for the first one is imported to the new one without a question, with a line that is nearly the harmless one of
+  last year's class ("This roster had another student of this name"). The archive knows when somebody left: ask when that is within this school year.
+- Open (AI-511): two students of the same name in two classes cannot both have a slot in one evening by the roster: the second is missing from "Not yet booked" and an
+  import says that the family already has a slot (`isBooked` and `unbooked` go by the name as well as the id, so that a typed name is not booked twice). Until then: type the
+  second one with a middle initial, and say who it is in the list of the snapshots.
+- Open (AI-511, a decision): 006's Duplicate gives the copy new student ids, so an import into an evening of a duplicated class asks "Who is it?" for every student, and an old evening asks once for each slot.
+  Either Duplicate keeps the ids (then the copy is the same students, and 153 already asks nothing) or it stays as it is.
+- Known (AI-511): in an evening imported before v1119 a slot may hold the id of a namesake; it is asked about while the other student is on a roster or archived, and cannot be when he was deleted or renamed.
+- Known (AI-511): a tab still open with 153 as it was before v1119 drops the new marks (`sure`, `was`) when it saves: the slots are then old ones again, and what waited for Keep or Clear is gone.
+- Open, for whoever writes Spanish for 085 (`pct-es.js`): the slip has no Spanish word for "room" (it prints "Room 12" as on the door) and no closing, because 153 does not know the teacher's name.
+  Nobody who grew up with Spanish has read 085's texts yet, and so not this slip's either.
 
 ### 154 — Classroom Library & Checkout
 

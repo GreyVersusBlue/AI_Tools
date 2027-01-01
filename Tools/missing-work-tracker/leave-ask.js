@@ -75,6 +75,16 @@
  * that is still held down, the second click of a double click and a second tap in the first moment at the PLACE of the tap that opened the
  * question (again()) are the end of the press that opened it and answer nothing; a tap anywhere else and a key that is pressed anew count at
  * once. After the answer: place(). A box is never printed.
+ * A DOUBLE TAP ON AN ANSWER (AI-510): its second half would fall on what lies under the box; in 001 it signed out another child. A tap that begins
+ * within 400 ms after the answer and at its place does nothing on the page. When the answer leads to a second question, the tap
+ * falls on that box: it counts there if the finger was up for more than 250 ms, because then it is a press of its own; the halves of a double tap are
+ * closer. Not where something goes, and not in a question that is asked again (`why`): those take a tap 400 ms later, or at another place
+ * (a mouse: when the browser does not count a double click any more, half a second).
+ *   guard()                                for a page with a box of its own (006), called in the press that opens or closes it: the same for that box
+ *   sureOf(read, then, { no, none }?)      sure() about something that is stored: read() -> sure()'s words with `about`, what the answer would touch,
+ *                                            or null when there is nothing (more) to ask about. It is run again after the answer: the same, and
+ *                                            then() is run; not the same, and it is asked again with why; null, and none(asked) hears of it;
+ *                                            asked = a question had been answered
  *   tell(text)      a small bar at the edge of the window, where it can be seen wherever the page is scrolled, for a few seconds and read out
  *                   once; tell('') takes it away. For a press that did nothing. It is never in the way of a press.
  *   pickClass({ select, names, open, now, gone, refresh })      what the list of classes does: a class that was renamed or deleted in another
@@ -464,16 +474,35 @@
   function css() { if (!document.getElementById('leaveAskCss')) { var st = node('style', CSS); st.id = 'leaveAskCss'; document.head.appendChild(st); } }
 
   /* The second half of a double tap: within 400 ms of the tap that opened the box, and where that one was, about a finger's width. The same
-     finger cannot mean both. By time alone every quick tap on a button was lost. A mouse stays nearly still, and its own count of a double click holds too. */
-  var FINGER = 40, HAND = 8, MOMENT = 400, tapped = null;
+     finger cannot mean both. By time alone every quick tap on a button was lost. A mouse stays nearly still, and its own count of a double click holds too.
+     A tap that ANSWERED the box before (`opener.box`) is a tap of its own here once the finger was up for LIFT: note, then Apply (008). */
+  var FINGER = 40, HAND = 8, MOMENT = 400, LIFT = 250, tapped = null, down = null, shut = null, dead = false;
+  function inBox(e) { return !!(e.target && e.target.closest && e.target.closest('#leaveAsk')); }
+  /* a click says in Chrome alone what made it; the press before it does everywhere */
+  function byMouse(e) { var t = down && down.type || e.pointerType; return t !== 'touch' && t !== 'pen'; }
+  function near(e, t) { return Math.hypot(e.screenX - t.x, e.screenY - t.y) < (byMouse(e) ? HAND : FINGER); }
+  function begun(e, t) { return (down && down.at >= t.at ? down.at : e.timeStamp) - t.at; }      // ms from the end of tap t to the beginning of this one
+  /* after the answer: the same place, on the page that lies there now */
+  function spent(e) { return !!shut && !inBox(e) && begun(e, shut) < MOMENT && near(e, shut); }
+  function swallow(e) { e.preventDefault(); e.stopImmediatePropagation(); }
   if (root.document) {
-    root.addEventListener('click', function (e) { if (!e.isTrusted) tapped = null; else if (e.detail) tapped = { x: e.screenX, y: e.screenY, at: e.timeStamp }; }, true);
+    root.addEventListener('pointerdown', function (e) { if (!e.isTrusted) return; down = { at: e.timeStamp, type: e.pointerType }; dead = spent(e); if (dead) swallow(e); }, true);
+    ['mousedown', 'dblclick'].forEach(function (t) { root.addEventListener(t, function (e) { if (e.isTrusted && dead && !inBox(e)) swallow(e); }, true); });      // a list would open, a field take the focus
+    root.addEventListener('click', function (e) {
+      if (!e.isTrusted) { tapped = null; return; }
+      if (!e.detail) return;
+      if (!inBox(e) && (dead || spent(e))) { swallow(e); return; }
+      tapped = { x: e.screenX, y: e.screenY, at: e.timeStamp, box: inBox(e) };
+    }, true);
     root.addEventListener('keydown', function () { tapped = null; }, true);      // a box that a key opens was opened by no tap
   }
+  /* For a page with a box of its own (006): called in the press that opens or closes it, it keeps the second half of a double tap off what lies there then. */
+  function guard() { shut = tapped; dead = false; }
   function again(e, opener) {
-    var mouse = e.pointerType !== 'touch' && e.pointerType !== 'pen';
-    if (mouse && e.detail > 1) return true;
-    return !!opener && !!e.detail && e.timeStamp - opener.at < MOMENT && Math.hypot(e.screenX - opener.x, e.screenY - opener.y) < (mouse ? HAND : FINGER);
+    var asked = opener && opener.box && !e.currentTarget.querySelector('.la-why') && !e.target.closest('[data-answer="remove"]');
+    if (asked && begun(e, opener) > LIFT) return false;
+    if (byMouse(e) && e.detail > 1) return true;
+    return !!opener && !!e.detail && e.timeStamp - opener.at < MOMENT && near(e, opener);
   }
 
   /* The empty dialog: { dlg, title, para(text, cls), show(focus, fit), close() }. closed() is called once, when it goes by
@@ -487,6 +516,7 @@
     function close() {
       if (over) return false;
       over = true;
+      shut = tapped && tapped.box ? tapped : null;      // by a key, or by itself: no tap
       if (fit) window.removeEventListener('resize', fit);
       if (dlg.open) dlg.close();      // gives the focus back to the button that asked
       dlg.remove();
@@ -624,6 +654,16 @@
       document.getElementById('leaveAsk').setAttribute('data-ask', 'sure');
     });
   }
+  var CHANGED = 'Something was changed in another tab meanwhile, so nothing was done yet. Please look again.';
+  function sureOf(read, then, o, why) {
+    var q = read(), was = JSON.stringify(q);
+    if (!q) { if (o && o.none) o.none(!!why); return; }
+    sure(Object.assign({}, q, { why: why }), function (yes) {
+      if (!yes) { if (o && o.no) o.no(); return; }
+      var now = read();
+      if (JSON.stringify(now) === was) then(); else if (now) sureOf(read, then, o, CHANGED); else if (o && o.none) o.none(true);
+    });
+  }
   function askText(q, done) {
     turn(function () {
       var back = place(), box = frame(q.title, function () { answer(null); }), dlg = box.dlg, form = node('form', '', 'la-form'), row = node('div', '', 'la-btns');
@@ -691,7 +731,7 @@
   }
 
   root.LeaveAsk = {
-    sure: sure, askText: askText, tell: tell, pickClass: pickClass,
+    CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

@@ -22,6 +22,8 @@
  *       typed here goes over it; without an answer the other tab's stays, and .clash = [{ key, text }] has the line to ask. flags(id) -> the words
  *       for the flags set since. .stay = the ids that were taken off here and stay. Without q.take what was typed here wins.
  *   clashWords(clash, ticks) -> LeaveAsk.askList's words for those lines
+ *   both(there, here) -> [{ key, text }], where one student, moved to a class that has them already, has something else on either list;
+ *       bothWords(target, clash, ticks) the words, oneOf(there, here, ticks) the one record: what is ticked from here, else what is there, else what is here
  *   plan({ roster, rows, base, archived, removed, gone, has, into }) -> what the save would do, WITHOUT doing it
  *       base      the records stored for this class;  archived  the students archived there;  removed  { id: true } taken off with the row's button
  *       gone      { id: true } ids that another tab has given up, not to be used again
@@ -70,6 +72,7 @@
   }
 
   var FIELDS = ['name', 'preferred', 'say'];
+  function detail(f, v) { return (f === 'say' ? 'said ' : 'goes by ') + (v ? '“' + v + '”' : 'nothing'); }
   function merge(opened, now, mine, q) {
     q = q || {};
     var O = byId(opened), N = byId(now), M = byId(mine), taken = Object.create(null), stay = Object.create(null), clash = [], out = [];
@@ -80,7 +83,6 @@
       clash.push({ key: k, text: text });
       return false;
     }
-    function detail(f, v) { return (f === 'say' ? 'said ' : 'goes by ') + (v ? '“' + v + '”' : 'nothing'); }
     function mineGoes(n, f, m, name) {
       return here(n.id, f, n[f], m[f] || '', n.name + (key(name) === key(n.name) ? '' : ' (' + name + ' here)') + ': ' + detail(f, n[f]) + ' there, ' + detail(f, m[f]) + ' here');
     }
@@ -143,6 +145,28 @@
       text: 'This class was saved in another window after you began typing here. Tick only what should go over it. What is not ticked stays as it was saved there.',
       pairs: clash.map(function (c) { return c.text; }), left: '', lines: [],
       buttons: [['keep', !on ? 'Keep what was saved there' : on === clash.length ? 'Save what is here' : 'Save what is ticked, keep the rest'], ['cancel', 'Not now: save nothing yet']]
+    };
+  }
+
+  /* one student on two lists: `there` on the one they are moved to, `here` on the other */
+  function bothKey(there, here, f) { return [there.id, f, there[f] || '', here[f] || ''].join('\n'); }
+  function both(there, here) {
+    return FIELDS.filter(function (f) { return there[f] && here[f] && there[f] !== here[f]; }).map(function (f) {
+      return { key: bothKey(there, here, f), text: there.name + ': ' + (f === 'name' ? '“' + there.name + '” there, “' + here.name + '” here' : detail(f, there[f]) + ' there, ' + detail(f, here[f]) + ' here') };
+    });
+  }
+  function oneOf(there, here, ticks) {
+    var r = { id: there.id };
+    FIELDS.forEach(function (f) { r[f] = (there[f] && here[f] && ticks[bothKey(there, here, f)] === true ? here[f] : there[f] || here[f]) || ''; });
+    return r;
+  }
+  function bothWords(target, clash, ticks) {
+    var on = clash.filter(function (c) { return ticks && ticks[c.key] === true; }).length;
+    return {
+      title: 'On “' + target + '” already, with something else', head: '',
+      text: 'It is the same student, on one list afterwards. Tick only what should go over what is there. What is not ticked stays as it is in “' + target + '”.',
+      pairs: clash.map(function (c) { return c.text; }), left: '', lines: [],
+      buttons: [['keep', !on ? 'Move, and keep what is there' : on === clash.length ? 'Move, with what is here' : 'Move, with what is ticked, and keep the rest'], ['cancel', 'Not now: move nothing']]
     };
   }
 
@@ -271,5 +295,5 @@
     return t.join(' ');
   }
 
-  root.HubNames = { tidy: tidy, match: match, merge: merge, clashWords: clashWords, plan: plan, settle: settle, words: words, ids: ids, ticksOf: ticksOf, notes: notes, norm: norm };
+  root.HubNames = { tidy: tidy, match: match, merge: merge, clashWords: clashWords, both: both, oneOf: oneOf, bothWords: bothWords, plan: plan, settle: settle, words: words, ids: ids, ticksOf: ticksOf, notes: notes, norm: norm };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,6 +22,7 @@
 // Every name here is made up. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, downloadText, a11yScan } from '../../board-check/harness.mjs';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8537;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -180,7 +181,7 @@ try {
   // 9. Clear all flags
   await hub.click('#stuList button[data-flag="noCall"][data-i="3"]');
   await settle(hub, 150);
-  hub.once('dialog', d => d.accept());
+  await once(hub);
   await hub.click('#clearFlagsBtn');
   await settle(hub, 300);
   eq(await flags(hub), { version: 1, flags: {} }, '9: Clear all flags empties the key');

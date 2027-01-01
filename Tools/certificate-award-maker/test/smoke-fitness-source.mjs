@@ -19,6 +19,7 @@
 // Every name is invented. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { answers, asked } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 10361;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -77,9 +78,8 @@ async function open(seed, { width = 1400, height = 1000 } = {}) {
       for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       sessionStorage.setItem('seeded', '1');
     }
-    window.__confirms = 0;
-    window.confirm = () => { window.__confirms++; return true; };
   }, [seed]);
+  await answers(page);
   await page.goto(URL_, { waitUntil: 'load' });
   await settle(page);
   return page;
@@ -131,7 +131,7 @@ try {
   eq(await page.inputValue('#thReason'), 'for improving 60 seconds in Mile Run', 'growth: a time event’s reason says seconds');
   await page.click('#thFill');
   eq(await box(page), 'Ana Reyes, for improving 60 seconds in Mile Run', 'growth: 65 s faster clears 60; Cai (20 s) does not; Ben got slower');
-  eq(await page.evaluate(() => window.__confirms), 1, 'growth: a full box asks before it is replaced');
+  eq((await asked(page)).length, 1, 'growth: a full box asks before it is replaced');
 
   /* nobody */
   await page.fill('#thMin', '500');

@@ -22,6 +22,7 @@
 //    the no-slot and the taken;
 //  - normalize: junk of every kind (null, strings, arrays, wrong types, a booked slot with no name, a status that does not exist,
 //    a note of 5,000 characters, slots out of order, a bad current) reads as a document the page can use, and a good one is unchanged.
+//  - whoIs, seat, settle, slipEs, slipPlaces (AI-511): which student a slot is and when nobody can say, whose guardian it is, the Spanish slip out of 085's template, the pairs.
 // Pure Node, no browser, no port. Exits 1 on any failure.
 import '../csch-core.js';
 import { newState, adminBook, exportSheets } from '../../../conference-signup/core.js';
@@ -275,6 +276,96 @@ eq(huge.events.a.slots.length, C.MAX_SLOTS, 'normalize holds the slot cap');
 
 // ---- the page-facing text rules (no markup is ever made here) ----
 ok(!/innerHTML|document\.|fetch\(|XMLHttpRequest|localStorage|sessionStorage|navigator\.|WebSocket|conf-|CONF_API/.test(fs.readFileSync(new URL('../csch-core.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')), 'the core touches no DOM, storage, network or conference-signup key (outside its comments)');
+
+// ---- whoIs: which student of Class Roster Hub is in a slot (AI-511) ----
+{
+  const pu = (id, name, roster, preferred = '') => ({ id, name, roster, preferred });
+  const P = [pu('a', 'Tom Ek', 'P1'), pu('b', 'Bea Lund', 'P1', 'Bibi Lund'), pu('c', 'Tom Ek', 'P2'), pu('d', 'Ana Marsh', 'P2'), pu('d', 'Ana Marsh', 'P1'), pu(null, 'Kit Oduya', 'P3')];
+  const at = (id, name, roster = 'P1', pupils = P, away = [], sure = true) => { const w = C.whoIs({ studentId: id, name, ...(sure ? { sure } : {}) }, roster, pupils, away); return [w.who ? w.who.id + ' ' + w.who.roster : null, w.why, w.maybe.map(m => m.id).join(), w.twin]; };
+  eq(at('a', 'Tom Ek'), ['a P1', '', '', 'P2'], 'an id under its name is that student; the namesake is named');
+  eq(at('b', ' bea  LUND'), ['b P1', '', '', ''], 'case and spaces make no other name');
+  eq(at('b', 'Bibi Lund'), ['b P1', '', '', ''], 'the preferred name is the student\'s too');
+  eq([at('d', 'Ana Marsh', 'P1')[0], at('d', 'Ana Marsh', 'P2')[0], at('d', 'Ana Marsh', '')[0]], ['d P1', 'd P2', 'd P2'], 'on two rosters: the evening\'s own');
+  eq(at('b', 'Tom Ek'), [null, 'renamed', 'b,a,c', ''], 'the id has another name: nobody, and the student of now is offered first');
+  eq(at('b', 'B\u00e9a Lund'), [null, 'renamed', 'b', ''], 'another spelling is another name until the teacher says so');
+  eq(at('zz', 'Tom Ek'), [null, 'gone', 'a,c', ''], 'an id on no roster: a namesake is offered, not taken');
+  eq(at('zz', 'Una Ek', 'P1', P, [pu('zz', 'Una Ek', 'P1')]), [null, 'archived', '', ''], 'an archived student');
+  eq(at(null, 'bea lund'), [null, 'one', 'b', ''], 'a name only, and one student has it: offered, not taken');
+  eq(at(null, 'Ana Marsh'), [null, 'one', 'd', ''], 'one student on two rosters is one');
+  eq(at(null, 'Tom Ek'), [null, 'several', 'a,c', ''], 'a name only that two have');
+  eq([at(null, 'Bea Lund', 'P1', P, [pu('old', 'Bea Lund', 'P7')]), C.whoIs({ studentId: null, name: 'Bea Lund' }, 'P1', P, [pu('old', 'Bea Lund', 'P7')]).had], [[null, 'one', 'b', 'P7'], true], 'a name only that one has now and an archived student had: that one, still offered and not taken, and the other is named');
+  eq(at(null, 'Tom Ek', 'P1', P, [pu('old', 'Tom Ek', 'P7')]), [null, 'several', 'a,c', ''], '... two have it now: several, archive or not');
+  eq(at(null, 'Bea Lund', 'P1', P.concat(pu(null, 'Bea Lund', 'P3'))), [null, 'several', 'b', ''], 'a name only that one has and somebody of a class without records');
+  eq(at(null, 'Zed Q'), [null, 'none', '', ''], 'a name nobody has');
+  eq(at(null, 'Kit Oduya'), [null, 'no-id', '', 'P3'], 'a name on a class that 006 has not opened');
+  eq(at('a', 'Tom Ek', 'P1', []), [null, 'gone', '', ''], 'no rosters at all');
+  // a slot from before v1119 (no `sure`): asked about when another student has or had the name, anywhere
+  const old = (id, name, pupils = P, away = []) => [...at(id, name, 'P1', pupils, away, false), C.whoIs({ studentId: id, name }, 'P1', pupils, away).had], one = [pu('a', 'Tom Ek', 'P1', 'Tommy Ek'), pu('b', 'Bea Lund', 'P1')];
+  eq(old('a', 'Tom Ek'), [null, 'old', 'a,c', 'P2', false], 'old, and a namesake on a roster: asked, this one first');
+  eq(old('b', 'Bea Lund'), ['b P1', '', '', '', false], 'old, and nobody else has the name: that student');
+  eq(old('d', 'Ana Marsh'), ['d P1', '', '', '', false], 'old, the same id on two rosters: one student, nothing to ask');
+  eq(old('a', 'Tom Ek', one, [pu('z', 'tom  ek', 'P9')]), [null, 'old', 'a', 'P9', true], 'old, and an archived namesake');
+  eq(old('a', 'Tom Ek', one, [pu(null, 'Tom Ek', '')]), [null, 'old', 'a', 'An archived class', true], '... or only a name without a record');
+  eq(old('a', 'Tom Ek', one, [pu('z', 'Tommy Ek', 'P9')])[1], 'old', '... or somebody with the name this one goes by');
+  eq(old('a', 'Tom Ek', one, [pu('a', 'Tom Ek', 'P9')]), ['a P1', '', '', '', false], 'his own archived record is no namesake');
+  eq([at('a', 'Tom Ek', 'P1', one, [pu('z', 'Tom Ek', 'P9')]), C.whoIs({ studentId: 'a', name: 'Tom Ek', sure: true }, 'P1', one, [pu('z', 'Tom Ek', 'P9')]).had], [['a P1', '', '', 'P9'], true], 'sure: not asked, the archived namesake is named');
+  eq(at(null, 'Ana Marsh', 'P1', P, [pu('d', 'Ana Marsh', 'P7')]), [null, 'one', 'd', ''], 'a name only, one student on two rosters and archived in a third class: one');
+  eq(at('zz', 'Una Ek', 'P1', P, [{ ...pu('zz', 'Una Ek', 'P1'), left: true }])[1], 'gone', 'a record that is only left behind is not called archived');
+}
+// ---- seat and settle: whose guardian is it, and the mark (AI-511) ----
+{
+  const g = { guardian: 'Mr. Li', lang: 'es', note: 'about the trip' }, was = { name: 'Kai Li', ...g }, kai = { id: 'k1', name: 'Kai Li' };
+  let e = C.assign(evImp, 0, { ...kai, ...g }); e = C.update(e, 0, { note: g.note });
+  const f = x => { const s = x.slots[0]; return [s.studentId, s.name, s.guardian, s.lang, s.note, !!s.sure, s.was || null]; };
+  eq(f(e), ['k1', 'Kai Li', 'Mr. Li', 'es', 'about the trip', true, null], 'a press on the student: sure');
+  eq(f(C.seat(e, 0, { id: 'k1', name: 'Kai Lin' })), ['k1', 'Kai Lin', 'Mr. Li', 'es', 'about the trip', true, null], 'the same id: a rename keeps everything');
+  const n = C.seat(e, 0, { id: 'k2', name: 'Kai Li' });
+  eq(f(n), ['k2', 'Kai Li', '', 'en', '', true, was], 'another id: what was entered for the one before is set aside, under his name');
+  eq([f(C.settle(n, 0, true)), f(C.settle(n, 0, false))], [['k2', 'Kai Li', 'Mr. Li', 'es', 'about the trip', true, null], ['k2', 'Kai Li', '', 'en', '', true, null]], 'Keep and Clear');
+  eq(f(C.settle(C.update(n, 0, { guardian: 'Ms. Q', note: 'new' }), 0, true)).slice(2, 5), ['Ms. Q', 'es', 'about the trip\nnew'], 'Keep does not write over what was typed since');
+  const bea = { id: 'b', name: 'Bea Lund' }, di = { id: 'd', name: 'Di Voss' }, viaBea = p => C.seat(p ? C.update(C.seat(e, 0, bea), 0, p) : C.seat(e, 0, bea), 0, di);
+  eq(['guardian', 'lang', 'note'].map(k => f(viaBea({ [k]: { guardian: 'Mr. Moe', lang: 'es', note: 'hers' }[k] }))[6]), [{ name: 'Bea Lund', guardian: 'Mr. Moe', lang: 'en', note: '' }, { name: 'Bea Lund', guardian: '', lang: 'es', note: '' }, { name: 'Bea Lund', guardian: '', lang: 'en', note: 'hers' }], 'a third student: what was entered for the second waits, and nothing of the first is mixed into it');
+  eq(f(C.settle(viaBea({ guardian: 'Mr. Moe' }), 0, true)).slice(1, 5), ['Di Voss', 'Mr. Moe', 'en', ''], '... Keep gives that alone');
+  eq(f(viaBea())[6], was, '... nothing was entered for the second: the first one\'s waits on, whole and under his name');
+  eq(f(C.seat(C.assign(evImp, 0, kai), 0, { id: 'k2', name: 'Kai Li' }))[6], null, 'nothing was entered: nothing to ask');
+  const typed = C.update(C.assign(evImp, 0, { id: null, name: 'kai li' }), 0, { guardian: 'Mr. Li' });
+  eq([f(typed)[5], f(C.seat(typed, 0, { id: 'k1', name: 'Kai Li' })).slice(2), f(C.seat(typed, 0, { id: 'k9', name: 'Kai Lindt', preferred: 'Kai Li' }))[2]], [false, ['Mr. Li', 'en', '', true, null], 'Mr. Li'], 'a slot with a name gets the student of that name: the guardian came with it');
+  eq([f(C.seat(typed, 0, { id: 'k9', name: 'Zoe Voss' }))[6].guardian, f(C.seat(typed, 0, { id: 'k9', name: 'Zoe Voss' }, true))[2]], ['Mr. Li', 'Mr. Li'], 'a student of another name: asked; an import\'s own line: kept');
+  eq([C.seat(e, 1, kai), C.seat(e, 0, { id: 'k2', name: ' ' }), C.settle(e, 0, true)], [null, null, null], 'an open slot, no name, nothing set aside');
+  const sw = C.swap(n, 0, 2);
+  eq([sw.slots[2].was, sw.slots[2].sure, 'was' in sw.slots[0], 'sure' in sw.slots[0]], [was, true, false, false], 'a move takes both along');
+  eq(['was' in C.clear(n, 0).slots[0], 'sure' in C.clear(n, 0).slots[0], C.configure(n, { end: '18:00' }).event.slots[0].was], [false, false, was], 'Clear takes them away, new times keep them');
+  const nd = C.normalize({ current: 'a', events: { a: { slots: [n.slots[0], { time: '17:00', name: 'X Y', sure: 'yes', was: { lang: 'fr' } }, { time: '17:15', sure: true, was: g, studentId: 'q' }] } } }).events.a.slots;
+  eq([JSON.stringify(nd[0]) === JSON.stringify(n.slots[0]), Object.keys(nd[1]).length, Object.keys(nd[2]).length], [true, 8, 8], 'normalize keeps them, and no junk');
+  eq(C.fillInOrder(evImp, [kai, { id: null, name: 'Zed Q' }]).event.slots.slice(0, 2).map(x => !!x.sure), [true, false], 'Fill in order: sure, a typed name not');
+}
+// ---- placeMeetings: a name that another roster has too is nobody's (AI-511) ----
+{
+  const two = C.placeMeetings(evImp, [{ time: '16:00', student: 'Avery Stone', guardian: '' }, { time: '16:15', student: 'Casey Lin', guardian: '' }], students, [{ id: 'x', name: 'avery stone', roster: 'P5' }, { id: 'r4', name: 'Casey Lin', roster: 'P5' }]);
+  eq([two.event.slots.slice(0, 2).map(x => x.studentId), two.unmatched], [[null, 'r4'], [{ slot: 0, name: 'Avery Stone', twin: 'P5' }]], 'booked as typed and asked; the same student on a second roster is no other child');
+  eq([two.event.slots[1].sure, two.event.slots[0].sure], [true, undefined], 'an import that has looked at every roster is sure');
+}
+// ---- the Spanish slip: 085's own words, nothing written here (AI-511) ----
+{
+  await import('../../parent-communication-templates/pct-es.js');
+  const T = globalThis.PctTranslations.es.templates.meet_confirm, sl = { name: 'Avery Stone', guardian: 'Pat Stone', time: '16:15' }, e = { date: '2027-03-02', room: '12' }, nb = x => x && { ...x, line: x.line.replace(/\u00a0/g, ' ') };
+  eq(nb(C.slipEs(sl, e, T)), { title: 'Confirmaci\u00f3n de nuestra reuni\u00f3n sobre Avery Stone', hello: 'Estimado/a Pat Stone:', line: 'Le confirmo nuestra reuni\u00f3n sobre Avery Stone el martes 2 de marzo de 2027, a la hora acordada (4:15 p. m.). Av\u00edseme si algo cambia de su parte.', room: 'Room 12' }, 'the whole slip');
+  eq(nb(C.slipEs({ ...sl, guardian: '' }, { date: '', room: '' }, T)), { title: 'Confirmaci\u00f3n de nuestra reuni\u00f3n sobre Avery Stone', hello: '', line: 'Le confirmo nuestra reuni\u00f3n sobre Avery Stone, a la hora acordada (4:15 p. m.). Av\u00edseme si algo cambia de su parte.', room: '' }, 'without a guardian, a date and a room');
+  eq(C.slipEs({ ...sl, name: '$& [Time]' }, e, T).title, 'Confirmaci\u00f3n de nuestra reuni\u00f3n sobre $& [Time]', 'a name is text, whatever it is made of');
+  for (const bad of [null, {}, { subject: T.subject, body: '' }, { ...T, subject: 'x' }, { ...T, body: T.body.replace('[Time]', '') }, { ...T, body: T.body.replace(', [lugar, tel\u00e9fono o enlace de video]', ' en [lugar]') }, { ...T, body: T.body.replace('algo cambia', '[algo]') }]) eq(C.slipEs(sl, e, bad), null, 'another template: no Spanish slip, never half a sentence');
+  const days = ['domingo', 'lunes', 'martes', 'mi\u00e9rcoles', 'jueves', 'viernes', 's\u00e1bado'], months = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+  for (let i = 0; i < 400; i++) { const d = new Date(Date.UTC(2026, 11, 31 + i)); const iso = d.toISOString().slice(0, 10); if (C.dateTextEs(iso) !== `${days[d.getUTCDay()]} ${d.getUTCDate()} de ${months[d.getUTCMonth()]} de ${d.getUTCFullYear()}`) { ok(false, 'the date ' + iso); break; } else if (i === 399) ok(true); }
+  eq([C.timeTextEs('09:05'), C.timeTextEs('12:00'), C.timeTextEs('x'), C.dateTextEs('2027-02-30')], ['9:05\u00a0a.\u00a0m.', '12:00\u00a0p.\u00a0m.', '', ''], 'times, and junk');
+  // the places on the page: a pair always starts on the left, every slot is there, the last place is never an empty one
+  const lay = t => C.slipPlaces([...t].map((k, i) => ({ k, i })), x => x.k === 's').map(x => (x ? x.slot.i + x.lang[0] : '-')).join(' ');
+  eq([lay(''), lay('e'), lay('eee'), lay('s'), lay('es'), lay('ese'), lay('eses'), lay('sees')], ['', '0e', '0e 1e 2e', '0e 0e', '0e - 1e 1e', '0e 2e 1e 1e', '0e 2e 1e 1e 3e 3e', '0e 0e 1e 2e 3e 3e'].map(x => x), 'the places (both languages start with e)');
+  for (let n = 0; n < 512; n++) {
+    const t = n.toString(2).replace(/0/g, 'e').replace(/1/g, 's'), pl = C.slipPlaces([...t].map((k, i) => ({ k, i })), x => x.k === 's');
+    const es = pl.map((x, i) => [x, i]).filter(([x]) => x && x.lang === 'es');
+    if (es.some(([x, i]) => i % 2 !== 1 || pl[i - 1].slot !== x.slot || pl[i - 1].lang !== 'en') || pl.filter(x => x && x.lang === 'en').length !== t.length || es.length !== t.replace(/e/g, '').length || pl[pl.length - 1] === null || pl.filter(x => !x).length > 1) { ok(false, 'the places of ' + t); break; }
+    if (n === 511) ok(true);
+  }
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

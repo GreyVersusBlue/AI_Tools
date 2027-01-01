@@ -13,6 +13,7 @@
 
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import '../cam-templates.js';
+import { once } from '../../missing-work-tracker/test/_asks.mjs';
 
 const T = globalThis.CertificateTemplates;
 const PORT = 8633;
@@ -156,7 +157,7 @@ await page.reload({ waitUntil: 'load' }); await settle(page, 300);
 l = await look(page);
 eq(l.color, 'rgb(47, 107, 47)', 'after a reload the preset still draws it');
 // Remove it.
-page.once('dialog', d => d.accept());
+await once(page);
 await page.click('#tplMaker summary').catch(() => {});
 await page.click('#tplRemove');
 await settle(page, 300);

@@ -39,6 +39,7 @@
 <script src="../_shared/roster.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <script src="certificate-award-maker/cam-store.js"></script>
 <script src="certificate-award-maker/cam-awards.js"></script>
 <script src="../_shared/export.js"></script>
@@ -657,7 +658,7 @@
     if (typeof s.signatureImage !== 'string') s.signatureImage = '';
     s.showGuides = !!s.showGuides;
     s.stockInset = STOCK_INSETS.indexOf(Number(s.stockInset)) === -1 ? 0 : Number(s.stockInset);
-    if (!CertificateTemplates.find(TEMPLATES, s.theme)) s.theme = 'elegant';
+    if (typeof s.theme !== 'string' || !s.theme) s.theme = 'elegant';      // one that is not known stays: themeNow()
     if (SEALS.indexOf(s.seal) === -1) s.seal = 'none';
     if (RIBBONS.indexOf(s.ribbon) === -1) s.ribbon = 'none';
     return s;
@@ -698,7 +699,29 @@
            '--ins-y:' + yPct.toFixed(3) + '%;';
   }
 
-  function persist() { if (settings) CertificateStore.savePreset(settings.name, settings); }
+  /* `wrote` is the text of the open preset that this window read or wrote last: when the store holds another one, another window has
+     changed it since (AI-510). */
+  var wrote = null, seen = null;      // seen = `settings` as they were opened or stored last
+  /* A template that is not there (removed, or made in another browser) is shown as Elegant. The preset keeps its key until another one is picked. */
+  function themeNow() { return CertificateTemplates.find(TEMPLATES, settings.theme) || CertificateTemplates.find(TEMPLATES, 'elegant'); }
+  function persist() {
+    if (!settings || JSON.stringify(settings) === seen) return;      // nothing changed here, so what is stored stays, whoever stored it
+    CertificateStore.savePreset(settings.name, settings);
+    wrote = CertificateStore.rawPreset(settings.name); seen = JSON.stringify(settings);
+  }
+  /* Before a question and after its answer: the open preset and the templates as they are stored now. false: the preset is not there any more. */
+  function takeStored() {
+    var raw = CertificateStore.rawPreset(settings.name), view = viewMode;
+    TEMPLATES = CertificateTemplates.list(CertificateTemplates.load());
+    if (raw === null) return false;
+    if (raw !== wrote) { loadPresetByName(settings.name); viewMode = view; renderAll(); }
+    return true;
+  }
+  function presetGone() {
+    var name = settings.name, left = CertificateStore.listPresets();
+    if (left.length) loadPresetByName(left[0]); else newPreset('My Certificate');
+    LeaveAsk.tell('\u201c' + name + '\u201d was renamed or deleted in another tab, so nothing was done. This is \u201c' + settings.name + '\u201d.');
+  }
 
   function refreshSwitcher() {
     var names = CertificateStore.listPresets();
@@ -729,7 +752,7 @@
       settings.theme = key;
       /* A template that suggests a seal (Ribbon) gets one: picking it with no seal
          chosen yet puts that seal on. A seal already chosen is left alone. */
-      var sug = CertificateTemplates.find(TEMPLATES, key).seal;
+      var sug = themeNow().seal;
       if (sug && settings.seal === 'none' && SEALS.indexOf(sug.seal) !== -1 && sug.seal !== 'none') {
         settings.seal = sug.seal;
         if (settings.ribbon === 'none' && RIBBONS.indexOf(sug.ribbon) !== -1) settings.ribbon = sug.ribbon;
@@ -760,6 +783,7 @@
   els.tplSave.addEventListener('click', function () {
     var name = els.tplName.value.replace(/\s+/g, ' ').trim();
     if (!name) { els.tplStatus.textContent = 'Give the template a name first.'; els.tplName.focus(); return; }
+    TEMPLATES = CertificateTemplates.list(CertificateTemplates.load());      // another window may have made one
     // A template already saved under this name keeps its key (one saved before AI-63 may have another slug).
     var same = customTemplates().filter(function (t) { return t.label.toLowerCase() === name.toLowerCase(); })[0];
     var key = same ? same.key : 'my-' + CertificateTemplates.slug(name);
@@ -783,18 +807,26 @@
     els.tplStatus.textContent = 'Saved "' + tpl.label + '" and chose it.';
   });
   els.tplRemove.addEventListener('click', function () {
-    var t = CertificateTemplates.find(TEMPLATES, settings.theme);
+    var t = CertificateTemplates.find(TEMPLATES, settings.theme), here = true;
     if (!t || !t.custom) return;
-    if (!confirm('Remove the template "' + t.label + '"? Certificates that use it switch to Elegant.')) return;
-    var mine = customTemplates().filter(function (x) { return x.key !== t.key; });
-    CertificateTemplates.save(mine);
-    TEMPLATES = CertificateTemplates.list(mine);
-    settings.theme = 'elegant';
-    persist();
-    buildThemeSwatches();
-    syncTemplateRemove();
-    renderAll();
-    els.tplStatus.textContent = 'Removed "' + t.label + '".';
+    LeaveAsk.sureOf(function () {
+      here = takeStored();
+      var now = here && CertificateTemplates.find(TEMPLATES, t.key);
+      return now ? { title: 'Remove the template "' + now.label + '"? Certificates that use it switch to Elegant.', yes: 'Remove', del: true, about: now } : null;
+    }, function () { drop('Removed "' + t.label + '".'); }, { none: function () {
+      if (!here) presetGone(); else drop('"' + t.label + '" was removed in another tab already.');
+    } });
+    function drop(text) {
+      var mine = customTemplates().filter(function (x) { return x.key !== t.key; });
+      CertificateTemplates.save(mine);
+      TEMPLATES = CertificateTemplates.list(mine);
+      if (!CertificateTemplates.find(TEMPLATES, settings.theme)) settings.theme = 'elegant';
+      persist();
+      buildThemeSwatches();
+      syncTemplateRemove();
+      renderAll();
+      els.tplStatus.textContent = text;
+    }
   });
 
   function buildAwardSwatches() {
@@ -975,7 +1007,7 @@
     var effReason = (reason != null && reason !== '') ? reason : settings.reason;
     var logoSrc = CamImage.url(settings.logo), sigSrc = CamImage.url(settings.signatureImage);
     return (
-      '<div class="cert theme-' + settings.theme + '" style="aspect-ratio:' + w + '/' + h + ';' + stockInsetVars() + CertificateTemplates.vars(CertificateTemplates.find(TEMPLATES, settings.theme)) + '">' +
+      '<div class="cert theme-' + themeNow().key + '" style="aspect-ratio:' + w + '/' + h + ';' + stockInsetVars() + CertificateTemplates.vars(themeNow()) + '">' +
         CertificateBorders.borderSvg(settings.border, w, h) +
         awardHtml() +
         (logoSrc ? '<img class="cert-logo" src="' + logoSrc + '" alt="">' : '') +
@@ -1178,7 +1210,7 @@
   }
 
   function newPreset(name) {
-    settings = defaultSettings(name);
+    settings = defaultSettings(name); wrote = seen = null;
     CertificateStore.setCurrentName(name);
     applySettingsToForm();
     refreshSwitcher();
@@ -1190,8 +1222,10 @@
   function loadPresetByName(name) {
     var loaded = CertificateStore.loadPreset(name);
     if (!loaded) return;
+    TEMPLATES = CertificateTemplates.list(CertificateTemplates.load());      // another window may have made one
     settings = normalizeSettings(loaded);
-    if (!settings.name) settings.name = name;
+    settings.name = name; seen = JSON.stringify(settings);
+    wrote = CertificateStore.rawPreset(name);
     CertificateStore.setCurrentName(name);
     applySettingsToForm();
     refreshSwitcher();
@@ -1199,6 +1233,9 @@
     viewMode = 'single';
     renderAll();
     showPresetImages();
+    var lost = !CertificateTemplates.find(TEMPLATES, settings.theme) && 'The template of \u201c' + name + '\u201d (' + String(settings.theme).slice(0, 40) + ') is not here any more. It is shown as Elegant, and the preset is not changed until you pick a template.';
+    els.tplStatus.textContent = lost || '';
+    if (lost) LeaveAsk.tell(lost);
   }
 
   /* ---------- wiring ---------- */
@@ -1206,18 +1243,32 @@
     if (!settings) return;
     var oldName = settings.name;
     var newName = els.presetName.value.trim() || oldName;
+    if (newName !== oldName && CertificateStore.listPresets().indexOf(newName) !== -1) {
+      els.presetName.value = oldName;
+      LeaveAsk.tell('There is a preset called \u201c' + newName + '\u201d already, so this is still \u201c' + oldName + '\u201d.');
+      return;
+    }
     if (newName !== oldName) { CertificateStore.deletePreset(oldName); settings.name = newName; }
     renderAll(); refreshSwitcher();
   });
 
-  els.presetSwitch.addEventListener('change', function () { loadPresetByName(els.presetSwitch.value); });
+  LeaveAsk.pickClass({ select: els.presetSwitch, names: CertificateStore.listPresets, open: loadPresetByName, now: function () { return settings.name; }, gone: presetGone, refresh: refreshSwitcher });
   els.newPresetBtn.addEventListener('click', function () {
-    var name = prompt('Name for the new preset:', 'New Preset');
-    if (!name) return;
-    newPreset(name.trim());
+    LeaveAsk.askText({ title: 'Name for the new preset:', value: 'New Preset', yes: 'Make it' }, function (name) {
+      name = (name || '').trim();
+      if (!name) return;
+      /* It used to be emptied without a word. */
+      LeaveAsk.sureOf(function () {
+        return CertificateStore.listPresets().indexOf(name) === -1 ? null : { title: 'There is a preset called "' + name + '" already. Open it instead?', yes: 'Open it' };
+      }, function () { loadPresetByName(name); }, { none: function (asked) {
+        if (!asked) { newPreset(name); return; }
+        refreshSwitcher();
+        LeaveAsk.tell('\u201c' + name + '\u201d was renamed or deleted in another tab. This is still \u201c' + settings.name + '\u201d.');
+      } });
+    });
   });
   // Delete already asks for confirmation (above); this adds a short-lived
-  // undo on top of it, since a confirm() dialog is easy to click through on
+  // undo on top of it, since a question is easy to click through on
   // autopilot. Holds exactly one deleted preset — a second delete before the
   // first is undone just replaces it, matching the "one accidental tap"
   // scope of the ask rather than a full history.
@@ -1247,15 +1298,19 @@
 
   els.deletePresetBtn.addEventListener('click', function () {
     if (!settings) return;
-    if (!confirm('Delete "' + settings.name + '" completely? This can’t be undone.')) return;
-    lastDeleted = { name: settings.name, data: JSON.parse(JSON.stringify(settings)) };
-    // Re-stamp its images so a GC in another tab spares them while undo is offered.
-    CamImage.keepAlive(CamImage.valuesIn(lastDeleted.data));
-    CertificateStore.deletePreset(settings.name);
-    showDeleteUndo(lastDeleted.name);
-    var remaining = CertificateStore.listPresets();
-    if (remaining.length) loadPresetByName(remaining[0]);
-    else newPreset('My Certificate');
+    var name = settings.name;
+    LeaveAsk.sureOf(function () {
+      return takeStored() ? { title: 'Delete "' + name + '" completely?', text: 'You can undo it for ten seconds. After that it is gone.', yes: 'Delete', del: true, about: CertificateStore.rawPreset(name) } : null;
+    }, function () {
+      lastDeleted = { name: name, data: JSON.parse(JSON.stringify(settings)) };
+      // Re-stamp its images so a GC in another tab spares them while undo is offered.
+      CamImage.keepAlive(CamImage.valuesIn(lastDeleted.data));
+      CertificateStore.deletePreset(name);
+      showDeleteUndo(name);
+      var remaining = CertificateStore.listPresets();
+      if (remaining.length) loadPresetByName(remaining[0]);
+      else newPreset('My Certificate');
+    }, { none: presetGone });
   });
 
   Array.prototype.slice.call(document.querySelectorAll('.mode-tab')).forEach(function (tab) {
@@ -1524,21 +1579,32 @@
     }
   }
 
-  /* Fills the batch box, asking first when it already holds names. Switches
-     to batch mode, which is where the box is. */
-  function fillBatchBox(text) {
-    if (els.batchNames.value.trim() && !window.confirm('Replace the names already in the batch box?')) return false;
-    if (settings.mode !== 'batch') document.querySelector('.mode-tab[data-mode="batch"]').click();
-    els.batchNames.value = text;
-    settings.batchNames = text;
-    renderAll();
-    return true;
+  /* Fills the batch box, asking first when it already holds names. Switches to batch mode, which is where the box is. make() gives
+     { text, ... } from what is stored now, or null when there is nobody to put in; done(what make() gave), or done(null) after No. */
+  function fillBatchBox(make, done) {
+    var here = true, m = null;
+    function put() {
+      if (settings.mode !== 'batch') document.querySelector('.mode-tab[data-mode="batch"]').click();
+      els.batchNames.value = m.text;
+      settings.batchNames = m.text;
+      renderAll();
+      done(m);
+    }
+    LeaveAsk.sureOf(function () {
+      here = takeStored();
+      m = here ? make() : null;
+      return m && els.batchNames.value.trim() ? { title: 'Replace the names already in the batch box?', text: m.say, yes: 'Replace', del: true, about: [els.batchNames.value, m.text] } : null;
+    }, put, { no: function () { done(null); }, none: function () { if (!here) presetGone(); else if (m) put(); } });      // an empty box: nothing to ask
   }
   aw.awardsMissingFill.addEventListener('click', function () {
-    var names = Array.prototype.map.call(aw.awardsMissing.querySelectorAll('li'), function (li) { return li.textContent; });
-    if (names.length && fillBatchBox(CamAwards.batchLines(names.map(function (n) { return { name: n }; }), ''))) {
-      showNote(aw.awardsMsg, aw.awardsUndo, 'Put ' + names.length + (names.length === 1 ? ' name' : ' names') + ' in the batch box.', null);
-    }
+    fillBatchBox(function () {
+      renderAwards();
+      var names = Array.prototype.map.call(aw.awardsMissing.querySelectorAll('li'), function (li) { return li.textContent; });
+      if (!names.length) showNote(aw.awardsMsg, aw.awardsUndo, 'There is nobody without an award on this list now.', null);
+      return names.length ? { n: names.length, say: (names.length === 1 ? '1 student' : names.length + ' students') + ' with no award yet ' + (names.length === 1 ? 'goes' : 'go') + ' in instead.', text: CamAwards.batchLines(names.map(function (n) { return { name: n }; }), '') } : null;
+    }, function (m) {
+      if (m) showNote(aw.awardsMsg, aw.awardsUndo, 'Put ' + m.n + (m.n === 1 ? ' name' : ' names') + ' in the batch box.', null);
+    });
   });
 
   aw.awardsCsvBtn.addEventListener('click', function () {
@@ -1659,34 +1725,33 @@
   th.thMin.addEventListener('input', thRefreshDefaultReason);
   th.thReason.addEventListener('input', function () { thReasonTyped = th.thReason.value.trim() !== ''; });
 
-  th.thFill.addEventListener('click', function () {
-    var min = thMin(), sec = th.thSection.value, src = th.thSource.value;
-    if (!sec) return;
+  /* The students over the bar as the other tools have them now: { text, n, sec }, or null when there are none, and thMsg says why. */
+  var thAsked = '';      // the class that was chosen at the press: the list may change while the question stands
+  function thList() {
+    var min = thMin(), sec = thAsked, src = th.thSource.value;
+    if (!sec) return null;
+    if (!Object.prototype.hasOwnProperty.call(thSourceData(), sec)) { thRefresh(); th.thMsg.textContent = '\u201c' + sec + '\u201d was renamed or deleted in another tab, so nothing was done.'; return null; }
     if (src === 'fitness-band') {
       var bcls = thFitnessClass(), bev = thFitnessEvent();
-      if (!bcls || !bev || !th.thBand.value) { th.thMsg.textContent = 'Pick a test event and a band.'; return; }
+      if (!bcls || !bev || !th.thBand.value) { th.thMsg.textContent = 'Pick a test event and a band.'; return null; }
       var reached = FsatCore.reachedBand(bcls, bev.id, th.thBand.value);
-      if (!reached.length) { th.thMsg.textContent = 'No student in ' + sec + ' has reached ' + th.thBand.value + ' in ' + bev.name + '.'; return; }
-      if (!fillBatchBox(CamAwards.batchLines(reached, th.thReason.value))) { th.thMsg.textContent = 'Left the batch box as it was.'; return; }
-      th.thMsg.textContent = 'Filled the batch box with ' + reached.length + (reached.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
-      return;
+      if (!reached.length) { th.thMsg.textContent = 'No student in ' + sec + ' has reached ' + th.thBand.value + ' in ' + bev.name + '.'; return null; }
+      return give(reached);
     }
-    if (!isFinite(min)) { th.thMsg.textContent = 'Type a number in \u201c' + th.thMinLabel.textContent + '\u201d.'; return; }
+    if (!isFinite(min)) { th.thMsg.textContent = 'Type a number in \u201c' + th.thMinLabel.textContent + '\u201d.'; return null; }
     if (src === 'fitness-growth') {
       var gcls = thFitnessClass(), gev = thFitnessEvent();
-      if (!gcls || !gev) { th.thMsg.textContent = 'Pick a test event.'; return; }
+      if (!gcls || !gev) { th.thMsg.textContent = 'Pick a test event.'; return null; }
       var grown = FsatCore.atLeastGrowth(gcls, gev.id, min);
       if (!grown.length) {
         th.thMsg.textContent = 'No student in ' + sec + ' improved by ' + min + (gev.type === 'time' ? ' seconds' : '') + ' or more in ' + gev.name +
           (FsatCore.growthRows(gcls, gev.id).length ? '.' : ' (no student has both a pre-test and a post-test yet).');
-        return;
+        return null;
       }
-      if (!fillBatchBox(CamAwards.batchLines(grown, th.thReason.value))) { th.thMsg.textContent = 'Left the batch box as it was.'; return; }
-      th.thMsg.textContent = 'Filled the batch box with ' + grown.length + (grown.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
-      return;
+      return give(grown);
     }
     var from = th.thFrom.value, to = th.thTo.value;
-    if (from && to && from > to) { th.thMsg.textContent = '\u201cFrom\u201d is after \u201cTo\u201d.'; return; }
+    if (from && to && from > to) { th.thMsg.textContent = '\u201cFrom\u201d is after \u201cTo\u201d.'; return null; }
     var totals = src === 'reading'
       ? CamAwards.readingTotals(readingSections()[sec], from, to)
       : CamAwards.pointsTotals(BPTerm.summarize(pointsSets(), { from: from, to: to, sections: [sec] }));
@@ -1694,10 +1759,16 @@
     if (!over.length) {
       th.thMsg.textContent = 'No student in ' + sec + ' has ' + min + (src === 'reading' ? ' minutes' : ' points') + ' or more' +
         (from || to ? ' between those dates.' : '.');
-      return;
+      return null;
     }
-    if (!fillBatchBox(CamAwards.batchLines(over, th.thReason.value))) { th.thMsg.textContent = 'Left the batch box as it was.'; return; }
-    th.thMsg.textContent = 'Filled the batch box with ' + over.length + (over.length === 1 ? ' student' : ' students') + ' from ' + sec + '.';
+    return give(over);
+    function give(list) { return { n: list.length, sec: sec, say: list.length + (list.length === 1 ? ' student' : ' students') + ' from ' + sec + (list.length === 1 ? ' goes' : ' go') + ' in instead.', text: CamAwards.batchLines(list, th.thReason.value) }; }
+  }
+  th.thFill.addEventListener('click', function () {
+    thAsked = th.thSection.value;
+    fillBatchBox(thList, function (m) {
+      th.thMsg.textContent = m ? 'Filled the batch box with ' + m.n + (m.n === 1 ? ' student' : ' students') + ' from ' + m.sec + '.' : 'Left the batch box as it was.';
+    });
   });
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'behavior-points-tracker-sections' || ev.key === 'sslt_sections_v1' || ev.key === 'fsat_tracker_v1' || ev.key === null) thRefresh();

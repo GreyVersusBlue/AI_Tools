@@ -127,10 +127,10 @@ for (const width of [360, 1024, 1280, 1920]) {
 /* Broken copies: the story has to fail on each. */
 const base = [passed, failed];
 for (const [name, ...m] of [
-  ['a change in 008 is not heard', ['006-class-roster-hub.html', "'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1'", "'hall-pass-log-sections', 'sslt_sections_v1'"]],
+  ['a change in 008 is not heard', ['snapshot-sheet.js', "'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1'", "'hall-pass-log-sections', 'sslt_sections_v1'"]],
   ['the fold stays open for the next student', ['006-class-roster-hub.html', "snapEls.snapBody.textContent = '';   // nor an open fold", '']],
   ['a tick closes the fold', ['snapshot-view.js', '.open = !!was && was.open;', ';']],
-  ['the rest loses rows to what is ticked', ['006-class-roster-hub.html', 'build(tt, false, more && !all);', 'build(tt);']],
+  ['the rest loses rows to what is ticked', ['snapshot-sheet.js', 'draw(tt, false, more && !all);', 'draw(tt);']],
   ['the fold is open at first', ['snapshot-view.js', '.open = !!was && was.open;', '.open = true;']],
   ['prints unasked', ['snapshot-tools.js', 'if (res.asked !== true || !(res.included > 0)) return;', ''], ['student-snapshot.js', "if (sheet ? i < MAX_GROUPS && ticked(ctx, source, g.key) : g.counted)", 'if (g.counted)']]
 ]) {

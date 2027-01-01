@@ -10,7 +10,7 @@
 //   The preview names the events to add and match, the scores to write, the ones
 //   that replace a different score, the names not on the roster and the values
 //   that are not numbers.
-//   Overwrites: confirm() runs only when a score would be replaced; Cancel writes
+//   Overwrites: the page asks only when a score would be replaced; Cancel writes
 //   nothing; OK writes the plan and no other cell.
 //   Result: a time station becomes a time event, a count station a count event, an
 //   existing event is matched by name, scores land under the roster's spelling,
@@ -21,6 +21,7 @@
 // Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan } from '../../board-check/harness.mjs';
+import { answers, asked } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 10511;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -52,7 +53,7 @@ const DOC = () => ({ v: 2, current: 'Period 1', classes: {
 const server = await serve(PORT);
 const browser = await launch();
 const page = await prepPage(browser, BASE, { width: 1280, height: 900 });
-await page.addInitScript(() => { window.__confirms = 0; window.__confirmWith = true; window.confirm = () => { window.__confirms++; return window.__confirmWith; }; });
+await answers(page);
 
 async function fresh(doc, store021) {
   await page.goto(URL_PAGE, { waitUntil: 'networkidle' });
@@ -82,7 +83,7 @@ await page.click('#fromPreviewBtn');
 await settle(page, 200);
 eq(await fsat(), fsat0, 'choosing and previewing writes nothing to 060');
 eq(await pe(), pe0, 'nor to 021');
-eq(await page.evaluate(() => window.__confirms), 0, 'no confirm for a preview');
+eq((await asked(page)).length, 0, 'no confirm for a preview');
 
 // ---- 2. the preview ----
 console.log('preview');
@@ -99,15 +100,15 @@ eq(await page.isDisabled('#fromApplyBtn'), false, 'Write is on');
 
 // ---- 3. Cancel at the confirm ----
 console.log('overwrite');
-await page.evaluate(() => { window.__confirmWith = false; });
+await answers(page, { yes: false });
 await page.click('#fromApplyBtn');
 await settle(page, 200);
-eq(await page.evaluate(() => window.__confirms), 1, 'a replaced score asks first');
+eq((await asked(page)).length, 1, 'a replaced score asks first');
 eq(await fsat(), fsat0, 'Cancel: nothing written');
 ok(/Cancelled/.test(await txt('#fromNote')), 'and it says so');
 
 // ---- 4. OK ----
-await page.evaluate(() => { window.__confirmWith = true; });
+await answers(page);
 await page.click('#fromApplyBtn');
 await settle(page, 300);
 const d1 = await doc();
@@ -135,7 +136,7 @@ await page.selectOption('#fromUnit', 'Fitness Day');
 await page.click('#fromPreviewBtn');
 ok(/Scores to write: 0/.test(await txt('#fromPreview')) && /4 already match/.test(await txt('#fromPreview')), 'a repeat finds nothing to write');
 eq(await page.isDisabled('#fromApplyBtn'), true, 'so Write stays off');
-eq(await page.evaluate(() => window.__confirms), 2, 'no further confirm');
+eq((await asked(page)).length, 2, 'no further confirm');
 
 // ---- 6. no overwrite means no confirm; post-test fill ----
 console.log('post-test');
@@ -146,7 +147,7 @@ await page.click('#fromPreviewBtn');
 ok(/Pre-test|Post-test/.test(await txt('#fromPreview')) && /Post-test/.test(await txt('#fromPreview')), 'the preview says Post-test');
 await page.click('#fromApplyBtn');
 await settle(page, 300);
-eq(await page.evaluate(() => window.__confirms), 0, 'no score to replace in the post-test: no confirm');
+eq((await asked(page)).length, 0, 'no score to replace in the post-test: no confirm');
 const d2 = (await doc()).classes['Period 1'];
 eq(d2.results, DOC().classes['Period 1'].results, 'the pre-test is untouched');
 eq(d2.post['Ana Lopez|e1'], '20', 'the score lands in the post-test');

@@ -24,8 +24,6 @@ export async function hubReply(p, same) {
 export async function teacher(browser, base, size = { width: 1280, height: 900 }) {
   const p = size.page || await prepPage(browser, base, size);
   p.setDefaultTimeout(6000);
-  let reply = null;
-  p.on('dialog', d => (d.type() === 'prompt' ? d.accept(reply === null ? d.defaultValue() : reply) : d.accept()));      // 006's own boxes
   await answers(p);
   const at = f => p.url().includes(f);
   const go = async f => { await p.goto(base + '/Tools/' + f, { waitUntil: 'domcontentloaded' }); await settle(p, 150); };
@@ -50,7 +48,7 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
     },
     async newClass(name, names) {
       await go('006-class-roster-hub.html');
-      if (await p.isVisible('#newRosterBtn')) { reply = name; await p.click('#newRosterBtn'); reply = null; } else await p.fill('#rosterName', name);
+      if (await p.isVisible('#newRosterBtn')) { await once(p, { text: name }); await p.click('#newRosterBtn'); } else await p.fill('#rosterName', name);
       await settle(p, 60); await p.click('#tabText'); await p.fill('#namesInput', names.join('\n')); await p.click('#saveBtn'); await settle(p, 60); await p.click('#tabList');
     },
     /* the name typed over in its row, and 006 is told that it is the same student: the child's id stays. Changed in the text list, and 006

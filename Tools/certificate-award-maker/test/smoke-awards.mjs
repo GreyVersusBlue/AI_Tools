@@ -23,6 +23,7 @@
 // Every name is invented. Exits 1 on any failure.
 
 import { serve, launch, prepPage, settle, a11yScan, downloadText } from '../../board-check/harness.mjs';
+import { answers, asked } from '../../missing-work-tracker/test/_asks.mjs';
 
 const PORT = 8856;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -67,17 +68,16 @@ const SSLT = {
   },
 };
 
-async function open(browser, seed, { confirm = true } = {}) {
+async function open(browser, seed) {
   const page = await prepPage(browser, BASE, { width: 1400, height: 1000 });
-  await page.addInitScript(([s, c]) => {
+  await page.addInitScript(([s]) => {
     if (!sessionStorage.getItem('seeded')) {
       localStorage.clear();
       for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       sessionStorage.setItem('seeded', '1');
     }
-    window.__confirms = 0;
-    window.confirm = () => { window.__confirms++; return c; };
-  }, [seed, confirm]);
+  }, [seed]);
+  await answers(page);
   await page.goto(URL_, { waitUntil: 'load' });
   await settle(page);
   return page;
@@ -160,7 +160,7 @@ try {
   eq((await page.$$eval('#awardsMissing li', l => l.map(x => x.textContent))).join('|'), 'Dana Moss', 'none yet: only Dana on Period 3 has nothing');
   ok(await page.$eval('#awardsTable', t => t.hidden), 'none yet: the table is out of the way');
   await page.click('#awardsMissingFill');
-  eq(await page.evaluate(() => window.__confirms), 1, 'none yet: a full batch box is replaced only after a confirm');
+  eq((await asked(page)).length, 1, 'none yet: a full batch box is replaced only after a confirm');
   eq(await page.inputValue('#batchNames'), 'Dana Moss', 'none yet: the name goes in the batch box');
   await page.uncheck('#awardsNoneOnly');
 
@@ -179,9 +179,9 @@ try {
   await page.fill('#thMin', '25');
   await page.dispatchEvent('#thMin', 'input');
   eq(await page.inputValue('#thReason'), 'for earning at least 25 behavior points', 'points: the reason follows the minimum');
-  const confirmsBefore = await page.evaluate(() => window.__confirms);
+  const confirmsBefore = (await asked(page)).length;
   await page.click('#thFill');
-  eq(await page.evaluate(() => window.__confirms), confirmsBefore, 'points: an empty box is filled without asking');
+  eq((await asked(page)).length, confirmsBefore, 'points: an empty box is filled without asking');
   eq(await page.inputValue('#batchNames'), 'Casey Wren, for earning at least 25 behavior points\nBlake Fern, for earning at least 25 behavior points', 'points: 20, 25 and 31 at a minimum of 25 is exactly two lines');
   ok(/2 students/.test(await page.textContent('#thMsg')), 'points: the count is shown');
 
@@ -194,16 +194,16 @@ try {
   eq(await page.inputValue('#thReason'), 'for reading at least 300 minutes', 'reading: the reason follows the source');
   await page.fill('#thReason', 'for reading 300 minutes in November');
   await page.click('#thFill');
-  eq(await page.evaluate(() => window.__confirms), confirmsBefore + 1, 'reading: a full box asks first');
+  eq((await asked(page)).length, confirmsBefore + 1, 'reading: a full box asks first');
   eq(await page.inputValue('#batchNames'), 'Avery Quill, for reading 300 minutes in November', 'reading: minutes in range only (500 in October and 600 in December do not count), with the typed reason');
 
   /* A refused confirm leaves the box */
-  await page.evaluate(() => { window.confirm = () => { window.__confirms++; return false; }; });
+  await answers(page, { yes: false });
   await page.fill('#thMin', '1');
   await page.dispatchEvent('#thMin', 'input');
   await page.click('#thFill');
   eq(await page.inputValue('#batchNames'), 'Avery Quill, for reading 300 minutes in November', 'refused: the box is unchanged');
-  await page.evaluate(() => { window.confirm = () => { window.__confirms++; return true; }; });
+  await answers(page);
 
   eq(await page.evaluate(() => localStorage.getItem('behavior-points-tracker-sections')), bptBefore, 'read-only: 008’s key is untouched');
   eq(await page.evaluate(() => localStorage.getItem('sslt_sections_v1')), ssltBefore, 'read-only: 033’s key is untouched');
