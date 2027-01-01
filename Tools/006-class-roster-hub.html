@@ -1873,7 +1873,7 @@
   /* What a student has, here and in the tools this page can read, for the question at the save. The tools that count what they hold under a
      name say so in their own words; for the others it is enough that the name stands in what they stored. A list of another class that has
      a student of this name is not counted. */
-  var COUNTED = [['behavior-points-tracker-sections', 'points'], ['hall-pass-log-sections', 'passes'], ['sslt_sections_v1', 'reading'], ['lsct_sections_v1', 'contracts']];
+  var COUNTED = [['behavior-points-tracker-sections', 'points'], ['hall-pass-log-sections', 'passes'], ['sslt_sections_v1', 'reading', 'reading log: '], ['lsct_sections_v1', 'contracts', 'lab safety contract: ']];      // what it is, where the tool's own words do not say it
   function belongings(cls) {
     var flags = loadFlags(), today = StudentFlags.dayKey(), all = loadAll(), docs = {}, texts = null;
     function doc(key) { if (!(key in docs)) docs[key] = readJson(key, null) || {}; return docs[key]; }
@@ -1896,7 +1896,7 @@
           if (others(s.rosterName, r.name)) return false;
           var w = '';
           try { K.names(s).some(function (n) { return LeaveAsk.sameWords(n, r.name) && (w = K.held(s, n)); }); } catch (e) { w = 'records'; }
-          if (w) out.push(w);
+          if (w) out.push(c[2] ? c[2] + w.replace(/\blog entr/, 'entr') : w);
           return !!w;
         });
       });

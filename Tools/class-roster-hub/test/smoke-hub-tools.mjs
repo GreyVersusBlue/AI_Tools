@@ -47,6 +47,7 @@ async function world(answer, to) {
   /* the name is changed in 006 */
   await H.reload(); await H.over('Tom Ek', to); await H('save'); const q = await H('asked');
   ok(q && /goes by Tommy, no cold call, 1 points entry, 1 pass/.test(q.pairs[0]) && /1 attendance mark/.test(q.pairs[0]) && /1 missing-work mark/.test(q.pairs[0]) && /also in/.test(q.pairs[0]), '006 asks, and says what there is: ' + (q && q.pairs[0])); counts['006'] = 1;
+  ok(/, reading log: 1 entry, lab safety contract: a note,/.test(q.pairs[0]), 'and it says what the note and the entry are: ' + q.pairs[0]);
   ok(/A tick also answers for the other tools that ask this: they move the records to the new name\./.test(q.text), '006 says before the tick what it does in the other tools: ' + q.text); eq(q.ticked, 0, 'nothing is ticked');
   ok(['Group / Team Generator', 'Lab Group & Role Randomizer', 'Novel Study / Reading Circles Manager', 'Parent/Guardian Contact Log'].every(t => q.pairs[0].includes(t)), 'each tool that will follow is named: ' + q.pairs[0]);
   await H('answer', [same]); const hub = await H('world');
