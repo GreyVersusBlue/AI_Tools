@@ -130,6 +130,7 @@ export async function runRemoteSuite(cfg) {
     const go = async (p) => { await prep(); return noRun ? p.evaluate((drv) => { window.__drv = setInterval(new Function('return (' + drv + ')')(), 120); }, String(cfg.drive)) : p.evaluate(() => { window.loop.reset(); window.loop.play(); }); };
     const halt = (p) => noRun ? p.evaluate(() => { clearInterval(window.__drv); }) : p.evaluate(() => { window.loop.pause('user'); });
     await prep();
+    await host.evaluate(() => { window.loop.pause('user'); window.loop.reset(); });      // at rest before the pairing (a page whose dots run from the start, 149, stops here)
 
     for (const [w, h] of [[1280, 720], [1024, 768]]) {
       const pg = await prepPage(browser, BASE, { width: w, height: h });
