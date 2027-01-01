@@ -126,6 +126,7 @@
 
   /* the printed sheet */
   .cy-sheet .sim-sheet-picture:only-child { flex-basis: 6.9in; }
+  #play[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
   .cy-key { break-before: page; }
   .cy-key h2 { margin: 0 0 0.12in; font-size: 16pt; }
   .cy-key .sim-sheet-table { font-size: 10.5pt; }
@@ -433,6 +434,7 @@
     var c = cycle(), list = steps(), e = current();
     state.index = clamp(state.index, 0, list.length - 1);
     $('stage').classList.toggle('cy-stage-big', !!c.big);
+    syncPlay();
     showKind();
     $('svgTitle').textContent = c.title + (e ? ', step ' + (state.index + 1) + ' of ' + list.length + ': ' + (state.blank ? 'arrow ' + LETTERS[state.index] : e.label)
       : state.view === 'pace' ? ': fast and slow processes' : ': every process shown');
@@ -555,7 +557,15 @@
     else if (reason === 'user') live.announce('Paused on step ' + (state.index + 1) + '.');
   });
   loop.on('speed', function () { showSpeed(); live.announce('Speed ' + loop.speed + 'x.'); });
-  playBtn.addEventListener('click', function () { loop.toggle(); });
+  /* A question open: Play would draw the next arrow, which is the answer. It waits until the question is revealed or closed
+     (the phone's Play is refused for the same reason). */
+  function asking() { return !!gate && gate.open !== null && !gate.revealed; }
+  function togglePlay() {
+    if (asking()) { live.announce('A question is open. Reveal it or close it, then play.'); return; }
+    loop.toggle();
+  }
+  function syncPlay() { var b = $('play'); if (asking()) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
+  playBtn.addEventListener('click', togglePlay);
   $('next').addEventListener('click', function () { next(); });
   $('prev').addEventListener('click', function () { prev(); });
   $('showAll').addEventListener('click', function () { if (state.view === 'step') showAll('all'); else go(state.index); });
@@ -595,6 +605,7 @@
   });
   function ask() { if (gate.open === null || gate.revealed) gate.show(CycleData.promptId(state.cycle, state.kind)); }
   $('ask').addEventListener('click', ask);
+  gate.el.addEventListener('click', syncPlay);      // the panel's Close and Reveal buttons
 
   /* ── snapshot: a PNG of the diagram, the caption under it ── */
   $('shot').addEventListener('click', function () {
@@ -718,7 +729,7 @@
   /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
      Step is the board's Next; Previous and Show all are its own buttons; "Show" is the page's own menu of cycles, as one flat list. */
   window.phone = SimKit.remote({
-    title: 'Cycle Stepper', mount: $('phoneRemote'), loop: loop, gate: gate, reset: false,
+    title: 'Cycle Stepper', mount: $('phoneRemote'), loop: loop, gate: gate, reset: false, holdPlay: true,
     buttons: { play: $('play'), step: $('next'), ask: $('ask') },
     selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from', words: 'choose a cycle' }],
     extra: [
@@ -732,6 +743,7 @@
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
     hotkeys: {
+      ' ': togglePlay,
       ArrowRight: next, ArrowLeft: prev,
       '.': next, ',': prev,
       a: function () { if (state.view === 'step') showAll('all'); else go(state.index); },

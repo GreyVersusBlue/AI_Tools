@@ -130,8 +130,6 @@ export async function runRemoteSuite(cfg) {
     const go = async (p) => { await prep(); return noRun ? p.evaluate((drv) => { window.__drv = setInterval(new Function('return (' + drv + ')')(), 120); }, String(cfg.drive)) : p.evaluate(() => { window.loop.reset(); window.loop.play(); }); };
     const halt = (p) => noRun ? p.evaluate(() => { clearInterval(window.__drv); }) : p.evaluate(() => { window.loop.pause('user'); });
     await prep();
-    const base = await frames(host, 3000);
-    await host.evaluate(() => window.loop.reset());
 
     for (const [w, h] of [[1280, 720], [1024, 768]]) {
       const pg = await prepPage(browser, BASE, { width: w, height: h });
@@ -232,7 +230,21 @@ export async function runRemoteSuite(cfg) {
     }
 
     // a page with no gate whose own state hides a value until the teacher shows it (152's worksheet answer): its own checks
-    if (cfg.custom) await cfg.custom({ browser, BASE, BOARD, host, join, states, press, settle, ok, eq, prepPage });
+    if (cfg.custom) await cfg.custom({ browser, BASE, BOARD, host, join, states, press, refused, settle, ok, eq, prepPage, waitState, stateOf });
+
+    // a press that did nothing says why, in the words of this page: cfg.reasons = [{ setup (run in the board), before?: [cmds refused first], cmd, arg?, says: a regex source, not: a regex source that must NOT be on the phone }]
+    for (const r of cfg.reasons || []) {
+      await host.evaluate(r.setup);
+      await settle(join, 1100);
+      for (const b of r.before || []) await refused(join, b);
+      if (r.arg) await join.selectOption(`#pad .cmd:has(button[data-cmd="${r.cmd}"]) select`, r.arg);
+      await refused(join, r.cmd);
+      let said = '';
+      try { await waitState(join, 'says', (t, a) => new RegExp(a).test(t), r.says); said = await stateOf(join, 'says'); } catch (e) { said = await stateOf(join, 'says'); }
+      if (r.after) await host.evaluate(r.after);
+      ok(new RegExp(r.says).test(said), `${r.cmd}: a press that did nothing says why (${r.says}); the phone says ${JSON.stringify(said)}`);
+      if (r.not) ok(!new RegExp(r.not).test(said), `${r.cmd}: and the reason of the press before it is gone (${JSON.stringify(said)})`);
+    }
 
     let optValues = [], other = null;
     if (!cfg.noList) {
@@ -363,7 +375,16 @@ export async function runRemoteSuite(cfg) {
       const after = await sim(host);
       eq([after.running, after.steps, after.open, after.revealed], [before.running, before.steps, before.open, before.revealed], 'with a question open Step, Reset, a preset and Ask are refused: the sim is as it was');
       eq(await outsOf(host), outsB, 'and nothing moved under the veil');
-      if (noRun || cfg.noAskPlay) {      // noAskPlay: Play has nothing to play while the question is open (141: nothing is taken out)
+      if (cfg.holdPlay) {
+        // holdPlay (095): Play would draw the next arrow, which is the answer: with a question open it is refused, with its reason
+        await refused(join, 'play');
+        await waitState(join, 'says', t => t === 'A question is open: reveal it first.');
+        ok(true, 'with a question open Play is refused, and the phone says why in plain words');
+        eq((await sim(host)).running, false, 'and the sim is not running');
+        await settle(join, 900);
+        const ph = await states(join);
+        ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'every readout on the phone is still hidden');
+      } else if (noRun || cfg.noAskPlay) {      // noAskPlay: Play has nothing to play while the question is open (141: nothing is taken out)
         await settle(join, 900);
         const ph = await states(join);
         ok(Object.keys(ph).filter(k => /^r\d/.test(k)).every(k => ph[k] === hiddenWords), 'every readout on the phone is still hidden while the question is open');
@@ -399,8 +420,32 @@ export async function runRemoteSuite(cfg) {
       await closeGate(host);
       // every prompt: nothing but the reveal moves the phone to the answer
       const nPrompts = await host.evaluate(() => { const seen = new Set(); for (let i = 0; i < 12; i++) { const p = window.gate.show(); if (!p || seen.has(p.id)) break; seen.add(p.id); } window.gate.close(); return seen.size; });
+      // holdPlay: the picture on the board, for as long as it takes the loop to make two steps at the top speed
+      const pic = () => host.evaluate(() => document.getElementById('stage').innerHTML);
+      if (cfg.holdPlay) {
+        // the control: with no question open Play moves the picture in that time (so that a still picture below means something)
+        await host.evaluate(() => { window.gate.close(); window.loop.reset(); window.loop.setSpeed(4); });
+        const c0 = await pic();
+        await host.evaluate(() => document.getElementById('play').click());
+        await settle(host, 2600);
+        ok((await pic()) !== c0, 'control: with no question open Play moves the picture within 2.6 s at the top speed');
+        await host.evaluate(() => { window.loop.pause('user'); });
+      }
       for (let i = 0; i < nPrompts; i++) {
+        if (cfg.holdPlay) await host.evaluate(() => { window.gate.close(); window.loop.reset(); window.loop.setSpeed(4); window.loop.play(); });      // it is playing when Ask is pressed
         await host.evaluate((i) => { window.loop.reset(); window.gate.close(); for (let k = 0; k <= i; k++) window.gate.next(); }, i);
+        if (cfg.holdPlay) {
+          const r0 = await sim(host);
+          eq(r0.running, false, `question ${i + 1}: asking stops a running sim at once`);
+          const p0 = await pic();
+          // the board's own Play button, the Space key and the phone: none may start it, none may draw the next arrow
+          await host.evaluate(() => { window.loop.setSpeed(4); document.getElementById('play').click(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+          await host.keyboard.press('Space');
+          await join.click('button[data-cmd="play"]').catch(() => {});
+          await settle(host, 2600);
+          const r1 = await sim(host);
+          eq([r1.running, r1.steps, (await pic()) === p0], [false, r0.steps, true], `question ${i + 1}: with the question open the board's Play, the Space key and the phone's Play leave the picture as it is for more than two steps`);
+        }
         await settle(join, 900);
         const ph = await states(join);
         const txt = JSON.stringify(ph);
@@ -465,8 +510,25 @@ export async function runRemoteSuite(cfg) {
     const runStates = await host.evaluate(() => window.__states.length) - n2;
     ok(runStates >= 1, 'a running sim pushes (' + runStates + ' in ' + Math.round((t1 - t0) / 1000) + ' s)');
     ok(runStates <= Math.ceil((t1 - t0) / 500) + 3, 'at most two a second while running (' + runStates + ' in ' + ((t1 - t0) / 1000).toFixed(1) + ' s)');
-    console.log(`  ${cfg.tag}: frame time median ${base.median.toFixed(1)} ms without the remote, ${withPhone.median.toFixed(1)} ms paired; p95 ${base.p95.toFixed(1)} vs ${withPhone.p95.toFixed(1)}`);
-    ok(withPhone.p95 <= Math.max(base.p95 * 1.5, base.p95 + 6) && withPhone.median <= base.median + 3, 'the paired phone does not slow the frames (p95 ' + withPhone.p95.toFixed(1) + ' vs ' + base.p95.toFixed(1) + ' ms)');
+    // The frame time is compared with the SAME page without the card, in turns, in the same minute (a loaded machine slows both):
+    // a control page whose projector-remote.js never loads (so it holds only the empty "could not be loaded" card), three turns each.
+    const ctl = await prepPage(browser, BASE, { width: 1920, height: 1080 });
+    if (cfg.noLoop) await ctl.addInitScript(stubLoop);
+    await ctl.route('**/_shared/projector-remote.js', r => r.abort());
+    await ctl.goto(BOARD, { waitUntil: 'networkidle' });
+    eq(await ctl.evaluate(() => !!(window.phone && window.phone.missing)), true, 'the control page has no phone remote');
+    const driveIn = async (p, fn) => { if (fn) await p.evaluate(fn); };
+    const mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+    const turnsC = [], turnsP = [];
+    for (let k = 0; k < 3; k++) {
+      await driveIn(ctl, cfg.prep); turnsC.push(await frames(ctl, 1500));
+      await driveIn(host, cfg.prep); turnsP.push(await frames(host, 1500));
+    }
+    await ctl.context().close();
+    const base = { median: mid(turnsC.map(t => t.median)), p95: mid(turnsC.map(t => t.p95)) };
+    const paired = { median: mid(turnsP.map(t => t.median)), p95: mid(turnsP.map(t => t.p95)) };
+    console.log(`  ${cfg.tag}: frame time (middle of three turns, the page without the card / with the phone paired): median ${base.median.toFixed(1)} / ${paired.median.toFixed(1)} ms, p95 ${base.p95.toFixed(1)} / ${paired.p95.toFixed(1)} ms (one 3 s run paired: ${withPhone.median.toFixed(1)}, ${withPhone.p95.toFixed(1)})`);
+    ok(paired.p95 <= Math.max(base.p95 * 1.5, base.p95 + 6) && paired.median <= base.median * 1.25 + 3, 'the paired phone does not slow the frames (p95 ' + paired.p95.toFixed(1) + ' vs ' + base.p95.toFixed(1) + ' ms on the same page without the card, in the same minute)');
     ok(await host.evaluate(() => window.__maxBuffered) < 4096, 'nothing queues: the channel\'s buffer stays under 4 KB');
     // a hidden tab: the sim pauses itself, and the board pushes nothing more
     await go(host);

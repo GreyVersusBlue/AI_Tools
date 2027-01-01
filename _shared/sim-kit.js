@@ -3355,8 +3355,11 @@
          outs: outs, show: ['net', 'accel', 'vel']          // readouts to send (6 at most), or readouts: [{ label, get() }]
        });
      A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
-     extra: [{ id, label, first: true (top of the pad), whileAsking, run() }]; words: ['drop the object'] says them in the card's
-     note; askLabel / askWords (a string or a list): the words for the page's own "next question" (145: 'Next card'); a select may carry words: 'choose a cell'; step: false (no Step command: 149's dots have nothing to step); playRefused: the words when Play did nothing (141: 'Take a species out on the board first.'); selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     extra: [{ id, label, first: true (top of the pad), whileAsking, run(), el, why, unless() }]; el is the page's own button for it (no run needed: the press is its click):
+     when it is off (disabled) the phone is told why (why: 'There are no offspring to clear.'), and an unless() that gives words (a command for another mode of
+     the page) refuses with those words; a run() that gives words refuses with them. The same unless() goes on a select of selects. holdPlay: true for a page
+     whose Play would draw the answer (095's next arrow): while a question is open Play is refused like Step. words: ['drop the object'] says them in the card's
+     note; askLabel / askWords (a string or a list): the words for the page's own "next question" (145: 'Next card'); a select may carry words: 'choose a cell'; step: false (no Step command: 149's dots have nothing to step); noteExtra: one more sentence for the card's note (156: what the phone does not show while its target is hidden); playRefused and stepRefused: the words when Play or Step did nothing (141: 'Take a species out on the board first.'), a string or a function that gives them; selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
      own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
@@ -3417,6 +3420,8 @@
     return groups;
   }
 
+  function remoteWhy(w) { try { return typeof w === 'function' ? w() : w; } catch (e) { return ''; } }
+
   function remoteSpec(opts) {
     var o = opts || {};
     var lp = o.loop, gate = o.gate, btn = o.buttons || {}, sel = o.preset;
@@ -3446,7 +3451,7 @@
       }
       if (!items.length) return;
       var id = 'select-' + sx.id;
-      selMap[id] = { el: sx.el, items: items };
+      selMap[id] = { el: sx.el, items: items, unless: sx.unless };
       commands.push({ id: id, label: remoteText(sx.label).slice(0, 60) || 'Choose', group: sx.group || 'Setup',
         arg: { kind: 'choice', choices: items.map(function (x) { return x.label; }) } });
       if (sx.el.addEventListener) sx.el.addEventListener('change', function () { presetSeq += 1; });
@@ -3495,6 +3500,7 @@
     function note() {
       var t = 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' from your seat. ';
       if (gate) t += 'While a question is open, the phone shows no readout the board is hiding. ';
+      if (o.noteExtra) t += remoteText(o.noteExtra) + ' ';      // a page with a hidden thing of its own (156's target) says what the phone does not show
       t += 'Pair it before you go fullscreen (this card is not on the full-screen stage); the phone keeps working in fullscreen. ' +
         'If the link drops, it does not come back by itself: scan the new code the board shows.';
       return t;
@@ -3538,25 +3544,37 @@
       }
       var xc = extra[id];
       /* A question is open: only the board's own Play / Pause (it shows nothing the veil hides) and Reveal are done. */
-      if (gated() && id !== 'play' && !(xc && xc.whileAsking === true)) return refuse(REMOTE_ASKING);
+      if (gated() && (id !== 'play' || o.holdPlay === true) && !(xc && xc.whileAsking === true)) return refuse(REMOTE_ASKING);
       if (id === 'ask') {
         if (!gate) return refuse('This sim has no questions.');
         press(btn.ask, function () { gate.next(); });
         return done(gate.open !== null && gate.open !== undefined || refuse('The board did not open a question.'));
       }
-      if (xc) { return done(typeof o.onCommand === 'function' ? o.onCommand(id, arg) : (typeof xc.run === 'function' ? xc.run(arg) : refuse('Not done.'))); }
+      if (xc) {
+        var why = typeof xc.unless === 'function' ? xc.unless() : '';
+        if (why) return refuse(String(why));
+        if (xc.el && xc.el.disabled) return refuse((typeof xc.why === 'function' ? xc.why() : xc.why) || 'That button is off on the board now.');
+        var res = typeof o.onCommand === 'function' ? o.onCommand(id, arg)
+          : typeof xc.run === 'function' ? xc.run(arg)
+          : xc.el && typeof xc.el.click === 'function' ? (xc.el.click(), true) : refuse('Not done.');
+        if (typeof res === 'string') return refuse(res);      // a run() that says why it did nothing
+        if (res === false) return refuse('Nothing happened on the board.');      // never leave the last reason standing for a press that did nothing
+        return done(res);
+      }
       if (id === 'play' && lp) {
         var was = lp.running;
         press(btn.play, function () { lp.toggle(); });
-        return done(lp.running !== was || refuse(o.playRefused || 'The run is at its end: Reset or pick a setup.'));
+        return done(lp.running !== was || refuse(remoteWhy(o.playRefused) || 'The run is at its end: Reset or pick a setup.'));
       }
       if (id === 'step' && lp && has.step) {
         /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */
-        return done(press(btn.step, function () { lp.step(); }) || refuse('The board’s Step button is not available now.'));
+        return done(press(btn.step, function () { lp.step(); }) || refuse(remoteWhy(o.stepRefused) || 'The board’s Step button is not available now.'));
       }
       if (id === 'reset' && lp && has.reset) return done(press(btn.reset, function () { lp.reset(); }) || refuse('The board’s Reset button is not available now.'));
       var sm = selMap[id];
       if (sm) {
+        var swhy = typeof sm.unless === 'function' ? sm.unless() : '';
+        if (swhy) return refuse(String(swhy));
         var pick = null;
         sm.items.forEach(function (x) { if (x.label === arg) pick = x; });
         if (!pick) return refuse('That choice is not in the list.');

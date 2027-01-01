@@ -1342,6 +1342,43 @@ function check(mutate) {
       ok(R6.onCommand('play') === false && R6.state().says === 'Take a species out first.', 'remote (c): playRefused is what the phone is told when Play did nothing');
     }
 
+    /* 12b. WS02 fix pass 1 (AI-512): "Done" only when something happened; a refusal says why; holdPlay -------- */
+    {
+      const lp = S.loop({ step() {}, now: () => 0, raf: () => 1, caf: () => {} });
+      const btn = (off) => Object.assign(doc.createElement('button'), { disabled: off, clicks: 0, click() { this.clicks += 1; } });
+      const clear = btn(true), make = btn(false);
+      let mode = 'other', kindSet = 0;
+      const kindSel = doc.createElement('select'); kindSel.value = '';
+      const kopt = doc.createElement('option'); kopt.value = 'a'; kopt.textContent = 'Alternate interior'; kopt.getAttribute = () => null; kindSel.appendChild(kopt);
+      kindSel.dispatchEvent = () => { kindSet += 1; };
+      const R = S.remoteSpec({
+        title: 'T', step: false,
+        extra: [
+          { id: 'clear', label: 'Clear', first: true, el: clear, why: 'There are no offspring to clear.' },
+          { id: 'make', label: 'Make', first: true, el: make },
+          { id: 'word', label: 'Word', first: true, run: () => 'This only works in another mode.' },
+          { id: 'mode', label: 'Only in lines', first: true, unless: () => (mode === 'lines' ? '' : 'Choose Parallel lines first.'), run: () => true }
+        ],
+        selects: [{ id: 'kind', label: 'Kind', el: kindSel, unless: () => (mode === 'lines' ? '' : 'Choose Parallel lines first.') }]
+      });
+      ok(R.onCommand('clear') === false && clear.clicks === 0 && R.state().says === 'There are no offspring to clear.', 'remote fix 1: a command whose own button is off does nothing and says why (got ' + JSON.stringify(R.state().says) + ')');
+      ok(R.onCommand('make') === true && make.clicks === 1 && R.state().says === '', 'remote fix 1: a command given only its button presses it');
+      ok(R.onCommand('word') === false && R.state().says === 'This only works in another mode.', 'remote fix 1: a run that gives words is a refusal with those words');
+      ok(R.onCommand('mode') === false && R.state().says === 'Choose Parallel lines first.', 'remote fix 1: unless() refuses with its words');
+      ok(R.onCommand('select-kind', 'Alternate interior') === false && kindSet === 0 && R.state().says === 'Choose Parallel lines first.', 'remote fix 1: a select of another mode says why and is not changed');
+      mode = 'lines';
+      ok(R.onCommand('mode') === true && R.onCommand('select-kind', 'Alternate interior') === true && kindSet === 1, 'remote fix 1: in its own mode both are done');
+      // holdPlay: a question open refuses Play as it refuses Step
+      const gH = S.predict(null, { prompts: [{ id: 'q1', question: 'Q?', choices: [{ id: 'a', label: 'A' }], answer: 'a' }], loop: lp });
+      const pl = btn(false);
+      const RH = S.remoteSpec({ loop: lp, gate: gH, buttons: { play: pl }, holdPlay: true });
+      const RN = S.remoteSpec({ loop: lp, gate: gH, buttons: { play: pl } });
+      gH.show('q1');
+      ok(RH.onCommand('play') === false && pl.clicks === 0 && RH.state().says === 'A question is open: reveal it first.', 'remote fix 1: holdPlay: Play is refused with a question open, for the reason in plain words');
+      ok(RN.onCommand('play') !== undefined && pl.clicks === 1, 'remote fix 1: without holdPlay Play is the board\'s own, as for the five old pages');
+      gH.close();
+    }
+
     /* 13. WS02 fix pass 1: the updates follow the tab and the connection, not the card -------- */
     {
       const e2 = load(mutate);

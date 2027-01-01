@@ -11,6 +11,6 @@ import { runRemoteSuite } from '../../sim-kit/test/_sim-remote-suite.mjs';
 await runRemoteSuite({
   tag: '095', file: '095-cycle-stepper.html', port: 11931, title: 'Cycle Stepper', hasGate: true,
   labels: ['Step', 'Process', 'From and to', 'Driven by'],
-  noReset: true, cmds: ['play', 'step', 'previous', 'show-all', 'select-show', 'ask', 'reveal'],
+  noReset: true, holdPlay: true, cmds: ['play', 'step', 'previous', 'show-all', 'select-show', 'ask', 'reveal'],
   list: { cmd: 'select-show', sel: '#preset', label: 'Show', resets: false }
 });
