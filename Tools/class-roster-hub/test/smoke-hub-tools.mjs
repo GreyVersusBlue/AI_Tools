@@ -176,7 +176,27 @@ async function picked() {
   eq(end, [[...REST, NEW].join(), [NEW, 'Tommy', [[NEW]]], ['Ada Ruiz', 'Addie', null]], 'Name Picker: what 006 stored while the prompt stood is there, the list is stored, and the tick is spent');
   eq(errs, [], 'Name Picker: no page error'); await ctx.close();
 }
+/* a tool that had somebody else of the new name itself: 006 knows nothing of him any more (or never did), so the tick is good there, and the tool asks all the same
+   (byHub in name-records.js). Once he is known by his id alone, and once by what is under his name alone */
+async function namesakes() {
+  const NEW = 'Tom B. Ek', page = await prepPage(browser, BASE, { width: 1280, height: 900 }), ctx = page.context(), H = await hands(page, BASE), lines = a => (a ? a.pairs.map(x => x.replace(/ \((?!earlier).*$/, '')) : []);
+  for (const t of ['001', '008', '013', '033']) for (const how of ['id', 'records']) {
+    for (const p of ctx.pages()) if (p !== page) await p.close();
+    await H.go(); await page.evaluate(() => localStorage.clear()); await H.reload(); await H.make('P1', how === 'id' ? ['Tom Ek', 'Ada Ruiz', 'Ben Ott', NEW] : ['Tom Ek', 'Ada Ruiz', 'Ben Ott'], {});
+    const p = await ctx.newPage(), D = (f, ...a) => p.evaluate(([f, a]) => window.D[f](...a), [f, a]), load = async () => { await D('load', 'P1'); await settle(p, 50); return D('asked'); }; await openNames(p, BASE, t);
+    if (how === 'records') { await D('type', [NEW, 'Zed Oak']); await settle(p, 40); await D('record', NEW, 'm2'); }
+    eq(await load(), null, `${t}, a namesake by his ${how}: the class is loaded`); await D('record', 'Tom Ek', 'm1');
+    if (how === 'id') { await H('del', 3); await H('save'); await settle(page, 30); eq(await H('asked'), null, '006: he had nothing, and is gone'); eq(await load(), null, `${t}: he is off the list, and nothing was under his name`); }
+    await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]); ok(await page.evaluate(() => /"mended":\[\["Tom Ek","Tom B. Ek"\]\]/.test(localStorage.getItem('crh_students_v1'))), '006 wrote the tick down, for it knows of no namesake');
+    const a = await load(), m = await p.evaluate(() => window.D.marks(window.D.sets()[window.D.now()]));
+    ok(lines(a).includes('Tom Ek \u2192 ' + NEW) && a.ticked === 0, `${t} had another ${NEW}, by his ${how}: it asks about Tom Ek (${JSON.stringify(lines(a))})`); eq([m.m1, m.m2], [['Tom Ek'], how === 'id' ? undefined : [NEW]], `${t}: and nothing has moved`);
+    if (a) { await D('answer', 'keep'); eq(await p.evaluate(() => window.D.marks(window.D.sets()[window.D.now()]).m1), ['Tom Ek'], `${t}: kept apart`); }
+  }
+  await ctx.close();
+}
 try {
+  if (process.env.ONLY === 'namesakes') await namesakes();
+  else {
   if (process.env.ONLY !== 'picker') {
   await line();
   const a = await world('new', 'Nia Cole'), b = await world('same', 'Tom Eck');
@@ -184,7 +204,9 @@ try {
   ok(Object.values(b).reduce((x, y) => x + y) === 1, 'one mended name, one question');
   ok(Object.keys(a).length === 13, 'all are counted');
   }
+  if (process.env.ONLY !== 'picker') await namesakes();
   await picked();
+  }
 } catch (e) { failed++; console.log('  FAIL threw: ' + String(e.stack || e).split('\n').slice(0, 6).join('\n')); }
 await browser.close(); await server.close();
 console.log(`smoke-hub-tools: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
