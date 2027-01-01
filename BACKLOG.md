@@ -9679,8 +9679,8 @@ five tools.
 - **Fixed (AI-508, v1108):** another name in a row, in the text list, from a file or before Arch, Move and Restore is asked about at the save, and a new
   student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
 - Open (AI-513), where a tool still asks after a tick in 006, on purpose: a namesake anywhere in 006 (another class, a copied class, the archive), the tool saw the student off its list, a rename from
-  before v1126, a tool that had the student under the name only. The Name Picker gives a name its id by the name alone: a student mended and ticked in 006, taken off in the Name Picker, and another
-  child typed in there under that very new name before a tool has loaded the class, is taken for the first one in that tool, without a question now (tools that had the new name never asked).
+  before v1126, a tool that had the student under the name only, a class whose list was changed in the Name Picker after the tick, a tick that came back out of a backup (009). One thing nobody can see:
+  in the Name Picker, in one edit, the very same name is typed for another child on the very same line. The list is then the same as before, and that child is taken for the first one.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
   typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110).
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.

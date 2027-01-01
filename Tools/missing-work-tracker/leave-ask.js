@@ -63,7 +63,7 @@
  * ticked as 'the same student' in 006's own question is written on that student's record in crh_students_v1, and a tool that has the student under the SAME
  * ID and under a name from which those lines lead to the name of now takes the new name without asking, when nobody else can be meant on either side. hub:
  *   the field `mended` of a record: [from, to], one for each tick; [name] alone = somebody else has, or had, that name: it never leads anywhere again,
- *              also when that child is gone. Written by 006's Save alone (store()), never by opening, importing, restoring, a guess or a
+ *              also when that child is gone. Written by 006's Save alone (store(); 007 and 009 only take lines off), never by opening, importing, restoring, a guess or a
  *              respelling, and with the rename itself, in one write. Not in a link, an export or 006's transfer to another device
  *   reader(db, lists) -> proved(id, from, to)      from what is stored: crh_students_v1, and np_rosters as { class: [name] }. now() is the same for the page.
  *              False in every doubt: another student with one of the two names in any class or archive of 006, a name there without a record, no live
