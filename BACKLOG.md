@@ -15169,7 +15169,7 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 ### 095 — Cycle Stepper
 
-- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step (the page's Next), Previous, Show all, Show (its list of cycles as one flat list), Ask, Reveal; Step, Process, From and to, Driven by. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:cycle-remote, port 11931` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step (the page's Next), Previous, Show all, Show (its list of cycles as one flat list), Ask, Reveal; Step, Process, From and to, Driven by. Each press is the page's own button or control; with a question open every command but Reveal is refused, Play / Pause too (the next arrow is the answer, so the board's own Play and Space wait as well until the question is revealed or closed) and every readout reads "Hidden on the board until it is revealed". Suite `test:cycle-remote, port 11931` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
@@ -15470,7 +15470,7 @@ v722): see HISTORY.*
 
 ### 156 — Function Families Grapher
 
-- **No phone remote, on purpose (AI-512, v1122).** The page has Reset and "Back to the parent" and nothing to step, no list of setups and no question: a card would have nothing to press.
+- **Built: the phone remote (wishlist WS02 part (c), AI-512 fix pass 1, v1123).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as the others (`SimKit.remote`): New target, Reveal the target, End the challenge (the page's own buttons; each says why when the board has nothing for it), Reset, and the function family (the page's own list); the class's graph (family, its equation, a, h and k) as the board shows it. While a target is hidden the board hides the class's own equation and the phone says so; the target's equation reaches the phone only when the board shows it (it matches, or Reveal). There is no question gate here. Suite `test:grapher-remote, port 11938` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
 

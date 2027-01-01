@@ -18,5 +18,20 @@ await runRemoteSuite({
   ],
   drive: () => window.lb.newReading(),
   staleAct: () => window.lb.newReading(), staleCmd: 'show-value', unchanged: (h) => h.evaluate(() => JSON.stringify([window.lb.state.no, window.lb.state.revealed])),
+  // the value is not on the phone until the board's own Reveal the value, and Reveal the value twice says so
+  reasons: [{ setup: () => window.lb.reveal(), cmd: 'show-value', says: 'already on the board' }],
+  custom: async ({ host, join, states, press, settle, ok }) => {
+    await press(join, 'next');
+    await settle(join, 1300);
+    const v = await host.evaluate(() => { const r = window.lb.current(); return { text: r.text, range: r.rangeText, revealed: window.lb.state.revealed }; });
+    const hid = JSON.stringify(await states(join));
+    ok(v.revealed === false && v.text.length > 1, 'a new reading: the value is hidden on the board (' + v.text + ')');
+    ok(!hid.includes(v.text) && !hid.includes(v.range), 'the phone has neither the true value nor the accepted range before the board\'s Reveal the value');
+    await press(join, 'show-value');
+    await settle(join, 1300);
+    ok(JSON.stringify(await states(join)).includes(v.text), 'and has the value after it');
+    await press(join, 'next');
+    await settle(join, 900);
+  },
   watchKey: 'r0'
 });

@@ -1352,24 +1352,36 @@
      No loop here. The pad is Start from (the page's own list of crosses), Make 1 / 20 / 100 and Clear offspring (the page's own
      buttons: a double tap makes once, because the second press is for an old count), Show the grid, Ask and Reveal. While a
      question is open the phone is refused all but Reveal and every readout is "hidden" until the board reveals it. */
+  function pedHidden() { return state.view === 'pedigree' && hasPed(state.set) ? 'Not shown in the pedigree view' : ''; }
+  /* the genotype ratio as the phone says it: one-letter sets as the board writes them; the newer sets' genotypes in words */
+  function genotypeWords() {
+    if (!big() || !state.filled) return outs.text('genoRatio');
+    var c = cross(), keys = M.genotypeOrder(state.set).filter(function (k) { return c.genotypes[k] > 0; });
+    function say(k) { return '(' + (kindNow() === 'xlinked' ? alleleWords(k) : M.spoken(k, state.set)) + ')'; }
+    if (keys.length === 1) return 'all ' + say(keys[0]);
+    var g = keys.reduce(function (acc, k) { return M.gcd(acc, c.genotypes[k]); }, 0) || 1;
+    return keys.map(function (k) { return (c.genotypes[k] / g) + ' ' + say(k); }).join(' : ');
+  }
   window.phone = SimKit.remote({
     title: 'Punnett Square Lab', mount: $('phoneRemote'), gate: gate,
     buttons: { ask: $('ask') },
     preset: $('preset'),
     extra: [
-      { id: 'make1', label: 'Make 1', group: 'Offspring', first: true, run: function () { $('make1').click(); return true; } },
-      { id: 'make20', label: 'Make 20', group: 'Offspring', first: true, run: function () { $('make20').click(); return true; } },
-      { id: 'make100', label: 'Make 100', group: 'Offspring', first: true, run: function () { $('make100').click(); return true; } },
-      { id: 'clear', label: 'Clear offspring', group: 'Offspring', first: true, run: function () { $('clear').click(); return true; } },
-      { id: 'grid', label: 'Show or hide the grid', group: 'Offspring', first: true, run: function () { $('showGrid').click(); return true; } }
+      { id: 'make1', label: 'Make 1', group: 'Offspring', first: true, el: $('make1'), why: 'That is as many offspring as one cross holds. Clear the offspring first.' },
+      { id: 'make20', label: 'Make 20', group: 'Offspring', first: true, el: $('make20'), why: 'That is as many offspring as one cross holds. Clear the offspring first.' },
+      { id: 'make100', label: 'Make 100', group: 'Offspring', first: true, el: $('make100'), why: 'That is as many offspring as one cross holds. Clear the offspring first.' },
+      { id: 'clear', label: 'Clear offspring', group: 'Offspring', first: true, el: $('clear'), why: 'There are no offspring to clear.' },
+      { id: 'grid', label: 'Show or hide the grid', group: 'Offspring', first: true, el: $('showGrid'), why: 'The grid button is off on the board now.' }
     ],
     words: ['make offspring', 'clear them', 'show or hide the grid'],
     stepExtra: function () { return [state.set, state.p1, state.p2, state.draws.length, state.filled, state.view]; },
+    /* what the phone is sent is what the board shows: in the pedigree view the board hides these four rows (and so does the phone),
+       and a genotype of the newer sets is said in words ("X with B, X with b"), never run together ("XBXb") */
     readouts: [      // fixed labels: the board renames "Expected phenotypes" for some crosses, and the phone's labels are read once
-      { label: 'Expected genotypes', get: function () { return outs.text('genoRatio'); } },
-      { label: 'Expected in children', get: function () { return outs.text('phenoRatio'); } },
-      { label: 'Offspring made', get: function () { return outs.text('made'); } },
-      { label: 'Observed phenotypes', get: function () { return outs.text('observed'); } }
+      { label: 'Expected genotypes', get: function () { return pedHidden() || genotypeWords(); } },
+      { label: 'Expected in children', get: function () { return pedHidden() || outs.text('phenoRatio'); } },
+      { label: 'Offspring made', get: function () { return pedHidden() || outs.text('made'); } },
+      { label: 'Observed phenotypes', get: function () { return pedHidden() || outs.text('observed'); } }
     ]
   });
 

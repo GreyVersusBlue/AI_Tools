@@ -209,6 +209,7 @@
       </section>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -219,6 +220,10 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/rng.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="function-grapher/fg-core.js"></script>
 <script>
@@ -702,6 +707,39 @@
   link.mountShare($('share'));
 
   window.mounted = SimKit.mountStage($('simApp'), { fullscreenButton: $('full'), hotkeys: { r: reset } });
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop and no question gate here: "Match my graph" is the game. The pad is New target, Reveal the target, End the challenge
+     (the page's own buttons, each refused with its reason when the board has nothing for it), Reset and the function family.
+     While the target is hidden the board hides the class's own equation and the key points, so the phone says "hidden" for them; the
+     target's equation, family and numbers reach the phone only when the board shows them (it matches, or Reveal). */
+  var HIDDEN_TARGET = 'Hidden on the board until the target is shown';
+  function challengeWords() {
+    if (!S.ch) return 'No target drawn';
+    if (hiding()) return S.ch.near ? 'Close, but not yet' : 'A target is drawn and its equation is hidden';
+    if (S.ch.state === 'matched' && !F.matches(S.p, S.ch.target)) return 'Matched, then moved off the target.';
+    return (S.ch.state === 'matched' ? 'It matches: ' : 'The target is ') + F.equationText(S.ch.target);
+  }
+  window.phone = SimKit.remote({
+    title: 'Function Families Grapher', mount: $('phoneRemote'),
+    selects: [{ id: 'family', label: 'Function family', el: $('family'), group: 'Graph', words: 'choose a function family' }],
+    extra: [
+      { id: 'new-target', label: 'New target', group: 'Match my graph', first: true, el: $('chNew') },
+      { id: 'reveal-target', label: 'Reveal the target', group: 'Match my graph', first: true, el: $('chReveal'),
+        unless: function () { return hiding() ? '' : S.ch ? 'The target is already shown on the board.' : 'There is no target to reveal. Press New target first.'; } },
+      { id: 'end', label: 'End the challenge', group: 'Match my graph', first: true, el: $('chEnd'), unless: function () { return S.ch ? '' : 'There is no target to end.'; } },
+      { id: 'reset', label: 'Reset', group: 'Graph', first: true, el: $('reset') }
+    ],
+    words: ['draw a new target', 'reveal it', 'end the challenge', 'reset'],
+    noteExtra: 'While a target is hidden, the phone shows nothing of it: not its equation, not its family, not its numbers.',
+    stepExtra: function () { return [S.p.family, S.p.a, S.p.h, S.p.k, S.ch ? S.ch.state : null, S.ch ? S.ch.seed : null, S.ch ? S.ch.near : null]; },
+    readouts: [
+      { label: 'Match my graph', get: challengeWords },
+      { label: 'Function family', get: function () { return F.family(S.p.family).label; } },
+      { label: 'Your equation', get: function () { return hiding() ? HIDDEN_TARGET : F.equationText(S.p); } },
+      { label: 'a, h and k', get: function () { return 'a = ' + F.plain(S.p.a) + ', h = ' + F.plain(S.p.h) + ', k = ' + F.plain(S.p.k); } }
+    ]
+  });
 
   /* for the suite */
   window.fg = { state: S, refresh: refresh, set: function (o) { S.p = F.normalize(o); if (typeof o.x === 'number') S.x = o.x; refresh(); }, X: X, Y: Y, describe: describe, start: startTarget, build: buildPrint };

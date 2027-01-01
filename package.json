@@ -141,6 +141,7 @@
     "test:wave-remote": "node Tools/wave-explorer/test/smoke-remote.mjs",
     "test:density-remote": "node Tools/density-buoyancy/test/smoke-remote.mjs",
     "test:patterns-remote": "node Tools/growing-patterns/test/smoke-remote.mjs",
+    "test:grapher-remote": "node Tools/function-grapher/test/smoke-remote.mjs",
     "test:angles-remote": "node Tools/angle-relationships/test/smoke-remote.mjs",
     "test:trig-remote": "node Tools/trig-explorer/test/smoke-remote.mjs",
     "test:balancer-remote": "node Tools/equation-balancer/test/smoke-remote.mjs",

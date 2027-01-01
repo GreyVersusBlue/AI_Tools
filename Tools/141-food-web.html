@@ -1031,7 +1031,8 @@
     title: 'Food Web', mount: $('phoneRemote'), loop: loop, gate: gate,
     buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
     selects: [{ id: 'web', label: 'Web', el: $('webSel'), group: 'Start from' }],
-    playRefused: 'Take a species out on the board first. If the ripple has finished, press Reset web.',
+    playRefused: function () { return S.view === 'pyramid' ? 'Play is off in the energy pyramid view. Go back to the Web tab.' : 'Take a species out on the board first. If the ripple has finished, press Reset web.'; },
+    stepRefused: function () { return S.view === 'pyramid' ? 'Step is off in the energy pyramid view. Go back to the Web tab.' : ''; },
     outs: outs, show: ['count', 'selected', 'removed', 'round']
   });
 

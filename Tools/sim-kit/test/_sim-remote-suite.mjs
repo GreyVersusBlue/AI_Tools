@@ -267,6 +267,7 @@ export async function runRemoteSuite(cfg) {
     /* ── another select of the page (a "Boundary", a "View"): a choice of its own labels, its own change event ── */
     for (const sx of cfg.selects || []) {
       const cmd = 'select-' + sx.id, SEL = `#pad .cmd:has(button[data-cmd="${cmd}"]) select`;
+      if (sx.before) { await host.evaluate(sx.before); await settle(join, 1100); }      // the select belongs to one mode of the page (159's kind of pair, 160's pattern): put the board there
       const opts = await host.$$eval(sx.sel + ' option', os => os.filter(o => o.value !== '').map(o => [o.value, o.textContent.trim().slice(0, 60)]));
       eq(await join.$$eval(SEL + ' option', os => os.map(o => o.textContent)), opts.map(o => o[1]).slice(0, 40), `the phone offers the page's "${sx.label}" list in the page's own labels`);
       await host.evaluate((sel) => { window.__selChanges = []; document.querySelector(sel).addEventListener('change', e => window.__selChanges.push(e.target.value)); }, sx.sel);

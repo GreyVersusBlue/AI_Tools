@@ -741,9 +741,9 @@
     preset: $('preset'),
     buttons: { ask: $('ask') },
     extra: [
-      { id: 'drop', label: 'Drop', group: 'Run', first: true, run: function () { $('drop').click(); return true; } },
-      { id: 'next', label: 'Next object', group: 'Run', first: true, run: function () { $('next').click(); return true; } },
-      { id: 'reset', label: 'Reset', group: 'Run', first: true, run: function () { $('reset').click(); return true; } }
+      { id: 'drop', label: 'Drop', group: 'Run', first: true, el: $('drop'), why: 'The Drop button is off on the board now.' },
+      { id: 'next', label: 'Next object', group: 'Run', first: true, el: $('next'), why: 'The Next object button is off on the board now.' },
+      { id: 'reset', label: 'Reset', group: 'Run', first: true, el: $('reset'), why: 'The Reset button is off on the board now.' }
     ],
     words: ['drop the object', 'go to the next object', 'reset'],
     stepExtra: function () { return [S.mat, S.shape, S.liquid, S.salt, S.mode, S.mass, S.volume, S.layers.join('.'), sim.phase]; },

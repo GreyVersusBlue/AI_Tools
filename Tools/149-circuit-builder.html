@@ -1529,6 +1529,7 @@
      The dots have nothing to step (the model has no time in it), so the pad has no Step. A part in focus keeps its keys. */
   window.phone = SimKit.remote({
     title: 'Circuit Builder', mount: $('phoneRemote'), loop: loop, gate: gate, step: false,
+    playRefused: function () { return SimKit.motion.reduced() ? 'Moving dots are off: this device asks for less motion.' : ''; },
     buttons: { play: $('play'), reset: $('reset'), ask: $('predict') },
     selects: [{ id: 'circuit', label: 'Circuit', el: $('circuit'), group: 'Start from' }],
     outs: outs, show: ['current', 'power', 'req', 'sel', 'v', 'i']

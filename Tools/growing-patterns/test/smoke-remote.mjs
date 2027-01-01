@@ -13,7 +13,7 @@ await runRemoteSuite({
   labels: ['Mode', 'Reading 1', 'Reading 2', 'Reading 3', 'Reading 4', 'Reading 5'],
   hasGate: false, noLoop: true, noRun: true, noList: true,
   cmds: ['mode', 'reset', 'select-pattern', 'reveal-next', 'hide-last', 'table', 'rule', 'graph', 'prev-problem', 'next-problem', 'answer'],
-  selects: [{ id: 'pattern', label: 'Pattern', sel: '#patSel' }],
+  selects: [{ id: 'pattern', label: 'Pattern', sel: '#patSel', before: () => window.gp.setTab('explore') }],
   extras: [
     { cmd: 'reveal-next', label: 'Reveal next figure', before: (h) => h.evaluate(() => { window.gp.setTab('explore'); return window.gp.state.ex.shown; }), check: async (h, b) => (await h.evaluate(() => window.gp.state.ex.shown)) === b + 1 },
     { cmd: 'hide-last', label: 'Hide the last figure', before: (h) => h.evaluate(() => window.gp.state.ex.shown), check: async (h, b) => (await h.evaluate(() => window.gp.state.ex.shown)) === b - 1 },
@@ -52,5 +52,13 @@ await runRemoteSuite({
   },
   drive: () => { document.getElementById('tab-explore').click(); const s = document.getElementById('patSel'); s.selectedIndex = (s.selectedIndex + 1) % s.options.length; s.dispatchEvent(new Event('change', { bubbles: true })); },
   staleAct: () => document.getElementById(window.gp.state.tab === 'worksheet' ? 'tab-explore' : 'tab-worksheet').click(), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => window.gp.state.tab),
+  // a press for another mode says so; All six figures are shown is said when they are
+  reasons: [
+    { setup: () => document.getElementById('tab-worksheet').click(), cmd: 'select-pattern', arg: 'Tall columns', says: 'Explorer mode' },
+    { setup: () => document.getElementById('tab-worksheet').click(), cmd: 'reveal-next', says: 'Explorer mode' },
+    { setup: () => document.getElementById('tab-explore').click(), cmd: 'next-problem', says: 'Worksheet mode' },
+    { setup: () => { document.getElementById('tab-explore').click(); while (window.gp.state.ex.shown < 6) window.gp.change('revealNext'); }, cmd: 'reveal-next', says: 'All six figures are shown' },
+    { setup: () => { window.gp.setTab('explore'); document.getElementById('reset').click(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' }
+  ],
   watchKey: 'r1'
 });

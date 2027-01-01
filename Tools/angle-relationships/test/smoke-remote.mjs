@@ -12,7 +12,7 @@ await runRemoteSuite({
   tag: '159', file: '159-angle-relationships.html', port: 11936, title: 'Angle Relationships',
   labels: ['Mode', 'Reading 1', 'Reading 2', 'Reading 3', 'Reading 4'],
   hasGate: false, noLoop: true, noRun: true, noList: true, cmds: ['mode', 'reset', 'select-kind', 'prev-pair', 'next-pair', 'prev-problem', 'next-problem', 'answer'],
-  selects: [{ id: 'kind', label: 'Kind of angle pair', sel: '#kindSel' }],
+  selects: [{ id: 'kind', label: 'Kind of angle pair', sel: '#kindSel', before: () => window.ar.setTab('lines') }],
   extras: [
     { cmd: 'next-pair', label: 'Next pair', before: (h) => h.evaluate(() => { window.ar.setTab('lines'); window.ar.setLines({ kind: 'corresponding', which: 1 }); return window.ar.state.lines.which; }), check: async (h, b) => (await h.evaluate(() => window.ar.state.lines.which)) !== b },
     { cmd: 'prev-pair', label: 'Previous pair', before: (h) => h.evaluate(() => window.ar.state.lines.which), check: async (h, b) => (await h.evaluate(() => window.ar.state.lines.which)) !== b },
@@ -41,5 +41,13 @@ await runRemoteSuite({
   },
   drive: () => { window.__i = ((window.__i || 0) + 1) % 3; document.getElementById(['tab-lines', 'tab-add', 'tab-triangle'][window.__i]).click(); },
   staleAct: () => document.getElementById(window.ar.state.tab === 'add' ? 'tab-triangle' : 'tab-add').click(), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => window.ar.state.tab),
+  // a press for another mode says so (the kind of pair, the pairs, the worksheet); a pair button that is off says its own reason
+  reasons: [
+    { setup: () => document.getElementById('tab-triangle').click(), cmd: 'select-kind', arg: 'Corresponding', says: 'Parallel lines mode' },
+    { setup: () => document.getElementById('tab-triangle').click(), cmd: 'next-pair', says: 'Parallel lines mode' },
+    { setup: () => document.getElementById('tab-lines').click(), cmd: 'next-problem', says: 'Worksheet mode' },
+    { setup: () => { window.ar.setTab('lines'); window.ar.setLines({ kind: 'none', which: 1 }); }, cmd: 'next-pair', says: 'Pick a kind of pair first' },
+    { setup: () => { window.ar.reset(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' }
+  ],
   watchKey: 'r0'
 });

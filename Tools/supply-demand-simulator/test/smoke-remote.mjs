@@ -21,5 +21,7 @@ await runRemoteSuite({
   ],
   drive: () => { window.__i = ((window.__i || 0) + 1) % 3; if (window.__i === 2) { window.sd.shiftBy('supply', -1); window.sd.shiftBy('supply', -1); } else window.sd.shiftBy('supply', 1); },
   staleAct: () => window.sd.shiftBy('demand', 1), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => JSON.stringify(window.sd.state.market)),
+  // Undo with nothing to undo does nothing and says why
+  reasons: [{ setup: () => document.getElementById('reset').click(), cmd: 'undo', says: 'nothing to undo' }],
   watchKey: 'r0'
 });

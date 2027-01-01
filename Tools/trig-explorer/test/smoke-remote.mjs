@@ -38,5 +38,11 @@ await runRemoteSuite({
   },
   drive: () => { window.__i = ((window.__i || 0) + 1) % 3; document.getElementById(['tab-triangle', 'tab-circle', 'tab-worksheet'][window.__i]).click(); },
   staleAct: () => document.getElementById(window.tr.state.tab === 'circle' ? 'tab-triangle' : 'tab-circle').click(), staleCmd: 'reset', unchanged: (h) => h.evaluate(() => window.tr.state.tab),
+  // a press for another mode says so; the first problem has no "previous"
+  reasons: [
+    { setup: () => document.getElementById('tab-triangle').click(), cmd: 'next-problem', says: 'Worksheet mode' },
+    { setup: () => document.getElementById('tab-triangle').click(), cmd: 'answer', says: 'Worksheet mode' },
+    { setup: () => { window.tr.reset(); document.getElementById('tab-worksheet').click(); }, cmd: 'prev-problem', says: 'first problem' }
+  ],
   watchKey: 'r0'
 });

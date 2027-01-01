@@ -605,8 +605,8 @@
     buttons: { ask: $('ask') },
     preset: $('preset'),
     extra: [
-      { id: 'next', label: 'New reading', group: 'Reading', first: true, run: function () { $('next').click(); return true; } },
-      { id: 'show-value', label: 'Reveal the value', group: 'Reading', first: true, run: function () { $('reveal').click(); return true; } }
+      { id: 'next', label: 'New reading', group: 'Reading', first: true, el: $('next'), why: 'The New reading button is off on the board now.' },
+      { id: 'show-value', label: 'Reveal the value', group: 'Reading', first: true, el: $('reveal'), unless: function () { return S.revealed ? 'The value is already on the board.' : ''; } }
     ],
     words: ['take a new reading', 'reveal its value'],
     stepExtra: function () { return [S.kind, S.size, S.no, S.practice, S.revealed, S.setRiders]; },

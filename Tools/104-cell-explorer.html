@@ -1294,16 +1294,19 @@
      No loop here. The pad is "Show" (the page's own menu of cells and quizzes, one flat list), the quiz's four buttons
      (Next organelle, Show name, Show job, New order: the page's own, which do nothing outside a quiz) and Ask / Reveal.
      The page's own readouts say "?" until Show name, and the phone is sent what they say. */
-  function quizBtn(id) { return function () { var b = $(id); if (!state.quiz || b.disabled) return false; b.click(); return true; }; }
+  var QUIZ_OFF = 'The quiz is off. Switch it on at the board first.';
+  function quizOff() { return state.quiz ? '' : QUIZ_OFF; }
   window.phone = SimKit.remote({
     title: 'Cell Explorer', mount: $('phoneRemote'), gate: gate,
     buttons: { ask: $('ask') },
     selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from', words: 'choose a cell' }],
     extra: [
-      { id: 'quiz-next', label: 'Next organelle', group: 'Quiz', first: true, run: quizBtn('quizNext') },
-      { id: 'quiz-name', label: 'Show name', group: 'Quiz', first: true, run: quizBtn('quizName') },
-      { id: 'quiz-job', label: 'Show job', group: 'Quiz', first: true, run: quizBtn('quizJob') },
-      { id: 'quiz-new', label: 'New order', group: 'Quiz', first: true, run: quizBtn('quizNew') }
+      { id: 'quiz-next', label: 'Next organelle', group: 'Quiz', first: true, el: $('quizNext'), unless: quizOff },
+      { id: 'quiz-name', label: 'Show name', group: 'Quiz', first: true, el: $('quizName'), unless: quizOff,
+        why: function () { return quizTarget() ? 'The name is already on the board.' : 'Press Next organelle first.'; } },
+      { id: 'quiz-job', label: 'Show job', group: 'Quiz', first: true, el: $('quizJob'), unless: quizOff,
+        why: function () { return quizTarget() ? 'The job is already on the board.' : 'Press Next organelle first.'; } },
+      { id: 'quiz-new', label: 'New order', group: 'Quiz', first: true, el: $('quizNew'), unless: quizOff }
     ],
     words: ['run the quiz'],
     stepExtra: function () { return [state.type, state.quiz, state.qi, state.shownName, state.shownJob, state.sel, state.seed]; },

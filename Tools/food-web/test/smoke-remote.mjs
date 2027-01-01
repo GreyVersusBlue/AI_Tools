@@ -14,6 +14,11 @@ await runRemoteSuite({
   noAskPlay: true, resetIs: async (h, s) => !s.running && (await h.evaluate(() => window.fw.state.removed.length)) === 0,
   cmds: ['play', 'step', 'reset', 'select-web', 'ask', 'reveal'],
   list: { cmd: 'select-web', sel: '#webSel', label: 'Web', resets: false },
+  // the energy pyramid has no Play or Step: the phone says that, not "take a species out"
+  reasons: [
+    { setup: () => window.fw.setView('pyramid'), cmd: 'play', says: 'Play is off in the energy pyramid', not: 'Take a species out' },
+    { setup: () => window.fw.setView('pyramid'), cmd: 'step', says: 'Step is off in the energy pyramid', after: () => window.fw.setView('web') }
+  ],
   // Play does nothing until a species is taken out (the board says so): the suite takes out the ocean's phytoplankton, whose ripple is
   // the longest the pages has (4 rounds of 1.2 s), so a press of Pause still finds it running
   prep: () => {

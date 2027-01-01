@@ -1372,7 +1372,7 @@
     title: 'Light and Mirrors', mount: $('phoneRemote'), gate: gate,
     buttons: { ask: $('ask') },
     preset: $('preset'),
-    extra: [{ id: 'reset', label: 'Reset', group: 'Run', first: true, run: function () { $('reset').click(); return true; } }],
+    extra: [{ id: 'reset', label: 'Reset', group: 'Run', first: true, el: $('reset'), why: 'The Reset button is off on the board now.' }],
     words: ['reset'],
     stepExtra: function () { return S; },
     outs: outs, show: ['incidence', 'reflection', 'refraction', 'n1', 'n2', 'critical']
