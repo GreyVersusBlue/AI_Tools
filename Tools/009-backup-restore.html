@@ -41,6 +41,7 @@
 <script src="backup-restore/br-pair.js"></script>
 <script src="../_shared/backup-crypto.js"></script>
 <script src="../_shared/restore-kit.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <script src="../_shared/media-db.js"></script>
 <script src="backup-restore/br-rollover.js"></script>
 <style>
@@ -1307,7 +1308,10 @@
       if (selected[id]) keysToRestore = keysToRestore.concat(lastRestoreGroups[id].keys);
     });
 
-    var applied = RestoreKit.apply(pending, keysToRestore, mode);
+    /* 006's ticks 'the same student' (AI-513) are about the lists of the day they were made: out of a file they answer for no tool (LeaveAsk.hub.restored) */
+    var env = Object.assign({}, pending, { data: Object.assign({}, pending.data) });
+    ['crh_students_v1', 'crh_archive_v1'].forEach(function (k) { if (typeof env.data[k] === 'string') env.data[k] = LeaveAsk.hub.restored(env.data[k], localStorage.getItem('crh_students_v1')); });
+    var applied = RestoreKit.apply(env, keysToRestore, mode);
     var restored = applied.restored, skipped = applied.skipped, merged = applied.merged;
     var failed = applied.failed;
 

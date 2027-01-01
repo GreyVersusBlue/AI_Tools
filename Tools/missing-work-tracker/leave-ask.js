@@ -77,6 +77,8 @@
  *              stored with its records, every student with a line, and everyone else who is off the list or not in his place among the others (inPlace):
  *              a tick in 006 later on is about the one who has the name then;   spend(db, loose) -> true when it changed db. 007 does both when
  *              it has stored a list (AI-513)
+ *   restored(text, here) -> the text of crh_students_v1 or crh_archive_v1 out of a backup, for 009 to store: a file is about another day than the lists and
+ *              the tools it meets, so its lines prove nothing and go; what is spent, in the file or here (the text stored now), stays spent
  *   store(db, { had, same: [{ id, from, to }], lists, away, shelf })      the lines on the records of db, before it is stored
  *   told([[from, to]], hide) -> the sentence for the page: the teacher is told, not asked. hide: without the names
  *   A CHILD WHO WAS OFF THE LIST OF A TOOL AND IS BACK is still asked about there, whatever 006 knows: the Name Picker gives a name its id by the
@@ -265,6 +267,16 @@
   }
   function putLines(list, h) { list.forEach(function (r) { if (h[r.id] && h[r.id].length) r[MENDED] = h[r.id].map(function (p) { return p.slice(); }); else delete r[MENDED]; }); return list; }
   function clean(x) { return JSON.parse(JSON.stringify(x, function (k, v) { return k === MENDED ? undefined : v; })); }
+  function restored(file, here) {
+    function single(h) { Object.keys(h).forEach(function (id) { h[id] = h[id].filter(function (p) { return p.length === 1; }); }); return h; }
+    function read(t) { try { return JSON.parse(t); } catch (e) { return null; } }
+    if (typeof file !== 'string' || file.indexOf('"' + MENDED + '"') === -1 && String(here).indexOf('"' + MENDED + '"') === -1) return file;
+    var x = read(file), h;
+    if (!x) return file;
+    h = single(had([x, read(here)]));
+    (function walk(v) { if (Array.isArray(v)) v.forEach(walk); else if (isRec(v)) putLines([v], h); else if (isObj(v)) Object.keys(v).forEach(function (k) { walk(v[k]); }); })(x);
+    return JSON.stringify(x);
+  }
   function store(db, q) {
     var h = q.had, who = Object.create(null);
     arr(q.same).forEach(function (x) { if (wordsKey(x.from) !== wordsKey(x.to)) (h[x.id] = h[x.id] || []).push([x.from, x.to]); });
@@ -893,7 +905,7 @@
 
   root.LeaveAsk = {
     CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
-    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, spend: spend },
+    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, spend: spend, restored: restored },
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

@@ -9,6 +9,7 @@
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import { hands } from './_hub-hands.mjs';
 import { picker } from './_picker-hands.mjs';
+import { tenTools } from './_ten-tools.mjs';
 import { teacher } from '../../missing-work-tracker/test/_teacher.mjs';
 import { open as openNames } from '../../roster/test/_names.mjs';
 import { open as openGroups } from '../../grouping/test/_group-hands.mjs';
@@ -123,20 +124,7 @@ async function picked() {
   const NEW = 'Tom B. Ek', REST = ['Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Kai Day'], page = await prepPage(browser, BASE, { width: 1280, height: 900 }), ctx = page.context(), errs = [];
   const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(p.url().split('/').pop() + ': ' + e.message)); return p; }, H = await hands(page, BASE), K = picker(await tab(), BASE), all = {};
   await H.go(); await H.make('P1', ['Tom Ek', ...REST], { 'Tom Ek': ['Tommy', '', false] }); await H.make('P2', ['Zoe Li', 'Sam Cole'], {});
-  for (const t of ['001', '008', '013', '033']) {
-    const p = await tab(), D = (f, ...a) => p.evaluate(([f, a]) => window.D[f](...a), [f, a]); await openNames(p, BASE, t); await D('load', 'P1'); await settle(p, 40); await D('record', 'Tom Ek', 'm1');
-    const at = p.url(); all[t] = async () => { await p.goto(at); await settle(p, 50); await D('load', 'P1'); await settle(p, 40); const a = await D('asked'), w = await p.evaluate(() => window.D.marks(window.D.sets()[window.D.now()]).m1); return [!!a, w.join()]; };
-  }
-  for (const t of ['002', '022', '027']) {
-    const p = await tab(), D = (f, ...a) => p.evaluate(([f, a]) => window.D[f](...a), [f, a]); await openGroups(p, BASE, t); await D('add', 'S1'); await D('load', 'P1'); await settle(p, 40); await D('group', ['A1', 'A2', 'A3', 'A4', 'A5']); if (t === '027') await D('mark', 'Tom Ek'); else await D('pair', 'Tom Ek', 'Ada Ruiz');
-    const at = p.url(); all[t] = async () => { await p.goto(at); await settle(p, 60); await D('load', 'P1'); await settle(p, 60); const a = await D('asked'), s = await D('section'), w = (t === '027' ? s.meetings.flatMap(x => (x.assess || []).map(y => y.name)) : s.keepApart.flat()).filter(n => /^Tom/.test(n)); return [!!a, w.join()]; };
-  }
-  const T = await teacher(browser, BASE, { page: await tab() }), on = m => Object.entries(m).filter(x => x[1]).map(x => x[0].split('|')[0]).join(); T.answer = 'hold';
-  await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 1); await T.add124('S1'); await T.use124('S1', 'P1'); await T.mark124('S1', 'Tom Ek', 'Essay'); await T.load068('P1'); await T.log068('Tom Ek', 'called home');
-  const open = () => T.page.evaluate(() => !!document.querySelector('#leaveAsk[open]')), put = () => T.page.evaluate(() => { const b = document.querySelector('#leaveAsk[open] [data-answer="cancel"]'); if (b) b.click(); });
-  all['123'] = async () => { await T.sync123('P1'); const a = await open(); await put(); return [a, on(await T.marks123('P1'))]; };
-  all['124'] = async () => { await T.use124('S1', 'P1'); const a = await open(); await put(); return [a, on(await T.marks124('S1'))]; };
-  all['068'] = async () => { await T.load068('P1'); return [await T.page.evaluate(() => document.querySelectorAll('#leftNote li').length > 0), Object.values(await T.entries()).join()]; };
+  Object.assign(all, await tenTools(browser, BASE, tab, 'P1', 'Tom Ek', 'Ada Ruiz'));
   const mend = async () => { await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]); }, before = await page.evaluate(() => JSON.stringify(localStorage)); await H.reload(); await mend();
   const store = await page.evaluate(() => JSON.stringify(localStorage)), close = async () => { for (const p of ctx.pages()) if (p !== page) await p.goto('about:blank'); }, hubStore = () => page.evaluate(() => ['np_rosters', 'crh_students_v1'].map(k => localStorage.getItem(k)).join('\n'));
   const later = async (c, n) => { await H.go(); await H('open', c); await H('add', n); await H('save'); const q = await H('asked'); if (q) await H('answer', q.pairs.map(() => false)); await settle(page, 30); };

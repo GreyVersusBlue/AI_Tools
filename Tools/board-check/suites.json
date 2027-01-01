@@ -63,6 +63,7 @@
     "Tools/class-roster-hub/test/smoke-hub-tools.mjs",
     "Tools/class-roster-hub/test/smoke-hub-fuzz.mjs",
     "Tools/class-roster-hub/test/smoke-said-fuzz.mjs",
+    "Tools/class-roster-hub/test/smoke-said-restore.mjs",
     "Tools/backup-restore/test/smoke-restore-diff.mjs",
     "Tools/backup-restore/test/smoke-transfer.mjs",
     "Tools/backup-restore/test/smoke-encrypted.mjs",
