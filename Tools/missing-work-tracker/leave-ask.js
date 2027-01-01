@@ -73,8 +73,10 @@
  *              GroupNames.change() and ContactCore.renames(). No page reads the field
  *   had(x, lists, db)   the lines of every record in x, by id; with lists (and db, when that is not x), those of loose() as spent, so that no later Save
  *              brings them back;   put(list, had) writes them on records;   clean(x) a copy without any
- *   loose(db, lists) -> { id: [name] }   whose lines are worth nothing any more, with the name that is spent: the students of a class whose list is
- *              another one than 006 stored with them;   spend(db, loose) -> true when it changed db. 007 does both when it has stored a list (AI-513)
+ *   loose(db, lists) -> { id: [name] }   who can be another child by now under the name that is spent with it: in a class whose list is another one than 006
+ *              stored with its records, every student with a line, and everyone else who is off the list or not in his place among the others (inPlace):
+ *              a tick in 006 later on is about the one who has the name then;   spend(db, loose) -> true when it changed db. 007 does both when
+ *              it has stored a list (AI-513)
  *   store(db, { had, same: [{ id, from, to }], lists, away, shelf })      the lines on the records of db, before it is stored
  *   told([[from, to]], hide) -> the sentence for the page: the teacher is told, not asked. hide: without the names
  *   A CHILD WHO WAS OFF THE LIST OF A TOOL AND IS BACK is still asked about there, whatever 006 knows: the Name Picker gives a name its id by the
@@ -213,17 +215,34 @@
     var all = isObj(db) && isObj(db.rosters) ? db.rosters : {};
     Object.keys(all).forEach(function (c) { ['students', 'archived', 'orphans'].forEach(function (k) { arr(isObj(all[c]) && all[c][k]).filter(isRec).forEach(function (r) { f(r, c, k); }); }); });
   }
+  function text(n) { return String(n).replace(/\s+/g, ' ').trim(); }
+  function namesIn(db, c) { return isObj(db) && isObj(db.rosters) && isObj(db.rosters[c]) ? arr(db.rosters[c].students).filter(isRec).map(function (r) { return text(r.name); }) : null; }
   /* is the list of this class the one that 006 stored with its records: the same names in the same order? */
-  function asStored(db, lists, c) {
-    function text(l) { return JSON.stringify(l.map(function (n) { return String(n).replace(/\s+/g, ' ').trim(); })); }
-    return own(lists, c) && isObj(db) && isObj(db.rosters) && isObj(db.rosters[c]) && text(arr(lists[c])) === text(arr(db.rosters[c].students).filter(isRec).map(function (r) { return r.name; }));
+  function asStored(db, lists, c) { var was = namesIn(db, c); return !!was && own(lists, c) && JSON.stringify(arr(lists[c]).map(text)) === JSON.stringify(was); }
+  /* When the list is another one: the names that stayed where they were while others came, went or moved. That is, those in EVERY longest run of names that are
+     still in the order of before (Tom from the first line to the last: only he moved; two that changed places: both did). Nobody, unless it is the same
+     class still: more than half of it is there, and more than half of the list was. */
+  function inPlace(was, list) {
+    var at = Object.create(null), out = Object.create(null), there;
+    list.forEach(function (n, i) { at[n] = i; });
+    there = was.filter(function (n) { return n in at; });
+    if (there.length * 2 <= was.length || there.length * 2 <= list.length) return out;
+    var up = [], down = [], level = Object.create(null), most = 0, i, k;
+    for (i = 0; i < there.length; i++) for (up[i] = 1, k = 0; k < i; k++) if (at[there[k]] < at[there[i]]) up[i] = Math.max(up[i], up[k] + 1);
+    for (i = there.length; i--;) { for (down[i] = 1, k = i + 1; k < there.length; k++) if (at[there[k]] > at[there[i]]) down[i] = Math.max(down[i], down[k] + 1); most = Math.max(most, up[i] + down[i] - 1); }
+    function longest(j) { return up[j] + down[j] - 1 === most; }
+    there.forEach(function (n, j) { if (longest(j)) level[up[j]] = (level[up[j]] || 0) + 1; });
+    there.forEach(function (n, j) { if (longest(j) && level[up[j]] === 1) out[n] = true; });
+    return out;
   }
   function loose(db, lists) {
-    var out = Object.create(null), sound = Object.create(null);
+    var out = Object.create(null), same = Object.create(null);
     everyRec(db, function (r, c, where) {
-      if (where !== 'students' || !lines(r).some(function (p) { return p.length === 2; })) return;
-      if (!(c in sound)) sound[c] = asStored(db, lists, c);
-      if (!sound[c]) (out[r.id] = out[r.id] || []).push(r.name);
+      if (where !== 'students') return;
+      if (!(c in same)) same[c] = asStored(db, lists, c) || inPlace(namesIn(db, c), own(lists, c) ? arr(lists[c]).map(text) : []);
+      if (same[c] === true) return;
+      var l = lines(r), n = text(r.name);
+      if (l.some(function (p) { return p.length === 2; }) || !same[c][n] && !l.some(function (p) { return text(p[0]) === n; })) (out[r.id] = out[r.id] || []).push(r.name);
     });
     return out;
   }
@@ -231,7 +250,7 @@
   function spend(db, l) {
     if (!Object.keys(l).length) return false;
     var h = spendIn(had(db), l);
-    everyRec(db, function (r) { if (l[r.id] && lines(r).length) putLines([r], h); });      // never more text than before: it goes into a full store too
+    everyRec(db, function (r) { if (l[r.id]) putLines([r], h); });
     return true;
   }
   function had(x, lists, db) {

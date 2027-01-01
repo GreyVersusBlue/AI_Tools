@@ -136,7 +136,7 @@ async function picked() {
   all['123'] = async () => { await T.sync123('P1'); const a = await open(); await put(); return [a, on(await T.marks123('P1'))]; };
   all['124'] = async () => { await T.use124('S1', 'P1'); const a = await open(); await put(); return [a, on(await T.marks124('S1'))]; };
   all['068'] = async () => { await T.load068('P1'); return [await T.page.evaluate(() => document.querySelectorAll('#leftNote li').length > 0), Object.values(await T.entries()).join()]; };
-  await H.reload(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]);
+  const mend = async () => { await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]); }, before = await page.evaluate(() => JSON.stringify(localStorage)); await H.reload(); await mend();
   const store = await page.evaluate(() => JSON.stringify(localStorage)), close = async () => { for (const p of ctx.pages()) if (p !== page) await p.goto('about:blank'); }, hubStore = () => page.evaluate(() => ['np_rosters', 'crh_students_v1'].map(k => localStorage.getItem(k)).join('\n'));
   const later = async (c, n) => { await H.go(); await H('open', c); await H('add', n); await H('save'); const q = await H('asked'); if (q) await H('answer', q.pairs.map(() => false)); await settle(page, 30); };
   const chains = {
@@ -148,16 +148,21 @@ async function picked() {
     'then 006 saves the class': ['ask', async () => { await K.save('P1', REST, [...REST, NEW]); await later('P1', 'Zed Oak'); }],
     'then 006 saves another class, and then this one': ['ask', async () => { await K.save('P1', [...REST, NEW]); await later('P2', 'Zed Oak'); await later('P1', 'Leo Poe'); }],
     'then 006 archives the class and restores it, and saves it': ['ask', async () => { await K.save('P1', [...REST, NEW]); await H.go(); await H('open', 'P1'); await H('archiveClass'); await settle(page, 30); await H('ok'); await settle(page, 30); await H('restoreClass', 0); await settle(page, 30); await later('P1', 'Zed Oak'); }],
+    /* nobody was mended yet: the other child comes first, and is the one that is mended and ticked */
+    'another Tom Ek in his place, and that one is mended in 006': ['ask', async () => { await K.save('P1', [...REST, 'Tom Ek']); await H.go(); await mend(); }, before],
+    'another Tom Ek in his place, 006 saves, and that one is mended': ['ask', async () => { await K.save('P1', [...REST, 'Tom Ek']); await later('P1', 'Zed Oak'); await mend(); }, before],
+    'another Tom Ek on the same line, saved in between, and that one is mended': ['ask', async () => { await K.save('P1', REST, ['Tom Ek', ...REST]); await H.go(); await mend(); }, before],
+    'somebody is added there, and Tom is mended in 006': ['follow', async () => { await K.save('P1', ['Tom Ek', ...REST, 'Zed Oak']); await H.go(); await mend(); }, before],
     'he is off, saved, and the name typed on the same line': ['ask', () => K.save('P1', REST, [NEW, ...REST])],
     'the class is deleted there and typed again just as it was': ['ask', async () => { await K.erase('P1'); await K.save('P1', [NEW, ...REST]); }]
   };
   /* and when the Name Picker could not tell 006's records of it: the tools see it by the list alone. (Only what is on the same line again cannot be seen then.) */
-  const run = Object.entries(chains).flatMap(([what, c]) => (c[0] === 'ask' && !/same line|just as it was/.test(what) ? [[what, ...c, false], ['(nothing of it in 006) ' + what, ...c, true]] : [[what, ...c, false]]));
-  for (const [what, want, act, old] of run) {
+  const run = Object.entries(chains).flatMap(([what, c]) => (c[0] === 'ask' && !/same line|just as it was/.test(what) ? [[what, ...c.slice(0, 2), false, c[2]], ['(nothing of it in 006) ' + what, ...c.slice(0, 2), true, c[2]]] : [[what, ...c.slice(0, 2), false, c[2]]]));
+  for (const [what, want, act, old, from] of run) {
     if (process.env.CHAIN && !what.includes(process.env.CHAIN)) continue;
     K.old = old;
-    await close(); await page.goto(BASE + '/manifest.json'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, store); const was = await hubStore();
-    await act(); if (old) ok(/"mended":\[\["Tom Ek",/.test(await hubStore()) || /006/.test(what.slice(23)), `${what}: the tick is still there`); if (want === 'follow') ok(await hubStore() === was, `Name Picker, ${what}: the store is byte for byte the same, nobody can see it`);
+    await close(); await page.goto(BASE + '/manifest.json'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, from || store); const was = await hubStore();
+    await act(); if (old && !/006/.test(what.slice(23))) ok(/"mended":\[\["Tom Ek",/.test(await hubStore()), `${what}: the tick is still there`); if (/same list again/.test(what)) ok(await hubStore() === was, `Name Picker, ${what}: the store is byte for byte the same, nobody can see it`);
     for (const t of ['001', '008', '013', '033', '002', '022', '027', '123', '124', '068']) {
       const [asks, whose] = await all[t](), names = whose.split(',').filter(Boolean);
       if (want === 'ask') ok(asks && names.length && names.every(n => n === 'Tom Ek'), `Name Picker, ${what}: ${t} asks, and nothing has moved (${asks ? 'asked' : 'did not ask'}, it is ${whose}'s)`);
