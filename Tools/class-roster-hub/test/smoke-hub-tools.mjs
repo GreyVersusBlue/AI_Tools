@@ -85,7 +85,38 @@ async function world(answer, to) {
   console.log(`${what}: questions ${Object.entries(counts).map(x => x.join(': ')).join(', ')}; together ${Object.values(counts).reduce((a, b) => a + b)}`);
   await ctx.close(); return counts;
 }
+/* what becomes of the line that 006 wrote: a full store, a class archived and restored, a class copied, an older page; and the question on a small screen. 001 is the tool */
+async function line() {
+  const page = await prepPage(browser, BASE, { width: 1280, height: 900 }), p = await page.context().newPage(), H = await hands(page, BASE); await H.go();
+  const LONG = 'Bartholomew B. Featherstonehaugh-Worthington Ek', D = (f, ...a) => p.evaluate(([f, a]) => window.D[f](...a), [f, a]);
+  const lines = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('crh_students_v1')).rosters).flatMap(c => c.students.concat(c.archived || [])).filter(x => x.mended).map(x => [x.name, x.mended]));
+  const whose = () => p.evaluate(() => window.D.marks(window.D.sets()[window.D.now()]).m1), reload = async c => { await p.reload(); await settle(p, 60); await D('load', c); await settle(p, 50); return !!(await D('asked')); };
+  await H.make('P1', ['Tom Ek', 'Ada Ruiz', 'Ben Ott'], { 'Tom Ek': ['Tommy', '', true] }); await openNames(p, BASE, '001'); await D('load', 'P1'); await settle(p, 50); await D('record', 'Tom Ek', 'm1');
+  await H.over('Tom Ek', LONG); await H('save'); eq(await lines(), [], 'nothing is written before the answer'); await H('answer', null); eq(await lines(), [], '... nor after "Not now"');
+  /* a store that takes no more: neither the name nor the line */
+  const was = await H('store'); await H('save'); await page.setViewportSize({ width: 360, height: 740 }); await settle(page, 60);
+  eq(await page.evaluate(() => { const d = document.getElementById('leaveAsk'), b = d.getBoundingClientRect(), e = document.documentElement; return [e.scrollWidth <= e.clientWidth, b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, d.scrollWidth <= d.clientWidth, [...d.querySelectorAll('p, span, button')].filter(x => x.offsetParent && x.getBoundingClientRect().right > b.right).length]; }), [true, true, true, 0], '360 px: the question is inside the window, and its text inside it');
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => { const set = Storage.prototype.setItem; window.__full = true; Storage.prototype.setItem = function (k, v) { if (window.__full && k === 'crh_students_v1') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+  await H('answer', [true]); ok(await H('store') === was, 'a full store: nothing of it is stored, neither the name nor the line'); await page.evaluate(() => { window.__full = false; });
+  await H('save'); await H('answer', [true]); eq(await lines(), [[LONG, [['Tom Ek', LONG]]]], 'the name and the line, in one save');
+  await H('detail', 1, 'pf', 'Addie'); await H('save'); eq((await lines()).length, 1, 'the next save keeps it');
+  /* the class goes into the archive and comes back: the same students, by their ids */
+  await H('archiveClass'); await settle(page, 30); await H('ok'); await settle(page, 30); await H('restoreClass', 0); await settle(page, 30); eq((await lines()).length, 1, 'a class archived and restored keeps it');
+  /* a copy of the class: new ids, nobody is told anything about them, and since they have the same names every name can be meant twice */
+  await H('duplicate'); await settle(page, 40); eq((await lines()).map(x => x[1]), [[[LONG]]], 'copied: the copy has none, and the name two have leads nowhere any more');
+  ok(await reload('P1'), 'then 001 asks, as ever'); eq(await whose(), ['Tom Ek'], '... and nothing has moved'); await D('answer', 'cancel');
+  /* the copy is deleted: it stays so */
+  await H('open', 'P1 (copy)'); await settle(page, 30); await H('deleteClass'); await H('ok'); await settle(page, 30); ok(await reload('P1'), 'the copy is gone: 001 still asks'); await D('tick', 0); await D('answer', 'keep'); eq(await whose(), [LONG], 'its own answer moves the pass');
+  /* mended once more: a new line leads on from there, unless a name in it is spent */
+  await H('open', 'P1'); await settle(page, 30); await H.over(LONG, 'Tom Eckhart'); await H('save'); await H('answer', [true]); ok(await reload('P1'), 'from a name that two have had 001 asks'); await D('tick', 0); await D('answer', 'keep');
+  await H.over('Tom Eckhart', 'Tom J. Eckhart'); await H('save'); await H('answer', [true]); ok(!await reload('P1'), 'from the next one it follows'); eq(await whose(), ['Tom J. Eckhart'], 'and the pass is his');
+  /* somebody else gets the old name, and 001 is opened long after: the one who had it is not mixed up with the new one */
+  await H.over('Tom J. Eckhart', 'Thomas Eckhart'); await H('save'); await H('answer', [true]); await H('add', 'Tom J. Eckhart'); await H('save'); ok(await reload('P1'), 'the old name is another student\u2019s now: 001 asks'); await D('answer', 'keep');
+  const s = await p.evaluate(() => window.D.sets()[window.D.now()].log[0].name); ok(s !== 'Tom J. Eckhart' && s !== 'Thomas Eckhart', 'kept apart, the pass is at neither: ' + s);
+  await page.context().close();
+}
 try {
+  await line();
   const a = await world('new', 'Nia Cole'), b = await world('same', 'Tom Eck');
   for (const t of ['001', '008', '013', '033', '002', '022', '027', '123', '124', '068']) ok(b[t] === 0, t + ' does not ask again after "the same student" in 006');
   ok(Object.values(b).reduce((x, y) => x + y) === 1, 'one mended name, one question');

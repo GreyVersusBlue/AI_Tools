@@ -143,7 +143,7 @@ async function chain(seed) {
     else if (x < .78 && names.length > 2) { const n = pick(names); say(`${cls}: ${n} is archived`); await h('arch', await row(h, n)); await saved(h, cls, typed); }
     else if (x < .85) {
       const l = await h('archived'); if (!l.length) return; const i = Math.floor(r() * l.length), n = l[i].replace(/ \([^(]*\)$/, '');
-      if (r() < .5) { say(`${cls}: ${n} is restored`); await h('restore', i); }
+      if (r() < .5) { say(`${cls}: ${n} is restored`); await h('restore', i); await settle(h.page, 20); await saved(h, cls, typed); }
       else if (!names.some(y => key(y) === key(n))) { const same = r() < .6, away = await h.page.evaluate(c => (JSON.parse(localStorage.getItem('crh_students_v1')).rosters[c] || {}).archived || [], cls), last = away.filter(y => key(y.name) === key(n)).pop(); if (!last) return; typed[key(n)] = same ? idOf.get(last.id) : child(); say(`${cls}: ${n} is typed again, ${same ? 'the same child' : 'another one'}`); await h('add', n); await h('save'); await saved(h, cls, typed); }
     }
     else if (x < .89 && names.length > 2 && W.P1 && W.P2) { const n = pick(names), to = cls === 'P1' ? 'P2' : 'P1', u = W[cls].get(n); say(`${n} moves from ${cls} to ${to}`); await h('untick'); await h('tick', await row(h, n)); await h('move', to); await settle(h.page, 15); await saved(h, cls, typed); await readBack({ [key(n)]: [...W[to].keys()].some(y => key(y) === key(n)) ? [...W[to]].find(y => key(y[0]) === key(n))[1] : u }, to); return; }
@@ -173,7 +173,9 @@ async function chain(seed) {
     for (const k of s.own.keys()) if (!have.has(k)) die('lost', `${s.X.t}, ${why}: record ${k} of child ${s.own.get(k)} is gone`);
     for (const [k, n, on, times, cls] of got) {
       if (times > 1) die('lost', `${s.X.t}, ${why}: record ${k} is there ${times} times`);
-      const was = s.at.get(k), who = (s.who[cls || s.cls] || new Map()).get(n), u = s.own.get(k);
+      const was = s.at.get(k), u = s.own.get(k);
+      /* 068 has one list for all classes: loading P2 can move what is a child's of P1, whom it knows from there */
+      const whose = s.X.moves ? Object.values(W).filter(m => m.has(n)).map(m => m.get(n)) : [], who = s.X.moves ? whose.find(x => x !== u) ?? whose[0] : (s.who[cls || s.cls] || new Map()).get(n);
       if (on && (!s.X.moves || (was !== undefined && was !== n)) && who !== u) die('other', `${s.X.t}, ${why}: record ${k} of child ${u} is at ${n}, who is child ${who}`);
     }
     const moved = got.filter(x => s.at.has(x[0]) && s.at.get(x[0]) !== x[1]).length;
