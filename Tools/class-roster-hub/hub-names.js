@@ -272,7 +272,7 @@
     var text = !one ? 'Tick only the ones that are the same student. The others start as new students, and the earlier ones ' + (into ? 'stay in “' + P[0].p.q.roster + '”.' : 'are in the archived students with everything that is theirs.') + (gone ? ' One you took off the list stays off.' : '')
       : 'Tick it only if this is the same student. If not, ' + x.to + ' starts as a new student, and ' + (x.kind === 'again' ? 'the earlier one stays in the archived students.' : x.kind === 'removed' ? 'the one you took off the list stays off.'
         : into ? x.from + ' stays in “' + one.p.q.roster + '”.' : x.from + ' goes to the archived students with everything that is theirs.');
-    if (P.some(function (y) { return y.x.kind === 'renamed'; })) text += ' A tick counts in the other tools too: they move the records to the new name and do not ask again.';
+    if (P.some(function (y) { return y.x.kind === 'renamed'; })) text += ' A tick also answers for the other tools that ask this: they move the records to the new name.';
     return {
       title: P.every(function (y) { return y.x.kind !== 'renamed'; }) ? (one ? 'Is this the same ' + x.from + '?' : 'Are these the same students?') : 'Same student, new name?',
       text: text, head: '',

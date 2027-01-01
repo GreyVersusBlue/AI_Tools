@@ -12,12 +12,15 @@ const T0 = new Date();
 export const day = n => { const d = new Date(T0.getFullYear(), T0.getMonth(), T0.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 /* 006's own question at the save (AI-508), when it asks: same = every name is the same student, who keeps the id; else a new student with a
-   new id. The other tools must not take either answer for theirs, which is what the suites with these hands are about. */
-export async function hubReply(p, same) {
+   new id. WHAT 006 WRITES DOWN OF 'THE SAME STUDENT' SINCE AI-513 IS TAKEN OFF AGAIN, unless `told`: the suites with these hands are about a new name on an
+   id that nothing vouches for (from before v1126, or an old cached page; a tick by mistake), and then the tools ask as ever. With it:
+   smoke-hub-tools.mjs and smoke-said-fuzz.mjs. */
+export async function hubReply(p, same, told = false) {
   if (!await p.$('#leaveAsk[open]')) return '';
   const text = await p.innerText('#leaveAsk');
   if (same) for (const b of await p.$$('#leaveAsk label:not(.la-all) input')) await b.check();
   await p.click('#leaveAsk [data-answer="keep"]'); await settle(p, 60);
+  if (same && !told) await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('crh_students_v1'), (k, v) => (k === 'mended' ? undefined : v)); localStorage.setItem('crh_students_v1', JSON.stringify(d)); });
   return text;
 }
 
@@ -51,15 +54,12 @@ export async function teacher(browser, base, size = { width: 1280, height: 900 }
       if (await p.isVisible('#newRosterBtn')) { await once(p, { text: name }); await p.click('#newRosterBtn'); } else await p.fill('#rosterName', name);
       await settle(p, 60); await p.click('#tabText'); await p.fill('#namesInput', names.join('\n')); await p.click('#saveBtn'); await settle(p, 60); await p.click('#tabList');
     },
-    /* the name typed over in its row, and 006 is told that it is the same student: the child's id stays. What 006 writes down of that answer since
-       AI-513 is taken off again: these suites are about a new name that nothing vouches for (one from before v1126, or an old cached page), and
-       then the tools ask as ever. With it: smoke-hub-tools.mjs and smoke-said-fuzz.mjs. Changed in the text list, and 006
+    /* the name typed over in its row, and 006 is told that it is the same student: the child's id stays. Changed in the text list, and 006
        is told that it is another one: a new id */
     async rowRename(cls, from, to) {
       await T.hub(cls);
       const i = await p.evaluate(n => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === n), from);
       await p.locator('.stu-row input.nm').nth(i).fill(to); await p.click('#saveBtn'); await settle(p, 60); await hubReply(p, true);
-      await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('crh_students_v1'), (k, v) => (k === 'mended' ? undefined : v)); localStorage.setItem('crh_students_v1', JSON.stringify(d)); });
     },
     /* the name a student goes by: with it 006 asks when the row gets another name, and rowRename's answer keeps the id (AI-508) */
     async goesBy(cls, name, v) {

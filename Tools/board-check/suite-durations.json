@@ -673,6 +673,8 @@
     "Tools/class-roster-hub/test/smoke-hub-names.mjs": 45,
     "Tools/class-roster-hub/test/smoke-hub-tools.mjs": 20,
     "Tools/class-roster-hub/test/smoke-hub-fuzz.mjs": 75,
+    "Tools/class-roster-hub/test/smoke-said-fuzz.mjs": 120,
+    "Tools/missing-work-tracker/test/hub-said.test.mjs": 5,
     "Tools/grouping/test/smoke-group-names.mjs": 60,
     "Tools/grouping/test/smoke-group-fuzz.mjs": 40,
     "Tools/missing-work-tracker/test/smoke-ask-elsewhere.mjs": 540,

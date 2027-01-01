@@ -55,7 +55,7 @@ async function tools() {
     async hub(cls) { if (!/006-/.test(page.url())) { await go('006-class-roster-hub.html'); await stub(page); } if (cls && await page.inputValue('#rosterSwitch').catch(() => '') !== cls) { await page.selectOption('#rosterSwitch', cls); await settle(page, 80); } },
     async newClass(n, names) { await w.hub(); if (await page.isVisible('#newRosterBtn')) { await once(page, { text: n }); await page.click('#newRosterBtn'); } else await page.fill('#rosterName', n); await settle(page, 80); await page.click('#tabText'); await page.fill('#namesInput', names.join('\n')); await page.click('#saveBtn'); await settle(page, 80); await page.click('#tabList'); },
     row: n => page.evaluate(x => [...document.querySelectorAll('.stu-row')].findIndex(r => r.querySelector('input.nm').value === x), n),
-    async rename(cls, a, b) { await w.hub(cls); await page.locator('.stu-row input.nm').nth(await w.row(a)).fill(b); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, true); },
+    async rename(cls, a, b, told) { await w.hub(cls); await page.locator('.stu-row input.nm').nth(await w.row(a)).fill(b); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, true, told); },
     async textRename(cls, a, b) { await w.hub(cls); await page.click('#tabText'); await page.fill('#namesInput', (await page.inputValue('#namesInput')).split('\n').map(x => (x === a ? b : x)).join('\n')); await page.click('#saveBtn'); await settle(page, 80); await hubReply(page, false); await page.click('#tabList'); },
     async preferred(cls, n, p) { await w.hub(cls); await page.check('#showDetails'); await settle(page, 60); await page.locator('.stu-row').nth(await w.row(n)).locator('input.pf').fill(p); await page.click('#saveBtn'); await settle(page, 80); },
     async add123(cls) { await go('123-attendance-lunch-count.html'); await open(); await page.selectOption('#rosterSelect', cls); await page.click('#addSectionBtn'); await settle(page, 80); },
@@ -98,7 +98,7 @@ await block('A3', async () => {   // following the card for one child deleted th
   const w = await tools();
   await w.newClass('P1', ['Tom Ek', 'Ada Byron', 'Kai Oduya']); await w.add123('P1'); await w.absent('P1', 'Tom Ek', 3); await w.absent('P1', 'Ada Byron', 4);
   await w.add124('P1', 'P1'); await w.missing('P1', 'Tom Ek', 'Tom essay', 3); await w.missing('P1', 'Ada Byron', 'Ada essay', 3); await w.load068('P1'); await w.contact('Tom Ek', 4, 'Behavior', 'a call');
-  await w.textRename('P1', 'Ada Byron', 'Ada Byron-King'); await w.rename('P1', 'Tom Ek', 'Thomas Ek');
+  await w.textRename('P1', 'Ada Byron', 'Ada Byron-King'); await w.rename('P1', 'Tom Ek', 'Thomas Ek', true);
   const kept = () => w.page.evaluate(() => (localStorage.getItem('alc_v1').match(/"A"/g) || []).length + (localStorage.getItem('mwt_v1').match(/"M"/g) || []).length), before = await kept();
   /* since AI-513 the teacher's tick in 006 covers what 123 and 124 have under his id and the old name: it prints, and the contact waits for its tick as every contact does */
   const y = await w.sheet('P1', 'Thomas Ek');
