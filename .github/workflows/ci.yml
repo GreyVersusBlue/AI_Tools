@@ -218,7 +218,7 @@ jobs:
     # 19 suites of about 2 minutes each (two pages over WebRTC, each run on the
     # page with and without the card), which put nine shards near 51 minutes by the
     # table. The slowest real shards of the last three runs took 52.8, 55.1 and
-    # 59.6 minutes; ten are about 46 by the table.
+    # 59.6 minutes; ten are about 48 by the table.
     timeout-minutes: 60
     strategy:
       # One shard failing must not cancel the others: the point of the runner
