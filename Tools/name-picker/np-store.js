@@ -455,6 +455,12 @@ export function createStore(options = {}) {
     repair: fixBundle
   });
 
+  /* options.onRosters(rosters): the saved rosters were written or erased just now. Whatever it does, the write stands. */
+  function told(name, done) {
+    if (name === "rosters" && done && options.onRosters) { try { options.onRosters(raw("rosters")); } catch (e) { /* not this page's save */ } }
+    return done;
+  }
+
   const desc = name => {
     const d = byName.get(name);
     if (!d) throw new Error(`np-store: no such key "${name}"`);
@@ -473,15 +479,15 @@ export function createStore(options = {}) {
 
   /** Returns false when the write did not stick (quota, blocked storage). */
   function set(name, value) {
-    return slots.get(desc(name).name).save({ value: encodeOf(desc(name))(value) });
+    return told(name, slots.get(desc(name).name).save({ value: encodeOf(desc(name))(value) }));
   }
 
   /** Write an already-disk-shaped value. Used by restore(). */
   function setRaw(name, diskValue) {
-    return slots.get(desc(name).name).save({ value: diskValue });
+    return told(name, slots.get(desc(name).name).save({ value: diskValue }));
   }
 
-  function clear(name) { slots.get(desc(name).name).reset(); return name; }
+  function clear(name) { slots.get(desc(name).name).reset(); return told(name, name); }
 
   /** Erase one group. `clearGroup('roster')` leaves the retro unlock alone. */
   function clearGroup(group) {

@@ -33,6 +33,7 @@
 <script src="../_shared/vendor/qrcode/qrcode.js"></script>
 <script src="../_shared/qr-draw.js"></script>
 <script src="../_shared/tool-registry.js"></script>
+<script src="missing-work-tracker/leave-ask.js"></script>
 <script src="../_shared/bracket.js"></script>
 <script src="../_shared/handoffs.js"></script>
 <script src="../_shared/share.js"></script>
@@ -851,7 +852,27 @@ import { createWinnerUi } from './name-picker/np-ui.js';
    this tool's name in that message. */
 Store.configure({ toolName: 'Name Picker' });
 
-const store = createStore();
+/* AI-513: a student whose new name was ticked as the same student in 006 Class Roster Hub is followed by ten tools without a question, and a name typed
+   here gets its id by the name alone. So when a list that was stored here is not the one 006 stored with its records any more, those ticks are spent
+   (LeaveAsk.hub.loose, spend): the tools ask, also when the same name stands on the same line again later. Which ones is worked out in the save itself; they
+   are written a moment later, because right after a prompt() the browser still gives the old copy of what another window has stored, and that would be
+   written over. It never stops the save of this page: whatever goes wrong here, the tools look at the lists themselves. */
+let looseTicks=null;
+const hubRecords=()=>Store.get('crh_students_v1',{default:null,migrate:(v,d)=>d});
+function spendTicks(){
+  const l=looseTicks;looseTicks=null;
+  try{const db=hubRecords();if(l&&db&&LeaveAsk.hub.spend(db,Object.assign(l,LeaveAsk.hub.loose(db,store.get('rosters')))))Store.set('crh_students_v1',db,{raw:true});}catch(e){/* as above */}
+}
+function rostersStored(rosters){
+  try{
+    const l=LeaveAsk.hub.loose(hubRecords(),rosters);
+    if(!Object.keys(l).length)return;
+    if(!looseTicks)setTimeout(spendTicks,30);
+    looseTicks=Object.assign(looseTicks||{},l);
+  }catch(e){/* as above */}
+}
+window.addEventListener('pagehide',()=>{if(looseTicks)spendTicks();});
+const store = createStore({onRosters:rostersStored});
 let opts = { ...OPTION_DEFAULTS };
 let rotation = freshRotation();
 

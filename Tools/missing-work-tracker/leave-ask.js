@@ -67,9 +67,14 @@
  *              respelling, and with the rename itself, in one write. Not in a link, an export or 006's transfer to another device
  *   reader(db, lists) -> proved(id, from, to)      from what is stored: crh_students_v1, and np_rosters as { class: [name] }. now() is the same for the page.
  *              False in every doubt: another student with one of the two names in any class or archive of 006, a name there without a record, no live
- *              row of that id with the new name, lines that do not lead there. The tool adds what only it knows: plan() here, NameRecords.plan(),
+ *              row of that id with the new name, lines that do not lead there, and a class with one of the two names whose list is not the one that
+ *              006 stored with its records, the same names in the same order: the Name Picker (007) writes the list alone, and a child typed there
+ *              under the name of another one gets that one's id. The tool adds what only it knows: plan() here, NameRecords.plan(),
  *              GroupNames.change() and ContactCore.renames(). No page reads the field
- *   had(x)     the lines of every record in x, by id;   put(list, had) writes them on records;   clean(x) a copy without any
+ *   had(x, lists, db)   the lines of every record in x, by id; with lists (and db, when that is not x), those of loose() as spent, so that no later Save
+ *              brings them back;   put(list, had) writes them on records;   clean(x) a copy without any
+ *   loose(db, lists) -> { id: [name] }   whose lines are worth nothing any more, with the name that is spent: the students of a class whose list is
+ *              another one than 006 stored with them;   spend(db, loose) -> true when it changed db. 007 does both when it has stored a list (AI-513)
  *   store(db, { had, same: [{ id, from, to }], lists, away, shelf })      the lines on the records of db, before it is stored
  *   told([[from, to]], hide) -> the sentence for the page: the teacher is told, not asked. hide: without the names
  *   A CHILD WHO WAS OFF THE LIST OF A TOOL AND IS BACK is still asked about there, whatever 006 knows: the Name Picker gives a name its id by the
@@ -208,7 +213,28 @@
     var all = isObj(db) && isObj(db.rosters) ? db.rosters : {};
     Object.keys(all).forEach(function (c) { ['students', 'archived', 'orphans'].forEach(function (k) { arr(isObj(all[c]) && all[c][k]).filter(isRec).forEach(function (r) { f(r, c, k); }); }); });
   }
-  function had(x) {
+  /* is the list of this class the one that 006 stored with its records: the same names in the same order? */
+  function asStored(db, lists, c) {
+    function text(l) { return JSON.stringify(l.map(function (n) { return String(n).replace(/\s+/g, ' ').trim(); })); }
+    return own(lists, c) && isObj(db) && isObj(db.rosters) && isObj(db.rosters[c]) && text(arr(lists[c])) === text(arr(db.rosters[c].students).filter(isRec).map(function (r) { return r.name; }));
+  }
+  function loose(db, lists) {
+    var out = Object.create(null), sound = Object.create(null);
+    everyRec(db, function (r, c, where) {
+      if (where !== 'students' || !lines(r).some(function (p) { return p.length === 2; })) return;
+      if (!(c in sound)) sound[c] = asStored(db, lists, c);
+      if (!sound[c]) (out[r.id] = out[r.id] || []).push(r.name);
+    });
+    return out;
+  }
+  function spendIn(h, l) { Object.keys(l).forEach(function (id) { h[id] = arr(h[id]).filter(function (p) { return p.length === 1; }).concat(l[id].map(function (n) { return [n]; })); }); return h; }
+  function spend(db, l) {
+    if (!Object.keys(l).length) return false;
+    var h = spendIn(had(db), l);
+    everyRec(db, function (r) { if (l[r.id] && lines(r).length) putLines([r], h); });      // never more text than before: it goes into a full store too
+    return true;
+  }
+  function had(x, lists, db) {
     var out = Object.create(null);
     (function walk(v) {
       if (Array.isArray(v)) { v.forEach(walk); return; }
@@ -216,7 +242,7 @@
       if (isRec(v)) { lines(v).forEach(function (p) { var l = out[v.id] = out[v.id] || [], s = JSON.stringify(p); if (!l.some(function (y) { return JSON.stringify(y) === s; })) l.push(p); }); return; }
       Object.keys(v).forEach(function (k) { walk(v[k]); });
     })(x);
-    return out;
+    return lists ? spendIn(out, loose(db || x, lists)) : out;
   }
   function putLines(list, h) { list.forEach(function (r) { if (h[r.id] && h[r.id].length) r[MENDED] = h[r.id].map(function (p) { return p.slice(); }); else delete r[MENDED]; }); return list; }
   function clean(x) { return JSON.parse(JSON.stringify(x, function (k, v) { return k === MENDED ? undefined : v; })); }
@@ -250,7 +276,7 @@
   }
   function reader(db, lists) {
     return function (id, from, to) {
-      var a = wordsKey(from), b = wordsKey(to), pairs = [], live = false, other = false, not = Object.create(null), on = Object.create(null), seen = Object.create(null), go = [a], k;
+      var a = wordsKey(from), b = wordsKey(to), pairs = [], live = false, other = false, not = Object.create(null), seen = Object.create(null), go = [a], k;
       if (!id || !a || !b || a === b || !isObj(lists)) return false;
       function listed(c, key) { return own(lists, c) && arr(lists[c]).some(function (n) { return wordsKey(n) === key; }); }
       everyRec(db, function (r, c, where) {
@@ -258,10 +284,9 @@
         if (r.id !== id) { if (n === a || n === b) other = true; return; }
         lines(r).forEach(function (p) { if (p.length === 1) not[wordsKey(p[0])] = true; else pairs.push([wordsKey(p[0]), wordsKey(p[1])]); });
         if (where !== 'students') return;
-        on[c + '\u0000' + n] = true;
         if (n === b && listed(c, b)) live = true;
       });
-      Object.keys(lists).forEach(function (c) { [a, b].forEach(function (key) { if (listed(c, key) && !on[c + '\u0000' + key]) other = true; }); });
+      Object.keys(lists).forEach(function (c) { [a, b].forEach(function (key) { if (listed(c, key) && !asStored(db, lists, c)) other = true; }); });
       if (!live || other || not[a] || not[b]) return false;
       while (go.length) {
         k = go.pop();
@@ -849,7 +874,7 @@
 
   root.LeaveAsk = {
     CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
-    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told },
+    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, spend: spend },
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

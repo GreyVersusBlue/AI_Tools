@@ -8,6 +8,7 @@
 // main had eleven (v1125), and everything is under the new name. Nothing moves when a page is opened. Invented children only.
 import { serve, launch, prepPage, settle } from '../../board-check/harness.mjs';
 import { hands } from './_hub-hands.mjs';
+import { picker } from './_picker-hands.mjs';
 import { teacher } from '../../missing-work-tracker/test/_teacher.mjs';
 import { open as openNames } from '../../roster/test/_names.mjs';
 import { open as openGroups } from '../../grouping/test/_group-hands.mjs';
@@ -115,12 +116,70 @@ async function line() {
   const s = await p.evaluate(() => window.D.sets()[window.D.now()].log[0].name); ok(s !== 'Tom J. Eckhart' && s !== 'Thomas Eckhart', 'kept apart, the pass is at neither: ' + s);
   await page.context().close();
 }
+/* the Name Picker (007) takes the mended student off and another child is typed there under exactly the new name: its id comes from the name alone, so each of
+   the ten tools sees the first child's id at the second one. They all ask, as before AI-513. Every chain begins with the same store: Tom used in all ten, mended and ticked in 006 */
+async function picked() {
+  const NEW = 'Tom B. Ek', REST = ['Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Kai Day'], page = await prepPage(browser, BASE, { width: 1280, height: 900 }), ctx = page.context(), errs = [];
+  const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(p.url().split('/').pop() + ': ' + e.message)); return p; }, H = await hands(page, BASE), K = picker(await tab(), BASE), all = {};
+  await H.go(); await H.make('P1', ['Tom Ek', ...REST], { 'Tom Ek': ['Tommy', '', false] }); await H.make('P2', ['Zoe Li', 'Sam Cole'], {});
+  for (const t of ['001', '008', '013', '033']) {
+    const p = await tab(), D = (f, ...a) => p.evaluate(([f, a]) => window.D[f](...a), [f, a]); await openNames(p, BASE, t); await D('load', 'P1'); await settle(p, 40); await D('record', 'Tom Ek', 'm1');
+    const at = p.url(); all[t] = async () => { await p.goto(at); await settle(p, 50); await D('load', 'P1'); await settle(p, 40); const a = await D('asked'), w = await p.evaluate(() => window.D.marks(window.D.sets()[window.D.now()]).m1); return [!!a, w.join()]; };
+  }
+  for (const t of ['002', '022', '027']) {
+    const p = await tab(), D = (f, ...a) => p.evaluate(([f, a]) => window.D[f](...a), [f, a]); await openGroups(p, BASE, t); await D('add', 'S1'); await D('load', 'P1'); await settle(p, 40); await D('group', ['A1', 'A2', 'A3', 'A4', 'A5']); if (t === '027') await D('mark', 'Tom Ek'); else await D('pair', 'Tom Ek', 'Ada Ruiz');
+    const at = p.url(); all[t] = async () => { await p.goto(at); await settle(p, 60); await D('load', 'P1'); await settle(p, 60); const a = await D('asked'), s = await D('section'), w = (t === '027' ? s.meetings.flatMap(x => (x.assess || []).map(y => y.name)) : s.keepApart.flat()).filter(n => /^Tom/.test(n)); return [!!a, w.join()]; };
+  }
+  const T = await teacher(browser, BASE, { page: await tab() }), on = m => Object.entries(m).filter(x => x[1]).map(x => x[0].split('|')[0]).join(); T.answer = 'hold';
+  await T.add123('P1'); await T.mark123('P1', 'Tom Ek', 1); await T.add124('S1'); await T.use124('S1', 'P1'); await T.mark124('S1', 'Tom Ek', 'Essay'); await T.load068('P1'); await T.log068('Tom Ek', 'called home');
+  const open = () => T.page.evaluate(() => !!document.querySelector('#leaveAsk[open]')), put = () => T.page.evaluate(() => { const b = document.querySelector('#leaveAsk[open] [data-answer="cancel"]'); if (b) b.click(); });
+  all['123'] = async () => { await T.sync123('P1'); const a = await open(); await put(); return [a, on(await T.marks123('P1'))]; };
+  all['124'] = async () => { await T.use124('S1', 'P1'); const a = await open(); await put(); return [a, on(await T.marks124('S1'))]; };
+  all['068'] = async () => { await T.load068('P1'); return [await T.page.evaluate(() => document.querySelectorAll('#leftNote li').length > 0), Object.values(await T.entries()).join()]; };
+  await H.reload(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]);
+  const store = await page.evaluate(() => JSON.stringify(localStorage)), close = async () => { for (const p of ctx.pages()) if (p !== page) await p.goto('about:blank'); }, hubStore = () => page.evaluate(() => ['np_rosters', 'crh_students_v1'].map(k => localStorage.getItem(k)).join('\n'));
+  const later = async (c, n) => { await H.go(); await H('open', c); await H('add', n); await H('save'); const q = await H('asked'); if (q) await H('answer', q.pairs.map(() => false)); await settle(page, 30); };
+  const chains = {
+    'nothing but the same list again': ['follow', () => K.save('P1', [NEW, ...REST])],
+    'he is off, saved, and the name typed on the last line': ['ask', () => K.save('P1', REST, [...REST, NEW])],
+    'the same in one save': ['ask', () => K.save('P1', [...REST, NEW])],
+    'the class is typed anew for another year': ['ask', () => K.save('P1', ['Zed Oak', 'Leo Poe', NEW, 'Nia Fox'])],
+    'the class is deleted there and made again': ['ask', async () => { await K.erase('P1'); await K.save('P1', ['Zed Oak', NEW, 'Nia Fox']); }],
+    'then 006 saves the class': ['ask', async () => { await K.save('P1', REST, [...REST, NEW]); await later('P1', 'Zed Oak'); }],
+    'then 006 saves another class, and then this one': ['ask', async () => { await K.save('P1', [...REST, NEW]); await later('P2', 'Zed Oak'); await later('P1', 'Leo Poe'); }],
+    'then 006 archives the class and restores it, and saves it': ['ask', async () => { await K.save('P1', [...REST, NEW]); await H.go(); await H('open', 'P1'); await H('archiveClass'); await settle(page, 30); await H('ok'); await settle(page, 30); await H('restoreClass', 0); await settle(page, 30); await later('P1', 'Zed Oak'); }],
+    'he is off, saved, and the name typed on the same line': ['ask', () => K.save('P1', REST, [NEW, ...REST])],
+    'the class is deleted there and typed again just as it was': ['ask', async () => { await K.erase('P1'); await K.save('P1', [NEW, ...REST]); }]
+  };
+  /* and when the Name Picker could not tell 006's records of it: the tools see it by the list alone. (Only what is on the same line again cannot be seen then.) */
+  const run = Object.entries(chains).flatMap(([what, c]) => (c[0] === 'ask' && !/same line|just as it was/.test(what) ? [[what, ...c, false], ['(nothing of it in 006) ' + what, ...c, true]] : [[what, ...c, false]]));
+  for (const [what, want, act, old] of run) {
+    if (process.env.CHAIN && !what.includes(process.env.CHAIN)) continue;
+    K.old = old;
+    await close(); await page.goto(BASE + '/manifest.json'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, store); const was = await hubStore();
+    await act(); if (old) ok(/"mended":\[\["Tom Ek",/.test(await hubStore()) || /006/.test(what.slice(23)), `${what}: the tick is still there`); if (want === 'follow') ok(await hubStore() === was, `Name Picker, ${what}: the store is byte for byte the same, nobody can see it`);
+    for (const t of ['001', '008', '013', '033', '002', '022', '027', '123', '124', '068']) {
+      const [asks, whose] = await all[t](), names = whose.split(',').filter(Boolean);
+      if (want === 'ask') ok(asks && names.length && names.every(n => n === 'Tom Ek'), `Name Picker, ${what}: ${t} asks, and nothing has moved (${asks ? 'asked' : 'did not ask'}, it is ${whose}'s)`);
+      else ok(!asks && names.length && names.every(n => n === NEW), `Name Picker, ${what}: ${t} follows (${asks ? 'asked' : 'did not ask'}, it is ${whose}'s)`);
+    }
+  }
+  /* while its prompt stands another window saves in 006: right after it the browser still gives this page the old records, and nothing of the other window is written over */
+  await close(); K.old = false; await page.goto(BASE + '/manifest.json'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, store); await H.go(); await H('open', 'P1');
+  K.during = async () => { await H('detail', 1, 'pf', 'Addie'); await H('save'); await settle(page, 100); }; await K.save('P1', [...REST, NEW]);
+  const end = await page.evaluate(() => [JSON.parse(localStorage.getItem('np_rosters')).P1.join(), ...JSON.parse(localStorage.getItem('crh_students_v1')).rosters.P1.students.filter(x => /Ada|Tom/.test(x.name)).map(x => [x.name, x.preferred, x.mended || null])]);
+  eq(end, [[...REST, NEW].join(), [NEW, 'Tommy', [[NEW]]], ['Ada Ruiz', 'Addie', null]], 'Name Picker: what 006 stored while the prompt stood is there, the list is stored, and the tick is spent');
+  eq(errs, [], 'Name Picker: no page error'); await ctx.close();
+}
 try {
+  if (process.env.ONLY !== 'picker') {
   await line();
   const a = await world('new', 'Nia Cole'), b = await world('same', 'Tom Eck');
   for (const t of ['001', '008', '013', '033', '002', '022', '027', '123', '124', '068']) ok(b[t] === 0, t + ' does not ask again after "the same student" in 006');
   ok(Object.values(b).reduce((x, y) => x + y) === 1, 'one mended name, one question');
   ok(Object.keys(a).length === 13, 'all are counted');
+  }
+  await picked();
 } catch (e) { failed++; console.log('  FAIL threw: ' + String(e.stack || e).split('\n').slice(0, 6).join('\n')); }
 await browser.close(); await server.close();
 console.log(`smoke-hub-tools: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

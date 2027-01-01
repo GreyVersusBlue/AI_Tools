@@ -832,7 +832,7 @@
   }
   /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }] */
   function putClasses(list) {
-    var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = LeaveAsk.hub.had(db), same = [];
+    var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = LeaveAsk.hub.had(db, loadAll()), same = [];
     var ok = list.every(function (c) {
       var e = db.rosters[c.name] || {}, keep = c.now.archived.filter(function (x) { return c.res.back.indexOf(x.id) === -1; });
       var ids = {}, names = archivedFor(c.name).slice(), on = {};
@@ -860,7 +860,8 @@
   }
 
   /* AI-513: what was ticked as the same student with another name, on the record, for the other tools (LeaveAsk.hub). It is stored by the same write as
-     the name. Every rebuild of the records goes through here too, and takes a name out of it that somebody else has now. */
+     the name. Every rebuild of the records goes through here too, and takes a name out of it that somebody else has now. had() is read with the lists as
+     they are BEFORE the save: where the Name Picker has changed a list since, the one who has the name now may be another child, and the lines are spent. */
   function proofs(db, had, same, arch) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive() }); }
 
   function flagsTo(flags, from, to) {
@@ -2773,7 +2774,7 @@
       meta: (loadRecords().rosters[name] || {}).meta || {},
       students: ((loadRecords().rosters[name] || {}).students || []).slice(),
       archivedStudents: archivedFor(name).slice(),
-      archivedRecords: LeaveAsk.hub.put(storedClass(name).archived, LeaveAsk.hub.had(loadRecords())),
+      archivedRecords: LeaveAsk.hub.put(storedClass(name).archived, LeaveAsk.hub.had(loadRecords(), loadAll())),
       archivedAt: Date.now()
     };
   }
@@ -2790,7 +2791,7 @@
     var name = freeName(className(snap.name) || 'Restored roster', function (n) { return (suffix || '') + (n > 1 ? ' (' + n + ')' : ''); });
     var ok = allOrNothing(function () {
       if (!Roster.setRoster(name, snap.names.slice()).ok) return false;
-      var db = loadRecords(), away = recs(snap.archivedRecords), had = LeaveAsk.hub.had([db, snap]);
+      var db = loadRecords(), away = recs(snap.archivedRecords), had = LeaveAsk.hub.had([db, snap], loadAll(), db);
       db.rosters[name] = { meta: snap.meta || {}, students: (snap.students || []).slice(), orphans: [] };
       if (away.length) db.rosters[name].archived = away;
       proofs(db, had);
@@ -3126,7 +3127,7 @@
     var name = uniqueRosterName(className(decoded.name) || 'Shared Roster');
     var parsed = parseNames(decoded.names.join('\n'));
     Roster.setRoster(name, parsed.names);
-    var db = loadRecords(), had = LeaveAsk.hub.had(db);
+    var db = loadRecords(), had = LeaveAsk.hub.had(db, loadAll());
     if ((decoded.meta && typeof decoded.meta === 'object') || Object.keys(had).length) {
       if (!decoded.meta || typeof decoded.meta !== 'object') decoded.meta = {};
       db.rosters[name] = {

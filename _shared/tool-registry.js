@@ -206,6 +206,11 @@
       reads: [
         'gvb-question-bank',
       ],
+      /* AI-513: when a class list stored here is not the one 006 stored with its records any more, a tick 'the same student' of that class is
+         spent there (LeaveAsk.hub). Nothing else of the key is touched; it stays 006's. */
+      writes: [
+        'crh_students_v1',
+      ],
     },
     {
       slug: 'seating-chart',

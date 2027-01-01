@@ -58,13 +58,35 @@ function checks(c, full) {
   eq(says({ ...P1(), P2: [['i1', 'Tom B. Ek', [TOM]]] }), true, 'read: the same student in two classes');
   eq([says({ P1: [['i1', 'Tom B. Ek', 'junk']] }), says({ P1: [['i1', 'Tom B. Ek', [null, 7, [1, 2], ['a', 'b', 'c'], { 0: 'x' }]]] }), H.reader(null, null)('i1', ...TOM), H.now()('i1', ...TOM)], [false, false, false, false], 'read: junk, and no store');
 
+  /* the Name Picker changes the list and not the records: the one who has the name now can be another child with the id of the first */
+  const L = (...l) => ({ lists: { P1: l } }), N2 = 'Tom B. Ek';
+  eq(says(P1(), ...TOM, L('Ada Ruiz', N2)), false, 'read: the list is in another order than 006 stored it');
+  eq(says(P1(), ...TOM, L(N2, 'Ada Ruiz', 'Bo Li')), false, 'read: ... has one more');
+  eq(says(P1(), ...TOM, L(N2)), false, 'read: ... has one less');
+  eq(says(P1(), ...TOM, L('Zed Oak', N2)), false, 'read: ... is another class with the same name in it');
+  eq(says(P1(), ...TOM, L('tom b. ek', 'Ada Ruiz')), false, 'read: ... is written another way');
+  eq(says(P1(), ...TOM, L('Tom  B. Ek ', 'Ada Ruiz')), true, 'read: spaces say nothing');
+  eq(says({ ...P1(), P2: [['i1', N2, [TOM]], ['i4', 'Bo Li']] }, ...TOM, { lists: { P1: [N2, 'Ada Ruiz'], P2: ['Bo Li', N2] } }), false, 'read: the same student in two classes, and one of them was changed there');
+  eq(says({ ...P1(), P2: [['i4', 'Bo Li']] }, ...TOM, { lists: { P1: [N2, 'Ada Ruiz'], P2: ['Zed Oak'] } }), true, 'read: a class changed there that has neither of the two names says nothing');
+  const sp = (classes, l, o = {}) => { const d = db(classes, o.off), x = H.loose(d, l), did = H.spend(d, x); return [did, Object.fromEntries(Object.values(d.rosters).flatMap(k => k.students.concat(k.archived || [])).filter(z => z.mended).map(z => [z.id, z.mended]))]; };
+  eq(sp(P1(), { P1: [N2, 'Ada Ruiz'] }), [false, { i1: [TOM] }], 'loose: a class as it was stored is left alone');
+  eq(sp(P1(), { P1: ['Ada Ruiz', 'Kai Day'] }), [true, { i1: [[N2]] }], 'loose: the list is another one, and the name of now is spent');
+  eq(sp(P1(), {}), [true, { i1: [[N2]] }], 'loose: the class is gone');
+  eq(sp({ P1: [['i1', N2, [['Tim Ek'], TOM]], ['i2', 'Ada Ruiz', [['Ada R.', 'Ada Ruiz']]]], P2: [['i3', 'Bo Li', [['Bob Li', 'Bo Li']]]] }, { P1: ['Ada Ruiz'], P2: ['Bo Li'] }), [true, { i1: [['Tim Ek'], [N2]], i2: [['Ada Ruiz']], i3: [['Bob Li', 'Bo Li']] }], 'loose: all of that class, what was spent stays, and no other class');
+  eq(sp({ P1: [['i2', 'Ada Ruiz']] }, { P1: ['Bo Li'] }, { off: { P1: [['i1', N2, [TOM]]] } }), [false, { i1: [TOM] }], 'loose: an archived student is not on the list, and is not meant');
+  eq(sp({ ...P1(), P2: [['i1', N2, [TOM]]] }, { P1: [N2, 'Ada Ruiz'], P2: [] })[1], { i1: [[N2]] }, 'loose: a student of two classes, in both');
+  eq([sp({ P1: [['i2', 'Ada Ruiz', [['Ada R.']]]] }, { P1: [] }), J(H.loose(null, null)), J(H.loose({ rosters: 7 }, {})), H.spend(null, {})], [[false, { i2: [['Ada R.']] }], '{}', '{}', false], 'loose: nothing to spend, and junk');
+
   /* ---- what the Save writes ---- */
-  const write = (classes, same, o = {}) => { const d = db(classes, o.off), had = H.had(o.was || d); H.store(d, { had, same, lists: o.lists || lists(classes), away: o.away, shelf: o.shelf }); return Object.fromEntries(['P1', 'P2'].flatMap(k => (d.rosters[k] ? d.rosters[k].students.concat(d.rosters[k].archived || []) : [])).filter(r => r.mended).map(r => [r.id, r.mended])); };
+  const write = (classes, same, o = {}) => { const d = db(classes, o.off), had = H.had(o.was || d, o.before); H.store(d, { had, same, lists: o.lists || lists(classes), away: o.away, shelf: o.shelf }); return Object.fromEntries(['P1', 'P2'].flatMap(k => (d.rosters[k] ? d.rosters[k].students.concat(d.rosters[k].archived || []) : [])).filter(r => r.mended).map(r => [r.id, r.mended])); };
   const now = { P1: [['i1', 'Tom B. Ek'], ['i2', 'Ada Ruiz']] }, tick = [{ id: 'i1', from: 'Tom Ek', to: 'Tom B. Ek' }];
   eq(write(now, tick), { i1: [TOM] }, 'write: a tick');
   eq(write(now, []), {}, 'write: none');
   eq(write(now, [{ id: 'i1', from: 'Ek, Tom B.', to: 'Tom B. Ek' }]), {}, 'write: the same words are no line');
   eq(write({ P1: [['i1', 'Tom B. Ek', [TOM]]] }, []), { i1: [TOM] }, 'write: the lines stay at the next save');
+  eq(write(P1(), [], { before: { P1: [N2, 'Ada Ruiz'] } }), { i1: [TOM] }, 'write: ... when the list was the one of the records before it');
+  eq(write(P1(), [], { before: { P1: ['Ada Ruiz', N2] } }), { i1: [[N2]] }, 'write: a list that the Name Picker changed: the save does not bring the line back');
+  eq(write({ P1: [['i1', 'Tom C. Ek'], ['i2', 'Ada Ruiz']] }, [{ id: 'i1', from: N2, to: 'Tom C. Ek' }], { was: db(P1()), before: { P1: ['Ada Ruiz', N2] } }), { i1: [[N2]] }, 'write: ... nor does a new tick lead on from there');
   eq(write({ P1: [['i1', 'Tom C. Ek']] }, [{ id: 'i1', from: 'Tom B. Ek', to: 'Tom C. Ek' }], { was: db({ P1: [['i1', 'Tom B. Ek', [TOM]]] }) }), { i1: [TOM, ['Tom B. Ek', 'Tom C. Ek']] }, 'write: a second tick, on records that were built anew');
   eq(write({ P1: [['i9', 'Tom B. Ek']] }, [], { was: db({ P1: [['i1', 'Tom B. Ek', [TOM]]] }) }), {}, 'write: a new id has nothing of it (a copy of the class, another student)');
   eq(write({ P1: [['i2', 'Ada Ruiz']] }, [], { was: db({ P1: [['i1', 'Tom B. Ek', [TOM]]] }), off: { P1: [['i1', 'Tom B. Ek']] } }), { i1: [TOM] }, 'write: archived, with his lines');
@@ -188,8 +210,10 @@ console.log(`hub-said: ${first.n - first.bad.length} of ${first.n} checks passed
 /* ---- each condition taken out ---- */
 const M = [
   ['ask', 'read: live', 'if (!live || other', 'if (other'], ['ask', 'read: others', 'if (!live || other ||', 'if (!live ||'], ['ask', 'read: a record of another id', 'if (n === a || n === b) other = true; return;', 'return;'], ['ask', 'read: only the old name of another id', 'if (n === a || n === b) other = true;', 'if (n === a) other = true;'],
-  ['ask', 'read: bare names', "if (listed(c, key) && !on[c + '\\u0000' + key]) other = true;", ''], ['ask', 'read: spent old name', 'not[a] || not[b]) return', 'not[b]) return', true], ['ask', 'read: spent new name', 'not[a] || not[b]) return', 'not[a]) return'],
-  ['ask', 'read: spent on the way', 'if (seen[k] || not[k]) continue;', 'if (seen[k]) continue;'], ['ask', 'read: both ways', 'if (p[0] === k) go.push(p[1]);', 'if (p[0] === k) go.push(p[1]); if (p[1] === k) go.push(p[0]);'], ['ask', 'read: the list', 'if (n === b && listed(c, b)) live = true;', 'if (n === b) live = true;'], ['ask', 'read: archived is live', "if (where !== 'students') return;", ''],
+  ['ask', 'read: spent old name', 'not[a] || not[b]) return', 'not[b]) return', true], ['ask', 'read: spent new name', 'not[a] || not[b]) return', 'not[a]) return'],
+  ['ask', 'read: spent on the way', 'if (seen[k] || not[k]) continue;', 'if (seen[k]) continue;'], ['ask', 'read: both ways', 'if (p[0] === k) go.push(p[1]);', 'if (p[0] === k) go.push(p[1]); if (p[1] === k) go.push(p[0]);'], ['ask', 'read: the list', 'if (n === b && listed(c, b)) live = true;', 'if (n === b) live = true;'], ['ask', 'read: archived is live', "if (where !== 'students') return;", '', true],
+  ['ask', 'read: as 006 stored it', " && !asStored(db, lists, c)) other = true;", ' && false) other = true;'], ['ask', 'as stored: the order', 'text(arr(lists[c])) === text(', 'text(arr(lists[c]).slice().sort()) === text('], ['ask', 'loose: the archived ones too', "if (where !== 'students' || !lines(r)", 'if (!lines(r)'],
+  ['ask', 'loose: every class', 'if (!sound[c]) (out', 'if (true) (out'], ['ask', 'write: loose lines come back', 'return lists ? spendIn(out, loose(db || x, lists)) : out;', 'return out;'], ['ask', 'spent: the line is taken, the name is not spent', ".concat(l[id].map(function (n) { return [n]; }))", ''], ['ask', 'spent: what was spent is forgotten', 'filter(function (p) { return p.length === 1; }).concat(l[id]', 'filter(function () { return false; }).concat(l[id]'],
   ['ask', 'write: nobody else', '.some(function (i) { return i !== id; }))) { not[k]', '.some(function () { return false; }))) { not[k]'], ['ask', 'write: himself is somebody else', '.some(function (i) { return i !== id; }))) { not[k]', '.length > 0)) { not[k]'], ['ask', 'write: spent names are forgotten', '.concat(dead)', ''], ['ask', 'write: spent once, not for good', '(p.length === 1 || Object', '(Object'],
   ['ask', 'write: the new name', '&& !not[wordsKey(p[1])]; });\n      h[id]', '; });\n      h[id]'], ['ask', 'write: the archive', "bare(q.away[c], recsOf(c, ['archived', 'orphans']));", ''], ['ask', 'write: the shelf', 'on.concat(off).forEach(function (r) { add(r.id, r.name); });', ''], ['ask', 'write: names on the shelf', 'bare(x.names, on);', ''], ['ask', 'write: archived on the shelf', 'bare(x.archivedStudents, off);', ''], ['ask', 'write: years', 'shelf(x.rosters);', ''],
   ['ask', 'write: the lists', "bare(q.lists[c], recsOf(c, ['students']));", ''], ['ask', 'write: no end', 'live.slice(-LINES)', 'live'], ['ask', 'write: the same words', 'if (wordsKey(x.from) !== wordsKey(x.to)) (h', '(h'], ['ask', 'clean', 'return k === MENDED ? undefined : v;', 'return v;'],
