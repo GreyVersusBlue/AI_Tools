@@ -830,6 +830,7 @@
     refresh();
     announcer.announce(roundText(S.shown) + ' The ripple has settled.');
   });
+  var shownAtOnce = false;
   function play() {
     if (S.view === 'pyramid') { announcer.announce('The ripple is on the Web tab.'); return; }
     if (loop.running) { loop.pause('user'); announcer.announce('Paused. ' + describe()); return; }
@@ -841,6 +842,7 @@
       S.shown = result.rounds.length;
       refresh();
       announcer.announce('All ' + result.rounds.length + ' rounds. ' + describe());
+      shownAtOnce = true; setTimeout(function () { shownAtOnce = false; }, 0);      /* the phone counts this press as done (see remoteLoop) */
       return;
     }
     loop.play();
@@ -1027,11 +1029,20 @@
 
   /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
      The web is the page's list of setups (there is no "Start from" here); Play ripple, Step and Reset web are the board's own buttons. */
+  /* With less motion on, Play shows every round at once and the loop never runs: the phone is told the press happened (it counts a change of
+     running as Done), for the length of that press only, so its Running / Paused row stays true. */
+  var remoteLoop = Object.create(loop);
+  Object.defineProperty(remoteLoop, 'running', { get: function () { return loop.running || shownAtOnce; } });
   window.phone = SimKit.remote({
-    title: 'Food Web', mount: $('phoneRemote'), loop: loop, gate: gate,
+    title: 'Food Web', mount: $('phoneRemote'), loop: remoteLoop, gate: gate,
     buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
     selects: [{ id: 'web', label: 'Web', el: $('webSel'), group: 'Start from' }],
-    playRefused: function () { return S.view === 'pyramid' ? 'Play is off in the energy pyramid view. Go back to the Web tab.' : 'Take a species out on the board first. If the ripple has finished, press Reset web.'; },
+    playRefused: function () {
+      if (S.view === 'pyramid') return 'Play is off in the energy pyramid view. Go back to the Web tab.';
+      if (!S.removed.length) return 'Take a species out on the board first.';
+      if (!result.rounds.length) return 'Nothing else in this web changes.';
+      return 'Take a species out on the board first. If the ripple has finished, press Reset web.';
+    },
     stepRefused: function () { return S.view === 'pyramid' ? 'Step is off in the energy pyramid view. Go back to the Web tab.' : ''; },
     stepUnless: function () {
       if (S.view !== 'web') return '';
@@ -1039,7 +1050,7 @@
       if (!result.rounds.length) return 'Nothing else in this web changes.';
       return S.shown >= result.rounds.length ? 'The ripple has settled. Press Reset web to start again.' : '';
     },
-    stepExtra: function () { return [S.view, S.removed.join(',')]; },      // a reason goes when the view or what is taken out changes
+    stepExtra: function () { return [S.view, S.removed.join(','), result.rounds.length, web.species.length]; },      // a reason goes when the view or what is taken out changes
     outs: outs, show: ['count', 'selected', 'removed', 'round']
   });
 
