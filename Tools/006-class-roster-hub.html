@@ -833,7 +833,7 @@
   var trying = false, lean = false, ticks = false, noRoom = '';
   function hasTicks(x) { return Object.keys(LeaveAsk.hub.had(x)).length > 0; }
   function withRoom(run) {
-    var keys = [STORE_KEY, RECORDS_KEY, ARCHIVE_KEY, FLAGS_KEY, ROSTER_ARCHIVE_KEY], was;
+    var keys = [STORE_KEY, RECORDS_KEY, ARCHIVE_KEY, FLAGS_KEY, ROSTER_ARCHIVE_KEY], was, freed = 0;
     function get(key) { return localStorage.getItem(key); }
     function read(t) { try { return t && t.indexOf('"mended"') !== -1 ? JSON.parse(t) : null; } catch (e) { return null; } }
     function back() {
@@ -851,9 +851,16 @@
       return run();
     }
     /* Would it take no sixty characters more? _shared/store.js takes a store that is full to the last one for a blocked one, and the next page is empty: not because of a tick */
-    function tight() {
-      try { localStorage.setItem('__gvb_store_probe__', new Array(61).join('x')); localStorage.removeItem('__gvb_store_probe__'); return false; } catch (e) { return true; }
+    function fits(n) {
+      try {
+        if (n < 20) { putMarks('0'); putMarks(null); }      // less than that is what the 0 took, which is off while this is asked
+        else { localStorage.setItem('__gvb_store_probe__', new Array(n - 18).join('x')); localStorage.removeItem('__gvb_store_probe__'); }
+        return true;
+      } catch (e) { return false; }
     }
+    function tight() { return !fits(79); }      // its probe is 20
+    /* Did it fit only into the room of what was left out, and is that page empty then? Before AI-513 such a save said that the store is full, and the classes stayed in sight */
+    function brim() { return freed > 0 && !fits(20) && !fits(freed); }
     try { was = keys.map(get); } catch (e) { return false; }
     trying = true; ticks = false;
     try {
@@ -861,15 +868,18 @@
       if (!ticks && !read(was[1]) && !read(was[4]) && LeaveAsk.hub.marks() === null) return false;      // there is nothing to leave out
       lean = true;
       try {
-        if (!(bare() || back()) && !LeaveAsk.hub.room(putMarks, function () { return bare() || back(); })) return false;
+        [1, 4].forEach(function (i) { var x = read(was[i]); if (x) freed += was[i].length - JSON.stringify(LeaveAsk.hub.clean(x)).length; });
+        var go = function () { return bare() && !brim() || back(); }, marked = get('np_ticks_off');
+        if (!go() && !(marked !== null && LeaveAsk.hub.room(putMarks, function () { freed += marked.length + 12; return go(); }))) return false;
         /* a spent name that is gone could be believed again: then no tick counts any more */
-        if (LeaveAsk.hub.marks() !== 0 && [1, 4].some(function (i) { return LeaveAsk.hub.hasSpent(read(was[i])); })) try { putMarks('0'); } catch (e) { /* no room for that either */ }
+        if (LeaveAsk.hub.marks() !== 0 && [1, 4].some(function (i) { return LeaveAsk.hub.hasSpent(read(was[i])); })) LeaveAsk.hub.keep(putMarks, '0');
         return true;
       } catch (e) { return back(); }
     } finally { trying = lean = false; }
   }
-  /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }] */
-  function putClasses(list) {
+  /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }]
+     lists: nothing is stored; what comes back says which ticks the other tools would believe after it (LeaveAsk.hub.reader) */
+  function putClasses(list, lists) {
     var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = hadNow(db), same = [];
     var ok = list.every(function (c) {
       var e = db.rosters[c.name] || {}, keep = c.now.archived.filter(function (x) { return c.res.back.indexOf(x.id) === -1; });
@@ -890,10 +900,13 @@
       if (JSON.stringify(names) !== JSON.stringify(archivedFor(c.name))) { archDirty = true; if (names.length) arch[c.name] = names; else delete arch[c.name]; }
       (c.res.same || []).forEach(function (x) { if (x.kind === 'renamed') same.push({ id: x.rec.id, from: x.from, to: x.to }); });
       c.res.flags.forEach(function (f) { var was = flags; flags = flagsTo(flags, f[0], f[1]); if (flags !== was) flagDirty = true; });
-      return Roster.setRoster(c.name, e.students.map(function (x) { return x.name; })).ok;
+      var l = e.students.map(function (x) { return x.name; });
+      if (lists) { lists[c.name] = l; return true; }
+      return Roster.setRoster(c.name, l).ok;
     });
     function by(l) { var o = {}, out = []; l.forEach(function (x) { var k = '=' + normKey(x.name); if (!o[k]) out.push(o[k] = { name: x.name, n: 0 }); o[k].n++; }); return out; }
-    if (ok) proofs(db, had, same, arch);
+    if (ok) proofs(db, had, same, arch, lists);
+    if (lists) return LeaveAsk.hub.reader(db, lists, LeaveAsk.hub.marks());
     return ok && saveRecords(db) && (!archDirty || saveArchive(arch)) && (!flagDirty || saveFlags(flags));
   }
 
@@ -901,7 +914,7 @@
      the name. Every rebuild of the records goes through here too, and takes a name out of it that somebody else has now. had() is read with the lists as
      they are BEFORE the save: where the Name Picker has changed a list since, the one who has the name now may be another child, and the lines are spent. */
   function hadNow(db, all) { return LeaveAsk.hub.had(all || db, loadAll(), db, LeaveAsk.hub.marks()); }
-  function proofs(db, had, same, arch) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive(), marks: LeaveAsk.hub.marks() }); }
+  function proofs(db, had, same, arch, lists) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: lists || loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive(), marks: LeaveAsk.hub.marks() }); }
 
   function flagsTo(flags, from, to) {
     var a = StudentFlags.get(flags, from, StudentFlags.dayKey());
@@ -1536,10 +1549,10 @@
         return { name: g.name, now: now, meta: importMeta(now.meta), plan: HubNames.plan({ roster: g.name, rows: HubNames.tidy(g.names.map(function (n) { return { id: '', name: n }; }), now.base, MAX_NAME).slice(0, MAX_ROSTER),
           base: now.base, archived: now.archived, removed: {}, has: belongings(g.name) }) };
       });
-      return { list: list, plans: list.map(function (c) { return c.plan; }), seal: sealOf(list.map(function (c) { return [c.now, c.plan]; })) };
+      return { list: list, classes: function (ticks) { list.forEach(function (c, i) { c.res = HubNames.settle(c.plan, HubNames.ticksOf(ticks, i), newId); }); return list; }, plans: list.map(function (c) { return c.plan; }), seal: sealOf(list.map(function (c) { return [c.now, c.plan]; })) };
     }
     askAbout(look, function (v, ticks, void_) {
-      v.list.forEach(function (c, i) { c.res = HubNames.settle(c.plan, HubNames.ticksOf(ticks, i), newId); });
+      v.classes(ticks);
       if (allOrNothing(function () { return putClasses(v.list); })) done((HubNames.notes(v.list.map(function (c) { return c.res; })) + ' ' + (void_ || '')).trim());
       else stopBatch('This browser’s storage is full or blocked: ' + ListSentence.join(groups.map(function (g) { return '"' + g.name + '"'; })) + ' could not be imported' + (importQueue.length ? ', nor what came after it.' : '.'));
     }, function () {
@@ -2442,7 +2455,23 @@
     }).filter(Boolean);
   }
 
-  /* One question for everything that may be somebody else. look() -> { plans, seal, ... } reads the store; it is read again when the
+  /* Would the other tools believe this tick? Not when the name is spent or marked, or somebody else has it: then they ask all the same, and the question must not say
+     that they do not (AI-513). The save is done on a copy of what is stored, with the ticks as they stand and this one */
+  function counts(v, ticks) {
+    var n = Object.create(null), on = Object.assign({}, ticks), all = null, key = LeaveAsk.wordsKey;
+    function pairs(f) { v.plans.forEach(function (p, i) { p.pairs.forEach(function (x) { f(i + x.id, x); }); }); }
+    function saved(t) { return putClasses(v.classes(t), loadAll()); }
+    /* one pair changes nothing for another one unless they have a name in common: all of those at once, for a file can bring two hundred */
+    pairs(function (id, x) { [x.from, x.to].forEach(function (y) { n[key(y)] = (n[key(y)] || 0) + 1; }); });
+    pairs(function (id, x) { if (n[key(x.from)] === 1 && n[key(x.to)] === 1) on[id] = true; });
+    return function (id, x) {
+      var one = {};
+      if (LeaveAsk.hub.marks() === 0) return false;
+      one[id] = true;
+      return (on[id] === true ? all = all || saved(on) : saved(Object.assign({}, on, one)))(x.rec.id, x.from, x.to);
+    };
+  }
+  /* One question for everything that may be somebody else. look() -> { plans, classes(ticks), seal, ... } reads the store; it is read again when the
      answer is there, and when what was asked about has changed meanwhile (another tab), the question is asked again. Nothing is
      stored while it stands. */
   var MEANWHILE_MOVE = 'Somebody was taken off this roster in another tab meanwhile, so nothing was moved yet. Please look again.';
@@ -2454,7 +2483,7 @@
     if (!ids.length) { go(v, {}, why ? 'Another tab changed the class while the question stood, so your answer was not needed any more. Please look at the list.' : ''); return; }
     asking = true;
     clearMsg();      // no 'Saved' of before behind the question
-    LeaveAsk.askList({ why: why, safe: 'keep', ids: ids, read: function (ticks) { return HubNames.words(v.plans, ticks); } }, function (a, ticks) {
+    LeaveAsk.askList({ why: why, safe: 'keep', ids: ids, read: function (ticks) { return HubNames.words(v.plans, ticks, counts(v, ticks)); } }, function (a, ticks) {
       asking = false;
       if (a !== 'keep') { later(); hear(); return; }      // what another tab stored meanwhile
       var now = look();
@@ -2489,7 +2518,7 @@
       }
       mine = HubNames.tidy(mine, base, MAX_NAME);
       var p = HubNames.plan({ roster: from || o.name, rows: mine.slice(0, MAX_ROSTER), base: base, archived: into ? [] : now.archived, removed: off, gone: gone, has: has, into: into ? o.name : '' });
-      return { now: now, plans: [p], clash: clash, cut: mine.cut, over: mine.length > MAX_ROSTER, seal: sealOf([now, p]) };
+      return { now: now, plans: [p], classes: function (ticks) { return [{ name: o.name, now: into || !now.is ? storedClass(o.name) : now, into: into || !from, res: HubNames.settle(p, HubNames.ticksOf(ticks, 0), newId), meta: {} }]; }, clash: clash, cut: mine.cut, over: mine.length > MAX_ROSTER, seal: sealOf([now, p]) };
     }
     var anew = false, gone = function () { return !!from && !into && !open().is; };
     var first = look(), asks = first.clash.length + HubNames.ids(first.plans).length > 0 || (gone() && (o.noAsk !== 'look' || storedClass(from).is));      // what is only copied or exported needs no class, but not under the name of another one
@@ -2536,8 +2565,8 @@
     }
     function store(v, ticks, void_) {
       if (v.clash.length || (gone() && !anew)) { ask(); return; }
-      var res = HubNames.settle(v.plans[0], HubNames.ticksOf(ticks, 0), newId), had = v.now.is ? v.now.meta : openedMeta, m = o.form ? readMetaFromForm(had, take) : had;      // a class that is not stored any more keeps its period, course and year
-      if (!allOrNothing(function () { return putClasses([{ name: o.name, now: v.now.is ? into ? storedClass(o.name) : v.now : storedClass(o.name), into: into || !from, res: res, meta: m }]); })) { done(false, ''); return; }
+      var list = v.classes(ticks), res = list[0].res, had = v.now.is ? v.now.meta : openedMeta, m = o.form ? readMetaFromForm(had, take) : had;      // a class that is not stored any more keeps its period, course and year
+      if (!allOrNothing(function () { list[0].meta = m; return putClasses(list); })) { done(false, ''); return; }
       currentName = o.name;
       if (o.form) els.rosterName.value = o.name;
       show(res.students, m, o.form);

@@ -3053,6 +3053,7 @@
            above, so it is in no backup and the rollover never clears it. */
         { k: 'br_rollover_v1' },
       ],
+      writes: ['np_ticks_off'],      // AI-513: a restore puts the marks of the file and of here together, where there is room
     },
   ];
 

@@ -1311,8 +1311,14 @@
     /* 006's ticks 'the same student' (AI-513) are about the lists of the day they were made: out of a file they answer for no tool (LeaveAsk.hub.restored) */
     var env = Object.assign({}, pending, { data: Object.assign({}, pending.data) });
     ['crh_students_v1', 'crh_archive_v1'].forEach(function (k) { if (typeof env.data[k] === 'string') env.data[k] = LeaveAsk.hub.restored(env.data[k], localStorage.getItem('crh_students_v1')); });
-    if (typeof env.data.np_ticks_off === 'string') env.data.np_ticks_off = LeaveAsk.hub.joined(env.data.np_ticks_off, localStorage.getItem('np_ticks_off'));      // what the Name Picker has spent here stays spent
-    var applied = RestoreKit.apply(env, keysToRestore, mode);
+    /* what the Name Picker has spent, there or here, stays spent. Stored last, and only where there is room for it: nothing of the file fails because of it */
+    var spent = typeof env.data.np_ticks_off === 'string' && keysToRestore.indexOf('np_ticks_off') !== -1;
+    var applied = RestoreKit.apply(env, keysToRestore.filter(function (k) { return !spent || k !== 'np_ticks_off'; }), mode);
+    if (spent) {
+      var marksHere = localStorage.getItem('np_ticks_off'), marksAll = LeaveAsk.hub.joined(env.data.np_ticks_off, marksHere);
+      if (marksAll !== marksHere) LeaveAsk.hub.keep(function (t) { localStorage.setItem('np_ticks_off', t); }, marksAll);
+      applied[localStorage.getItem('np_ticks_off') === marksHere ? 'skipped' : 'restored']++;
+    }
     var restored = applied.restored, skipped = applied.skipped, merged = applied.merged;
     var failed = applied.failed;
 

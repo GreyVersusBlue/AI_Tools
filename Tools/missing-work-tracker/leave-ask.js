@@ -71,8 +71,9 @@
  *              object (or anything unreadable): no tick counts any more; that is what is left of it where the store is full
  *   marks() -> the marks as they are stored now, null without any;   mark(put, db, was, now) for 007, when the lists `was` have become `now`: who is loose in
  *              one of them is marked. mark(put) alone puts back what this page has marked and another window of 007 has written over
- *   room(put, write) -> true when write() went through after all, with the marks cut down to 0 or taken off: nothing fails because of them.
- *              put(text, or null to take the key off) is the page's own write
+ *   keep(put, text)    stores them, where there is room enough for the next page to open as well; else 0; else nothing
+ *   room(put, write) -> true when write() went through after all, with 0 instead of the marks, or with nothing where 0 would fill the store: nothing
+ *              fails because of them. put(text, or null to take the key off) is the page's own write
  *   joined(file, here) -> the text of the marks after a restore (009): those of both
  *   reader(db, lists, marks) -> proved(id, from, to)      from what is stored: crh_students_v1, np_rosters as { class: [name] }, the marks (null = none; left out,
  *              it is always false). now() is the same for the page.
@@ -269,20 +270,21 @@
     else if (mine) Object.keys(mine).forEach(function (id) { l[id] = mine[id]; });
     if (!(next = addMarks(m, l))) return;
     if (db) { mine = mine || Object.create(null); Object.keys(l).forEach(function (id) { mine[id] = (mine[id] || []).concat(l[id]); }); }
-    /* first with sixty spaces behind it: a store that is full to the last character is a blocked one for _shared/store.js, and the next page is empty */
-    try { put(JSON.stringify(next) + new Array(61).join(' ')); put(JSON.stringify(next)); } catch (e) { try { put('0'); } catch (x) { /* the lists themselves are compared all the same */ } }
+    keep(put, JSON.stringify(next));
   }
+  /* A store that is full to the last characters is a blocked one for _shared/store.js, and the next page says that there are no classes. So what is written here goes
+     in only where as many spaces more would still fit behind it; false = nothing is changed */
+  function spare(put, t, n) { try { put(t + new Array(n + 1).join(' ')); put(t); return true; } catch (e) { return false; } }
+  /* the marks; or 0; or, when something longer than 0 stands there, 0 in its place. Else nothing: the lists themselves are compared all the same */
+  function keep(put, t) { if (!spare(put, t, 60) && !spare(put, '0', 60) && marks()) try { put('0'); } catch (e) { /* shorter than what was there: it fits */ } }
   function room(put, write) {
     var was;
     function goes() { try { return write() !== false; } catch (e) { return false; } }
-    function none() { try { put('0'); } catch (e) { /* no room for it either */ } }
     try { was = root.localStorage.getItem('np_ticks_off'); } catch (e) { return false; }
     if (was === null) return false;
-    none();
-    if (goes()) return true;
     put(null);
-    if (goes()) { none(); return true; }
-    try { put(was); } catch (e) { none(); }
+    if (goes()) { spare(put, '0', 20); return true; }      // 20 = what _shared/store.js tries when a page is opened
+    try { put(was); } catch (e) { spare(put, '0', 0); }
     return false;
   }
   function joined(file, here) {
@@ -960,7 +962,7 @@
 
   root.LeaveAsk = {
     CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
-    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, restored: restored, marks: marks, hash: hash, mark: mark, room: room, joined: joined, hasSpent: hasSpent },
+    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, restored: restored, marks: marks, hash: hash, mark: mark, keep: keep, room: room, joined: joined, hasSpent: hasSpent },
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {
