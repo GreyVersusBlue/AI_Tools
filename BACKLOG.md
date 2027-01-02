@@ -9684,6 +9684,7 @@ five tools.
   nothing else of the list changes in that edit. For one who was not mended before, and whose new child is mended and ticked in 006 afterwards, also when others are added or taken off in the same edit:
   that list looks like one on which he was left alone, and if that did not count, no tick would count any more in a class to which somebody was added in the Name Picker.
 - Open (AI-513): a store that was so full that a save went through only without the ticks: no tick of 006 counts from then on (`np_ticks_off` is `0`) until the year is ended in 009, and the tools ask. Nothing says so.
+  The `0` itself takes 13 characters, and a page that finds less than some 22 free takes the store for a blocked one (`Store.isBlocked()`, older than this) and shows no class until something is deleted; nothing is lost.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
   typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110).
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.
