@@ -850,8 +850,7 @@
       [RECORDS_KEY, ROSTER_ARCHIVE_KEY].forEach(function (key) { var x = read(get(key)); if (x) localStorage.setItem(key, JSON.stringify(LeaveAsk.hub.clean(x))); });
       return run();
     }
-    /* Would it take no thousand characters more? _shared/store.js takes a store with less than 20 left for a blocked one, and the next page is empty: not because of a tick. A
-       thousand, for the next tool that is opened writes some hundreds of its own, and those should fit as they did without it */
+    /* Would it take no sixty characters more? _shared/store.js takes a store with less than 20 left for a blocked one, and the next page is empty: not because of a tick */
     function fits(n) {
       try {
         if (n < 20) { putMarks('0'); putMarks(null); }      // less than that is what the 0 took, which is off while this is asked
@@ -859,7 +858,7 @@
         return true;
       } catch (e) { return false; }
     }
-    function tight() { return !fits(1000); }
+    function tight() { return !fits(79); }
     /* Did it fit only into the room of what was left out, and is that page empty then? Before AI-513 such a save said that the store is full, and the classes stayed in sight */
     function brim() { return freed > 0 && !fits(20) && !fits(freed); }
     try { was = keys.map(get); } catch (e) { return false; }
