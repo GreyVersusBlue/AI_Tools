@@ -322,6 +322,7 @@
   <div class="ce-print-src" aria-hidden="true">
     <svg id="printSvg" viewBox="0 0 900 600"></svg>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -334,6 +335,10 @@
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="cell-explorer/ce-data.js"></script>
@@ -1284,6 +1289,34 @@
     return t;
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop here. The pad is "Show" (the page's own menu of cells and quizzes, one flat list), the quiz's four buttons
+     (Next organelle, Show name, Show job, New order: the page's own, which do nothing outside a quiz) and Ask / Reveal.
+     The page's own readouts say "?" until Show name, and the phone is sent what they say. */
+  var QUIZ_OFF = 'The quiz is off. Switch it on at the board first.';
+  function quizOff() { return state.quiz ? '' : QUIZ_OFF; }
+  window.phone = SimKit.remote({
+    title: 'Cell Explorer', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('ask') },
+    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from', words: 'choose a cell' }],
+    extra: [
+      { id: 'quiz-next', label: 'Next organelle', group: 'Quiz', first: true, el: $('quizNext'), unless: quizOff },
+      { id: 'quiz-name', label: 'Show name', group: 'Quiz', first: true, el: $('quizName'), unless: quizOff,
+        why: function () { return quizTarget() ? 'The name is already on the board.' : 'Press Next organelle first.'; } },
+      { id: 'quiz-job', label: 'Show job', group: 'Quiz', first: true, el: $('quizJob'), unless: quizOff,
+        why: function () { return quizTarget() ? 'The job is already on the board.' : 'Press Next organelle first.'; } },
+      { id: 'quiz-new', label: 'New order', group: 'Quiz', first: true, el: $('quizNew'), unless: quizOff }
+    ],
+    words: ['run the quiz'],
+    stepExtra: function () { return [state.type, state.quiz, state.qi, state.shownName, state.shownJob, state.sel, state.seed]; },
+    readouts: [
+      { label: 'Showing', get: function () { var o = $('preset').options[$('preset').selectedIndex]; return o ? o.textContent : ''; } },
+      { label: 'Selected', get: function () { return outs.text('part'); } },
+      { label: 'Found in', get: function () { return outs.text('found'); } },
+      { label: 'Parts shown', get: function () { return outs.text('count'); } }
+    ]
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,

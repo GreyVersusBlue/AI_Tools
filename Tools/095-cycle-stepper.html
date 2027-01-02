@@ -87,6 +87,8 @@
   /* the caption under the diagram */
   .cy-caption { margin: 0; padding: 0.4rem 1rem 0.45rem; border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.3; min-height: 3.9em; }
   .cy-caption strong { font-weight: 700; }
+  /* why a press did nothing while a question is open: the kit's own line for a reason (.sim-why), under the question's card */
+  #held { order: -1; margin: 0; }
   .cy-note { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 1rem; line-height: 1.25; }
   /* on the projector, a big cycle's caption is 24 px too (the picture's width is then capped by the kit) */
   .sim-app.is-fullscreen .cy-stage-big .cy-caption { font-size: 1.5rem; line-height: 1.3; min-height: 0; padding: 0.5rem 1rem 0.6rem; }
@@ -126,6 +128,7 @@
 
   /* the printed sheet */
   .cy-sheet .sim-sheet-picture:only-child { flex-basis: 6.9in; }
+  #play[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
   .cy-key { break-before: page; }
   .cy-key h2 { margin: 0 0 0.12in; font-size: 16pt; }
   .cy-key .sim-sheet-table { font-size: 10.5pt; }
@@ -180,6 +183,7 @@
   <div class="cy-print-src" aria-hidden="true">
     <svg id="printSvg" viewBox="0 0 900 600"></svg>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -191,6 +195,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="../_shared/sim-vocab.js"></script>
 <script src="cycle-stepper/cy-data.js"></script>
@@ -428,6 +436,7 @@
     var c = cycle(), list = steps(), e = current();
     state.index = clamp(state.index, 0, list.length - 1);
     $('stage').classList.toggle('cy-stage-big', !!c.big);
+    syncPlay();
     showKind();
     $('svgTitle').textContent = c.title + (e ? ', step ' + (state.index + 1) + ' of ' + list.length + ': ' + (state.blank ? 'arrow ' + LETTERS[state.index] : e.label)
       : state.view === 'pace' ? ': fast and slow processes' : ': every process shown');
@@ -486,9 +495,12 @@
   /* ── moving through the steps ── */
   var acc = 0;
   function go(i, how) {
-    var n = steps().length;
+    var n = steps().length, to = ((i % n) + n) % n;
+    /* A question is open and this step is its answer: the picture would draw that arrow. It waits, as Play does, until the
+       question is revealed or closed. Only this step is held: the others show nothing the veil hides. */
+    if (answerAt() === to && !(state.view === 'step' && state.index === to)) { heldSay('go on'); return; }
     state.view = 'step';
-    state.index = ((i % n) + n) % n;
+    state.index = to;
     acc = 0;
     update(how === 'quiet' ? '' : stepWords());
   }
@@ -508,7 +520,9 @@
     panel.set('cycle', id, { silent: true });
     panel.set('lifeKind', state.kind, { silent: true });
     acc = 0;
-    update(how === 'quiet' ? '' : cycle().title + '. ' + (state.view === 'step' ? stepWords() : ''));
+    /* a question open whose answer is step 1: the picture stands one before it at once (keepOff), so the words must not give that step */
+    var at = answerAt(), onAnswer = at >= 0 && state.view === 'step' && state.index === at;
+    update(how === 'quiet' ? '' : cycle().title + '. ' + (state.view === 'step' && !onAnswer ? stepWords() : ''));
   }
 
   var loop = window.loop = SimKit.loop({
@@ -528,8 +542,8 @@
   });
 
   panel.onChange(function (id, v) {
-    if (id === 'cycle') setCycle(v);
-    else if (id === 'lifeKind') { state.kind = v; setCycle('life'); }
+    if (id === 'cycle') { setCycle(v); keepOff(); }
+    else if (id === 'lifeKind') { state.kind = v; setCycle('life'); keepOff(); }
     else if (id === 'labels') { state.labels = v; update(v ? 'Process names shown.' : 'Process names hidden.'); }
     else if (id === 'blank') { state.blank = v; update(v ? 'Blank labels: numbers for the stores, letters for the processes.' : 'Names shown again.'); }
   });
@@ -550,7 +564,38 @@
     else if (reason === 'user') live.announce('Paused on step ' + (state.index + 1) + '.');
   });
   loop.on('speed', function () { showSpeed(); live.announce('Speed ' + loop.speed + 'x.'); });
-  playBtn.addEventListener('click', function () { loop.toggle(); });
+  /* A question open: Play would draw the next arrow, which is the answer. It waits until the question is revealed or closed
+     (the phone's Play is refused for the same reason). */
+  function asking() { return !!gate && gate.open !== null && !gate.revealed; }
+  function heldSay(verb) {
+    var t = 'A question is open. Reveal it or close it, then ' + verb + '.';
+    var h = $('held'); h.textContent = t; h.hidden = false;      /* the same words for the eye; syncPlay takes them away when the question is revealed or closed */
+    live.announce(t);
+  }
+  function togglePlay() {
+    if (asking()) { heldSay('play'); return; }
+    loop.toggle();
+  }
+  /* The step the open question is about (the arrow that is the answer), or -1: none open, the teacher's own question (no arrow
+     answers it), or the picture is on another cycle. */
+  function answerAt() {
+    if (!asking()) return -1;
+    var P = CycleData.PROMPTS[gate.open];
+    if (!P || state.cycle !== (P.cycle || P.id) || (P.kind && state.kind !== P.kind)) return -1;
+    return cycle().order.indexOf(P.step);
+  }
+  /* a cycle chosen again with a question open lands on step 1: if that is the answer, stand one before it, as the question did */
+  function keepOff() { var at = answerAt(); if (at >= 0 && state.view === 'step' && state.index === at) { go(at - 1, 'quiet'); heldSay('go on'); } }
+  function syncPlay() {
+    var hl = $('held'); if (hl && !asking()) hl.hidden = true;
+    var b = $('play'); if (asking()) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    /* Next and Previous wait only when the next press would land on the answer */
+    var n = steps().length, at = answerAt(), i = state.view === 'step' ? state.index : -1;
+    [['next', state.view === 'step' ? i + 1 : 0], ['prev', state.view === 'step' ? i - 1 : n - 1]].forEach(function (x) {
+      if (at >= 0 && ((x[1] % n) + n) % n === at) $(x[0]).setAttribute('aria-disabled', 'true'); else $(x[0]).removeAttribute('aria-disabled');
+    });
+  }
+  playBtn.addEventListener('click', togglePlay);
   $('next').addEventListener('click', function () { next(); });
   $('prev').addEventListener('click', function () { prev(); });
   $('showAll').addEventListener('click', function () { if (state.view === 'step') showAll('all'); else go(state.index); });
@@ -561,7 +606,7 @@
     var v = this.value;
     if (v === 'all') showAll('all');
     else if (v === 'pace') { loop.pause('user'); state.cycle = 'carbon'; panel.set('cycle', 'carbon', { silent: true }); showAll('pace'); }
-    else { state.view = 'step'; setCycle(v); }
+    else { state.view = 'step'; setCycle(v); keepOff(); }
   });
   function syncPreset() {
     $('preset').value = state.view === 'pace' ? 'pace' : state.view === 'all' ? 'all' : state.cycle;
@@ -578,6 +623,7 @@
     announcer: live,
     onShow: function (prompt) {
       var P = CycleData.PROMPTS[prompt.id];
+      if (!P) return;        // the teacher's own question: the board stays where it is (no step answers it)
       var cid = P.cycle || P.id;   // the three first predictions name no cycle: their id is it
       if (state.cycle !== cid || (P.kind && state.kind !== P.kind)) setCycle(cid, 'quiet', P.kind);
       /* stand on the step before the one the question is about */
@@ -585,11 +631,17 @@
       go(at - 1, 'quiet');
     },
     onReveal: function (r) {
-      go(cycle().order.indexOf(CycleData.PROMPTS[r.prompt].step), 'quiet');
+      var P = CycleData.PROMPTS[r.prompt];
+      if (!P) { syncPlay(); return; }
+      go(cycle().order.indexOf(P.step), 'quiet');
     }
   });
+  var held = document.createElement('p');
+  held.className = 'sim-why'; held.id = 'held'; held.hidden = true;
+  gate.el.parentNode.insertBefore(held, gate.el.nextSibling);
   function ask() { if (gate.open === null || gate.revealed) gate.show(CycleData.promptId(state.cycle, state.kind)); }
   $('ask').addEventListener('click', ask);
+  gate.el.addEventListener('click', syncPlay);      // the panel's Close and Reveal buttons
 
   /* ── snapshot: a PNG of the diagram, the caption under it ── */
   $('shot').addEventListener('click', function () {
@@ -710,9 +762,24 @@
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
 
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     Step is the board's Next; Previous and Show all are its own buttons; "Show" is the page's own menu of cycles, as one flat list. */
+  window.phone = SimKit.remote({
+    title: 'Cycle Stepper', mount: $('phoneRemote'), loop: loop, gate: gate, reset: false, holdPlay: true,
+    buttons: { play: $('play'), step: $('next'), ask: $('ask') },
+    selects: [{ id: 'show', label: 'Show', el: $('preset'), group: 'Start from', words: 'choose a cycle' }],
+    extra: [
+      { id: 'previous', label: 'Previous', group: 'Run', run: function () { $('prev').click(); return true; } },
+      { id: 'show-all', label: 'Show all', group: 'Run', run: function () { $('showAll').click(); return true; } }
+    ],
+    words: ['go to the previous step', 'show all'],
+    outs: outs, show: ['step', 'process', 'route', 'driver']
+  });
+
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), loop: loop, gate: gate,
     hotkeys: {
+      ' ': togglePlay,
       ArrowRight: next, ArrowLeft: prev,
       '.': next, ',': prev,
       a: function () { if (state.view === 'step') showAll('all'); else go(state.index); },

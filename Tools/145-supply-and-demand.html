@@ -373,6 +373,7 @@
       </section>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -382,6 +383,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="supply-demand-simulator/sds-model.js"></script>
 <script src="supply-demand-simulator/sds-scenarios.js"></script>
@@ -1779,6 +1784,29 @@
     say('Not while a card is face down: tap what the class said and reveal it first, or close the card.', true);
   }, true);
   link.mountShare(shareBtn);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop here: the pad is the scenario cards (show one, the next, Reveal) with Undo and Reset, the page's own buttons.
+     While a card is face down the phone is refused all but Reveal, and every readout is "hidden" until the board reveals it. */
+  window.phone = SimKit.remote({
+    title: 'Supply and Demand', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('nextCard') }, askLabel: 'Next card', askWords: ['show the next card', 'reveal the answer'],
+    extra: [
+      { id: 'show', label: 'Show a card', group: 'Scenario card', first: true,
+        arg: { kind: 'choice', choices: Array.prototype.map.call(pick.options, function (o) { return o.textContent.slice(0, 60); }).slice(0, 40) },
+        run: function (arg) {
+          for (var i = 0; i < pick.options.length && i < 40; i++) {
+            if (pick.options[i].textContent.slice(0, 60) === arg) { pick.value = pick.options[i].value; $('showCard').click(); return true; }
+          }
+          return false;
+        } },
+      { id: 'undo', label: 'Undo', group: 'Graph', first: true, el: $('undo'), why: 'There is nothing to undo.' },
+      { id: 'reset', label: 'Reset', group: 'Graph', first: true, el: $('reset'), why: 'The Reset button is off on the board now.' }
+    ],
+    words: ['show a card', 'undo', 'reset'],
+    stepExtra: function () { return [S.market, S.ctl, S.tax, S.hs, S.undo.length]; },
+    outs: outs, show: ['price', 'qty', 'start', 'control', 'gap', 'traded']
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'),

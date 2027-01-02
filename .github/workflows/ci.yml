@@ -214,13 +214,20 @@ jobs:
     # suites (one of 19 minutes, angle-relationships) to jobs already running 52
     # to 57 minutes. Their times in suite-durations.json are estimates until the
     # next refresh; nine shards are about 43 minutes each by that table.
+    # Tenth and eleventh shards added 2027-01-01 with AI-512: its phone remotes are
+    # 19 suites of about 2 minutes each (two pages over WebRTC, each run on the
+    # page with and without the card), which put nine shards near 51 minutes by the
+    # table. The slowest real shards of the last three runs took 52.8, 55.1 and
+    # 59.6 minutes, and the 01-01 landing's shard 6 took 59.4 of the 60 allowed:
+    # 465 real minutes in all, so ten would still sit near 50 on average and the
+    # slowest near the limit; eleven are about 46.
     timeout-minutes: 60
     strategy:
       # One shard failing must not cancel the others: the point of the runner
       # is that every failure is reported at once.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     name: suites (shard ${{ matrix.shard }})
 
     steps:

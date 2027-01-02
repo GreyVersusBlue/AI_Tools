@@ -232,6 +232,7 @@
       <p class="sm-note">With the heater off, Play runs the particles at a steady temperature. When the device asks for reduced motion the particles stay still, each with its speed arrow. Step adds or removes 10 J. On the curve, the arrow keys move 1 J and Shift with an arrow 50 J.</p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -243,6 +244,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="states-of-matter/sm-model.js"></script>
 <script src="states-of-matter/sm-particles.js"></script>
@@ -1045,6 +1050,14 @@
     var s = now();
     SimKit.snapshot.save($('stage'), { filename: 'heating-curve-' + s.phase + '-' + Math.round(s.Q) + 'J', width: 900, caption: describe(), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ── */
+  window.phone = SimKit.remote({
+    title: 'States of Matter', mount: $('phoneRemote'), loop: loop, gate: gate,
+    buttons: { play: $('play'), step: $('step'), reset: $('reset'), ask: $('ask') },
+    preset: $('preset'),
+    outs: outs, show: ['tempC', 'state', 'energy', 'fraction', 'speed']
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

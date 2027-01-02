@@ -118,7 +118,7 @@ both parts: AI-248 v788 and AI-284 v827, which moved 010's and 004's host side o
 | Inline markup sinks | **448** across the 57 pages that take link input (`check:inline-sinks` baseline) |
 | Accessibility allowlist | **0** page-rule allowances (`Tools/a11y-sweep/allowlist.json`) |
 | Tool registry | 93 rows (091's has `keys: []`), **245 keys and 30 prefixes across 139 files** (`check:registry`); **65** lines carry `student: true` (a grep for `{ k:`/`{ p:` lines with the flag) |
-| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `roster.js` 42 · `chart-svg.js` 37 · `tool-registry.js` 36 · `handoffs.js` 31 · `export.js` 25 · `webrtc-pair.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `remote.js` 21 · `media-db.js` 20 · `remote-channel.js` 20 · `projector-remote.js` 17 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `name-records.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 9 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `student-snapshot.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `snapshot-sheet.css` 2 · `snapshot-sheet.js` 2 · `snapshot-tools.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `geo-project.js` 0 (+6 via a module) |
+| Shared-file adoption (of 164) | `a11y.css` 162 · `a11y.js` 161 · `sw-register.js` 161 · `ink-paper.css` 153 · `base.css` 147 · `print-area.css` 107 · `print-kit.css` 105 · `print-kit.js` 105 · `qr-draw.js` 104 · `stage.js` 100 · `state-link.js` 98 · `share.js` 94 · `store.js` 75 · `webrtc-pair.js` 44 · `roster.js` 42 · `remote.js` 40 · `remote-channel.js` 39 · `chart-svg.js` 37 · `tool-registry.js` 36 · `projector-remote.js` 36 · `handoffs.js` 31 · `export.js` 25 · `sim-kit.css` 24 · `sim-kit.js` 24 · `media-db.js` 20 · `school-day.js` 17 · `grouping.js` 14 · `sample-data.js` 14 · `list-sentence.js` 11 (+2 via a module) · `rng.js` 11 · `book-titles.js` 10 · `countdown.js` 10 · `grade-bands.js` 10 · `qr-scan.js` 10 · `name-records.js` 9 · `paste-table.js` 9 (+2 via a module) · `sim-vocab.js` 9 · `student-flags.js` 9 · `question-bank.js` 7 · `undo.js` 7 · `word-list.js` 7 · `no-repeat.js` 6 · `speak.js` 6 · `class-text.js` 5 · `levels.js` 5 · `theme.css` 5 · `rotation.js` 4 · `seating-read.js` 4 · `contact-log.js` 3 · `restore-kit.js` 3 · `safety-symbols.js` 3 · `student-snapshot.js` 3 · `today-plan.js` 3 · `binder-stale.js` 2 · `bracket.js` 2 · `conjugate-de.js` 2 · `conjugate-es.js` 2 · `conjugate-fr.js` 2 · `conjugate-it.js` 2 · `conjugate-la.js` 2 · `conjugate.js` 2 · `snapshot-sheet.css` 2 · `snapshot-sheet.js` 2 · `snapshot-tools.js` 2 · `ss-glossary.js` 2 · `stations-bank.js` 2 · `stations.js` 2 · `student-details.js` 2 (+1 via a module) · `backup-crypto.js` 1 · `gvb-save.js` 1 (+1 via a module) · `math-notation.css` 1 · `math-notation.js` 1 · `stations-debrief.css` 1 · `stations-debrief.js` 1 · `geo-project.js` 0 (+6 via a module) |
 | Printing | 80 tool pages call `window.print()` in their HTML; 56 contain `@media print` (`grep -lE '@media\s+print' Tools/[0-9]*.html`) |
 | Tools | 91 (`001`–`091`); next free number **092** |
 | Tier 1 rows | **26 ranked rows, ranks 8 to 144**, with gaps where rows shipped or closed; ranks are not renumbered between landings |
@@ -15169,6 +15169,10 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 ### 095 — Cycle Stepper
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step (the page's Next), Previous, Show all, Show (its list of cycles as one flat list), Ask, Reveal; Step, Process, From and to, Driven by. Each press is the page's own button or control; with a question open every command but Reveal is refused, Play / Pause too (the next arrow is the answer, so the board's own Play and Space wait as well until the question is revealed or closed) and every readout reads "Hidden on the board until it is revealed". Suite `test:cycle-remote, port 11931` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
+- Old, found by the AI-512 recheck (it is also so before AI-512): the names on the arrows stay hidden after a question is closed, or a question of the teacher's own is revealed, until the next move of the picture.
+
 *`Tools/095-cycle-stepper.html`, support in `Tools/cycle-stepper/`.*
 
 - ~~Wishlist WH21: social studies cycles in the existing data shape: circular flow, business cycle, dynastic cycle.~~ *(shipped v970: a Social studies group in the Show menu with the three cycles, five new icons; HISTORY.md AI-428)*
@@ -15227,12 +15231,16 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 ### 103 — Punnett Square Lab
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Make 1, Make 20, Make 100, Clear offspring, Show or hide the grid, Start from, Ask, Reveal; Expected genotypes, Expected in children, Offspring made, Observed phenotypes. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:punnett-remote, port 11933` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/103-punnett-square-lab.html`.*
 
 - Wishlist WS10 shipped (AI-492, roan cattle, ABO, X-linked color vision, pedigree). Left: the five older sets' tally table is still 9.8 px; "codominance" is not in the shared word box.
 
 
 ### 104 — Cell Explorer
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Next organelle, Show name, Show job, New order (the quiz), Show (its list of cells and quizzes), Ask, Reveal; the page's own readouts say "?" until Show name. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:cell-remote, port 11932` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/104-cell-explorer.html`, support in `Tools/cell-explorer/`.*
 
@@ -15247,6 +15255,8 @@ a make-up quiz is the exact same sheet as the one the rest of the class took.
 
 
 ### 106 — Chemical Equation Balancer
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Reset coefficients, Show a balanced answer (asks "Show a balanced answer on the board?" on the phone first), Starter equation (one flat list), Ask, Reveal; the equation, Status, Total atoms, Atoms by element; the balanced-answer hint is never sent. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:balancer-remote, port 11934` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/106-chemical-equation-balancer.html`.*
 
@@ -15414,6 +15424,8 @@ v722): see HISTORY.*
 
 ### 159 — Angle Relationships Explorer
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Mode, Reset, Kind of angle pair, Previous / Next pair, Previous / Next problem, Show or hide the answer; what the active mode shows, "Answer: hidden" until the board shows it. No question gate on this page. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:angles-remote, port 11936` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/159-angle-relationships.html`, support in `Tools/angle-relationships/` (`ar-core.js`). Wishlist WM02, all three steps built (AI-459, v1018). See HISTORY.*
 
 - **Built — 087's `FRAME_TOOLS` row** (AI-481, v1050).
@@ -15423,6 +15435,8 @@ v722): see HISTORY.*
 - **Design calls:** the angle numbered 2 measures the transversal's angle (20 to 160); the picture is drawn at the stated measures at every setting, the worksheet figures are not drawn to scale and carry only the expressions; a stage label shows its number until its pair is lit or "Show all measures" is on, then its measure.
 
 ### 160 — Growing Patterns and Sequences
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Mode, Reset, Pattern, Reveal next figure, Hide the last figure, Show or hide the table, the rule and the graph, Previous / Next problem, Show or hide the answer; how many figures are shown and whether the table, the rule and the graph are, never what they say. No question gate on this page. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:patterns-remote, port 11937` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/160-growing-patterns.html`, support in `Tools/growing-patterns/` (`gp-patterns.js`, `gp-core.js`). Wishlist WM05, explorer and worksheet built (AI-463, v1020). See HISTORY.*
 
@@ -15457,6 +15471,8 @@ v722): see HISTORY.*
 - **Not verified:** a real projector, a real printer, a screen reader (the announcements are pinned as text), `test:brand` and `test:theme` (no per-page filter; full runs are not allowed in a parallel batch).
 
 ### 156 — Function Families Grapher
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512 fix pass 1, v1123).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as the others (`SimKit.remote`): New target, Reveal the target, End the challenge (the page's own buttons; each says why when the board has nothing for it), Reset, and the function family (the page's own list); the class's graph (family, its equation, a, h and k) as the board shows it. While a target is hidden the board hides the class's own equation and the phone says so; the target's equation reaches the phone only when the board shows it (it matches, or Reveal). There is no question gate here. Suite `test:grapher-remote, port 11938` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/156-function-grapher.html`, support in `Tools/function-grapher/` (`fg-core.js`). Wishlist WM01, steps 1 to 4 built (AI-455, v1014). See HISTORY.*
 
@@ -15523,6 +15539,8 @@ v722): see HISTORY.*
 
 ### 126 — Density & Buoyancy
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Drop, Next object, Reset (its own buttons: a drop is not a Play), Start from, Ask, Reveal; Mass, Volume, Object density, Liquid density, Result, Under the surface. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:density-remote, port 11920` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 - **Built — the Plan an experiment button (wishlist WS19 part 2, AI-397, v932).** Side panel, beside Next object; change mass, volume or salt, measure sink/float, share under the surface or apparent mass; a new plan in 059.
 
 *`Tools/126-density-buoyancy.html`, support in `Tools/density-buoyancy/`.*
@@ -15532,12 +15550,16 @@ v722): see HISTORY.*
 
 ### 127 — Plate Boundaries
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step, Reset, Boundary (its own list), Start from, Ask, Reveal; Boundary, Time elapsed, Distance moved, Landforms, A real place, Volcanic arc. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:plate-remote, port 11921` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/127-plate-boundaries.html`, support in `Tools/plate-boundaries/`.*
 
 - No open idea.
 
 
 ### 128 — Solar System Scale
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step, Reset, Highlight a planet, Start from, Ask, Reveal; planet, distance, diameter, year, orbital speed, "In the model". Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:solar-remote, port 11922` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/128-solar-system-scale.html`, support in `Tools/solar-system-scale/`.*
 
@@ -15708,6 +15730,8 @@ print kit, the PNG snapshot): see HISTORY.*
 
 ### 139 — States of Matter
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step, Reset, Start from, Ask, Reveal; Temperature, State, Energy added, Fraction, Average particle speed. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:matter-remote, port 11923` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/139-states-of-matter.html`, support in `Tools/states-of-matter/`. Improvement list S04 (science.md "### S04"), all
 three parts of the spec shipped: the energy model (`sm-model.js`, `StatesModel`), the heating curve, the state readout,
 Play/Step/Skip/speed, three predict questions, snapshot, fullscreen (AI-233, v771); the particle picture
@@ -15753,6 +15777,8 @@ sheet, every scene text at 24 px or more at 1280x720: see HISTORY.*
 
 ### 142 — Seasons & Tilt
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause, Step, Reset, Start from, Ask, Reveal; Date, Season, Hours of daylight, Noon Sun height, Sunlight per square meter, Earth to Sun. "Square metre" on the page became "square meter" (American spelling). Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:seasons-remote, port 11925` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/142-seasons-and-tilt.html`, support in `Tools/seasons-and-tilt/`. Improvement list S11 (science.md "### S11"), part
 1 of the spec's two shipped 2026-12-07 (AI-236, v776): the model (`st-model.js`, `SeasonsModel`), the orbit view and the
 noon close-up in a 900x340 stage, the date, tilt and latitude sliders and Where on Earth, the seven readouts and the distance
@@ -15764,6 +15790,8 @@ v806): the daylight chart in a 900x600 stage, the eight presets and the printed 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 143 — Atom Builder
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Start from, Ask, Reveal (no Reset button on the page); Element, Atomic number, Mass number, Charge, Electrons per shell, Valence electrons. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:atom-remote, port 11928` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/143-atom-builder.html`, support in `Tools/atom-builder/`. Improvement list S13 (science.md "### S13"), both parts of the
 spec's two shipped: part 1 2026-12-07 (AI-237, v774: the data, the model, the atom, the steppers, the readouts, predict,
@@ -15792,6 +15820,8 @@ draw your own, the energy plot, the six presets, the share link, the one-page ob
 
 ### 141 — Food Web
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause (the ripple), Step, Reset web, Web (its list of setups; there is no Start from), Ask, Reveal; Species, Selected, Taken out, Ripple. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:food-web-remote, port 11924` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/141-food-web.html`, support in `Tools/food-web/`. Improvement list S09 (science.md "### S09"): part 1 shipped
 2026-12-07 (AI-235, v775: the model, the Ocean web, remove/ripple), part 2 2026-12-10 (AI-263, v805: the Pond and Forest webs,
 the Web select, routed skip-row arrows, the Energy pyramid tab with its two sliders, predict questions (b) and (c)), part 3
@@ -15812,6 +15842,8 @@ three parts of the spec are built.*
 
 
 ### 145 — Supply & Demand Simulator
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Show a card (a choice), Undo, Reset, Next card, Reveal; the market readouts, hidden while a card is face down (the board hides nothing there; the phone is stricter). Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:supply-remote, port 11926` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/145-supply-and-demand.html`, support in `Tools/supply-demand-simulator/`. Improvement list H15 (social-studies.md
 "### H15"), both parts of the spec's two shipped: part 1 on 2026-12-07 (AI-239, v779), the model (`sds-model.js`,
@@ -15851,6 +15883,8 @@ by the model, the `?sim=` link (example, seed, settings) and the one-page observ
 
 ### 147 — Virtual Lab Bench
 
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): New reading, Reveal the value, Start from, Ask, Reveal; the page itself says "Hidden until Reveal" for the value, the range and the working, and the phone is sent what it says. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:lab-remote, port 11930` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
+
 *`Tools/147-virtual-lab-bench.html`, support in `Tools/lab-bench/`. Improvement list S19 (science.md "### S19"), complete:
 part 1 shipped 2026-12-07 (AI-245, v785: the model for all four instruments, the cylinders and the ruler drawn, Reveal),
 part 2 2026-12-10 (AI-276, v815: the triple-beam balance with "Set the riders yourself", the thermometer, "Worked out"),
@@ -15863,6 +15897,8 @@ displacement pair and a pH strip (`npm run test:lab-bench-more`); the instrument
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 148 — Light & Mirrors
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Reset, Start from, Ask, Reveal; angles of incidence, reflection and refraction, n1, n2, critical angle. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:light-remote, port 11927` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/148-light-and-mirrors.html`, support in `Tools/ray-box/`. Improvement list S20 (science.md "### S20"): part 1
 shipped 2026-12-07 (AI-246, v786: the model, the ray box, the plane mirror, the slab, normals, protractor, readouts,
@@ -15878,6 +15914,8 @@ and its preset, the one-page observation sheet with Preview, a ray box inside a 
 - **Built — 087's `FRAME_TOOLS` row** (AI-331, v871: the G11 rerun, WF04/WE21/WH24); no home `tasks` entry.
 
 ### 149 — Circuit Builder
+
+- **Built: the phone remote (wishlist WS02 part (c), AI-512, v1122).** A closed "Phone remote" card under the sim, outside `#simApp`, the same shape as 102, 114, 140, 144 and 146 (`SimKit.remote`): Play / Pause (Play dots), Reset, Circuit (its own list), Ask, Reveal; no Step (the dots have nothing to step); battery current, power, resistance, selected part, voltage, current. Each press is the page's own button or control; with a question open every command but Reveal is refused and every readout reads "Hidden on the board until it is revealed". Suite `test:circuit-remote, port 11929` (`Tools/sim-kit/test/_sim-remote-suite.mjs`).
 
 *`Tools/149-circuit-builder.html`, support in `Tools/circuit-builder/`. Improvement list S07 (science.md "### S07"). All
 three parts of the spec's split have shipped, so S07 is complete: part 1 on 2026-12-10 (AI-285, v826: the solver

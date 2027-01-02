@@ -163,6 +163,7 @@
       </form>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -172,6 +173,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/stage.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="equation-balancer/eb-model.js"></script>
 <script>
@@ -695,6 +700,28 @@
     return sheet;
   }
   window.sheet = SimKit.mountPrint($('print'), $('preview'), buildSheet);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop here. The pad is Starter equation (the page's own list, one flat list), Reset coefficients, Show a balanced answer (asks "Show it
+     on the board?" on the phone first), Ask and Reveal. The balanced-answer hint is not a readout on the phone. While a question
+     is open the phone is refused all but Reveal and every readout is "hidden" until the board reveals it. */
+  window.phone = SimKit.remote({
+    title: 'Chemical Equation Balancer', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('ask') },
+    selects: [{ id: 'start', label: 'Starter equation', el: $('preset'), group: 'Start from' }],      // two optgroups, one flat list
+    extra: [
+      { id: 'reset', label: 'Reset coefficients', group: 'Equation', first: true, el: $('reset'), why: 'The Reset button is off on the board now.' },
+      { id: 'answer', label: 'Show a balanced answer', group: 'Equation', first: true, confirm: 'Show a balanced answer on the board?', el: $('answer'), why: 'There is no balanced answer to show for this equation.' }
+    ],
+    words: ['reset the coefficients', 'show a balanced answer'],
+    stepExtra: function () { return [state.starter, state.text, state.coefs, state.hint]; },
+    readouts: [
+      { label: 'Equation', get: function () { return state.text.replace(/\s*-+>\s*/g, ' \u2192 '); } },
+      { label: 'Status', get: function () { return outs.text('status'); } },
+      { label: 'Total atoms (left, right)', get: function () { return outs.text('total'); } },
+      { label: 'Atoms by element', get: function () { return outs.text('atoms'); } }
+    ]
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'), gate: gate,

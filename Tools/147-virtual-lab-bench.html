@@ -261,6 +261,7 @@
       <p class="lb-note-side">Keys: N new reading, R reveal, G guide lines, E the eye level demo (cylinders), P a question for the class, F fullscreen. Setting the riders yourself: Tab to a rider, then the arrow keys move it one step (a notch; on the front beam, one 0.1 g mark). Shift: a bigger step.</p>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -271,6 +272,10 @@
 <script src="../_shared/chart-svg.js"></script>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/grouping.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="lab-bench/lb-model.js"></script>
 <script src="lab-bench/lb-draw.js"></script>
@@ -589,6 +594,23 @@
     var name = 'lab-bench-' + (S.practice !== null ? 'practice-' + (S.practice + 1) : r.byHand ? 'balance-set-by-hand' : r.instrument + '-reading-' + S.no);
     SimKit.snapshot.save($('stage'), { filename: name, width: 900, caption: readingName() + ', ' + M.inst(r.instrument).name + (S.revealed ? ': ' + r.text + ' (accepted ' + r.rangeText + ')' : ''), announcer: announcer })
       .catch(function (err) { announcer.announce(err.message, { assertive: true }); });
+  });
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop here: the pad is Start from, New reading, Reveal the value, Ask and Reveal (the page's own buttons). The board
+     itself shows "Hidden" for the value, the range and the working until its Reveal, and the phone is sent what the board shows;
+     while a question is open every readout is "hidden" too. */
+  window.phone = SimKit.remote({
+    title: 'Virtual Lab Bench', mount: $('phoneRemote'), gate: gate,
+    buttons: { ask: $('ask') },
+    preset: $('preset'),
+    extra: [
+      { id: 'next', label: 'New reading', group: 'Reading', first: true, el: $('next'), why: 'The New reading button is off on the board now.' },
+      { id: 'show-value', label: 'Reveal the value', group: 'Reading', first: true, el: $('reveal'), unless: function () { return S.revealed ? 'The value is already on the board.' : ''; } }
+    ],
+    words: ['take a new reading', 'reveal its value'],
+    stepExtra: function () { return [S.kind, S.size, S.no, S.practice, S.revealed, S.setRiders]; },
+    outs: outs, show: ['reading', 'value', 'range', 'work', 'division', 'reveals']
   });
 
   window.mounted = SimKit.mountStage($('simApp'), {

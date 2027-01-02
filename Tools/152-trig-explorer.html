@@ -204,6 +204,7 @@
       </div>
     </div>
   </div>
+  <div id="phoneRemote"></div>
 </main>
 <div id="printArea" class="pk-paper"></div>
 <script src="../_shared/state-link.js"></script>
@@ -214,6 +215,10 @@
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/print-kit.js"></script>
 <script src="../_shared/rng.js"></script>
+<script src="../_shared/webrtc-pair.js"></script>
+<script src="../_shared/remote-channel.js"></script>
+<script src="../_shared/remote.js"></script>
+<script src="../_shared/projector-remote.js"></script>
 <script src="../_shared/sim-kit.js"></script>
 <script src="trig-explorer/tr-core.js"></script>
 <script>
@@ -941,6 +946,45 @@
     onMessage: say
   });
   link.mountShare(shareBtn);
+
+  /* ── the phone remote: a closed card under the sim; nothing starts until it is opened (WS02, part (c)) ──
+     No loop and no question here. The pad is the mode (Triangle, Unit circle, Worksheet), Reset and, in the worksheet, the next and
+     the previous problem and Show or hide the answer (the page's own buttons; each asks "Not done" in a mode it does not belong
+     to). The phone is sent the active mode's own readouts as the page words them, "Answer: hidden" until the board shows it. */
+  function ctlBtn(id, part) { return document.querySelector('[data-sim-control="' + id + '"] [data-sim-part="' + part + '"]'); }
+  function modeReads() {
+    var set = S.tab === 'triangle' ? outs : S.tab === 'circle' ? cOuts : wsOuts, rows = set.el.querySelectorAll('[data-sim-readout]'), out = [];
+    for (var i = 0; i < rows.length; i++) out.push(rows[i].querySelector('dt').textContent + ': ' + rows[i].querySelector('[data-sim-part="value"]').textContent);
+    return out;
+  }
+  var WS_WHY = 'This works in Worksheet mode. Choose Worksheet in Mode first.';
+  function wsPress(id, part, edge) { return function () {
+    if (S.tab !== 'worksheet') return WS_WHY;
+    var b = ctlBtn(id, part); if (!b) return 'There is nothing to press on the board now.';
+    if (b.disabled) return edge || 'That button is off on the board now.';
+    if (part === 'plus' && id === 'index' && S.ws.index >= sheet().problems.length) return edge;      // the board's + is not off at the last problem: it does nothing there
+    b.click(); return true; }; }
+  window.phone = SimKit.remote({
+    title: 'Trig Explorer', mount: $('phoneRemote'),
+    extra: [
+      { id: 'mode', label: 'Mode', group: 'Mode', first: true, arg: { kind: 'choice', choices: TABS.map(function (t) { return t.label; }) },
+        run: function (arg) { for (var i = 0; i < TABS.length; i++) if (TABS[i].label === arg) { $('tab-' + TABS[i].id).click(); return true; } return false; } },
+      { id: 'reset', label: 'Reset', group: 'Mode', first: true, run: function () { $('reset').click(); return true; } },
+      { id: 'prev-problem', label: 'Previous problem', group: 'Worksheet', first: true, run: wsPress('index', 'minus', 'This is the first problem.') },
+      { id: 'next-problem', label: 'Next problem', group: 'Worksheet', first: true, run: wsPress('index', 'plus', 'This is the last problem.') },
+      { id: 'answer', label: 'Show or hide the answer', group: 'Worksheet', first: true, confirm: 'Show or hide the answer on the board?',
+        run: wsPress('showAnswer', 'input') }
+    ],
+    words: ['change the mode', 'reset', 'move through the worksheet', 'show or hide the answer'],
+    stepExtra: function () { return [S.tab, S.shape, S.circ, S.ws]; },
+    readouts: [
+      { label: 'Mode', get: function () { return TABS.filter(function (t) { return t.id === S.tab; })[0].label; } },
+      { label: 'Reading 1', get: function () { return modeReads()[0] || ''; } },
+      { label: 'Reading 2', get: function () { return modeReads()[1] || ''; } },
+      { label: 'Reading 3', get: function () { return modeReads()[2] || ''; } },
+      { label: 'Reading 4', get: function () { return modeReads()[3] || ''; } }
+    ]
+  });
 
   window.mounted = SimKit.mountStage($('simApp'), {
     fullscreenButton: $('full'),

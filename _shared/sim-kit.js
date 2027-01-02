@@ -3354,6 +3354,13 @@
          reset: false,                                      // only for a sim whose board has no Reset button
          outs: outs, show: ['net', 'accel', 'vel']          // readouts to send (6 at most), or readouts: [{ label, get() }]
        });
+     A sim with no loop of the kit's (a drop, a view you move through) leaves loop out and gives its own commands as
+     extra: [{ id, label, first: true (top of the pad), whileAsking, run(), el, why, unless() }]; el is the page's own button for it (no run needed: the press is its click):
+     when it is off (disabled) the phone is told why (why: 'There are no offspring to clear.'), and an unless() that gives words (a command for another mode of
+     the page) refuses with those words; a run() that gives words refuses with them. The same unless() goes on a select of selects. holdPlay: true for a page
+     whose Play would draw the answer (095's next arrow): while a question is open Play is refused like Step. words: ['drop the object'] says them in the card's
+     note; askLabel / askWords (a string or a list): the words for the page's own "next question" (145: 'Next card'); a select may carry words: 'choose a cell'; step: false (no Step command: 149's dots have nothing to step); noteExtra: one more sentence for the card's note (156: what the phone does not show while its target is hidden); stepUnless(): words when Step would do nothing on the board now, asked before the press; playRefused and stepRefused: the words when Play or Step did nothing (141: 'Take a species out on the board first.'), a string or a function that gives them; selects: [{ id, label, el }] gives another <select> of the page its own command ("Boundary": a choice of its
+     own labels, its own change event); stepExtra() adds what else a press depends on (the object in the tank) to the step key. No loop: no Running / Paused row.
      It hands the phone the same panel ProjectorRemote gives the twelve projector tools (a closed <details>; no code and
      no connection until it is opened; a new code after a dropped line; the teacher's focus and caret kept when the phone
      presses something) and fills it with the sim's pad: Play / Pause, Step, Reset, Start from (the select's own labels;
@@ -3376,6 +3383,17 @@
   function remoteText(v) {
     var s = String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim();
     return s.length > 190 ? s.slice(0, 189) + '…' : s;
+  }
+
+  /* Every <option> of a select in the order it shows them, optgroups opened up. */
+  function flatOptions(sel) {
+    if (sel && sel.options && sel.options.length !== undefined) return Array.prototype.slice.call(sel.options);
+    var out = [], kids = (sel && sel.children) || [];
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.children && k.children.length && !k.value && String(k.tagName || '').toUpperCase() !== 'OPTION') { for (var j = 0; j < k.children.length; j++) out.push(k.children[j]); } else out.push(k);
+    }
+    return out;
   }
 
   /* The choices a select offers: its option labels (the empty "A setup…" left out), in groups when it has them. */
@@ -3402,6 +3420,8 @@
     return groups;
   }
 
+  function remoteWhy(w) { try { return typeof w === 'function' ? w() : w; } catch (e) { return ''; } }
+
   function remoteSpec(opts) {
     var o = opts || {};
     var lp = o.loop, gate = o.gate, btn = o.buttons || {}, sel = o.preset;
@@ -3412,12 +3432,30 @@
     var says = '', saysAt = '';
 
     function gated() { return !!gate && gate.open !== null && gate.open !== undefined && !gate.revealed; }
-    var has = { reset: !!lp && o.reset !== false };
+    var has = { reset: !!lp && o.reset !== false, step: !!lp && o.step !== false };
     if (lp) {
       commands.push({ id: 'play', label: 'Play / Pause', group: 'Run' });
-      commands.push({ id: 'step', label: 'Step', group: 'Run' });
+      if (has.step) commands.push({ id: 'step', label: 'Step', group: 'Run' });   // step: false for a sim whose loop has nothing to step (149)
       if (has.reset) commands.push({ id: 'reset', label: 'Reset', group: 'Run' });   // reset: false for a sim whose board has no Reset
     }
+    /* other selects of the page ("Boundary", "View"): one command each, a choice of the select's own labels */
+    var selMap = {};
+    (o.selects || []).forEach(function (sx) {
+      if (!sx || !sx.el || typeof sx.id !== 'string') return;
+      var items = [], os = flatOptions(sx.el);                // one flat list, in the order the select shows them (optgroups are not split)
+      for (var oi = 0; oi < os.length && items.length < 40; oi++) {
+        var ol = remoteText(os[oi].textContent).slice(0, 60), dup = false;
+        if (os[oi].value === '' || !ol) continue;
+        items.forEach(function (x) { if (x.label === ol) dup = true; });
+        if (!dup) items.push({ label: ol, value: os[oi].value });
+      }
+      if (!items.length) return;
+      var id = 'select-' + sx.id;
+      selMap[id] = { el: sx.el, items: items, unless: sx.unless };
+      commands.push({ id: id, label: remoteText(sx.label).slice(0, 60) || 'Choose', group: sx.group || 'Setup',
+        arg: { kind: 'choice', choices: items.map(function (x) { return x.label; }) } });
+      if (sx.el.addEventListener) sx.el.addEventListener('change', function () { presetSeq += 1; });
+    });
     groups.forEach(function (g, i) {
       var id = i === 0 ? 'preset' : 'preset-' + (i + 1);
       byCommand[id] = g;
@@ -3425,20 +3463,21 @@
         arg: { kind: 'choice', choices: g.items.map(function (x) { return x.label; }) } });
     });
     if (gate) {
-      commands.push({ id: 'ask', label: 'Ask the next question', group: 'Question' });
+      commands.push({ id: 'ask', label: remoteText(o.askLabel).slice(0, 60) || 'Ask the next question', group: 'Question' });
       commands.push({ id: 'reveal', label: 'Reveal the answer', group: 'Question' });
     }
-    var extra = {};
+    var extra = {}, firsts = [];
     (o.extra || []).forEach(function (c) {
       if (!c || typeof c.id !== 'string') return;
       extra[c.id] = c;
       var cmd = { id: c.id, label: c.label, group: c.group || 'More' };
       if (c.arg) cmd.arg = c.arg;
       if (c.confirm) cmd.confirm = c.confirm;
-      commands.push(cmd);
+      if (c.first === true) firsts.push(cmd); else commands.push(cmd);   // first: true puts it at the top of the pad (a sim with no loop)
     });
+    commands = firsts.concat(commands);
 
-    stateView.push({ key: 'run', label: 'Sim' });
+    if (lp) stateView.push({ key: 'run', label: 'Sim' });             // a sim with no loop of the kit's has no Running / Paused
     if (gate) stateView.push({ key: 'ask', label: 'Question' });
     if (o.outs && o.show) {
       o.show.slice(0, REMOTE_ROWS).forEach(function (id) {
@@ -3453,20 +3492,23 @@
     stateView.push({ key: 'says', label: 'Board says' });
 
     /* The words of the note above the code: only what this sim's pad has. */
-    var what = [];
-    if (lp) { what.push('play or pause'); what.push('step'); if (has.reset) what.push('reset'); }
+    var what = (o.words || []).map(String);                    // the page's own extra commands, in its own words ('drop the object')
+    if (lp) { what.push('play or pause'); if (has.step) what.push('step'); if (has.reset) what.push('reset'); }
     if (groups.length) what.push('start from a setup');
-    if (gate) what.push('ask and reveal a question');
+    (o.selects || []).forEach(function (sx) { if (selMap['select-' + (sx && sx.id)]) what.push(sx.words || 'choose the ' + remoteText(sx.label).toLowerCase()); });
+    if (gate) { [].concat(o.askWords || ['ask a question', 'reveal the answer']).forEach(function (w) { what.push(w); }); }
     function note() {
       var t = 'Pair a phone to ' + what.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' from your seat. ';
-      if (gate) t += 'While a question is open the phone shows no readout the board is hiding. ';
+      if (gate) t += 'While a question is open, the phone shows no readout the board is hiding. ';
+      if (o.noteExtra) t += remoteText(o.noteExtra) + ' ';      // a page with a hidden thing of its own (156's target) says what the phone does not show
       t += 'Pair it before you go fullscreen (this card is not on the full-screen stage); the phone keeps working in fullscreen. ' +
-        'If the link drops it does not come back by itself: scan the new code the board shows.';
+        'If the link drops, it does not come back by itself: scan the new code the board shows.';
       return t;
     }
 
     function state() {
-      var out = { run: lp ? (lp.running ? 'Running' : 'Paused') : '' };
+      var out = {};
+      if (lp) out.run = lp.running ? 'Running' : 'Paused';
       var asking = gated();
       if (gate) {
         out.ask = gate.open === null || gate.open === undefined ? 'No question open'
@@ -3483,7 +3525,10 @@
       return out;
     }
     function stepKey() {
-      return JSON.stringify([presetSeq, gate ? [gate.open === undefined ? null : gate.open, !!gate.revealed] : 0, lp ? !!lp.running : 0]);
+      var key = [presetSeq, gate ? [gate.open === undefined ? null : gate.open, !!gate.revealed] : 0, lp ? !!lp.running : 0];
+      /* stepExtra(): what else a press depends on in a sim with no loop (the object in the tank, the view), never the clock and never an answer */
+      if (typeof o.stepExtra === 'function') { try { key.push(o.stepExtra()); } catch (e) { key.push(null); } }
+      return JSON.stringify(key);
     }
     function press(el, fallback) {
       if (el && typeof el.click === 'function') { if (el.disabled) return false; el.click(); return true; }
@@ -3499,23 +3544,47 @@
       }
       var xc = extra[id];
       /* A question is open: only the board's own Play / Pause (it shows nothing the veil hides) and Reveal are done. */
-      if (gated() && id !== 'play' && !(xc && xc.whileAsking === true)) return refuse(REMOTE_ASKING);
+      if (gated() && (id !== 'play' || o.holdPlay === true) && !(xc && xc.whileAsking === true)) return refuse(REMOTE_ASKING);
       if (id === 'ask') {
         if (!gate) return refuse('This sim has no questions.');
         press(btn.ask, function () { gate.next(); });
         return done(gate.open !== null && gate.open !== undefined || refuse('The board did not open a question.'));
       }
-      if (xc) { return done(typeof o.onCommand === 'function' ? o.onCommand(id, arg) : (typeof xc.run === 'function' ? xc.run(arg) : refuse('Not done.'))); }
+      if (xc) {
+        var why = typeof xc.unless === 'function' ? xc.unless() : '';
+        if (why) return refuse(String(why));
+        if (xc.el && xc.el.disabled) return refuse((typeof xc.why === 'function' ? xc.why() : xc.why) || 'That button is off on the board now.');
+        var res = typeof o.onCommand === 'function' ? o.onCommand(id, arg)
+          : typeof xc.run === 'function' ? xc.run(arg)
+          : xc.el && typeof xc.el.click === 'function' ? (xc.el.click(), true) : refuse('Not done.');
+        if (typeof res === 'string') return refuse(res);      // a run() that says why it did nothing
+        if (res === false) return refuse('Nothing happened on the board.');      // never leave the last reason standing for a press that did nothing
+        return done(res);
+      }
       if (id === 'play' && lp) {
         var was = lp.running;
         press(btn.play, function () { lp.toggle(); });
-        return done(lp.running !== was || refuse('The run is at its end: Reset or pick a setup.'));
+        return done(lp.running !== was || refuse(remoteWhy(o.playRefused) || 'The run is at its end: Reset or pick a setup.'));
       }
-      if (id === 'step' && lp) {
+      if (id === 'step' && lp && has.step) {
+        var swhy0 = typeof o.stepUnless === 'function' ? o.stepUnless() : '';      // a Step that would do nothing says why (141: nothing taken out, the ripple settled)
+        if (swhy0) return refuse(String(swhy0));
         /* a page's Step may be its own (an eighth of a cycle, a phase), so the loop's count is not the proof: the press is */
-        return done(press(btn.step, function () { lp.step(); }) || refuse('The board’s Step button is not available now.'));
+        return done(press(btn.step, function () { lp.step(); }) || refuse(remoteWhy(o.stepRefused) || 'The board’s Step button is not available now.'));
       }
       if (id === 'reset' && lp && has.reset) return done(press(btn.reset, function () { lp.reset(); }) || refuse('The board’s Reset button is not available now.'));
+      var sm = selMap[id];
+      if (sm) {
+        var swhy = typeof sm.unless === 'function' ? sm.unless() : '';
+        if (swhy) return refuse(String(swhy));
+        var pick = null;
+        sm.items.forEach(function (x) { if (x.label === arg) pick = x; });
+        if (!pick) return refuse('That choice is not in the list.');
+        sm.el.value = pick.value;
+        if (sm.el.value !== pick.value) return refuse('The board could not take that choice.');
+        sm.el.dispatchEvent(typeof global.Event === 'function' ? new global.Event('change', { bubbles: true }) : { type: 'change' });
+        return done(true);
+      }
       var g = byCommand[id];
       if (g && sel) {
         var hit = null;
