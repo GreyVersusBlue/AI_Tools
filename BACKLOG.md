@@ -9680,7 +9680,10 @@ five tools.
   student gets a new id (`Tools/class-roster-hub/hub-names.js`; HISTORY has the rule).
 - Open (AI-513), where a tool still asks after a tick in 006, on purpose: a namesake anywhere in 006 (another class, a copied class, the archive), the tool saw the student off its list, a rename from
   before v1126, a tool that had the student under the name only, a class whose list was changed in the Name Picker after the tick, a tick that came back out of a backup (009). One thing nobody can see:
-  in the Name Picker, in one edit, the very same name is typed for another child on the very same line. The list is then the same as before, and that child is taken for the first one.
+  in ONE edit of the Name Picker the very same name is typed for another child on the very same line. That child is taken for the first one. For a student who was mended and ticked before, only when
+  nothing else of the list changes in that edit. For one who was not mended before, and whose new child is mended and ticked in 006 afterwards, also when others are added or taken off in the same edit:
+  that list looks like one on which he was left alone, and if that did not count, no tick would count any more in a class to which somebody was added in the Name Picker.
+- Open (AI-513): a store that was so full that a save went through only without the ticks: no tick of 006 counts from then on (`np_ticks_off` is `0`) until the year is ended in 009, and the tools ask. Nothing says so.
 - Open (AI-508): an archived student who was marked absent today is still counted in 010's "absent today" for that day (`StudentSnapshot` counts every flag). What is
   typed is lost without a word when another class is opened or the tab is closed before Save was pressed (after "Not now" the browser asks before the tab is closed, v1110).
 - Open (AI-508): an old cached page of 006 (before v1108) opened on the new store drops the flags of archived students, and its Restore brings back the name only, until the page is loaded again.
@@ -9759,6 +9762,7 @@ quiet backbone that makes the other 45 tools feel like one product instead of
 
 #### Quick Wins
 
+- Open (older than AI-513, 10 of 10 on main): a rename saved in 006 in another window while the Name Picker's "Roster name" prompt stands drops off the list: the answer writes the list of before. `prompt()` there should be `LeaveAsk.askText()`, with the store read after the answer.
 - **Done —** **`prefers-reduced-motion` respect.** Confetti, fireworks, lightning, and
   chaos particles fall back to a still celebration (`motionOff()`, `staticCelebrate()`, the Calm
   mode checkbox and the `@media (prefers-reduced-motion: reduce)` block); `smoke-lightning.mjs`

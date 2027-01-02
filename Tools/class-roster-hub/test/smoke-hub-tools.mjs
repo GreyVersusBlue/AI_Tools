@@ -147,6 +147,8 @@ async function picked() {
     'another Tom Ek on the same line, saved in between, and that one is mended': ['ask', async () => { await K.save('P1', REST, ['Tom Ek', ...REST]); await H.go(); await mend(); }, before],
     'somebody is added there, and Tom is mended in 006': ['follow', async () => { await K.save('P1', ['Tom Ek', ...REST, 'Zed Oak']); await H.go(); await mend(); }, before],
     'he is off, saved, and the name typed on the same line': ['ask', () => K.save('P1', REST, [NEW, ...REST])],
+    'the same name on the same line while somebody else is added, and she is off again': ['ask', () => K.save('P1', [NEW, ...REST, 'Zed Oak'], [NEW, ...REST])],
+    'off, saved, the same line, and then 006 gives that one the old name back, and a third': ['ask', async () => { await K.save('P1', REST, [NEW, ...REST]); await H.go(); await H('open', 'P1'); for (const [a, b] of [[NEW, 'Tom Ek'], ['Tom Ek', 'Thomas Ek']]) { await H.over(a, b); await H('save'); await H('answer', [true]); } }],
     'the class is deleted there and typed again just as it was': ['ask', async () => { await K.erase('P1'); await K.save('P1', [NEW, ...REST]); }]
   };
   /* and when the Name Picker could not tell 006's records of it: the tools see it by the list alone. (Only what is on the same line again cannot be seen then.) */
@@ -186,6 +188,9 @@ async function picked() {
   /* two windows of the Name Picker: the old copy of one must not take the marks of the other away */
   await back(store); const P2 = await tab(), K2 = picker(P2, BASE); await K.go(); K.during = async () => { await K2.go(); K2.name = 'P1'; await press(REST, P2); await settle(P2, 30); await press([NEW, ...REST], P2); await settle(P2, 30); }; K.name = 'P2'; await press(['Sam Cole', 'Leo Poe', 'Zoe Li']); await settle(P, 200);
   ok(await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('np_ticks_off')) || {}, s = JSON.parse(localStorage.getItem('crh_students_v1')).rosters; return s.P1.students[0].id in m && s.P2.students[0].id in m; }), 'two windows of the Name Picker: the marks of both are there');
+  /* what is spent on the records stays when 006 only opens the class that the Name Picker has changed */
+  await back(store); await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('crh_students_v1')); d.rosters.P1.students[1].mended = ['Ada Ruiz']; localStorage.setItem('crh_students_v1', JSON.stringify(d)); }); await K.save('P1', [NEW, ...REST, 'Zed Oak']); await H.go(); await H('open', 'P1'); await settle(page, 40);
+  eq(await page.evaluate(() => JSON.parse(localStorage.getItem('crh_students_v1')).rosters.P1.students.map(x => [x.name, x.mended || null])), [NEW, ...REST, 'Zed Oak'].map(n => [n, n === 'Ada Ruiz' ? [n] : null]), 'opened in 006: the new one has a record, the tick that is marked is gone, and the spent name stays');
   eq([...K.wrote, ...K2.wrote], [], 'Name Picker: it never wrote into a key of 006');
   eq(errs, [], 'Name Picker: no page error'); await ctx.close();
 }
