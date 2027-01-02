@@ -14,9 +14,12 @@ const SRC = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, readFil
 function load(change = {}) {
   const c = vm.createContext({ console, Intl });
   for (const k of Object.keys(FILES)) vm.runInContext(change[k] || SRC[k], c, { filename: FILES[k] });
+  c.SRC_ASK = change.ask || SRC.ask;
   return c;
 }
 const J = JSON.stringify;
+/* another page with the same code */
+const load2 = c => { const w = vm.createContext({ console, Intl }); vm.runInContext(c.SRC_ASK, w); return w; };
 
 /* 006's record: [id, name, lines] in a class; off = the archived ones */
 const rec = ([id, name, m]) => Object.assign({ id, name, preferred: '', say: '' }, m ? { mended: m } : {});
@@ -30,7 +33,7 @@ function checks(c, full) {
   const H = c.LeaveAsk.hub;
 
   /* ---- the reader ---- */
-  const says = (classes, from = 'Tom Ek', to = 'Tom B. Ek', o = {}) => H.reader(db(classes, o.off), o.lists || lists(classes))(o.id === undefined ? 'i1' : o.id, from, to);
+  const says = (classes, from = 'Tom Ek', to = 'Tom B. Ek', o = {}) => H.reader(db(classes, o.off), o.lists || lists(classes), 'marks' in o ? o.marks : null)(o.id === undefined ? 'i1' : o.id, from, to);
   const P1 = (...more) => ({ P1: [['i1', 'Tom B. Ek', [TOM]], ['i2', 'Ada Ruiz'], ...more] });
   eq(says(P1()), true, 'read: one tick');
   eq(says(P1(), 'tom  ek', 'Ek, Tom B.'), true, 'read: the same words of both names');
@@ -43,9 +46,9 @@ function checks(c, full) {
   eq(says({ P1: [['i1', 'Tom C. Ek', [TOM, ['tom b. ek', 'Tom C. Ek']]]] }, 'Tom Ek', 'Tom C. Ek'), true, 'read: two ticks in a row');
   eq(says({ P1: [['i1', 'Tom Ek', [TOM, TOM.slice().reverse()]]] }, 'Tom B. Ek', 'Tom Ek'), true, 'read: and back again');
   eq(says({ P1: [['i1', 'Tom B. Ek', [['Tom B. Ek', 'Tom Ek']]]] }), false, 'read: a line is not read backwards');
-  eq(says({ P1: [['i1', 'Tom B. Ek', [TOM, ['Tom Ek']]]] }), false, 'read: a name that somebody else has had');
-  eq(says({ P1: [['i1', 'Tom B. Ek', [TOM, ['Tom B. Ek']]]] }), false, 'read: ... the new one');
-  eq(says({ P1: [['i1', 'Tom C. Ek', [TOM, ['Tom B. Ek', 'Tom C. Ek'], ['Tom B. Ek']]]] }, 'Tom Ek', 'Tom C. Ek'), false, 'read: ... one on the way');
+  eq(says({ P1: [['i1', 'Tom B. Ek', [TOM, 'Tom Ek']]] }), false, 'read: a name that somebody else has had');
+  eq(says({ P1: [['i1', 'Tom B. Ek', [TOM, 'Tom B. Ek']]] }), false, 'read: ... the new one');
+  eq(says({ P1: [['i1', 'Tom C. Ek', [TOM, ['Tom B. Ek', 'Tom C. Ek'], 'Tom B. Ek']]] }, 'Tom Ek', 'Tom C. Ek'), false, 'read: ... one on the way');
   eq(says(P1(['i3', 'Ek, Tom'])), false, 'read: a namesake of the old name in the class');
   eq(says({ ...P1(), P2: [['i3', 'Tom Ek']] }), false, 'read: ... in another class');
   eq(says({ ...P1(), P2: [['i3', 'Tom B. Ek']] }), false, 'read: a namesake of the new name in another class');
@@ -56,7 +59,7 @@ function checks(c, full) {
   eq(says(P1(), ...TOM, { off: { P1: [['i3', 'Tom B. Ek']] } }), false, 'read: somebody of the new name is archived');
   eq(says({ P1: [['i2', 'Ada Ruiz']] }, ...TOM, { off: { P1: [['i1', 'Tom B. Ek', [TOM]]] }, lists: { P1: ['Ada Ruiz', 'Tom B. Ek'] } }), false, 'read: he is archived, and the Name Picker has one of his name');
   eq(says({ ...P1(), P2: [['i1', 'Tom B. Ek', [TOM]]] }), true, 'read: the same student in two classes');
-  eq([says({ P1: [['i1', 'Tom B. Ek', 'junk']] }), says({ P1: [['i1', 'Tom B. Ek', [null, 7, [1, 2], ['a', 'b', 'c'], { 0: 'x' }]]] }), H.reader(null, null)('i1', ...TOM), H.now()('i1', ...TOM)], [false, false, false, false], 'read: junk, and no store');
+  eq([says({ P1: [['i1', 'Tom B. Ek', 'junk']] }), says({ P1: [['i1', 'Tom B. Ek', [null, 7, '', ' ', [1, 2], ['a'], ['a', 'b', 'c'], { 0: 'x' }]]] }), H.reader(null, null, null)('i1', ...TOM), H.now()('i1', ...TOM)], [false, false, false, false], 'read: junk, and no store');
 
   /* the Name Picker changes the list and not the records: the one who has the name now can be another child with the id of the first */
   const L = (...l) => ({ lists: { P1: l } }), N2 = 'Tom B. Ek';
@@ -68,44 +71,76 @@ function checks(c, full) {
   eq(says(P1(), ...TOM, L('Tom  B. Ek ', 'Ada Ruiz')), true, 'read: spaces say nothing');
   eq(says({ ...P1(), P2: [['i1', N2, [TOM]], ['i4', 'Bo Li']] }, ...TOM, { lists: { P1: [N2, 'Ada Ruiz'], P2: ['Bo Li', N2] } }), false, 'read: the same student in two classes, and one of them was changed there');
   eq(says({ ...P1(), P2: [['i4', 'Bo Li']] }, ...TOM, { lists: { P1: [N2, 'Ada Ruiz'], P2: ['Zed Oak'] } }), true, 'read: a class changed there that has neither of the two names says nothing');
-  const sp = (classes, l, o = {}) => { const d = db(classes, o.off), x = H.loose(d, l), did = H.spend(d, x); return [did, Object.fromEntries(Object.values(d.rosters).flatMap(k => k.students.concat(k.archived || [])).filter(z => z.mended).map(z => [z.id, z.mended]))]; };
-  eq(sp(P1(), { P1: [N2, 'Ada Ruiz'] }), [false, { i1: [TOM] }], 'loose: a class as it was stored is left alone');
-  eq(sp(P1(), { P1: ['Ada Ruiz', 'Kai Day'] }), [true, { i1: [[N2]], i2: [['Ada Ruiz']] }], 'loose: the list is another one, and the name of now is spent');
-  const five = { P1: ['A', 'B', 'C', 'D', 'E'].map((n, i) => ['i' + i, n]) }, who = (...l) => Object.keys(sp(five, { P1: l })[1]).join();
+  const sp = (classes, l, o = {}) => Object.assign({}, H.loose(db(classes, o.off), l, o.marks));
+  eq(sp(P1(), { P1: [N2, 'Ada Ruiz'] }), {}, 'loose: a class as it was stored is left alone');
+  eq(sp(P1(), { P1: ['Ada Ruiz', 'Kai Day'] }), { i1: [N2, 'Tom Ek'], i2: ['Ada Ruiz'] }, 'loose: the list is another one: the name of now and every name of the lines');
+  const five = { P1: ['A', 'B', 'C', 'D', 'E'].map((n, i) => ['i' + i, n]) }, who = (...l) => Object.keys(sp(five, { P1: l })).join();
   eq([who('A', 'B', 'C', 'D', 'E', 'F'), who('A', 'B', 'F', 'C', 'D', 'E'), who('A', 'B', 'D', 'E'), who('A', 'B', 'D', 'E', 'C'), who('B', 'A', 'C', 'D', 'E'), who('B', 'C', 'D', 'E', 'A'), who('E', 'D', 'C', 'B', 'A')], ['', '', 'i2', 'i2', 'i0,i1', 'i0', 'i0,i1,i2,i3,i4'], 'loose: no line: who is in his place among the others is left alone, who is off or moved is not');
   eq([who('A', 'X', 'Y', 'Z'), who('A', 'B', 'X', 'Y'), who('A', 'B', 'C', 'X', 'Y', 'Z'), who('A', 'B', 'X'), who('A', 'B', 'C', 'X', 'Y')], ['i0,i1,i2,i3,i4', 'i0,i1,i2,i3,i4', 'i0,i1,i2,i3,i4', 'i0,i1,i2,i3,i4', 'i3,i4'], 'loose: ... and nobody is, when half of the class or of the list is new');
-  eq(sp({ P1: [['i1', N2, [[N2]]], ['i2', 'Ada Ruiz']] }, { P1: ['Ada Ruiz', 'Bo Li', 'Cy Poe'] })[1], { i1: [[N2]], i2: [['Ada Ruiz']] }, 'loose: what is spent is spent once');
-  eq(sp({ P1: [['i1', N2, [[N2]]], ['i2', 'Ada Ruiz', [['Ada Ruiz']]]] }, {})[0], false, 'loose: ... and nothing is written for it again');
-  eq(sp(P1(), {}), [true, { i1: [[N2]], i2: [['Ada Ruiz']] }], 'loose: the class is gone');
-  eq(sp({ P1: [['i1', N2, [['Tim Ek'], TOM]], ['i2', 'Ada Ruiz', [['Ada R.', 'Ada Ruiz']]]], P2: [['i3', 'Bo Li', [['Bob Li', 'Bo Li']]]] }, { P1: ['Ada Ruiz'], P2: ['Bo Li'] }), [true, { i1: [['Tim Ek'], [N2]], i2: [['Ada Ruiz']], i3: [['Bob Li', 'Bo Li']] }], 'loose: all with a line of that class, what was spent stays, and no other class');
-  eq(sp({ P1: [['i2', 'Ada Ruiz']] }, { P1: ['Bo Li'] }, { off: { P1: [['i1', N2, [TOM]]] } }), [true, { i2: [['Ada Ruiz']], i1: [TOM] }], 'loose: an archived student is not on the list, and is not meant');
-  eq(sp({ ...P1(), P2: [['i1', N2, [TOM]]] }, { P1: [N2, 'Ada Ruiz'], P2: [] })[1], { i1: [[N2]] }, 'loose: a student of two classes, in both');
-  eq(sp({ 'P  3': [['i1', N2]] }, {}), [false, {}], 'loose: a class that an older version left under a name with two spaces stays as it is');
-  eq([sp({ P1: [['i2', 'Ada Ruiz', [['Ada R.']]]] }, { P1: [] }), J(H.loose(null, null)), J(H.loose({ rosters: 7 }, {})), H.spend(null, {})], [[true, { i2: [['Ada R.'], ['Ada Ruiz']] }], '{}', '{}', false], 'loose: a name that is spent before, and junk');
+  eq(sp({ P1: [['i1', N2, [N2]], ['i2', 'Ada Ruiz']] }, { P1: ['Ada Ruiz', 'Bo Li', 'Cy Poe'] }), { i2: ['Ada Ruiz'] }, 'loose: what is spent is not said again');
+  eq(sp({ P1: [['i1', N2, [N2]], ['i2', 'Ada Ruiz', ['Ada Ruiz']]] }, {}), {}, 'loose: ... of nobody');
+  eq(sp(P1(), {}), { i1: [N2, 'Tom Ek'], i2: ['Ada Ruiz'] }, 'loose: the class is gone');
+  eq(sp({ P1: [['i1', N2, ['Tim Ek', TOM]], ['i2', 'Ada Ruiz', [['Ada R.', 'Ada Ruiz']]]], P2: [['i3', 'Bo Li', [['Bob Li', 'Bo Li']]]] }, { P1: ['Ada Ruiz'], P2: ['Bo Li'] }), { i1: [N2, 'Tom Ek'], i2: ['Ada Ruiz', 'Ada R.'] }, 'loose: all with a line of that class, and no other class');
+  eq(sp({ P1: [['i2', 'Ada Ruiz']] }, { P1: ['Bo Li'] }, { off: { P1: [['i1', N2, [TOM]]] } }), { i2: ['Ada Ruiz'] }, 'loose: an archived student is not on the list, and is not meant');
+  eq(sp({ ...P1(), P2: [['i1', N2, [TOM]]] }, { P1: [N2, 'Ada Ruiz'], P2: [] }), { i1: [N2, 'Tom Ek'] }, 'loose: a student of two classes');
+  eq(sp({ 'P  3': [['i1', N2]] }, {}), {}, 'loose: a class that an older version left under a name with two spaces stays as it is');
+  eq([sp({ P1: [['i2', 'Ada Ruiz', ['Ada R.']]] }, { P1: [] }), J(H.loose(null, null)), J(H.loose({ rosters: 7 }, {}))], [{ i2: ['Ada Ruiz'] }, '{}', '{}'], 'loose: a name that is spent before, and junk');
+
+  /* the marks of the Name Picker: what it stores when a list becomes another one; a store of its own for each case. size = what fits into it */
+  const marks = (classes, steps, o = {}) => {
+    const w = load2(c), box = { text: o.text === undefined ? null : o.text, n: 0 }, put = t => { if (t !== null && t.length > (o.size === undefined ? 1e6 : o.size)) throw new Error('full'); box.text = t; box.n++; };
+    w.localStorage = { getItem: k => (k === 'np_ticks_off' ? box.text : null) };
+    for (const [was, now] of steps) w.LeaveAsk.hub.mark(put, db(classes), { P1: was }, { P1: now });
+    return { box, put, hub: w.LeaveAsk.hub, m: w.LeaveAsk.hub.marks(), says: (...a) => c.LeaveAsk.hub.reader(db(classes), lists(classes), w.LeaveAsk.hub.marks())(...a) };
+  }, AS = [N2, 'Ada Ruiz'];
+  const off = marks(P1(), [[AS, ['Ada Ruiz']], [['Ada Ruiz'], AS]]);
+  eq([off.says('i1', ...TOM), Object.keys(off.m || {}).join(), /Ek|Ada/.test(off.box.text), off.box.n], [false, 'i1,i2', false, 2], 'mark: off, saved, and the same list again: no tick counts, no name is written, and it is said once');
+  eq(marks(P1(), [[AS, AS]]).box.n, 0, 'mark: the same list stored again costs nothing');
+  eq(marks({ P1: [['i1', 'A'], ['i2', 'B'], ['i3', 'C']] }, [[['A', 'B', 'C'], ['A', 'B', 'C', 'D']]]).box.n, 0, 'mark: ... nor does one more on a list without a tick');
+  eq(marks(P1(), [[['Ada Ruiz'], AS]]).says('i1', ...TOM), false, 'mark: the list had been changed by something else before this save, and is as it was after it');
+  eq(marks({ P1: [['i1', 'Tom Ek'], ['i2', 'Ada Ruiz'], ['i3', 'Bo Li']] }, [[['Tom Ek', 'Ada Ruiz', 'Bo Li'], ['Ada Ruiz', 'Bo Li']]]).m, { i1: off.hub.hash('Tom Ek') }, 'mark: nobody mended: only the one who is off');
+  eq(says({ P1: [['i1', N2, [TOM]], ['i2', 'Ada Ruiz']] }, ...TOM, { marks: { i2: off.hub.hash(N2) + ' ' + off.hub.hash('Tom Ek') } }), true, 'mark: of another student');
+  eq([['Tom Ek'], [N2], ['Zoe', 'ek,  TOM']].map(l => says(P1(), ...TOM, { marks: { i1: l.map(off.hub.hash).join(' ') } })), [false, false, false], 'mark: either name, in any spelling');
+  eq(says({ P1: [['i1', 'Tom C. Ek', [TOM, [N2, 'Tom C. Ek']]]] }, 'Tom Ek', 'Tom C. Ek', { marks: { i1: off.hub.hash(N2) } }), false, 'mark: a name on the way');
+  eq(says({ P1: [['i1', 'Tom D. Ek', [['Tom C. Ek', 'Tom D. Ek']]]] }, 'Tom C. Ek', 'Tom D. Ek', { marks: { i1: off.hub.hash(N2) } }), true, 'mark: a later name of the same student is followed again');
+  eq([0, undefined, [], 'x', { i1: 7 }].map(m => says(P1(), ...TOM, { marks: m })), [false, false, false, false, false], 'mark: 0, and anything that cannot be read: no tick counts');
+  eq(['', 'x', '0', '[]', '7'].map(t => marks(P1(), [], { text: t }).m), [0, 0, 0, 0, 0], 'marks: junk in the store');
+  eq([marks(P1(), [[AS, []]], { size: 5 }).box.text, marks(P1(), [[AS, []]], { size: 0 }).box.text, marks(P1(), [[AS, []]], { text: '0' }).box.n], ['0', null, 0], 'mark: no room for it: 0; not even for that: nothing, and no word');
+  eq(marks(P1(), [[AS, []]], { size: 90 }).box.text, '0', 'mark: it fits, and hardly anything after it would: 0');
+  const two = marks(P1(), [[AS, []]]), mark1 = two.box.text || '{}'; two.box.text = J({ i9: 'x' }); two.hub.mark(two.put); eq([(two.m || {}).i1, JSON.parse(two.box.text).i9, JSON.parse(two.box.text).i1], [JSON.parse(mark1).i1, 'x', JSON.parse(mark1).i1], 'mark: another window wrote an old copy over it: put back beside what is there'); const at = two.box.n; two.hub.mark(two.put); eq(two.box.n, at, 'mark: ... once');
+  const fit = (size, need, text = '{"i1":"abcdef"}') => { const x = marks(P1(), [], { text }); let did = 0; const r = x.hub.room(x.put, () => { if ((x.box.text === null ? 0 : x.box.text.length + 1) + need > size) throw new Error('full'); did++; }); return [r, x.box.text, did]; };
+  eq([fit(20, 18), fit(20, 20), fit(20, 21), fit(20, 1, null)], [[true, '0', 1], [true, '0', 1], [false, '{"i1":"abcdef"}', 0], [false, null, 0]], 'room: cut down, taken off, and all as it was when that does not help');
+  eq([H.joined('{"i1":"a","i2":"b"}', '{"i2":"c","i3":"d"}'), H.joined('{"i1":"a"}', null), H.joined('{"i1":"a"}', '0'), H.joined('junk', '{}'), H.joined('{"i1":"a"}', '{"i1":"a"}')], ['{"i1":"a","i2":"b c","i3":"d"}', '{"i1":"a"}', '0', '0', '{"i1":"a"}'], 'joined: those of the file and those of here');
+  eq([H.hasSpent(db(P1())), H.hasSpent(db({ P1: [['i1', N2, [TOM, 'x']]] })), H.hasSpent(null)], [false, true, false], 'hasSpent');
 
   /* out of a backup */
-  const rs = (f, h) => { const t = H.restored(typeof f === 'string' ? f : J(f), typeof h === 'string' || h === null ? h : J(h)); return /^\{/.test(t) ? Object.fromEntries([...t.matchAll(/"id":"(i\d)"[^}]*?"mended":(\[\[.*?\]\])/g)].map(m => [m[1], JSON.parse(m[2])])) : t; };
-  eq([rs(db(P1()), null), rs(db({ P1: [['i1', N2, [['Tim Ek'], TOM]]] }), db(P1()))], [{}, { i1: [['Tim Ek']] }], 'restored: a line out of a file says nothing, a spent name stays spent');
-  eq(rs(db({ P1: [['i1', 'Tom Ek']] }), db({ P1: [['i1', 'Tom Ek', [['Tom Ek']]]] })), { i1: [['Tom Ek']] }, 'restored: ... and what is spent here, too');
+  const rs = (f, h) => { const t = H.restored(typeof f === 'string' ? f : J(f), typeof h === 'string' || h === null ? h : J(h)); return /^\{/.test(t) ? Object.fromEntries([...t.matchAll(/"id":"(i\d)"[^}]*?"mended":(\[.*?\])[,}]/g)].map(m => [m[1], JSON.parse(m[2])])) : t; };
+  eq([rs(db(P1()), null), rs(db({ P1: [['i1', N2, ['Tim Ek', TOM]]] }), db(P1()))], [{}, { i1: ['Tim Ek'] }], 'restored: a line out of a file says nothing, a spent name stays spent');
+  eq(rs(db({ P1: [['i1', 'Tom Ek']] }), db({ P1: [['i1', 'Tom Ek', ['Tom Ek']]] })), { i1: ['Tom Ek'] }, 'restored: ... and what is spent here, too');
   eq(rs({ version: 1, rosters: [{ name: 'Old', names: [N2], students: [rec(['i1', N2, [TOM]])], archivedRecords: [rec(['i2', 'Ada Ruiz', [['A', 'Ada Ruiz']]])] }], years: [] }, 'junk'), {}, 'restored: archived classes');
   const plainText = '{ "version": 1,  "rosters": {} }'; eq([H.restored(plainText, plainText) === plainText, H.restored('junk "mended"', null), H.restored(undefined, null) === undefined], [true, 'junk "mended"', true], 'restored: without a tick it is the text of the file, byte for byte');
 
   /* ---- what the Save writes ---- */
-  const write = (classes, same, o = {}) => { const d = db(classes, o.off), had = H.had(o.was || d, o.before); H.store(d, { had, same, lists: o.lists || lists(classes), away: o.away, shelf: o.shelf }); return Object.fromEntries(['P1', 'P2'].flatMap(k => (d.rosters[k] ? d.rosters[k].students.concat(d.rosters[k].archived || []) : [])).filter(r => r.mended).map(r => [r.id, r.mended])); };
+  const write = (classes, same, o = {}) => { const d = db(classes, o.off), had = H.had(o.was || d, o.before, null, o.marks); H.store(d, { had, same, lists: o.lists || lists(classes), away: o.away, shelf: o.shelf, marks: o.marks }); return Object.fromEntries(['P1', 'P2'].flatMap(k => (d.rosters[k] ? d.rosters[k].students.concat(d.rosters[k].archived || []) : [])).filter(r => r.mended).map(r => [r.id, r.mended])); };
   const now = { P1: [['i1', 'Tom B. Ek'], ['i2', 'Ada Ruiz']] }, tick = [{ id: 'i1', from: 'Tom Ek', to: 'Tom B. Ek' }];
   eq(write(now, tick), { i1: [TOM] }, 'write: a tick');
   eq(write(now, []), {}, 'write: none');
   eq(write(now, [{ id: 'i1', from: 'Ek, Tom B.', to: 'Tom B. Ek' }]), {}, 'write: the same words are no line');
   eq(write({ P1: [['i1', 'Tom B. Ek', [TOM]]] }, []), { i1: [TOM] }, 'write: the lines stay at the next save');
   eq(write(P1(), [], { before: { P1: [N2, 'Ada Ruiz'] } }), { i1: [TOM] }, 'write: ... when the list was the one of the records before it');
-  eq(write(P1(), [], { before: { P1: ['Ada Ruiz', N2] } }), { i1: [[N2]], i2: [['Ada Ruiz']] }, 'write: a list that the Name Picker changed: the save does not bring the line back');
+  eq(write(P1(), [], { before: { P1: ['Ada Ruiz', N2] } }), { i1: [N2, 'Tom Ek'], i2: ['Ada Ruiz'] }, 'write: a list that the Name Picker changed: the save does not bring the line back');
   const plain = b => write({ P1: [['i1', 'Tom B. Ek'], ['i2', 'Ada Ruiz'], ['i3', 'Bo Li']] }, tick, { was: db({ P1: [['i1', 'Tom Ek'], ['i2', 'Ada Ruiz'], ['i3', 'Bo Li']] }), before: { P1: b } });
-  eq([plain(['Tom Ek', 'Ada Ruiz', 'Bo Li', 'Cy Poe']), plain(['Ada Ruiz', 'Bo Li', 'Tom Ek']).i1], [{ i1: [TOM] }, [['Tom Ek']]], 'write: a tick after the Name Picker changed the list: for one in his place, and not for one who may have been exchanged');
-  eq(write({ P1: [['i1', 'Tom C. Ek'], ['i2', 'Ada Ruiz']] }, [{ id: 'i1', from: N2, to: 'Tom C. Ek' }], { was: db(P1()), before: { P1: ['Ada Ruiz', N2] } }), { i1: [[N2]], i2: [['Ada Ruiz']] }, 'write: ... nor does a new tick lead on from there');
+  eq([plain(['Tom Ek', 'Ada Ruiz', 'Bo Li', 'Cy Poe']), plain(['Ada Ruiz', 'Bo Li', 'Tom Ek']).i1], [{ i1: [TOM] }, ['Tom Ek']], 'write: a tick after the Name Picker changed the list: for one in his place, and not for one who may have been exchanged');
+  eq(write({ P1: [['i1', 'Tom C. Ek'], ['i2', 'Ada Ruiz']] }, [{ id: 'i1', from: N2, to: 'Tom C. Ek' }], { was: db(P1()), before: { P1: ['Ada Ruiz', N2] } }), { i1: [N2, 'Tom Ek'], i2: ['Ada Ruiz'] }, 'write: ... nor does a new tick lead on from there');
+  const h1 = off.hub.hash;
+  eq([write(P1(), [], { marks: { i1: h1('Tom Ek') } }), write(P1(), [], { marks: { i1: h1(N2) } }), write(now, tick, { marks: { i1: h1('Tom Ek') } }), write(now, tick, { marks: 0 }), write(now, tick, { marks: { i2: h1('Tom Ek') } })], [{}, {}, {}, {}, { i1: [TOM] }], 'write: what the Name Picker has marked: the line goes, and nothing stands in its place');
+  eq(write(P1(), [], { before: { P1: ['Ada Ruiz', N2] }, marks: { i1: h1(N2) + ' ' + h1('Tom Ek'), i2: h1('Ada Ruiz') } }), {}, 'write: ... nor is it said on the records what the marks say already');
+  eq(J(write(P1(), [], { before: { P1: ['Ada Ruiz', N2] } }).i1 || 'x'.repeat(99)).length < J([TOM]).length, true, 'write: a spent tick is shorter than the tick');
+  eq(write({ P1: [['i1', N2, ['Tim Ek', TOM]]] }, [], { before: { P1: [] } }), { i1: ['Tim Ek', N2, 'Tom Ek'] }, 'write: ... and what was spent before stays');
   eq(write({ P1: [['i1', 'Tom C. Ek']] }, [{ id: 'i1', from: 'Tom B. Ek', to: 'Tom C. Ek' }], { was: db({ P1: [['i1', 'Tom B. Ek', [TOM]]] }) }), { i1: [TOM, ['Tom B. Ek', 'Tom C. Ek']] }, 'write: a second tick, on records that were built anew');
   eq(write({ P1: [['i9', 'Tom B. Ek']] }, [], { was: db({ P1: [['i1', 'Tom B. Ek', [TOM]]] }) }), {}, 'write: a new id has nothing of it (a copy of the class, another student)');
   eq(write({ P1: [['i2', 'Ada Ruiz']] }, [], { was: db({ P1: [['i1', 'Tom B. Ek', [TOM]]] }), off: { P1: [['i1', 'Tom B. Ek']] } }), { i1: [TOM] }, 'write: archived, with his lines');
-  const dead = { i1: [['Tom Ek']] };
+  const dead = { i1: ['Tom Ek'] };
   eq(write({ P1: [['i1', 'Tom B. Ek', [TOM]], ['i3', 'Tom Ek']] }, []), dead, 'write: the old name is given to another student');
   eq(write({ P1: [['i1', 'Tom B. Ek', [TOM]]], P2: [['i3', 'Ek, Tom']] }, []), dead, 'write: ... in another class');
   eq(write(now, tick, { off: { P1: [['i3', 'Tom Ek']] } }), dead, 'write: somebody archived had it');
@@ -117,10 +152,10 @@ function checks(c, full) {
   eq(write(now, tick, { shelf: { rosters: [], years: [{ label: '2025', rosters: [{ name: 'Old', names: ['Tom Ek'] }] }] } }), dead, 'write: ... in a year of an older version, a name only');
   eq(write(now, tick, { shelf: shelf({ name: 'Old', names: [], students: [], archivedStudents: ['Tom Ek'], archivedRecords: [] }) }), dead, 'write: ... archived in it');
   eq(write(now, tick, { shelf: shelf({ name: 'Old', names: ['Tom Ek'], students: [{ id: 'i1', name: 'Tom Ek' }] }) }), { i1: [TOM] }, 'write: he himself in an archived copy is nobody else');
-  eq(write(now, tick, { shelf: shelf({ name: 'Old', names: ['Tom B. Ek'], students: [{ id: 'i3', name: 'Tom B. Ek' }] }) }), { i1: [['Tom B. Ek']] }, 'write: somebody else had the new name');
-  eq(write({ P1: [['i1', 'Tom B. Ek', [['Tom Ek']]]] }, tick), dead, 'write: a name that is spent stays spent, also when nobody has it any more');
+  eq(write(now, tick, { shelf: shelf({ name: 'Old', names: ['Tom B. Ek'], students: [{ id: 'i3', name: 'Tom B. Ek' }] }) }), { i1: ['Tom B. Ek'] }, 'write: somebody else had the new name');
+  eq(write({ P1: [['i1', 'Tom B. Ek', ['Tom Ek']]] }, tick), dead, 'write: a name that is spent stays spent, also when nobody has it any more');
   const many = Array.from({ length: 20 }, (_, i) => ['N ' + i, 'N ' + (i + 1)]);
-  eq(write({ P1: [['i1', 'N 20', [['Z Z'], ...many]]] }, []).i1, [...many.slice(8), ['Z Z']], 'write: twelve lines at most, and every spent name');
+  eq(write({ P1: [['i1', 'N 20', ['Z Z', ...many]]] }, []).i1, [...many.slice(8), 'Z Z'], 'write: twelve lines at most, and every spent name');
   eq(J(H.clean({ a: [db({ P1: [['i1', 'Tom B. Ek', [TOM]]] })] })).includes('mended'), false, 'clean: none of it in a copy that leaves');
   eq(H.put([{ id: 'i1', name: 'x', mended: [['a', 'b']] }, { id: 'i2', name: 'y' }], { i2: [TOM] }), [{ id: 'i1', name: 'x' }, { id: 'i2', name: 'y', mended: [TOM] }], 'put: the lines of the store, and none of their own');
 
@@ -207,7 +242,8 @@ function checks(c, full) {
     const held = [[null, 1], [null, 1], [null, 1]];
     eq(snap(), [['id', 0], ['id', 0], ['id', 0]], 'snapshot: what the tick covers is his');
     eq(snap({ m: null }), held, 'snapshot: no tick, held as ever');
-    eq(snap({ m: [['Tom Ek']] }), held, 'snapshot: a spent name');
+    eq([snap({ more: { np_ticks_off: { i1: h1('Tom Ek') } } }), snap({ more: { np_ticks_off: 0 } })], [held, held], 'snapshot: marked by the Name Picker');
+    eq(snap({ m: ['Tom Ek'] }), held, 'snapshot: a spent name');
     eq(snap({ classes: { P1: [['i1', 'Tom B. Ek', [TOM]], ['i2', 'Ada Ruiz']], P2: [['i3', 'Tom Ek']] } }), held, 'snapshot: a namesake');
     eq(snap({ st: [{ id: 'i1', name: 'Tom Ek', kept: '2026-12-02' }, { id: 'i2', name: 'Ada Ruiz' }] })[0], [null, 1], 'snapshot: 123 keeps him off its list');
     eq(snap({ ids: { i2: 'Ada Ruiz' } })[2], [null, 1], 'snapshot: 001 does not know the id');
@@ -228,10 +264,12 @@ const M = [
   ['ask', 'read: spent old name', 'not[a] || not[b]) return', 'not[b]) return', true], ['ask', 'read: spent new name', 'not[a] || not[b]) return', 'not[a]) return'],
   ['ask', 'read: spent on the way', 'if (seen[k] || not[k]) continue;', 'if (seen[k]) continue;'], ['ask', 'read: both ways', 'if (p[0] === k) go.push(p[1]);', 'if (p[0] === k) go.push(p[1]); if (p[1] === k) go.push(p[0]);'], ['ask', 'read: the list', 'if (n === b && listed(c, b)) live = true;', 'if (n === b) live = true;'], ['ask', 'read: archived is live', "if (where !== 'students') return;\n        if (n", 'if (n', true],
   ['ask', 'read: as 006 stored it', " && !asStored(db, lists, c)) other = true;", ' && false) other = true;'], ['ask', 'as stored: the order', 'JSON.stringify(arr(lists[c]).map(text)) === JSON.stringify(was)', 'JSON.stringify(arr(lists[c]).map(text).sort()) === JSON.stringify(was.slice().sort())'], ['ask', 'loose: the archived ones too', "if (where !== 'students' || text(c)", 'if (text(c)'], ['ask', 'loose: what nobody can see', " || text(c) !== c) return;", ') return;'],
-  ['ask', 'loose: every class', 'if (same[c] === true) return;', ''], ['ask', 'loose: only who has a line', " || !same[c][n] && !l.some(function (p) { return text(p[0]) === n; })", ''], ['ask', 'loose: spent again and again', ' && !l.some(function (p) { return text(p[0]) === n; })', ''], ['ask', 'in place: half of the class', 'there.length * 2 <= was.length || ', ''], ['ask', 'in place: half of the list', ' || there.length * 2 <= list.length) return', ') return'], ['ask', 'in place: the order', 'if (longest(j) && level[up[j]] === 1) out[n] = true;', 'out[n] = true;'], ['ask', 'in place: two that changed places', 'longest(j) && level[up[j]] === 1', 'longest(j)'], ['ask', 'write: loose lines come back', 'return lists ? spendIn(out, loose(db || x, lists)) : out;', 'return out;'], ['ask', 'spent: the line is taken, the name is not spent', ".concat(l[id].map(function (n) { return [n]; }))", ''], ['ask', 'spent: what was spent is forgotten', 'filter(function (p) { return p.length === 1; }).concat(l[id]', 'filter(function () { return false; }).concat(l[id]'],
-  ['ask', 'restored: the lines too', 'return p.length === 1; }); }); return h; }', 'return true; }); }); return h; }'], ['ask', 'restored: what is spent here', 'single(had([x, read(here)]))', 'single(had(x))'],
-  ['ask', 'write: nobody else', '.some(function (i) { return i !== id; }))) { not[k]', '.some(function () { return false; }))) { not[k]'], ['ask', 'write: himself is somebody else', '.some(function (i) { return i !== id; }))) { not[k]', '.length > 0)) { not[k]'], ['ask', 'write: spent names are forgotten', '.concat(dead)', ''], ['ask', 'write: spent once, not for good', '(p.length === 1 || Object', '(Object'],
-  ['ask', 'write: the new name', '&& !not[wordsKey(p[1])]; });\n      h[id]', '; });\n      h[id]'], ['ask', 'write: the archive', "bare(q.away[c], recsOf(c, ['archived', 'orphans']));", ''], ['ask', 'write: the shelf', 'on.concat(off).forEach(function (r) { add(r.id, r.name); });', ''], ['ask', 'write: names on the shelf', 'bare(x.names, on);', ''], ['ask', 'write: archived on the shelf', 'bare(x.archivedStudents, off);', ''], ['ask', 'write: years', 'shelf(x.rosters);', ''],
+  ['ask', 'loose: every class', 'if (same[c] === true) return;', ''], ['ask', 'loose: only who has a line', 'if (all.length === 1 && same[c][text(r.name)]) return;', 'if (all.length === 1) return;'], ['ask', 'loose: everybody', 'if (all.length === 1 && same[c][text(r.name)]) return;', ''], ['ask', 'loose: only the name of now', 'if (!isSpent(p)) all = all.concat(p);', "if (!isSpent(p)) all.length = 1, all.push(all[0]);"], ['ask', 'loose: spent again and again', '&& dead.indexOf(text(n)) === -1 && !marked', '&& !marked'], ['ask', 'loose: marked again and again', '&& !marked(m, r.id, n); });\n      if (all', '; });\n      if (all'], ['ask', 'in place: half of the class', 'there.length * 2 <= was.length || ', ''], ['ask', 'in place: half of the list', ' || there.length * 2 <= list.length) return', ') return'], ['ask', 'in place: the order', 'if (longest(j) && level[up[j]] === 1) out[n] = true;', 'out[n] = true;'], ['ask', 'in place: two that changed places', 'longest(j) && level[up[j]] === 1', 'longest(j)'], ['ask', 'write: loose lines come back', 'return lists ? spendIn(out, loose(db || x, lists, m)) : out;', 'return out;'], ['ask', 'spent: what was spent is forgotten', 'h[id] = dead.concat(l[id]', 'h[id] = [].concat(l[id]'],
+  ['ask', 'marks: the reader', 'if (isSpent(p) || marked(m, id, x)) not', 'if (isSpent(p)) not'], ['ask', 'marks: 0', '|| m !== null && !isObj(m)) return false;', ') return false;', true], ['ask', 'marks: the save, old name', '&& !marked(m, id, p[0]) && !marked(m, id, p[1]); });', '&& !marked(m, id, p[1]); });'], ['ask', 'marks: the save, new name', '&& !marked(m, id, p[0]) && !marked(m, id, p[1]); });', '&& !marked(m, id, p[0]); });'], ['ask', 'mark: the list before', '[was, now].forEach', '[now].forEach'], ['ask', 'mark: the list after', '[was, now].forEach', '[was].forEach'], ['ask', 'mark: nothing new', 'if (!(next = addMarks(m, l))) return;', 'next = addMarks(m, l) || m || {};'], ['ask', 'mark: what was there', 'var out = Object.assign({}, m), n = 0;', 'var out = {}, n = 0;'], ['ask', 'mark: another window', "l[id] = mine[id]; });", "}); "], ['ask', 'mark: no room', "catch (e) { try { put('0'); } catch", 'catch (e) { try { } catch'], ['ask', 'mark: to the brim', "put(JSON.stringify(next) + new Array(61).join(' ')); ", ''], ['ask', 'mark: any id', '!isObj(m) || own(m, id) &&', '!isObj(m) || own(m, id) ||'],
+  ['ask', 'room: cut down', "if (goes()) return true;\n    put(null);", 'put(null);', true], ['ask', 'room: taken off', "put(null);\n    if (goes())", 'if (goes())'], ['ask', 'room: back again', 'try { put(was); } catch (e) { none(); }', ''], ['ask', 'joined: of here', "a[id] + ' ' + b[id] : b[id]", 'a[id] : b[id]'], ['snap', 'marks', "readDoc(ctx, 'np_ticks_off')", "readDoc(ctx, 'x')"],
+  ['ask', 'restored: the lines too', 'h[id] = h[id].filter(isSpent);', 'h[id] = h[id].slice();'], ['ask', 'restored: what is spent here', 'single(had([x, read(here)]))', 'single(had(x))'],
+  ['ask', 'write: nobody else', '.some(function (i) { return i !== id; }))) { not[k]', '.some(function () { return false; }))) { not[k]'], ['ask', 'write: himself is somebody else', '.some(function (i) { return i !== id; }))) { not[k]', '.length > 0)) { not[k]'], ['ask', 'write: spent names are forgotten', '.concat(dead)', ''], ['ask', 'write: spent once, not for good', '(isSpent(p) || Object', '(Object'],
+  ['ask', 'write: the new name', '&& !not[wordsKey(p[1])] && !marked', '&& !marked'], ['ask', 'write: the archive', "bare(q.away[c], recsOf(c, ['archived', 'orphans']));", ''], ['ask', 'write: the shelf', 'on.concat(off).forEach(function (r) { add(r.id, r.name); });', ''], ['ask', 'write: names on the shelf', 'bare(x.names, on);', ''], ['ask', 'write: archived on the shelf', 'bare(x.archivedStudents, off);', ''], ['ask', 'write: years', 'shelf(x.rosters);', ''],
   ['ask', 'write: the lists', "bare(q.lists[c], recsOf(c, ['students']));", ''], ['ask', 'write: no end', 'live.slice(-LINES)', 'live'], ['ask', 'write: the same words', 'if (wordsKey(x.from) !== wordsKey(x.to)) (h', '(h'], ['ask', 'clean', 'return k === MENDED ? undefined : v;', 'return v;'],
   ['ask', '124: kept', 'a !== b && !s.kept &&', 'a !== b &&'], ['ask', '124: old name on the list', '!count[a] && count[b]', 'count[b]'], ['ask', '124: two new', 'count[b].length === 1 && oldCount[a]', 'oldCount[a]'], ['ask', '124: two old', 'oldCount[a].length === 1 && !oldCount[b]', '!oldCount[b]'], ['ask', '124: joined', '&& !oldCount[b] && proved', '&& proved'], ['ask', '124: proof', '&& proved(s.id, s.name, t.name)', ''],
   ['work', 'typed over', '!roster || !section.rosterName;', '!roster;'],

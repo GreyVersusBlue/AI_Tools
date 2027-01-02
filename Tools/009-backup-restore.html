@@ -1311,6 +1311,7 @@
     /* 006's ticks 'the same student' (AI-513) are about the lists of the day they were made: out of a file they answer for no tool (LeaveAsk.hub.restored) */
     var env = Object.assign({}, pending, { data: Object.assign({}, pending.data) });
     ['crh_students_v1', 'crh_archive_v1'].forEach(function (k) { if (typeof env.data[k] === 'string') env.data[k] = LeaveAsk.hub.restored(env.data[k], localStorage.getItem('crh_students_v1')); });
+    if (typeof env.data.np_ticks_off === 'string') env.data.np_ticks_off = LeaveAsk.hub.joined(env.data.np_ticks_off, localStorage.getItem('np_ticks_off'));      // what the Name Picker has spent here stays spent
     var applied = RestoreKit.apply(env, keysToRestore, mode);
     var restored = applied.restored, skipped = applied.skipped, merged = applied.merged;
     var failed = applied.failed;

@@ -22,7 +22,7 @@
   'use strict';
 
   var SETTINGS_KEY = 'gvb-command-center:settings';
-  var KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', 'crh_flags_v1', 'np_rosters', 'crh_students_v1', 'crh_archived_students', 'crh_archive_v1',
+  var KEYS = [SETTINGS_KEY, 'alc_v1', 'mwt_v1', 'pcl_entries_v1', 'pcl_idnames_v1', 'crh_flags_v1', 'np_rosters', 'np_ticks_off', 'crh_students_v1', 'crh_archived_students', 'crh_archive_v1',
     'behavior-points-tracker-sections', 'hall-pass-log-sections', 'sslt_sections_v1', 'gvb-certificate-maker:awards', 'fsat_tracker_v1', 'lsct_sections_v1'];
   var MAX_T = 40;
 

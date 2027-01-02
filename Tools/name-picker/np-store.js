@@ -346,8 +346,10 @@ const encodeOf = d => d.encode || identity;
  * module are guarded. This one stays because it is the layer that knows an
  * injected storage may be anything at all, and because removing it would
  * change nothing but the line count.
+ *
+ * room(write): what the page can still do when a write does not fit, true when it went through after all.
  */
-export function boxed(base, wire) {
+export function boxed(base, wire, room) {
   const read = k => { try { return base.getItem(k); } catch (e) { return null; } };
   return {
     getItem(k) {
@@ -359,7 +361,8 @@ export function boxed(base, wire) {
     },
     setItem(k, json) {
       const box = JSON.parse(json);          // always something we serialized
-      base.setItem(k, wire === "raw" ? String(box.value) : JSON.stringify(box.value));
+      const write = () => base.setItem(k, wire === "raw" ? String(box.value) : JSON.stringify(box.value));
+      try { write(); } catch (e) { if (!room || !room(write)) throw e; }
     },
     removeItem(k) { try { base.removeItem(k); } catch (e) { /* nothing to undo */ } },
     get __memoryOnly() {
@@ -436,7 +439,7 @@ export function createStore(options = {}) {
       game: GAME,
       key: d.key,
       version: SLOT_VERSION,
-      storage: boxed(base, d.wire),
+      storage: boxed(base, d.wire, options.room),
       defaults: () => ({ value: d.blank() }),
       validate: s => { try { return d.ok(s.value); } catch (e) { return false; } },
       repair: s => ({ value: d.fix(s.value) })
@@ -455,9 +458,10 @@ export function createStore(options = {}) {
     repair: fixBundle
   });
 
-  /* options.onRosters(rosters): the saved rosters were written or erased just now. Whatever it does, the write stands. */
-  function told(name, done) {
-    if (name === "rosters" && done && options.onRosters) { try { options.onRosters(raw("rosters")); } catch (e) { /* not this page's save */ } }
+  /* options.onRosters(was, now): the saved rosters were written or erased just now. Whatever it does, the write stands. */
+  function write(name, run) {
+    const was = name === "rosters" && options.onRosters ? raw(name) : null, done = run();
+    if (was && done) { try { options.onRosters(was, raw(name)); } catch (e) { /* not this page's save */ } }
     return done;
   }
 
@@ -479,15 +483,15 @@ export function createStore(options = {}) {
 
   /** Returns false when the write did not stick (quota, blocked storage). */
   function set(name, value) {
-    return told(name, slots.get(desc(name).name).save({ value: encodeOf(desc(name))(value) }));
+    return write(name, () => slots.get(desc(name).name).save({ value: encodeOf(desc(name))(value) }));
   }
 
   /** Write an already-disk-shaped value. Used by restore(). */
   function setRaw(name, diskValue) {
-    return told(name, slots.get(desc(name).name).save({ value: diskValue }));
+    return write(name, () => slots.get(desc(name).name).save({ value: diskValue }));
   }
 
-  function clear(name) { slots.get(desc(name).name).reset(); return told(name, name); }
+  function clear(name) { return write(name, () => { slots.get(desc(name).name).reset(); return name; }); }
 
   /** Erase one group. `clearGroup('roster')` leaves the retro unlock alone. */
   function clearGroup(group) {

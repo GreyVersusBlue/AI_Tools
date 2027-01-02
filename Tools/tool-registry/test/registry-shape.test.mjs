@@ -262,6 +262,7 @@ console.log('Tool registry — shape and lookups (Path 4 P2)');
     'gvb-roleplay:speaking' /* 014's speaking record, per class: marks naming pairs of students, v500 (AI-31); the year rollover keeps the criteria and drops the marks */,
     'subPlanBuilder.subSaid.v1' /* 044's "what the sub said", one typed note per date out, v446 (Path 10 P5): can name a student, so student data */,
     'np_skipped' /* 007's "Skip for today" list, { date, names }, v625 (G24): student names, so student data, deleted at the rollover like np_absent */,
+    'np_ticks_off' /* 007's marks, v1128 (AI-513): student ids whose ticks in 006 count no more, no name; deleted at the rollover with the students */,
     'cjc_v1' /* 097's class jobs: each class's student names, jobs and 12 weeks, v646 (G27): student data; the rollover keeps the jobs and clears the students, weeks and memory */,
     'gvb-certificate-maker:awards' /* 042's year award log, [{ name, title, reason, iso }], v671 (G22): student names, so student data, deleted at the rollover */,
     'alc_v1' /* 123's attendance and lunch count, per class and day by roster id and name: student data, deleted at the rollover, v724 (G25) */,

@@ -201,15 +201,12 @@
         { k: 'np_stats', student: true },
         { k: 'np_theme' },
         { k: 'np_theme_packs' },
+        /* AI-513: which students' ticks in 006 count no more, because a class list was changed here: { id: hash of the name }, no name (LeaveAsk.hub) */
+        { k: 'np_ticks_off', student: true },
       ],
       /* Path 15 P4: the Prompts tab can draw its task from the teacher's question bank. Read with peek(), never written. */
       reads: [
         'gvb-question-bank',
-      ],
-      /* AI-513: when a class list stored here is not the one 006 stored with its records any more, a tick 'the same student' of that class is
-         spent there (LeaveAsk.hub). Nothing else of the key is touched; it stays 006's. */
-      writes: [
-        'crh_students_v1',
       ],
     },
     {
@@ -325,6 +322,8 @@
          wants this answer, not "_shared/". */
       writes: [
         'np_rosters',
+        'np_ticks_off',   // AI-513: cut down or taken off where a save does not fit; never filled here
+        '__gvb_store_probe__',      // is there room left after a save with ticks?
       ],
       reads: [
         'seating-chart-v1',

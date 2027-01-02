@@ -853,26 +853,17 @@ import { createWinnerUi } from './name-picker/np-ui.js';
 Store.configure({ toolName: 'Name Picker' });
 
 /* AI-513: a student whose new name was ticked as the same student in 006 Class Roster Hub is followed by ten tools without a question, and a name typed
-   here gets its id by the name alone. So when a list that was stored here is not the one 006 stored with its records any more, those ticks are spent
-   (LeaveAsk.hub.loose, spend): the tools ask, also when the same name stands on the same line again later. Which ones is worked out in the save itself; they
-   are written a moment later, because right after a prompt() the browser still gives the old copy of what another window has stored, and that would be
-   written over. It never stops the save of this page: whatever goes wrong here, the tools look at the lists themselves. */
-let looseTicks=null;
-const hubRecords=()=>Store.get('crh_students_v1',{default:null,migrate:(v,d)=>d});
-function spendTicks(){
-  const l=looseTicks;looseTicks=null;
-  try{const db=hubRecords();if(l&&db&&LeaveAsk.hub.spend(db,Object.assign(l,LeaveAsk.hub.loose(db,store.get('rosters')))))Store.set('crh_students_v1',db,{raw:true});}catch(e){/* as above */}
-}
-function rostersStored(rosters){
-  try{
-    const l=LeaveAsk.hub.loose(hubRecords(),rosters);
-    if(!Object.keys(l).length)return;
-    if(!looseTicks)setTimeout(spendTicks,30);
-    looseTicks=Object.assign(looseTicks||{},l);
-  }catch(e){/* as above */}
-}
-window.addEventListener('pagehide',()=>{if(looseTicks)spendTicks();});
-const store = createStore({onRosters:rostersStored});
+   here gets its id by the name alone. So where a list that is stored here is not the one 006 stored with its records, before or after the save, those
+   students are marked in np_ticks_off (LeaveAsk.hub.mark): the tools ask, also when the same name stands on the same line again later.
+   NOTHING OF THIS PAGE WRITES INTO 006's RECORDS. After a prompt() the browser still gives the old copy of what another window has stored, for longer than any
+   fixed delay on a slow computer, and what 006 saved meanwhile would be written over. The marks are this page's own, and a stale one only makes a tool ask.
+   They never stop a save: one that cannot be stored says nothing, and when a write does not fit they give way (hub.room). */
+const putMarks=t=>t===null?localStorage.removeItem('np_ticks_off'):localStorage.setItem('np_ticks_off',t);
+const store = createStore({
+  onRosters:(was,now)=>LeaveAsk.hub.mark(putMarks,Store.get('crh_students_v1',{default:{},migrate:(v,d)=>d}),was,now),
+  room:write=>LeaveAsk.hub.room(putMarks,write)
+});
+window.addEventListener('storage',e=>{if(e.key==='np_ticks_off'&&e.newValue!==null)LeaveAsk.hub.mark(putMarks);});      // another window of this page had an old copy of them
 let opts = { ...OPTION_DEFAULTS };
 let rotation = freshRotation();
 

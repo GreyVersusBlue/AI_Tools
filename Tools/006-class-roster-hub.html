@@ -730,7 +730,7 @@
      of those readers at once. */
   Store.configure({
     toolName: 'Class Roster Hub',
-    onQuota: function (info) { showMsg(info.message); }
+    onQuota: function (info) { if (trying) noRoom = info.message; else showMsg(info.message); }
   });
 
   function loadAll() {
@@ -743,7 +743,12 @@
     return (v && typeof v === 'object') ? v : fallback;
   }
   function writeJson(key, value) {
-    return Store.set(key, value, { raw: true }).ok;
+    function write() { return Store.set(key, lean ? LeaveAsk.hub.clean(value) : value, { raw: true }).ok; }
+    if (trying || Store.isBlocked()) return write();
+    noRoom = '';
+    if (withRoom(write)) return true;
+    if (noRoom) showMsg(noRoom);
+    return false;
   }
 
   function loadArchive() { return readJson(ARCHIVE_KEY, {}); }
@@ -817,22 +822,52 @@
 
   /* Several keys, one save: when one of them cannot be stored, none is. */
   function allOrNothing(run) {
-    var keys = [STORE_KEY, RECORDS_KEY, ARCHIVE_KEY, FLAGS_KEY, ROSTER_ARCHIVE_KEY], was;
-    try { was = keys.map(function (key) { return localStorage.getItem(key); }); } catch (e) { was = null; }
-    if (was && run()) return true;
-    if (was) keys.forEach(function (key, i) {
-      try {
-        if (localStorage.getItem(key) === was[i]) return;
-        localStorage.removeItem(key);
-        if (was[i] !== null) localStorage.setItem(key, was[i]);
-      } catch (e) { /* what was there fits again */ }
-    });
+    if (withRoom(run)) return true;
     showMsg('Not saved: this browser’s storage is full or blocked. Nothing was changed, and what you typed is still here.');
     return false;
   }
+  /* A SAVE THAT DOES NOT FIT IS TRIED ONCE MORE WITHOUT THE TICKS (AI-513): what is kept for the other tools (`mended` on the records, the marks of the Name Picker) is
+     never the reason why a name cannot be saved. Those tools ask then, as before. Nothing else is different, and when it does not fit then either, all is as it was. */
+  function putMarks(t) { if (t === null) localStorage.removeItem('np_ticks_off'); else localStorage.setItem('np_ticks_off', t); }
+  var trying = false, lean = false, noRoom = '';
+  function withRoom(run) {
+    var keys = [STORE_KEY, RECORDS_KEY, ARCHIVE_KEY, FLAGS_KEY, ROSTER_ARCHIVE_KEY], was;
+    function get(key) { return localStorage.getItem(key); }
+    function read(t) { try { return t && t.indexOf('"mended"') !== -1 ? JSON.parse(t) : null; } catch (e) { return null; } }
+    function back() {
+      keys.forEach(function (key, i) {
+        try {
+          if (get(key) === was[i]) return;
+          localStorage.removeItem(key);
+          if (was[i] !== null) localStorage.setItem(key, was[i]);
+        } catch (e) { /* what was there fits again */ }
+      });
+      return false;
+    }
+    function bare() {      // from the store without any of it
+      [RECORDS_KEY, ROSTER_ARCHIVE_KEY].forEach(function (key) { var x = read(get(key)); if (x) localStorage.setItem(key, JSON.stringify(LeaveAsk.hub.clean(x))); });
+      return run();
+    }
+    /* Would it take no sixty characters more? _shared/store.js takes a store that is full to the last one for a blocked one, and the next page is empty: not because of a tick */
+    function tight() {
+      try { localStorage.setItem('__gvb_store_probe__', new Array(61).join('x')); localStorage.removeItem('__gvb_store_probe__'); return false; } catch (e) { return true; }
+    }
+    try { was = keys.map(get); } catch (e) { return false; }
+    trying = true;
+    try {
+      if (run() && !(read(get(RECORDS_KEY)) && tight()) || back()) return true;
+      lean = true;
+      try {
+        if (!(bare() || back()) && !LeaveAsk.hub.room(putMarks, function () { return bare() || back(); })) return false;
+        /* a spent name that is gone could be believed again: then no tick counts any more */
+        if (LeaveAsk.hub.marks() !== 0 && [1, 4].some(function (i) { return LeaveAsk.hub.hasSpent(read(was[i])); })) try { putMarks('0'); } catch (e) { /* no room for that either */ }
+        return true;
+      } catch (e) { return back(); }
+    } finally { trying = lean = false; }
+  }
   /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }] */
   function putClasses(list) {
-    var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = LeaveAsk.hub.had(db, loadAll()), same = [];
+    var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = hadNow(db), same = [];
     var ok = list.every(function (c) {
       var e = db.rosters[c.name] || {}, keep = c.now.archived.filter(function (x) { return c.res.back.indexOf(x.id) === -1; });
       var ids = {}, names = archivedFor(c.name).slice(), on = {};
@@ -862,7 +897,8 @@
   /* AI-513: what was ticked as the same student with another name, on the record, for the other tools (LeaveAsk.hub). It is stored by the same write as
      the name. Every rebuild of the records goes through here too, and takes a name out of it that somebody else has now. had() is read with the lists as
      they are BEFORE the save: where the Name Picker has changed a list since, the one who has the name now may be another child, and the lines are spent. */
-  function proofs(db, had, same, arch) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive() }); }
+  function hadNow(db, all) { return LeaveAsk.hub.had(all || db, loadAll(), db, LeaveAsk.hub.marks()); }
+  function proofs(db, had, same, arch) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive(), marks: LeaveAsk.hub.marks() }); }
 
   function flagsTo(flags, from, to) {
     var a = StudentFlags.get(flags, from, StudentFlags.dayKey());
@@ -2080,8 +2116,9 @@
     var waits = away.length > 0 || now.view.some(function (v) { return !v.id && now.archived.some(function (x) { return LeaveAsk.sameWords(x.name, v.name) && has(x); }); });
     var db = loadRecords();
     if (!heard && !waits && (now.left.length || now.view.some(function (v) { return !v.id; }) || !db.rosters[name])) {
-      var e = db.rosters[name] || (db.rosters[name] = { meta: {}, students: [], orphans: [] });
+      var e = db.rosters[name] || (db.rosters[name] = { meta: {}, students: [], orphans: [] }), had = hadNow(db);
       e.students = students.map(function (s) { return { id: s.id, name: s.name, preferred: s.preferred, say: s.say }; });
+      proofs(db, had);
       saveRecords(db);
     }
     settledAt(now.meta);
@@ -2774,7 +2811,7 @@
       meta: (loadRecords().rosters[name] || {}).meta || {},
       students: ((loadRecords().rosters[name] || {}).students || []).slice(),
       archivedStudents: archivedFor(name).slice(),
-      archivedRecords: LeaveAsk.hub.put(storedClass(name).archived, LeaveAsk.hub.had(loadRecords(), loadAll())),
+      archivedRecords: LeaveAsk.hub.put(storedClass(name).archived, hadNow(loadRecords())),
       archivedAt: Date.now()
     };
   }
@@ -2791,7 +2828,7 @@
     var name = freeName(className(snap.name) || 'Restored roster', function (n) { return (suffix || '') + (n > 1 ? ' (' + n + ')' : ''); });
     var ok = allOrNothing(function () {
       if (!Roster.setRoster(name, snap.names.slice()).ok) return false;
-      var db = loadRecords(), away = recs(snap.archivedRecords), had = LeaveAsk.hub.had([db, snap], loadAll(), db);
+      var db = loadRecords(), away = recs(snap.archivedRecords), had = hadNow(db, [db, snap]);
       db.rosters[name] = { meta: snap.meta || {}, students: (snap.students || []).slice(), orphans: [] };
       if (away.length) db.rosters[name].archived = away;
       proofs(db, had);
@@ -3127,7 +3164,7 @@
     var name = uniqueRosterName(className(decoded.name) || 'Shared Roster');
     var parsed = parseNames(decoded.names.join('\n'));
     Roster.setRoster(name, parsed.names);
-    var db = loadRecords(), had = LeaveAsk.hub.had(db, loadAll());
+    var db = loadRecords(), had = hadNow(db);
     if ((decoded.meta && typeof decoded.meta === 'object') || Object.keys(had).length) {
       if (!decoded.meta || typeof decoded.meta !== 'object') decoded.meta = {};
       db.rosters[name] = {

@@ -62,24 +62,33 @@
  * WHAT THE TEACHER SAID IN 006 COUNTS HERE TOO (AI-513; Devon, 2026-12-31). One mended name used to cost a question in every tool. A name that was
  * ticked as 'the same student' in 006's own question is written on that student's record in crh_students_v1, and a tool that has the student under the SAME
  * ID and under a name from which those lines lead to the name of now takes the new name without asking, when nobody else can be meant on either side. hub:
- *   the field `mended` of a record: [from, to], one for each tick; [name] alone = somebody else has, or had, that name: it never leads anywhere again,
- *              also when that child is gone. Written by 006's Save alone (store(); 007 and 009 only take lines off), never by opening, importing, restoring, a guess or a
- *              respelling, and with the rename itself, in one write. Not in a link, an export or 006's transfer to another device
- *   reader(db, lists) -> proved(id, from, to)      from what is stored: crh_students_v1, and np_rosters as { class: [name] }. now() is the same for the page.
+ *   the field `mended` of a record: [from, to], one for each tick; a name alone, 'Tom Ek' = SPENT: somebody else has, or had, it, and it never leads anywhere
+ *              again, also when that child is gone (shorter than the tick it stands for). Written by 006's Save alone (store(); 009 only takes lines off), never by
+ *              opening, importing, restoring, a guess or a respelling, and with the rename itself, in one write. Not in a link, an export or 006's transfer
+ *   THE MARKS, np_ticks_off: { id: 'hash hash' }, the names of a student that are spent because 007 Name Picker changed the list of his class. 007 writes this key
+ *              and nothing of 006's: whatever it writes into crh_students_v1 can be a stale copy over what 006 saved in another window (AI-513, fix pass 2).
+ *              No name is in it, and nobody has to take a mark off again: it says that an id under THAT name is not to be believed, for good. 0 instead of an
+ *              object (or anything unreadable): no tick counts any more; that is what is left of it where the store is full
+ *   marks() -> the marks as they are stored now, null without any;   mark(put, db, was, now) for 007, when the lists `was` have become `now`: who is loose in
+ *              one of them is marked. mark(put) alone puts back what this page has marked and another window of 007 has written over
+ *   room(put, write) -> true when write() went through after all, with the marks cut down to 0 or taken off: nothing fails because of them.
+ *              put(text, or null to take the key off) is the page's own write
+ *   joined(file, here) -> the text of the marks after a restore (009): those of both
+ *   reader(db, lists, marks) -> proved(id, from, to)      from what is stored: crh_students_v1, np_rosters as { class: [name] }, the marks (null = none; left out,
+ *              it is always false). now() is the same for the page.
  *              False in every doubt: another student with one of the two names in any class or archive of 006, a name there without a record, no live
  *              row of that id with the new name, lines that do not lead there, and a class with one of the two names whose list is not the one that
  *              006 stored with its records, the same names in the same order: the Name Picker (007) writes the list alone, and a child typed there
  *              under the name of another one gets that one's id. The tool adds what only it knows: plan() here, NameRecords.plan(),
  *              GroupNames.change() and ContactCore.renames(). No page reads the field
- *   had(x, lists, db)   the lines of every record in x, by id; with lists (and db, when that is not x), those of loose() as spent, so that no later Save
- *              brings them back;   put(list, had) writes them on records;   clean(x) a copy without any
- *   loose(db, lists) -> { id: [name] }   who can be another child by now under the name that is spent with it: in a class whose list is another one than 006
- *              stored with its records, every student with a line, and everyone else who is off the list or not in his place among the others (inPlace):
- *              a tick in 006 later on is about the one who has the name then;   spend(db, loose) -> true when it changed db. 007 does both when
- *              it has stored a list (AI-513)
+ *   had(x, lists, db, marks)   the lines of every record in x, by id; with lists (and db, when that is not x), those of loose() as spent, so that no later
+ *              Save brings them back;   put(list, had) writes them on records;   clean(x) a copy without any;   hasSpent(x) is there a spent name in it?
+ *   loose(db, lists, marks) -> { id: [name] }   who can be another child by now, with every name that is spent with it: in a class whose list is another one than
+ *              006 stored with its records, every student with a line, and everyone else who is off the list or not in his place among the others (inPlace):
+ *              a tick in 006 later on is about the one who has the name then. What the marks say already is left out
  *   restored(text, here) -> the text of crh_students_v1 or crh_archive_v1 out of a backup, for 009 to store: a file is about another day than the lists and
  *              the tools it meets, so its lines prove nothing and go; what is spent, in the file or here (the text stored now), stays spent
- *   store(db, { had, same: [{ id, from, to }], lists, away, shelf })      the lines on the records of db, before it is stored
+ *   store(db, { had, same: [{ id, from, to }], lists, away, shelf, marks })      the lines on the records of db, before it is stored
  *   told([[from, to]], hide) -> the sentence for the page: the teacher is told, not asked. hide: without the names
  *   A CHILD WHO WAS OFF THE LIST OF A TOOL AND IS BACK is still asked about there, whatever 006 knows: the Name Picker gives a name its id by the
  *   name alone, and no tool can see whether 006's tick came before or after that.
@@ -211,7 +220,9 @@
   function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function arr(a) { return Array.isArray(a) ? a : []; }
   function isRec(r) { return isObj(r) && typeof r.id === 'string' && !!r.id && typeof r.name === 'string' && !!wordsKey(r.name); }
-  function lines(r) { return arr(r[MENDED]).filter(function (p) { return Array.isArray(p) && (p.length === 1 || p.length === 2) && p.every(function (n) { return typeof n === 'string' && !!wordsKey(n); }); }); }
+  function isSpent(p) { return typeof p === 'string'; }
+  function namesOf(p) { return isSpent(p) ? [p] : p; }
+  function lines(r) { return arr(r[MENDED]).filter(function (p) { return (isSpent(p) || Array.isArray(p) && p.length === 2) && namesOf(p).every(function (n) { return isSpent(n) && !!wordsKey(n); }); }); }
   /* every record of crh_students_v1: f(record, class, 'students' | 'archived' | 'orphans') */
   function everyRec(db, f) {
     var all = isObj(db) && isObj(db.rosters) ? db.rosters : {};
@@ -237,25 +248,68 @@
     there.forEach(function (n, j) { if (longest(j) && level[up[j]] === 1) out[n] = true; });
     return out;
   }
-  function loose(db, lists) {
+  /* ---- the marks of 007 (the header) ---- */
+  function hash(name) { for (var t = wordsKey(name), h = 2166136261, i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
+  function marked(m, id, name) {
+    if (m === null) return false;
+    return !isObj(m) || own(m, id) && (typeof m[id] !== 'string' || (' ' + m[id] + ' ').indexOf(' ' + hash(name) + ' ') !== -1);
+  }
+  function parsed(t) { try { var v = JSON.parse(t); return isObj(v) ? v : 0; } catch (e) { return 0; } }
+  function marks() { try { var t = root.localStorage ? root.localStorage.getItem('np_ticks_off') : null; return t === null ? null : parsed(t); } catch (e) { return 0; } }
+  function addMarks(m, l) {
+    var out = Object.assign({}, m), n = 0;
+    Object.keys(l).forEach(function (id) { l[id].forEach(function (name) { if (!marked(out, id, name)) { out[id] = (out[id] ? out[id] + ' ' : '') + hash(name); n++; } }); });
+    return n ? out : null;
+  }
+  var mine = null;      // what this page has marked
+  function mark(put, db, was, now) {
+    var m = marks(), l = Object.create(null), next;
+    if (m !== null && !isObj(m)) return;
+    if (db) [was, now].forEach(function (x) { var y = loose(db, x, m); Object.keys(y).forEach(function (id) { l[id] = (l[id] || []).concat(y[id]); }); });
+    else if (mine) Object.keys(mine).forEach(function (id) { l[id] = mine[id]; });
+    if (!(next = addMarks(m, l))) return;
+    if (db) { mine = mine || Object.create(null); Object.keys(l).forEach(function (id) { mine[id] = (mine[id] || []).concat(l[id]); }); }
+    /* first with sixty spaces behind it: a store that is full to the last character is a blocked one for _shared/store.js, and the next page is empty */
+    try { put(JSON.stringify(next) + new Array(61).join(' ')); put(JSON.stringify(next)); } catch (e) { try { put('0'); } catch (x) { /* the lists themselves are compared all the same */ } }
+  }
+  function room(put, write) {
+    var was;
+    function goes() { try { return write() !== false; } catch (e) { return false; } }
+    function none() { try { put('0'); } catch (e) { /* no room for it either */ } }
+    try { was = root.localStorage.getItem('np_ticks_off'); } catch (e) { return false; }
+    if (was === null) return false;
+    none();
+    if (goes()) return true;
+    put(null);
+    if (goes()) { none(); return true; }
+    try { put(was); } catch (e) { none(); }
+    return false;
+  }
+  function joined(file, here) {
+    if (typeof file !== 'string' || typeof here !== 'string') return file;
+    var a = parsed(file), b = parsed(here);
+    if (!a || !b) return '0';
+    Object.keys(b).forEach(function (id) { a[id] = own(a, id) && a[id] !== b[id] ? a[id] + ' ' + b[id] : b[id]; });
+    return JSON.stringify(a);
+  }
+
+  function loose(db, lists, m) {
     var out = Object.create(null), same = Object.create(null);
+    if (m === undefined) m = null;
     everyRec(db, function (r, c, where) {
       if (where !== 'students' || text(c) !== c) return;      // 'Period 3  Bio': what a version before v1109 left under a name that no list can have stays as it is
       if (!(c in same)) same[c] = asStored(db, lists, c) || inPlace(namesIn(db, c), own(lists, c) ? arr(lists[c]).map(text) : []);
       if (same[c] === true) return;
-      var l = lines(r), n = text(r.name);
-      if (l.some(function (p) { return p.length === 2; }) || !same[c][n] && !l.some(function (p) { return text(p[0]) === n; })) (out[r.id] = out[r.id] || []).push(r.name);
+      var l = lines(r), all = [r.name], dead = l.filter(isSpent).map(text);
+      l.forEach(function (p) { if (!isSpent(p)) all = all.concat(p); });
+      if (all.length === 1 && same[c][text(r.name)]) return;
+      all = all.filter(function (n, i) { return all.indexOf(n) === i && dead.indexOf(text(n)) === -1 && !marked(m, r.id, n); });
+      if (all.length) out[r.id] = (out[r.id] || []).concat(all);
     });
     return out;
   }
-  function spendIn(h, l) { Object.keys(l).forEach(function (id) { h[id] = arr(h[id]).filter(function (p) { return p.length === 1; }).concat(l[id].map(function (n) { return [n]; })); }); return h; }
-  function spend(db, l) {
-    if (!Object.keys(l).length) return false;
-    var h = spendIn(had(db), l);
-    everyRec(db, function (r) { if (l[r.id]) putLines([r], h); });
-    return true;
-  }
-  function had(x, lists, db) {
+  function spendIn(h, l) { Object.keys(l).forEach(function (id) { var dead = arr(h[id]).filter(isSpent); h[id] = dead.concat(l[id].filter(function (n, i) { return dead.indexOf(n) === -1 && l[id].indexOf(n) === i; })); }); return h; }
+  function had(x, lists, db, m) {
     var out = Object.create(null);
     (function walk(v) {
       if (Array.isArray(v)) { v.forEach(walk); return; }
@@ -263,12 +317,13 @@
       if (isRec(v)) { lines(v).forEach(function (p) { var l = out[v.id] = out[v.id] || [], s = JSON.stringify(p); if (!l.some(function (y) { return JSON.stringify(y) === s; })) l.push(p); }); return; }
       Object.keys(v).forEach(function (k) { walk(v[k]); });
     })(x);
-    return lists ? spendIn(out, loose(db || x, lists)) : out;
+    return lists ? spendIn(out, loose(db || x, lists, m)) : out;
   }
-  function putLines(list, h) { list.forEach(function (r) { if (h[r.id] && h[r.id].length) r[MENDED] = h[r.id].map(function (p) { return p.slice(); }); else delete r[MENDED]; }); return list; }
+  function putLines(list, h) { list.forEach(function (r) { if (h[r.id] && h[r.id].length) r[MENDED] = h[r.id].map(function (p) { return isSpent(p) ? p : p.slice(); }); else delete r[MENDED]; }); return list; }
   function clean(x) { return JSON.parse(JSON.stringify(x, function (k, v) { return k === MENDED ? undefined : v; })); }
+  function hasSpent(x) { var h = had(x); return Object.keys(h).some(function (id) { return h[id].some(isSpent); }); }
   function restored(file, here) {
-    function single(h) { Object.keys(h).forEach(function (id) { h[id] = h[id].filter(function (p) { return p.length === 1; }); }); return h; }
+    function single(h) { Object.keys(h).forEach(function (id) { h[id] = h[id].filter(isSpent); }); return h; }
     function read(t) { try { return JSON.parse(t); } catch (e) { return null; } }
     if (typeof file !== 'string' || file.indexOf('"' + MENDED + '"') === -1 && String(here).indexOf('"' + MENDED + '"') === -1) return file;
     var x = read(file), h;
@@ -278,7 +333,7 @@
     return JSON.stringify(x);
   }
   function store(db, q) {
-    var h = q.had, who = Object.create(null);
+    var h = q.had, who = Object.create(null), m = q.marks === undefined ? null : q.marks;
     arr(q.same).forEach(function (x) { if (wordsKey(x.from) !== wordsKey(x.to)) (h[x.id] = h[x.id] || []).push([x.from, x.to]); });
     if (!Object.keys(h).length) return;
     /* who has a name, anywhere in 006: by id; '?' = a name without a record, which can be anybody */
@@ -299,21 +354,21 @@
     })(isObj(q.shelf) ? arr(q.shelf.rosters).concat(arr(q.shelf.years)) : []);
     Object.keys(h).forEach(function (id) {
       var not = Object.create(null), dead = [], live;
-      h[id].forEach(function (p) { p.forEach(function (n) { var k = wordsKey(n); if (!not[k] && (p.length === 1 || Object.keys(who[k] || {}).some(function (i) { return i !== id; }))) { not[k] = true; dead.push([n]); } }); });
-      live = h[id].filter(function (p) { return p.length === 2 && !not[wordsKey(p[0])] && !not[wordsKey(p[1])]; });
+      h[id].forEach(function (p) { namesOf(p).forEach(function (n) { var k = wordsKey(n); if (!not[k] && (isSpent(p) || Object.keys(who[k] || {}).some(function (i) { return i !== id; }))) { not[k] = true; dead.push(n); } }); });
+      live = h[id].filter(function (p) { return !isSpent(p) && !not[wordsKey(p[0])] && !not[wordsKey(p[1])] && !marked(m, id, p[0]) && !marked(m, id, p[1]); });
       h[id] = live.slice(-LINES).concat(dead);
     });
     everyRec(db, function (r) { putLines([r], h); });
   }
-  function reader(db, lists) {
+  function reader(db, lists, m) {
     return function (id, from, to) {
       var a = wordsKey(from), b = wordsKey(to), pairs = [], live = false, other = false, not = Object.create(null), seen = Object.create(null), go = [a], k;
-      if (!id || !a || !b || a === b || !isObj(lists)) return false;
+      if (!id || !a || !b || a === b || !isObj(lists) || m !== null && !isObj(m)) return false;
       function listed(c, key) { return own(lists, c) && arr(lists[c]).some(function (n) { return wordsKey(n) === key; }); }
       everyRec(db, function (r, c, where) {
         var n = wordsKey(r.name);
         if (r.id !== id) { if (n === a || n === b) other = true; return; }
-        lines(r).forEach(function (p) { if (p.length === 1) not[wordsKey(p[0])] = true; else pairs.push([wordsKey(p[0]), wordsKey(p[1])]); });
+        lines(r).forEach(function (p) { namesOf(p).forEach(function (x) { if (isSpent(p) || marked(m, id, x)) not[wordsKey(x)] = true; }); if (!isSpent(p)) pairs.push([wordsKey(p[0]), wordsKey(p[1])]); });
         if (where !== 'students') return;
         if (n === b && listed(c, b)) live = true;
       });
@@ -335,7 +390,7 @@
     return function (id, from, to) {
       var R = root.Roster, lists = {};
       if (!R || !R.getStudentMeta || !R.listRosters) return false;
-      if (!f) { R.listRosters().forEach(function (c) { lists[c] = R.getRoster(c); }); f = reader(R.getStudentMeta(), lists); }
+      if (!f) { R.listRosters().forEach(function (c) { lists[c] = R.getRoster(c); }); f = reader(R.getStudentMeta(), lists, marks()); }
       return f(id, from, to);
     };
   }
@@ -905,7 +960,7 @@
 
   root.LeaveAsk = {
     CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
-    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, spend: spend, restored: restored },
+    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, restored: restored, marks: marks, hash: hash, mark: mark, room: room, joined: joined, hasSpent: hasSpent },
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

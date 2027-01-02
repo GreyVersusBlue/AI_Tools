@@ -40,14 +40,15 @@ async function files() {
   await back(before); await restore(file1, LISTS, 'merge'); await see('... put together with what is here', OLD);
   await back(mended); await K.save('P1', [...REST, NEW]); await restore(file1, ['Class Roster Hub']); await see('the Name Picker has another child of the new name, and the records of 006 come back', OLD);
   await back(mended); await K.save('P1', REST, [NEW, ...REST]); await restore(file1, ['Class Roster Hub']); await see('... on the very same line', OLD);
+  await back(mended); await K.save('P1', REST, [NEW, ...REST]); await restore(file1, ['Name Picker']); await see('... and only the lists of that day come back', OLD);
   await back(before); await K.save('P1', REST, [OLD, ...REST]); await restore(file0, ['Class Roster Hub']); await H.go(); await H('open', 'P1'); await H.over(OLD, NEW); await H('save'); await H('answer', [true]); await see('another child of the OLD name came by the Name Picker, the records of 006 come back, and that child is mended', OLD);
   await back(mended); await page.evaluate(() => { for (const k of Object.keys(localStorage)) localStorage.removeItem(k); }); await restore(file1, 'all'); await see('another computer, with everything out of the file', OLD);
 
   /* the year is ended with 009, and the archive of it comes back over the new lists */
-  await back(mended); await hub(); await B.waitForSelector('#roTabsOkBtn:not([hidden])', { timeout: 10000 }); await B.click('#roTabsOkBtn'); await settle(B, 300);
+  await back(mended); await K.save('P1', REST, [NEW, ...REST]); ok(await page.evaluate(() => !!localStorage.getItem('np_ticks_off')), 'the Name Picker has marked him'); await hub(); await B.waitForSelector('#roTabsOkBtn:not([hidden])', { timeout: 10000 }); await B.click('#roTabsOkBtn'); await settle(B, 300);
   const year = await downloadText(B, '#roSaveBtn', { what: 'the year archive' }); await B.waitForFunction(() => !document.getElementById('roCheckFile').disabled); await B.setInputFiles('#roCheckFile', { name: 'year.json', mimeType: 'application/json', buffer: Buffer.from(year) });
   await B.waitForSelector('#roReview .ro-table', { timeout: 10000 }); await settle(B, 300); await B.click('#roClearBtn'); await B.waitForFunction(() => !JSON.parse(localStorage.getItem('np_rosters') || '{}').P1?.length, null, { timeout: 15000 }); await settle(B, 800); await B.goto('about:blank');
-  ok(!/Tom|mended/.test(await page.evaluate(() => localStorage.getItem('np_rosters') + localStorage.getItem('crh_students_v1') + localStorage.getItem('hall-pass-log-sections'))), 'the year is ended: no name and no tick is left');
+  ok(!/Tom|mended/.test(await page.evaluate(() => localStorage.getItem('np_rosters') + localStorage.getItem('crh_students_v1') + localStorage.getItem('hall-pass-log-sections'))), 'the year is ended: no name and no tick is left'); eq(await page.evaluate(() => localStorage.getItem('np_ticks_off')), null, '... and no mark');
   const empty = await store();
   await K.save('P1', [NEW, ...REST]); await restore(year, { not: ['Name Picker'] }); await see('a new year: a child of the new name on the same line of a new list, and last year comes back without the lists', OLD);
   await back(empty); await H.go(); await H('open', 'P1'); await H('text', [NEW, 'Zed Oak', 'Nia Fox']); await H('save'); await settle(page, 40); await restore(year, { not: LISTS }); await see('a new year in 006, a child of the new name in it, and the tools of last year come back', 'stays');

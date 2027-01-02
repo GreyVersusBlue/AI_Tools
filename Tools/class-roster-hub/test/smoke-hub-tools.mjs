@@ -101,12 +101,16 @@ async function line() {
   eq(await page.evaluate(() => { const d = document.getElementById('leaveAsk'), b = d.getBoundingClientRect(), e = document.documentElement; return [e.scrollWidth <= e.clientWidth, b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, d.scrollWidth <= d.clientWidth, [...d.querySelectorAll('p, span, button')].filter(x => x.offsetParent && x.getBoundingClientRect().right > b.right).length]; }), [true, true, true, 0], '360 px: the question is inside the window, and its text inside it');
   await page.setViewportSize({ width: 1280, height: 900 }); await page.evaluate(() => { const set = Storage.prototype.setItem; window.__full = true; Storage.prototype.setItem = function (k, v) { if (window.__full && k === 'crh_students_v1') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
   await H('answer', [true]); ok(await H('store') === was, 'a full store: nothing of it is stored, neither the name nor the line'); await page.evaluate(() => { window.__full = false; });
+  /* room for the name and not for the line: the name is saved as it was before AI-513, without a word about it, and the tools ask */
+  const all = await page.evaluate(() => JSON.stringify(localStorage)); await page.evaluate(n => { const set = Storage.prototype.setItem, max = localStorage.getItem('crh_students_v1').length + n; window.__short = true; Storage.prototype.setItem = function (k, v) { if (window.__short && k === 'crh_students_v1' && v.length > max) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; }, LONG.length - 'Tom Ek'.length + 5);
+  await H('save'); await H('answer', [true]); eq([await lines(), await page.evaluate(() => JSON.parse(localStorage.getItem('np_rosters')).P1[0]), /full|Not saved/.test(await page.innerText('#msg')), await page.evaluate(() => localStorage.getItem('np_ticks_off'))], [[], LONG, false, null], 'no room for the line: the name is saved, the tick is not, and nobody is told that something failed');
+  ok(await reload('P1'), '... and 001 asks'); eq(await whose(), ['Tom Ek'], '... and nothing has moved'); await D('answer', 'cancel'); await page.evaluate(() => { window.__short = false; }); const at = p.url(); await p.goto('about:blank'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, all); await H.reload(); await p.goto(at); await settle(p, 60); await H('open', 'P1'); await settle(page, 30); await H.over('Tom Ek', LONG);
   await H('save'); await H('answer', [true]); eq(await lines(), [[LONG, [['Tom Ek', LONG]]]], 'the name and the line, in one save');
   await H('detail', 1, 'pf', 'Addie'); await H('save'); eq((await lines()).length, 1, 'the next save keeps it');
   /* the class goes into the archive and comes back: the same students, by their ids */
   await H('archiveClass'); await settle(page, 30); await H('ok'); await settle(page, 30); await H('restoreClass', 0); await settle(page, 30); eq((await lines()).length, 1, 'a class archived and restored keeps it');
   /* a copy of the class: new ids, nobody is told anything about them, and since they have the same names every name can be meant twice */
-  await H('duplicate'); await settle(page, 40); eq((await lines()).map(x => x[1]), [[[LONG]]], 'copied: the copy has none, and the name two have leads nowhere any more');
+  await H('duplicate'); await settle(page, 40); eq((await lines()).map(x => x[1]), [[LONG]], 'copied: the copy has none, and the name two have leads nowhere any more');
   ok(await reload('P1'), 'then 001 asks, as ever'); eq(await whose(), ['Tom Ek'], '... and nothing has moved'); await D('answer', 'cancel');
   /* the copy is deleted: it stays so */
   await H('open', 'P1 (copy)'); await settle(page, 30); await H('deleteClass'); await H('ok'); await settle(page, 30); ok(await reload('P1'), 'the copy is gone: 001 still asks'); await D('tick', 0); await D('answer', 'keep'); eq(await whose(), [LONG], 'its own answer moves the pass');
@@ -162,7 +166,27 @@ async function picked() {
   await close(); K.old = false; await page.goto(BASE + '/manifest.json'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, store); await H.go(); await H('open', 'P1');
   K.during = async () => { await H('detail', 1, 'pf', 'Addie'); await H('save'); await settle(page, 100); }; await K.save('P1', [...REST, NEW]);
   const end = await page.evaluate(() => [JSON.parse(localStorage.getItem('np_rosters')).P1.join(), ...JSON.parse(localStorage.getItem('crh_students_v1')).rosters.P1.students.filter(x => /Ada|Tom/.test(x.name)).map(x => [x.name, x.preferred, x.mended || null])]);
-  eq(end, [[...REST, NEW].join(), [NEW, 'Tommy', [[NEW]]], ['Ada Ruiz', 'Addie', null]], 'Name Picker: what 006 stored while the prompt stood is there, the list is stored, and the tick is spent');
+  eq(end, [[...REST, NEW].join(), [NEW, 'Tommy', [['Tom Ek', NEW]]], ['Ada Ruiz', 'Addie', null]], 'Name Picker: what 006 stored while the prompt stood is there, and the list is stored');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('crh_students_v1')).rosters.P1.students[0].id in (JSON.parse(localStorage.getItem('np_ticks_off')) || {})), '... and the tick is spent by a mark of its own');
+  /* the same on a slow computer (15 times as slow), where the old copy stays longer: the save of 006 was lost in every round while this page took the ticks off 006's records 30 ms after its own save */
+  const back = async s => { await close(); await page.goto(BASE + '/manifest.json'); await page.evaluate(s => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); }, s); }, P = K.page;
+  const press = (l, to = P) => to.evaluate(l => { document.getElementById('namesInput').value = l.join('\n'); document.getElementById('loadNames').click(); document.getElementById('saveRoster').click(); }, l);
+  const cdp = await ctx.newCDPSession(P); let lost = 0;
+  for (let i = 0; i < 5; i++) {
+    await back(store); await H.go(); await H('open', 'P1'); await K.save('P2', ['Zoe Li', 'Sam Cole']); await K.go(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 15 });
+    K.during = async () => { await H('detail', 1, 'sy', 'say' + i); await H('save'); await settle(page, 30); }; await press(['Sam Cole', 'Zoe Li', 'Leo Poe']); await settle(page, 900); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    if (!await page.evaluate(x => localStorage.getItem('crh_students_v1').includes(x), 'say' + i)) lost++;
+  }
+  eq(lost, 0, 'Name Picker on a slow computer: how many of 5 saves of 006 it wrote over');
+  /* a store that is nearly full: the list fits, the marks of 28 names do not */
+  const Q = Array.from({ length: 28 }, (_, i) => 'Kid No' + String.fromCharCode(97 + i % 26, 97 + (i / 26 | 0)) + ' Ek'); await back(store); await H.go(); await H.make('P3', Q, {}); await close(); await K.go();
+  await page.evaluate(() => { let lo = 0, hi = 6e6; const set = n => { try { localStorage.setItem('FILL', 'x'.repeat(n)); return true; } catch { return false; } }; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (set(m)) lo = m; else hi = m; } localStorage.setItem('FILL', 'x'.repeat(lo - 700)); });
+  await P.evaluate(() => {}); K.name = 'P3'; await press(Q.map(n => n.replace('Kid', 'New').replace('Ek', 'Li'))); await settle(P, 100);
+  eq([await page.evaluate(() => JSON.parse(localStorage.getItem('np_rosters')).P3[0]), await P.evaluate(() => [...document.querySelectorAll('[role=alert]')].map(e => e.textContent).filter(Boolean)), await page.evaluate(() => localStorage.getItem('np_ticks_off'))], ['New Noaa Li', [], '0'], 'Name Picker in a nearly full store: the list is stored, nothing is said, and no tick counts any more');
+  /* two windows of the Name Picker: the old copy of one must not take the marks of the other away */
+  await back(store); const P2 = await tab(), K2 = picker(P2, BASE); await K.go(); K.during = async () => { await K2.go(); K2.name = 'P1'; await press(REST, P2); await settle(P2, 30); await press([NEW, ...REST], P2); await settle(P2, 30); }; K.name = 'P2'; await press(['Sam Cole', 'Leo Poe', 'Zoe Li']); await settle(P, 200);
+  ok(await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('np_ticks_off')) || {}, s = JSON.parse(localStorage.getItem('crh_students_v1')).rosters; return s.P1.students[0].id in m && s.P2.students[0].id in m; }), 'two windows of the Name Picker: the marks of both are there');
+  eq([...K.wrote, ...K2.wrote], [], 'Name Picker: it never wrote into a key of 006');
   eq(errs, [], 'Name Picker: no page error'); await ctx.close();
 }
 /* a tool that had somebody else of the new name itself: 006 knows nothing of him any more (or never did), so the tick is good there, and the tool asks all the same

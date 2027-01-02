@@ -481,7 +481,8 @@
     var any = Object.create(null);
     Object.keys(out.on).forEach(function (r) { Object.keys(out.on[r]).forEach(function (t) { any[t] = true; }); });
     out.lists = toolLists(ctx);
-    out.said = root.LeaveAsk && root.LeaveAsk.hub ? root.LeaveAsk.hub.reader(cr, np) : null;
+    var off = readDoc(ctx, 'np_ticks_off');
+    out.said = root.LeaveAsk && root.LeaveAsk.hub ? root.LeaveAsk.hub.reader(cr, np, off === undefined ? null : off) : null;
     out.docs = { attendance: readDoc(ctx, 'alc_v1'), missing: readDoc(ctx, 'mwt_v1') };
     out.lists.forEach(function (l) {
       var on = { more: true, source: l.source, list: l };
