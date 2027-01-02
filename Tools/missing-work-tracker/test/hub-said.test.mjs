@@ -230,12 +230,10 @@ function checks(c, full) {
 
   /* ---- the question of 006 ---- */
   const hp = (base, rows, archived = []) => c.HubNames.plan({ roster: 'P1', rows: rows.map(x => ({ id: x[0], name: x[1] })), base: base.map(rec), archived: archived.map(rec), has: () => 'a flag' });
-  const w = (p, f = () => true) => c.HubNames.words([p], {}, f).text, SAYS = 'A tick also answers for the other tools that ask this';
+  const w = p => c.HubNames.words([p], {}).text, SAYS = 'A tick also answers for the other tools that ask this: they move the records to the new name, or ask once more where they are not sure.';
   eq(w(hp([['i1', 'Tom Ek']], [['i1', 'Tom B. Ek']])).includes(SAYS), true, '006: it says so');
   eq(w(hp([], [['x', 'Tom Ek']], [['i1', 'Tom Ek']])).includes(SAYS), false, '006: an archived name that is back is asked about there as well');
-  const three = f => w(hp([['i1', 'Tom Ek'], ['i2', 'Ada Ruiz'], ['i3', 'Bo Li']], [['i1', 'Tom B. Ek'], ['i2', 'Ada M. Ruiz'], ['i3', 'Bo X. Li']]), f);
-  eq([three(() => true).includes(SAYS), /tick also/.test(three(() => false)), /tick also/.test(three(null)), three((id, x) => x.from !== 'Tom Ek').endsWith(' For Ada Ruiz and Bo Li a tick also answers for the other tools that ask this: they move the records to the new name. For the others they will ask too.')], [true, false, false, true], '006: it says so of those for whom it is true');
-  eq(/For Tom Ek a tick also/.test(w(hp([['i1', 'Tom Ek']], [['i1', 'Tom B. Ek'], ['x', 'Zoe Li']], [['i9', 'Zoe Li']]))), true, '006: ... and not of an archived one in the same question');
+  eq(w(hp([['i1', 'Tom Ek']], [['i1', 'Tom B. Ek'], ['x', 'Zoe Li']], [['i9', 'Zoe Li']])).split(SAYS).length, 2, '006: once, with an archived one in the same question');
   eq([H.told([]), H.told([TOM]), H.told([TOM, ['A', 'B']]), H.told([TOM, TOM, TOM, TOM, TOM, TOM]).endsWith('and 2 more have new names, as you said in Class Roster Hub.'), /Ek/.test(H.told([TOM], true))], ['', 'Tom Ek is now Tom B. Ek, as you said in Class Roster Hub.', 'Tom Ek is now Tom B. Ek and A is now B, as you said in Class Roster Hub.', true, false], 'the sentence');
 
   /* ---- the Student snapshot ---- */
@@ -283,7 +281,7 @@ const M = [
   ['names', 'ids', "|| !either(ids[i]) && !either(earlierOf(ids[i])); }) &&", '|| true; }) &&'], ['names', 'ids: kept apart', '|| !either(ids[i]) && !either(earlierOf(ids[i]))', '|| !either(ids[i])'], ['names', 'held', 'return x === n || !either(x) && !either(earlierOf(x));', 'return true;'], ['names', 'held: kept apart', 'return x === n || !either(x) && !either(earlierOf(x));', 'return x === n || !either(x);'], ['names', 'was', 'Object.keys(held).concat(was).every', 'Object.keys(held).every'], ['names', 'proof', 'q.proved(id, n, nameOf[id]);', 'true;'],
   ['groups', 'first ids', 'proved: first ? null : q.proved', 'proved: q.proved'],
   ['contacts', 'clash', 'var proved = !clash &&', 'var proved ='], ['contacts', 'knew', '&& doc.knew(id) &&', '&&'], ['contacts', 'typed over', 'return all && has[id] === true;', 'return has[id] === true;'], ['contacts', 'the class', 'return all && has[id] === true;', 'return all;'], ['contacts', 'an id of the class', 'if (has[baseId(k)]) known', 'known'], ['contacts', 'note', '&& !note(to) &&', '&&'], ['contacts', 'proof', '&& doc.proved(id, from, to);', ';'],
-  ['hub', 'the sentence', "' tick also answers for the other tools", "' "], ['hub', 'the sentence: of whom', ' && counts(y.t, y.x);', ';'], ['hub', 'the sentence: all', "far.length === P.length ? ' A' + also : ", ''],
+  ['hub', 'the sentence', "' A tick also answers for the other tools", "' "], ['hub', 'the sentence: a tool may still ask', ', or ask once more where they are not sure.', '.'],
   ['snap', 'proof', 'return had[k] && alone', 'return alone'], ['snap', 'alone', 'return had[k] && alone(all, w, name, o) && alone(all, w, w.display, o);', 'return had[k];', true], ['snap', 'kept', '|| y.id !== sid || !y.kept; })', '|| true; })'], ['snap', 'off', '&& l.off.indexOf(name) < 0 &&', '&&'], ['snap', 'own entry', '&& !Object.keys(l.names).some(function (n) { return w.names[normName(n)]; }))', ')'], ['snap', '068 id', '(!!mapped && normName(mapped) === key))', 'true)'], ['snap', '001 id', '&& own(l.ids, w.id) && normName(l.ids[w.id]) === key && l.off', '&& l.off'],
 ];
 let dead = 0, same = 0, alive = 0;

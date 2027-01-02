@@ -49,7 +49,7 @@ async function world(answer, to) {
   await H.reload(); await H.over('Tom Ek', to); await H('save'); const q = await H('asked');
   ok(q && /goes by Tommy, no cold call, 1 points entry, 1 pass/.test(q.pairs[0]) && /1 attendance mark/.test(q.pairs[0]) && /1 missing-work mark/.test(q.pairs[0]) && /also in/.test(q.pairs[0]), '006 asks, and says what there is: ' + (q && q.pairs[0])); counts['006'] = 1;
   ok(/, reading log: 1 entry, lab safety contract: a note,/.test(q.pairs[0]), 'and it says what the note and the entry are: ' + q.pairs[0]);
-  ok(/A tick also answers for the other tools that ask this: they move the records to the new name\./.test(q.text), '006 says before the tick what it does in the other tools: ' + q.text); eq(q.ticked, 0, 'nothing is ticked');
+  ok(/A tick also answers for the other tools that ask this: they move the records to the new name, or ask once more where they are not sure\./.test(q.text), '006 says before the tick what it does in the other tools: ' + q.text); eq(q.ticked, 0, 'nothing is ticked');
   ok(['Group / Team Generator', 'Lab Group & Role Randomizer', 'Novel Study / Reading Circles Manager', 'Parent/Guardian Contact Log'].every(t => q.pairs[0].includes(t)), 'each tool that will follow is named: ' + q.pairs[0]);
   await H('answer', [same]); const hub = await H('world');
   eq(hub.P1.list[to].pf, same ? 'Tommy' : '', what + ': the preferred name');
@@ -221,15 +221,13 @@ async function nearlyFull() {
   /* 006: with the tick it would fit to the last characters */
   for (const free of [56, 64, 72, 80, 100]) { await back(before, free); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]); await settle(page, 30); eq([JSON.parse(await get('np_rosters')).P1[0], await classes()], [NEW, true], `006, ${free} characters left: the mended name is saved, and the next page has the classes`); }
 
-  /* 'A tick also answers for the other tools' stands there only when they will follow: what 006 says, and what they do */
-  const SAYS = / tick also answers for the other tools/, zero = s => JSON.stringify({ ...JSON.parse(s), np_ticks_off: '0' });
+  /* 006 says 'they move the records to the new name, or ask once more where they are not sure': both happen, and here is when */
+  const SAYS = / A tick also answers for the other tools .* or ask once more where they are not sure\.$/, zero = s => JSON.stringify({ ...JSON.parse(s), np_ticks_off: '0' });
   for (const [what, want, act] of [['nothing was changed', true, null], ['0 stands', false, () => back(zero(before))], ['Tom was taken off in the Name Picker and put back', false, () => K.save('P1', REST, ['Tom Ek', ...REST])], ['the Name Picker sorted the list', false, () => K.save('P1', ['Tom Ek', ...REST].sort())],
     ['somebody was added there', true, () => K.save('P1', ['Tom Ek', ...REST, 'Zed Oak'])], ['another class has one of the new name', false, async () => { await H.go(); await H.make('P3', [NEW, 'Nia Fox'], {}); }]]) {
-    K.old = false; await back(before); if (act) await act(); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); const q = await H('asked'); eq(SAYS.test(q.text), want, `006, ${what}: does it promise that the tick answers for the other tools`);
+    K.old = false; await back(before); if (act) await act(); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); const q = await H('asked'); ok(SAYS.test(q.text), `006, ${what}: it says how far the tick reaches, and that a tool may still ask`);
     await H('answer', q.pairs.map(x => x.startsWith('Tom Ek'))); await settle(page, 30); for (const t of FOUR) { const [asks] = await four[t](); eq(asks, !want, `... ${t} asks`); }
   }
-  await back(before); await H.go(); await H('open', 'P1'); await H('detail', 1, 'pf', 'Addie'); await H('save'); await K.save('P1', REST, ['Tom Ek', ...REST]); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H.over('Ada Ruiz', 'Ada M. Ruiz'); await H('save'); const q = await H('asked');
-  ok(q.pairs.length === 2 && / For Ada Ruiz a tick also answers .* For the others they will ask too\.$/.test(q.text), '006, two at once, and one of them is marked: it says of whom it is true: ' + q.text); await H('answer', null);
 
   /* 'Erase everything' of the Name Picker */
   const erase = async () => { await K.go(); said.length = 0; await P.evaluate(() => document.getElementById('eraseEverything').click()); await settle(P, 60); return [/has stored nothing/.test(said[1]), /One thing stays.*no name/.test(said[1]), (await get('np_ticks_off')) === null]; };

@@ -877,9 +877,8 @@
       } catch (e) { return back(); }
     } finally { trying = lean = false; }
   }
-  /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }]
-     lists: nothing is stored; what comes back says which ticks the other tools would believe after it (LeaveAsk.hub.reader) */
-  function putClasses(list, lists) {
+  /* list = [{ name, now: storedClass(), res: HubNames.settle(), meta, into: a class that was not there, backNames }] */
+  function putClasses(list) {
     var db = loadRecords(), arch = loadArchive(), flags = loadFlags(), archDirty = false, flagDirty = false, had = hadNow(db), same = [];
     var ok = list.every(function (c) {
       var e = db.rosters[c.name] || {}, keep = c.now.archived.filter(function (x) { return c.res.back.indexOf(x.id) === -1; });
@@ -900,13 +899,10 @@
       if (JSON.stringify(names) !== JSON.stringify(archivedFor(c.name))) { archDirty = true; if (names.length) arch[c.name] = names; else delete arch[c.name]; }
       (c.res.same || []).forEach(function (x) { if (x.kind === 'renamed') same.push({ id: x.rec.id, from: x.from, to: x.to }); });
       c.res.flags.forEach(function (f) { var was = flags; flags = flagsTo(flags, f[0], f[1]); if (flags !== was) flagDirty = true; });
-      var l = e.students.map(function (x) { return x.name; });
-      if (lists) { lists[c.name] = l; return true; }
-      return Roster.setRoster(c.name, l).ok;
+      return Roster.setRoster(c.name, e.students.map(function (x) { return x.name; })).ok;
     });
     function by(l) { var o = {}, out = []; l.forEach(function (x) { var k = '=' + normKey(x.name); if (!o[k]) out.push(o[k] = { name: x.name, n: 0 }); o[k].n++; }); return out; }
-    if (ok) proofs(db, had, same, arch, lists);
-    if (lists) return LeaveAsk.hub.reader(db, lists, LeaveAsk.hub.marks());
+    if (ok) proofs(db, had, same, arch);
     return ok && saveRecords(db) && (!archDirty || saveArchive(arch)) && (!flagDirty || saveFlags(flags));
   }
 
@@ -914,7 +910,7 @@
      the name. Every rebuild of the records goes through here too, and takes a name out of it that somebody else has now. had() is read with the lists as
      they are BEFORE the save: where the Name Picker has changed a list since, the one who has the name now may be another child, and the lines are spent. */
   function hadNow(db, all) { return LeaveAsk.hub.had(all || db, loadAll(), db, LeaveAsk.hub.marks()); }
-  function proofs(db, had, same, arch, lists) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: lists || loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive(), marks: LeaveAsk.hub.marks() }); }
+  function proofs(db, had, same, arch) { LeaveAsk.hub.store(db, { had: had, same: same || [], lists: loadAll(), away: arch || loadArchive(), shelf: loadRosterArchive(), marks: LeaveAsk.hub.marks() }); }
 
   function flagsTo(flags, from, to) {
     var a = StudentFlags.get(flags, from, StudentFlags.dayKey());
@@ -2455,22 +2451,6 @@
     }).filter(Boolean);
   }
 
-  /* Would the other tools believe this tick? Not when the name is spent or marked, or somebody else has it: then they ask all the same, and the question must not say
-     that they do not (AI-513). The save is done on a copy of what is stored, with the ticks as they stand and this one */
-  function counts(v, ticks) {
-    var n = Object.create(null), on = Object.assign({}, ticks), all = null, key = LeaveAsk.wordsKey;
-    function pairs(f) { v.plans.forEach(function (p, i) { p.pairs.forEach(function (x) { f(i + x.id, x); }); }); }
-    function saved(t) { return putClasses(v.classes(t), loadAll()); }
-    /* one pair changes nothing for another one unless they have a name in common: all of those at once, for a file can bring two hundred */
-    pairs(function (id, x) { [x.from, x.to].forEach(function (y) { n[key(y)] = (n[key(y)] || 0) + 1; }); });
-    pairs(function (id, x) { if (n[key(x.from)] === 1 && n[key(x.to)] === 1) on[id] = true; });
-    return function (id, x) {
-      var one = {};
-      if (LeaveAsk.hub.marks() === 0) return false;
-      one[id] = true;
-      return (on[id] === true ? all = all || saved(on) : saved(Object.assign({}, on, one)))(x.rec.id, x.from, x.to);
-    };
-  }
   /* One question for everything that may be somebody else. look() -> { plans, classes(ticks), seal, ... } reads the store; it is read again when the
      answer is there, and when what was asked about has changed meanwhile (another tab), the question is asked again. Nothing is
      stored while it stands. */
@@ -2483,7 +2463,7 @@
     if (!ids.length) { go(v, {}, why ? 'Another tab changed the class while the question stood, so your answer was not needed any more. Please look at the list.' : ''); return; }
     asking = true;
     clearMsg();      // no 'Saved' of before behind the question
-    LeaveAsk.askList({ why: why, safe: 'keep', ids: ids, read: function (ticks) { return HubNames.words(v.plans, ticks, counts(v, ticks)); } }, function (a, ticks) {
+    LeaveAsk.askList({ why: why, safe: 'keep', ids: ids, read: function (ticks) { return HubNames.words(v.plans, ticks); } }, function (a, ticks) {
       asking = false;
       if (a !== 'keep') { later(); hear(); return; }      // what another tab stored meanwhile
       var now = look();

@@ -15,8 +15,8 @@
  *     still removes. An archived name that is typed again is asked about too: is it the same student?
  *
  * THE TICK COUNTS IN THE OTHER TOOLS TOO (AI-513): a line of kind 'renamed' that was ticked is written on the record (LeaveAsk.hub, by putClasses() on
- * the page), and the tools that have the student under the same id take the new name without asking. So the question says that before the tick, for those of
- * whom it is true (not when the name is spent or marked, or somebody else has it).
+ * the page), and the tools that have the student under the same id take the new name without asking. So the question says that before the tick, and that a
+ * tool may still ask: which one will, this page cannot know (068 looks at who else left its own list, a marked or spent name is asked about everywhere).
  *
  * No DOM and no storage in this file. A record is { id, name, preferred, say }.
  *   match(rows, recs)         whose name is whose: { of: [the record of each row, or null], left: [records nobody has] }
@@ -34,8 +34,7 @@
  *       has(rec)  the words for what is theirs, or '';  into  the class is saved under this new name: nobody leaves the old one
  *     -> { pairs: [{ id, row, rec, from, to, kind, say }], leavers: [{ rec, say }], ... }    kind 'renamed' | 'again' | 'removed'
  *   settle(plan, ticks, newId) -> { students, archive: [record], back: [id], flags: [[from id, to id]], same: [pair], fresh: [pair] }
- *   words(plans, ticks, counts) -> LeaveAsk.askList's { title, text, pairs, left, lines, buttons }, for one class or for all classes of a file
- *       counts(id, pair) -> would the other tools believe this tick, with those of `ticks`? Without it nothing is said about them
+ *   words(plans, ticks) -> LeaveAsk.askList's { title, text, pairs, left, lines, buttons }, for one class or for all classes of a file
  *   notes(plans, results) -> the sentences for the page after the save */
 (function (root) {
   'use strict';
@@ -263,7 +262,7 @@
   }
 
   function some(list, max) { return list.length > max ? list.slice(0, max).join(', ') + ' and ' + (list.length - max) + ' more' : list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list.join(''); }
-  function words(plans, ticks, counts) {
+  function words(plans, ticks) {
     var P = [], lines = [], many = plans.length > 1;
     plans.forEach(function (p, j) {
       p.pairs.forEach(function (x) { P.push({ x: x, t: j + x.id, p: p }); });
@@ -274,8 +273,7 @@
     var text = !one ? 'Tick only the ones that are the same student. The others start as new students, and the earlier ones ' + (into ? 'stay in “' + P[0].p.q.roster + '”.' : 'are in the archived students with everything that is theirs.') + (gone ? ' One you took off the list stays off.' : '')
       : 'Tick it only if this is the same student. If not, ' + x.to + ' starts as a new student, and ' + (x.kind === 'again' ? 'the earlier one stays in the archived students.' : x.kind === 'removed' ? 'the one you took off the list stays off.'
         : into ? x.from + ' stays in “' + one.p.q.roster + '”.' : x.from + ' goes to the archived students with everything that is theirs.');
-    var far = counts ? P.filter(function (y) { return y.x.kind === 'renamed' && counts(y.t, y.x); }) : [], also = ' tick also answers for the other tools that ask this: they move the records to the new name.';
-    if (far.length) text += far.length === P.length ? ' A' + also : ' For ' + some(far.map(function (y) { return y.x.from; }), 3) + ' a' + also + ' For the others they will ask too.';
+    if (P.some(function (y) { return y.x.kind === 'renamed'; })) text += ' A tick also answers for the other tools that ask this: they move the records to the new name, or ask once more where they are not sure.';
     return {
       title: P.every(function (y) { return y.x.kind !== 'renamed'; }) ? (one ? 'Is this the same ' + x.from + '?' : 'Are these the same students?') : 'Same student, new name?',
       text: text, head: '',
