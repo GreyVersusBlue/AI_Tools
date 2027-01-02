@@ -744,6 +744,7 @@
   }
   function writeJson(key, value) {
     function write() { return Store.set(key, lean ? LeaveAsk.hub.clean(value) : value, { raw: true }).ok; }
+    if (trying && !lean && hasTicks(value)) ticks = true;
     if (trying || Store.isBlocked()) return write();
     noRoom = '';
     if (withRoom(write)) return true;
@@ -829,7 +830,8 @@
   /* A SAVE THAT DOES NOT FIT IS TRIED ONCE MORE WITHOUT THE TICKS (AI-513): what is kept for the other tools (`mended` on the records, the marks of the Name Picker) is
      never the reason why a name cannot be saved. Those tools ask then, as before. Nothing else is different, and when it does not fit then either, all is as it was. */
   function putMarks(t) { if (t === null) localStorage.removeItem('np_ticks_off'); else localStorage.setItem('np_ticks_off', t); }
-  var trying = false, lean = false, noRoom = '';
+  var trying = false, lean = false, ticks = false, noRoom = '';
+  function hasTicks(x) { return Object.keys(LeaveAsk.hub.had(x)).length > 0; }
   function withRoom(run) {
     var keys = [STORE_KEY, RECORDS_KEY, ARCHIVE_KEY, FLAGS_KEY, ROSTER_ARCHIVE_KEY], was;
     function get(key) { return localStorage.getItem(key); }
@@ -853,9 +855,10 @@
       try { localStorage.setItem('__gvb_store_probe__', new Array(61).join('x')); localStorage.removeItem('__gvb_store_probe__'); return false; } catch (e) { return true; }
     }
     try { was = keys.map(get); } catch (e) { return false; }
-    trying = true;
+    trying = true; ticks = false;
     try {
       if (run() && !(read(get(RECORDS_KEY)) && tight()) || back()) return true;
+      if (!ticks && !read(was[1]) && !read(was[4]) && LeaveAsk.hub.marks() === null) return false;      // there is nothing to leave out
       lean = true;
       try {
         if (!(bare() || back()) && !LeaveAsk.hub.room(putMarks, function () { return bare() || back(); })) return false;
