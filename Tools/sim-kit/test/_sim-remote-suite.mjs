@@ -499,7 +499,10 @@ export async function runRemoteSuite(cfg) {
           document.getElementById(askId).click();
           if (i % 2 === 0 || window.gate.open === null) return;
         }, { i, nr: noRun, askId: cfg.askId || 'ask' });
-        await new Promise(r => setTimeout(r, i % 20 === 0 ? 550 : (cfg.noLoop ? 60 : 12)));      // a sim with no loop of the kit's has no pause to push from: give the 500 ms timer ticks to see
+        // every twentieth question stands until a state has left the board with it open (the page's own 500 ms timer; a slow runner takes longer: AI-513),
+        // so the count below does not hang on the speed of the machine; the others are as fast as a teacher never is
+        if (i % 20 === 0) await host.waitForFunction((n) => window.__msgs.slice(n).some(x => x.open !== null && !x.revealed), await host.evaluate(() => window.__msgs.length), { timeout: 5000, polling: 50 }).catch(() => {});
+        else await new Promise(r => setTimeout(r, cfg.noLoop ? 60 : 12));
         await host.evaluate((i) => { if (window.gate.open !== null && !window.gate.revealed && i % 4 !== 3) window.gate.reveal(); }, i);
         await new Promise(r => setTimeout(r, 8));
       }
