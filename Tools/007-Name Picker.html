@@ -2355,7 +2355,8 @@ function updateDataTab(){
   if(table){
     const groupNote={roster:'student names',records:'names and pick counts',prefs:'no student data'};
     table.innerHTML='<tr><th>Key</th><th>Holds</th><th>Erased by</th></tr>'+
-      store.keys.map(d=>`<tr><td><code>${escapeHtml(d.key)}</code></td><td>${escapeHtml(d.label)}</td><td>${d.group==='prefs'?'Erase everything':'Erase student data'} <small style="opacity:0.65;">(${groupNote[d.group]})</small></td></tr>`).join('');
+      store.keys.map(d=>`<tr><td><code>${escapeHtml(d.key)}</code></td><td>${escapeHtml(d.label)}</td><td>${d.group==='prefs'?'Erase everything':'Erase student data'} <small style="opacity:0.65;">(${groupNote[d.group]})</small></td></tr>`).join('')+
+      '<tr><td><code>np_ticks_off</code></td><td>Students of Class Roster Hub whose list was changed here</td><td>Erase everything, once Class Roster Hub has none of them; else the year-end rollover <small style="opacity:0.65;">(codes, no names)</small></td></tr>';
   }
 }
 
@@ -2397,7 +2398,9 @@ function eraseEverything(){
   document.getElementById('theme').value='default';applyTheme('default');
   applyOptionsToUI();stopChaosParticles();
   scatterNames();updateStatsUI();updateHistoryUI();updateHofTicker();updateRosterUI();updatePromptsList();updateDataTab();
-  alert('Erased. This tool has stored nothing on this computer.');
+  /* np_ticks_off goes along only when nobody of whom it speaks is in 006 any more: else a class that is typed again just as it was would let a tick count for another child */
+  const stays=!LeaveAsk.hub.idle();if(!stays)putMarks(null);
+  alert(stays?'Erased. One thing stays, and there is no name in it: a note of which students of Class Roster Hub had their list changed here, so that the other tools ask before they move records to a new name. The year-end rollover in Backup & Restore clears it.':'Erased. This tool has stored nothing on this computer.');
 }
 
 /* =====================================================================

@@ -74,6 +74,7 @@
  *   keep(put, text)    stores them, where there is room enough for the next page to open as well; else 0; else nothing
  *   room(put, write) -> true when write() went through after all, with 0 instead of the marks, or with nothing where 0 would fill the store: nothing
  *              fails because of them. put(text, or null to take the key off) is the page's own write
+ *   idle() -> true when 006 holds nobody any more of whom the marks speak (0: nobody at all): only then may they be erased, for no tick can come alive by it
  *   joined(file, here) -> the text of the marks after a restore (009): those of both
  *   reader(db, lists, marks) -> proved(id, from, to)      from what is stored: crh_students_v1, np_rosters as { class: [name] }, the marks (null = none; left out,
  *              it is always false). now() is the same for the page.
@@ -286,6 +287,12 @@
     if (goes()) { spare(put, '0', 20); return true; }      // 20 = what _shared/store.js tries when a page is opened
     try { put(was); } catch (e) { spare(put, '0', 0); }
     return false;
+  }
+  function idle() {
+    try {
+      var m = marks(), t = ['crh_students_v1', 'crh_archive_v1'].map(function (k) { return root.localStorage.getItem(k) || ''; }).join('\n');
+      return m === null || (m ? Object.keys(m) : ['"id"']).every(function (id) { return t.indexOf(id) === -1; });
+    } catch (e) { return false; }
   }
   function joined(file, here) {
     if (typeof file !== 'string' || typeof here !== 'string') return file;
@@ -962,7 +969,7 @@
 
   root.LeaveAsk = {
     CHANGED: CHANGED, sure: sure, sureOf: sureOf, askText: askText, tell: tell, pickClass: pickClass, guard: guard,
-    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, restored: restored, marks: marks, hash: hash, mark: mark, keep: keep, room: room, joined: joined, hasSpent: hasSpent },
+    hub: { had: had, put: putLines, clean: clean, store: store, reader: reader, now: now, told: told, loose: loose, restored: restored, marks: marks, hash: hash, mark: mark, keep: keep, room: room, idle: idle, joined: joined, hasSpent: hasSpent },
     wordsKey: wordsKey, sameWords: sameWords, plan: plan, settle: settle, shift: shift, seal: seal, what: what, words: words,
     pick: pick, labels: labels, join: join, joinWords: joinWords, keeper: keeper, notKept: notKept, whenUp: whenUp, askSame: openSame, askList: open,
     ask: function (q, done) {

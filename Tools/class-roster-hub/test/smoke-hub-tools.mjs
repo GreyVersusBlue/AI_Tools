@@ -194,6 +194,50 @@ async function picked() {
   eq([...K.wrote, ...K2.wrote], [], 'Name Picker: it never wrote into a key of 006');
   eq(errs, [], 'Name Picker: no page error'); await ctx.close();
 }
+/* a store with n characters left in it, really filled: what a tick or a mark takes is never the reason why the next page says that there are no classes; and what the
+   question of 006 and the Name Picker's 'Erase everything' say is true */
+async function nearlyFull() {
+  const NEW = 'Tom B. Ek', REST = ['Ada Ruiz', 'Ben Ott', 'Mia Kim', 'Kai Day'], FOUR = ['001', '002', '124', '068'], page = await prepPage(browser, BASE, { width: 1280, height: 900 }), ctx = page.context(), errs = [];
+  const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(p.url().split('/').pop() + ': ' + e.message)); return p; }, H = await hands(page, BASE), K = picker(await tab(), BASE), P = K.page, said = [];
+  P.on('dialog', d => said.push(d.message()));
+  await H.go(); await H.make('P1', ['Tom Ek', ...REST], { 'Tom Ek': ['Tommy', '', false] }); await H.make('P2', ['Zoe Li', 'Sam Cole', 'Leo Poe'], {}); const four = await tenTools(browser, BASE, tab, 'P1', 'Tom Ek', REST[0], FOUR);
+  const keep = () => page.evaluate(() => JSON.stringify(localStorage)), before = await keep(); await H.reload(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]); const store = await keep();
+  let all = 0;      // how many characters a store takes; asked once
+  const back = async (s, free) => { for (const p of ctx.pages()) if (p !== page) await p.goto('about:blank'); await page.goto(BASE + '/manifest.json');
+    all = await page.evaluate(([s, free, all]) => { localStorage.clear(); const fits = n => { try { localStorage.setItem('FILL', 'x'.repeat(n)); return true; } catch { return false; } };
+      if (free !== undefined && !all) { let hi = 6e6; while (hi - all > 1) { const m = (all + hi) >> 1; if (fits(m)) all = m; else hi = m; } localStorage.clear(); }
+      for (const [k, v] of Object.entries(JSON.parse(s))) localStorage.setItem(k, v); if (free !== undefined) localStorage.setItem('FILL', 'x'.repeat(all - Object.entries(JSON.parse(s)).reduce((a, x) => a + x[0].length + x[1].length, 0) - free)); return all; }, [s, free, all]); };
+  const get = k => page.evaluate(k => localStorage.getItem(k), k), classes = async () => { await H.go(); return page.evaluate(() => document.body.innerText.includes('P1')); }, press = l => K.save('P1', l);
+  /* the Name Picker: the same save with and without the mark (old = it cannot be stored, as before AI-513) */
+  for (const free of [36, 40, 44, 64, 76, 80, 84, 120]) for (const [what, l] of [['somebody is off', [NEW, ...REST.slice(1)]], ['another order', [...REST].reverse().concat(NEW)]]) {
+    const r = []; for (const old of [true, false]) { K.old = old; await back(store, free); await press(l); r.push([JSON.parse(await get('np_rosters')).P1.join() === l.join(), await classes()]); }
+    ok(r[1][0] === r[0][0] && (r[1][1] || !r[0][1]), `Name Picker, ${free} characters left, ${what}: stored, and the next page has the classes, as without a mark (${JSON.stringify(r)})`);
+  }
+  await back(store, 64); await press([...REST, NEW]); eq(await get('np_ticks_off'), null, 'no room for 0 and what comes after it: no mark'); await page.evaluate(() => localStorage.removeItem('FILL'));
+  for (const t of FOUR) { const [asks, whose] = await four[t](); ok(asks && whose.split(',').every(n => n === 'Tom Ek'), `... and the lists alone make ${t} ask (${whose})`); }
+  /* the marks give way to a list that does not fit beside them */
+  await back(store); await K.save('P2', ['Leo Poe', 'Sam Cole', 'Zoe Li']); const marked = await keep(); await back(marked, 30); said.length = 0; await K.go(); K.name = 'P2'; await P.evaluate(() => { document.getElementById('namesInput').value = 'Leo Poe\nSam Cole\nZoe Li\nBartholomew Ng'; document.getElementById('loadNames').click(); document.getElementById('saveRoster').click(); }); await settle(P, 100);
+  eq([JSON.parse(await get('np_rosters')).P2.length, await P.evaluate(() => [...document.querySelectorAll('[role=alert]')].map(e => e.textContent).filter(Boolean)), /^(0|null)$/.test(String(await get('np_ticks_off')))], [4, [], true], 'the marks give way to a list that fits only without them');
+  /* 006: with the tick it would fit to the last characters */
+  for (const free of [56, 64, 72, 80, 100]) { await back(before, free); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); await H('answer', [true]); await settle(page, 30); eq([JSON.parse(await get('np_rosters')).P1[0], await classes()], [NEW, true], `006, ${free} characters left: the mended name is saved, and the next page has the classes`); }
+
+  /* 'A tick also answers for the other tools' stands there only when they will follow: what 006 says, and what they do */
+  const SAYS = / tick also answers for the other tools/, zero = s => JSON.stringify({ ...JSON.parse(s), np_ticks_off: '0' });
+  for (const [what, want, act] of [['nothing was changed', true, null], ['0 stands', false, () => back(zero(before))], ['Tom was taken off in the Name Picker and put back', false, () => K.save('P1', REST, ['Tom Ek', ...REST])], ['the Name Picker sorted the list', false, () => K.save('P1', ['Tom Ek', ...REST].sort())],
+    ['somebody was added there', true, () => K.save('P1', ['Tom Ek', ...REST, 'Zed Oak'])], ['another class has one of the new name', false, async () => { await H.go(); await H.make('P3', [NEW, 'Nia Fox'], {}); }]]) {
+    K.old = false; await back(before); if (act) await act(); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H('save'); const q = await H('asked'); eq(SAYS.test(q.text), want, `006, ${what}: does it promise that the tick answers for the other tools`);
+    await H('answer', q.pairs.map(x => x.startsWith('Tom Ek'))); await settle(page, 30); for (const t of FOUR) { const [asks] = await four[t](); eq(asks, !want, `... ${t} asks`); }
+  }
+  await back(before); await H.go(); await H('open', 'P1'); await H('detail', 1, 'pf', 'Addie'); await H('save'); await K.save('P1', REST, ['Tom Ek', ...REST]); await H.go(); await H('open', 'P1'); await H.over('Tom Ek', NEW); await H.over('Ada Ruiz', 'Ada M. Ruiz'); await H('save'); const q = await H('asked');
+  ok(q.pairs.length === 2 && / For Ada Ruiz a tick also answers .* For the others they will ask too\.$/.test(q.text), '006, two at once, and one of them is marked: it says of whom it is true: ' + q.text); await H('answer', null);
+
+  /* 'Erase everything' of the Name Picker */
+  const erase = async () => { await K.go(); said.length = 0; await P.evaluate(() => document.getElementById('eraseEverything').click()); await settle(P, 60); return [/has stored nothing/.test(said[1]), /One thing stays.*no name/.test(said[1]), (await get('np_ticks_off')) === null]; };
+  await back(store); await K.save('P1', REST); eq(await erase(), [false, true, false], 'Erase everything: the marks stay while 006 has those students, and the page says so');
+  await K.save('P1', [NEW, ...REST]); for (const t of FOUR) ok((await four[t]())[0], `... and when the class is typed again just as it was, ${t} asks`);
+  await back(store); await K.save('P1', REST); await page.evaluate(() => localStorage.removeItem('crh_students_v1')); eq(await erase(), [true, false, true], '... 006 has nobody any more: they go along');
+  eq(errs, [], 'nearly full: no page error'); await ctx.close();
+}
 /* a tool that had somebody else of the new name itself: 006 knows nothing of him any more (or never did), so the tick is good there, and the tool asks all the same
    (byHub in name-records.js). Once he is known by his id alone, and once by what is under his name alone */
 async function namesakes() {
@@ -213,7 +257,7 @@ async function namesakes() {
   await ctx.close();
 }
 try {
-  if (process.env.ONLY === 'namesakes') await namesakes();
+  if (process.env.ONLY === 'namesakes') await namesakes(); else if (process.env.ONLY === 'full') await nearlyFull();
   else {
   if (process.env.ONLY !== 'picker') {
   await line();
@@ -224,6 +268,7 @@ try {
   }
   if (process.env.ONLY !== 'picker') await namesakes();
   await picked();
+  if (process.env.ONLY !== 'picker') await nearlyFull();
   }
 } catch (e) { failed++; console.log('  FAIL threw: ' + String(e.stack || e).split('\n').slice(0, 6).join('\n')); }
 await browser.close(); await server.close();

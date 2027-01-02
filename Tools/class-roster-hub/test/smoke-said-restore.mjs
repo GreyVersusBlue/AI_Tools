@@ -42,6 +42,12 @@ async function files() {
   await back(mended); await K.save('P1', REST, [NEW, ...REST]); await restore(file1, ['Class Roster Hub']); await see('... on the very same line', OLD);
   await back(mended); await K.save('P1', REST, [NEW, ...REST]); await restore(file1, ['Name Picker']); await see('... and only the lists of that day come back', OLD);
   await back(before); await K.save('P1', REST, [OLD, ...REST]); await restore(file0, ['Class Roster Hub']); await H.go(); await H('open', 'P1'); await H.over(OLD, NEW); await H('save'); await H('answer', [true]); await see('another child of the OLD name came by the Name Picker, the records of 006 come back, and that child is mended', OLD);
+  /* the marks of the file and those of here are both kept: a file with marks of another class must not take Tom's away */
+  await back(mended); await H.go(); await H.make('P2', ['Zoe Li', 'Sam Cole', 'Leo Poe'], {}); await K.save('P2', ['Leo Poe', 'Sam Cole', 'Zoe Li'], ['Zoe Li', 'Sam Cole', 'Leo Poe']); const file2 = await backup(); ok(/np_ticks_off/.test(file2), 'the backup holds the marks');
+  await K.save('P1', REST, [NEW, ...REST]); await restore(file2, ['Name Picker']); await see('another child on the same line, and a file with the marks of another class comes back', OLD);
+  /* ... and where hardly anything is free they do not fill the store */
+  await back(mended); await page.evaluate(() => { let lo = 0, hi = 6e6; const set = n => { try { localStorage.setItem('FILL', 'x'.repeat(n)); return true; } catch { return false; } }; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (set(m)) lo = m; else hi = m; } localStorage.setItem('FILL', 'x'.repeat(lo - 120)); });
+  await restore(JSON.stringify((f => { f.data = { np_rosters: f.data.np_rosters, np_ticks_off: '{"s1":"' + 'abcdefg '.repeat(11) + 'x"}' }; return f; })(JSON.parse(file1))), ['Name Picker']); await H.go(); ok(await page.evaluate(() => document.body.innerText.includes('P1')), 'a restore into a nearly full store: the next page has the classes');
   await back(mended); await page.evaluate(() => { for (const k of Object.keys(localStorage)) localStorage.removeItem(k); }); await restore(file1, 'all'); await see('another computer, with everything out of the file', OLD);
 
   /* the year is ended with 009, and the archive of it comes back over the new lists */
